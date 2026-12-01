@@ -361,28 +361,25 @@ public class PillarBlockEntity extends DataBlockEntity {
         if (particleColors == null) {
             particleColors = new ArrayList<>();
         }
-        if (!particleColors.contains(hexColor)) {
-            particleColors.add(hexColor);
-            colorsInitialized = true;
-            particleColorCounter = 0;
-            colorsVersion++;
-            setChanged();
+        particleColors.add(hexColor);
+        colorsInitialized = true;
+        particleColorCounter = 0;
+        colorsVersion++;
+        setChanged();
 
-            if (level != null && !level.isClientSide()) {
-                PillarIdManager manager = PillarIdManager.get(level);
-                PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, worldPosition);
-                this.pillarId = data.id;
-                data.addColor(hexColor);
-                manager.saveImmediate(level.getServer());
+        if (level != null && !level.isClientSide()) {
+            PillarIdManager manager = PillarIdManager.get(level);
+            PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, worldPosition);
+            this.pillarId = data.id;
+            data.addColor(hexColor);
+            manager.saveImmediate(level.getServer());
 
-                propagateToStack(this.particleColors, this.pillarId);
+            propagateToStack(this.particleColors, this.pillarId);
 
-                BlockState currentState = getBlockState();
-                level.sendBlockUpdated(worldPosition, currentState, currentState, 3);
-            }
-            return true;
+            BlockState currentState = getBlockState();
+            level.sendBlockUpdated(worldPosition, currentState, currentState, 3);
         }
-        return false;
+        return true;
     }
 
     public void clearParticleColors() {

@@ -62,9 +62,6 @@ public class SawOverlayHandler {
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
         String title = state.getBlock().getName().getString();
-        if (template != null) {
-            title += " [T]";
-        }
         String label = shortShapeName(current) + " \u2192 " + shortShapeName(next);
 
         int titleWidth = font.width(title);

@@ -636,6 +636,9 @@ public interface IPlatformAdapter {
     default void renderScaledGuiItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
         renderGuiItem(graphics, stack, x, y);
     }
+    default void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
+        renderGuiItem(graphics, stack, x, y);
+    }
     void renderGuiItemDecorations(Object poseStackOrGraphics, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y);
 
     default void setSawTemplateModelData(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StringLightShape shape) {}

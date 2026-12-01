@@ -52,6 +52,11 @@ public final class RecipeFactory {
             Services.REGISTRY.registerRecipeSerializer("shapeless_durability",
                     () -> new RecipeSerializer<>(ShapelessDurabilityRecipe.MAP_CODEC, ShapelessDurabilityRecipe.STREAM_CODEC));
     private static final ClearShulkerFiltersRecipe CLEAR_SHULKER_FILTERS_RECIPE = new ClearShulkerFiltersRecipe();
+    private static final SawTemplateAttachRecipe SAW_TEMPLATE_ATTACH_RECIPE = new SawTemplateAttachRecipe();
+    private static final RegistrySupplier<RecipeSerializer<SawTemplateAttachRecipe>> SAW_TEMPLATE_ATTACH =
+            Services.REGISTRY.registerRecipeSerializer("saw_template_attach",
+                    () -> new RecipeSerializer<>(com.mojang.serialization.MapCodec.unit(SAW_TEMPLATE_ATTACH_RECIPE),
+                            net.minecraft.network.codec.StreamCodec.unit(SAW_TEMPLATE_ATTACH_RECIPE)));
     private static final RegistrySupplier<RecipeSerializer<ClearShulkerFiltersRecipe>> CLEAR_SHULKER_FILTERS =
             Services.REGISTRY.registerRecipeSerializer("clear_shulker_filters",
                     () -> new RecipeSerializer<>(com.mojang.serialization.MapCodec.unit(CLEAR_SHULKER_FILTERS_RECIPE),
@@ -234,6 +239,34 @@ public final class RecipeFactory {
         @SuppressWarnings({"unchecked", "rawtypes"})
         @Override public RecipeSerializer<ShapelessRecipe> getSerializer() {
             return (RecipeSerializer) SHAPELESS_DURABILITY.get();
+        }
+    }
+
+    public static final class SawTemplateAttachRecipe extends CustomRecipe {
+        public SawTemplateAttachRecipe() { super(); }
+        @Override public boolean matches(CraftingInput input, Level level) {
+            return findPair(input) != null;
+        }
+        @Override public ItemStack assemble(CraftingInput input) {
+            ItemStack[] pair = findPair(input);
+            if (pair == null) return ItemStack.EMPTY;
+            ItemStack out = pair[0].copy();
+            out.setCount(1);
+            com.kingodogo.buildscape.item.SawItem.setAttachedTemplate(out,
+                    ((com.kingodogo.buildscape.item.SawShapeTemplateItem) pair[1].getItem()).getShape());
+            return out;
+        }
+        @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return SAW_TEMPLATE_ATTACH.get(); }
+        private static ItemStack[] findPair(CraftingInput input) {
+            ItemStack saw = ItemStack.EMPTY, tmpl = ItemStack.EMPTY;
+            for (int i = 0; i < input.size(); i++) {
+                ItemStack s = input.getItem(i);
+                if (s.isEmpty()) continue;
+                if (s.getItem() instanceof com.kingodogo.buildscape.item.SawItem && saw.isEmpty()) saw = s;
+                else if (s.getItem() instanceof com.kingodogo.buildscape.item.SawShapeTemplateItem && tmpl.isEmpty()) tmpl = s;
+                else return null;
+            }
+            return (!saw.isEmpty() && !tmpl.isEmpty()) ? new ItemStack[]{saw, tmpl} : null;
         }
     }
 
@@ -520,6 +553,9 @@ public final class RecipeFactory {
         switch (type) {
             case "confetti_configure" -> {
                 return new RecipeHolder<>(key, CONFETTI_CONFIGURE_RECIPE);
+            }
+            case "saw_template_attach" -> {
+                return new RecipeHolder<>(key, SAW_TEMPLATE_ATTACH_RECIPE);
             }
             case "clear_shulker_filters" -> {
                 return new RecipeHolder<>(key, CLEAR_SHULKER_FILTERS_RECIPE);

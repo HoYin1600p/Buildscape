@@ -69,7 +69,7 @@ public class SawOverlayHandler {
         int previewRowWidth = ICON_SIZE + 8 + ARROW_WIDTH + 8 + ICON_SIZE;
 
         int overlayWidth = Math.max(titleWidth, Math.max(labelWidth, previewRowWidth)) + 16;
-        int overlayHeight = 8 + 11 + ICON_SIZE + 11 + 6;
+        int overlayHeight = 8 + 12 + ICON_SIZE + 12 + 6;
 
         int x = screenWidth - overlayWidth - MARGIN_RIGHT;
         int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
@@ -81,18 +81,23 @@ public class SawOverlayHandler {
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, 0xFFFFD700);
 
         int rowStartX = x + (overlayWidth - previewRowWidth) / 2;
-        int iconY = titleY + 12;
+        int iconY = titleY + 13;
         Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, rowStartX, iconY);
 
         int arrowX = rowStartX + ICON_SIZE + 8;
-        int arrowY = iconY + (ICON_SIZE - ARROW_HEIGHT) / 2;
+        int sawSize = 10;
+        int sawX = arrowX + (ARROW_WIDTH - sawSize) / 2;
+        int sawY = iconY - 1;
+        Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.625f);
+
+        int arrowY = iconY + 10;
         drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
 
         int nextIconX = arrowX + ARROW_WIDTH + 8;
         Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, nextIconX, iconY);
 
         int labelX = x + (overlayWidth - labelWidth) / 2;
-        int labelY = iconY + ICON_SIZE + 3;
+        int labelY = iconY + ICON_SIZE + 4;
         int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, label, labelX, labelY, labelColor);
     }

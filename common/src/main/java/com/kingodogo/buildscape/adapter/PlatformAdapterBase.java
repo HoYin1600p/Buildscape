@@ -1714,6 +1714,38 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean supportsSawEnchantment(ItemStack stack, Object enchantment) {
+        return enchantment == net.minecraft.world.item.enchantment.Enchantments.UNBREAKING
+                || enchantment == net.minecraft.world.item.enchantment.Enchantments.MENDING;
+    }
+
+    @Override
+    public Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.SawItem(tier, properties) {
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+                return supportsSawEnchantment(stack, enchantment);
+            }
+
+            @Override
+            public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+                appendSawTooltip(stack, tooltip::add);
+                super.appendHoverText(stack, level, tooltip, flag);
+            }
+        };
+    }
+
+    @Override
+    public Item createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape shape, Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.SawShapeTemplateItem(shape, properties) {
+            @Override
+            public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+                appendTemplateTooltip(tooltip::add);
+                super.appendHoverText(stack, level, tooltip, flag);
+            }
+        };
+    }
+
+    @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {

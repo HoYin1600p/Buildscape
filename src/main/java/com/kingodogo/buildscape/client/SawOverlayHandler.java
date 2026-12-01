@@ -13,7 +13,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * Renders a bottom-right HUD preview when holding a {@link SawItem} and looking at a {@link StringLightBlock},
+ * Renders a compact bottom-right HUD preview when holding a {@link SawItem} and looking at a {@link StringLightBlock},
  * showing the current shape item transitioning to the next/template shape item with exact color and lit state.
  */
 public class SawOverlayHandler {
@@ -21,6 +21,8 @@ public class SawOverlayHandler {
     private static final int MARGIN_RIGHT = 5;
     private static final int MARGIN_BOTTOM = 5;
     private static final int ICON_SIZE = 16;
+    private static final int ARROW_WIDTH = 13;
+    private static final int ARROW_HEIGHT = 7;
 
     public static void renderOverlay(Object poseStackOrGraphics) {
         Minecraft mc = Minecraft.getInstance();
@@ -61,18 +63,16 @@ public class SawOverlayHandler {
 
         String title = state.getBlock().getName().getString();
         if (template != null) {
-            title += " [Template]";
+            title += " [T]";
         }
-        String arrow = "-->";
-        String label = current.getDisplayName() + "  -->  " + next.getDisplayName();
+        String label = shortShapeName(current) + " \u2192 " + shortShapeName(next);
 
         int titleWidth = font.width(title);
-        int arrowWidth = font.width(arrow);
         int labelWidth = font.width(label);
-        int previewRowWidth = ICON_SIZE + 8 + arrowWidth + 8 + ICON_SIZE;
+        int previewRowWidth = ICON_SIZE + 8 + ARROW_WIDTH + 8 + ICON_SIZE;
 
-        int overlayWidth = Math.max(titleWidth, Math.max(labelWidth, previewRowWidth)) + 18;
-        int overlayHeight = 10 + 12 + ICON_SIZE + 12 + 8;
+        int overlayWidth = Math.max(titleWidth, Math.max(labelWidth, previewRowWidth)) + 16;
+        int overlayHeight = 8 + 11 + ICON_SIZE + 11 + 6;
 
         int x = screenWidth - overlayWidth - MARGIN_RIGHT;
         int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
@@ -80,23 +80,47 @@ public class SawOverlayHandler {
         PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
         int titleX = x + (overlayWidth - titleWidth) / 2;
-        int titleY = y + 6;
+        int titleY = y + 5;
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, 0xFFFFD700);
 
         int rowStartX = x + (overlayWidth - previewRowWidth) / 2;
-        int iconY = titleY + 13;
+        int iconY = titleY + 12;
         Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, rowStartX, iconY);
 
         int arrowX = rowStartX + ICON_SIZE + 8;
-        int arrowY = iconY + 4;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, arrow, arrowX, arrowY, 0xFF55FFFF);
+        int arrowY = iconY + (ICON_SIZE - ARROW_HEIGHT) / 2;
+        drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
 
-        int nextIconX = arrowX + arrowWidth + 8;
+        int nextIconX = arrowX + ARROW_WIDTH + 8;
         Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, nextIconX, iconY);
 
         int labelX = x + (overlayWidth - labelWidth) / 2;
-        int labelY = iconY + ICON_SIZE + 4;
+        int labelY = iconY + ICON_SIZE + 3;
         int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, label, labelX, labelY, labelColor);
+    }
+
+    private static void drawPixelArrow(Object graphics, int x, int y, int color) {
+        drawArrowShape(graphics, x + 1, y + 1, 0xFF000000);
+        drawArrowShape(graphics, x, y, color);
+    }
+
+    private static void drawArrowShape(Object graphics, int x, int y, int color) {
+        Services.PLATFORM.fill(graphics, x, y + 2, x + 8, y + 5, color);
+        Services.PLATFORM.fill(graphics, x + 8, y, x + 9, y + 7, color);
+        Services.PLATFORM.fill(graphics, x + 9, y + 1, x + 10, y + 6, color);
+        Services.PLATFORM.fill(graphics, x + 10, y + 2, x + 11, y + 5, color);
+        Services.PLATFORM.fill(graphics, x + 11, y + 3, x + 12, y + 4, color);
+    }
+
+    private static String shortShapeName(StringLightShape shape) {
+        return switch (shape) {
+            case DEFAULT -> "Default";
+            case CUBE -> "Cube";
+            case TINY_CUBE -> "Tiny Cube";
+            case POINTED -> "Pointed";
+            case MEDIUM_POINTED -> "Med Pointed";
+            case TINY_POINTED -> "Tiny Pointed";
+        };
     }
 }

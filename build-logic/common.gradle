@@ -145,20 +145,22 @@ processResources {
         exclude 'data/buildscape/tags/item/**'
     }
     if (targetMinecraft in ['26.3', '26.4']) {
-        def removed263 = [
-            'poplar_log', 'stripped_poplar_log', 'poplar_wood', 'stripped_poplar_wood',
-            'poplar_planks', 'poplar_slab', 'poplar_stairs', 'poplar_fence', 'poplar_fence_gate',
-            'poplar_door', 'poplar_trapdoor', 'poplar_button', 'poplar_pressure_plate',
-            'poplar_sapling', 'potted_poplar_sapling', 'poplar_shelf',
-            'orange_poplar_leaves', 'red_poplar_leaves', 'yellow_poplar_leaves',
-            'red_bush', 'potted_red_bush', 'straw_bed'
-        ]
-        ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
-         'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'].each { c ->
-            removed263.addAll(["${c}_concrete_slab", "${c}_concrete_stairs", "${c}_wool_slab", "${c}_wool_stairs"])
-        }
-        removed263.each { id ->
-            exclude "data/buildscape/loot_table/blocks/${id}.json"
+        def policyFile = new File(templateRoot, 'shared/src/main/java/com/kingodogo/buildscape/registry/ContentRemovalPolicy.java')
+        if (policyFile.isFile()) {
+            def policyText = policyFile.getText('UTF-8')
+            def ids = [] as Set
+            (policyText =~ /new Removal\("buildscape:([^"]+)"/).each { m -> ids.add(m[1]) }
+            def poplarSection = (policyText =~ /String\[\]\s+poplarRemovals\s*=\s*\{([^}]+)\}/)
+            if (poplarSection.find()) {
+                (poplarSection.group(1) =~ /"([^"]+)"/).each { m -> ids.add(m[1]) }
+            }
+            ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
+             'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'].each { c ->
+                ['_concrete_slab', '_concrete_stairs', '_wool_slab', '_wool_stairs'].each { suf ->
+                    ids.add("${c}${suf}".toString())
+                }
+            }
+            ids.each { id -> exclude "data/buildscape/loot_table/blocks/${id}.json" }
         }
     }
 }

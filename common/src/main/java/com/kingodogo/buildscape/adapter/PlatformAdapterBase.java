@@ -4589,10 +4589,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
         com.mojang.blaze3d.vertex.PoseStack modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
         modelView.pushPose();
+        modelView.translate(x, y, 0);
         modelView.scale(scale, scale, 1.0f);
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         try {
-            renderGuiItem(graphics, stack, x, y);
+            renderGuiItem(graphics, stack, 0, 0);
         } finally {
             modelView.popPose();
             com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();

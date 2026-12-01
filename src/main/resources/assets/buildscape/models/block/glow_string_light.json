@@ -1,0 +1,7 @@
+{
+  "parent": "buildscape:block/black_string_light",
+  "textures": {
+    "1": "buildscape:block/glow_string_light",
+    "particle": "buildscape:block/glow_string_light"
+  }
+}

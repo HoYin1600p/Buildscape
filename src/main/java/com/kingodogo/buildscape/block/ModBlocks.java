@@ -800,6 +800,7 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> RED_STRING_LIGHT;
     public static RegistrySupplier<BlockDefinition> BLACK_STRING_LIGHT;
     public static RegistrySupplier<BlockDefinition> MULTICOLOR_STRING_LIGHT;
+    public static RegistrySupplier<BlockDefinition> GLOW_STRING_LIGHT;
     public static RegistrySupplier<BlockDefinition> WHITE_STAR;
     public static RegistrySupplier<BlockDefinition> ORANGE_STAR;
     public static RegistrySupplier<BlockDefinition> MAGENTA_STAR;
@@ -3965,6 +3966,7 @@ public class ModBlocks {
         RED_STRING_LIGHT = reg("red_string_light", "StringLightBlock", 0.3f, 0.3f, "GLASS", "GLASS", "COLOR_RED", false, false, true, 0, null, null);
         BLACK_STRING_LIGHT = reg("black_string_light", "StringLightBlock", 0.3f, 0.3f, "GLASS", "GLASS", "COLOR_BLACK", false, false, true, 0, null, null);
         MULTICOLOR_STRING_LIGHT = reg("multicolor_string_light", "StringLightBlock", 0.3f, 0.3f, "GLASS", "GLASS", "NONE", false, false, true, 0, null, null);
+        GLOW_STRING_LIGHT = reg("glow_string_light", "StringLightBlock", 0.3f, 0.3f, "GLASS", "GLASS", "NONE", false, false, true, 15, null, null);
         WHITE_STAR = reg("white_star", "StarBlock", 1.5f, 1.5f, "GLASS", "PLANT", "SNOW", false, true, false, 0, null, null);
         ORANGE_STAR = reg("orange_star", "StarBlock", 1.5f, 1.5f, "GLASS", "PLANT", "COLOR_ORANGE", false, true, false, 0, null, null);
         MAGENTA_STAR = reg("magenta_star", "StarBlock", 1.5f, 1.5f, "GLASS", "PLANT", "COLOR_MAGENTA", false, true, false, 0, null, null);

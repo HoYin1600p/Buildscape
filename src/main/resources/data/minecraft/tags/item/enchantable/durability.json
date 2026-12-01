@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "buildscape:iron_saw",
+    "buildscape:diamond_saw",
+    "buildscape:netherite_saw"
+  ]
+}

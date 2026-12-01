@@ -241,6 +241,9 @@ public class RecipeCacheGenerator {
                         case "clear_shulker_filters", "buildscape:clear_shulker_filters" -> {
                             recipeDataOut.writeByte(12);
                         }
+                        case "saw_template_attach", "buildscape:saw_template_attach" -> {
+                            recipeDataOut.writeByte(14);
+                        }
                         default -> {
                             throw new IllegalArgumentException("Unknown recipe type: " + specType);
                         }

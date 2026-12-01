@@ -87,7 +87,7 @@ public class BinaryRecipeCache {
         return switch (type) {
             case "shaped", "shapeless", "stonecutting", "smelting", "blasting", "smoking",
                     "campfire", "campfire_cooking", "smithing", "shaped_durability", "shapeless_durability",
-                    "confetti_configure", "clear_shulker_filters", "haze_bush_dye" -> true;
+                    "confetti_configure", "clear_shulker_filters", "saw_template_attach", "haze_bush_dye" -> true;
             default -> false;
         };
     }
@@ -270,6 +270,9 @@ public class BinaryRecipeCache {
             case "clear_shulker_filters" -> {
                 out.writeByte(12);
             }
+            case "saw_template_attach" -> {
+                out.writeByte(14);
+            }
             default -> {
                 throw new IOException("Unsupported recipe type for caching: " + type);
             }
@@ -395,6 +398,9 @@ public class BinaryRecipeCache {
             }
             case 12 -> {
                 return new RecipeIR.CompiledRecipe(id, "clear_shulker_filters", "", 0, 0, List.of(), "", "", "minecraft:air", 1, "", 0f, 0, 0);
+            }
+            case 14 -> {
+                return new RecipeIR.CompiledRecipe(id, "saw_template_attach", "", 0, 0, List.of(), "", "", "minecraft:air", 1, "", 0f, 0, 0);
             }
             default -> {
                 throw new IOException("Unsupported cached recipe type: " + type);

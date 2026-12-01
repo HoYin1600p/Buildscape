@@ -3423,6 +3423,16 @@
     {"type":"buildscape:haze_bush_dye","ingredients":["BS:white_haze_bush","MC:brown_dye"],"result":{"item":"BS:brown_haze_bush","count":1}},
     {"type":"buildscape:haze_bush_dye","ingredients":["BS:white_haze_bush","MC:green_dye"],"result":{"item":"BS:green_haze_bush","count":1}},
     {"type":"buildscape:haze_bush_dye","ingredients":["BS:white_haze_bush","MC:red_dye"],"result":{"item":"BS:red_haze_bush","count":1}},
-    {"type":"buildscape:haze_bush_dye","ingredients":["BS:white_haze_bush","MC:black_dye"],"result":{"item":"BS:black_haze_bush","count":1}}
+    {"type":"buildscape:haze_bush_dye","ingredients":["BS:white_haze_bush","MC:black_dye"],"result":{"item":"BS:black_haze_bush","count":1}},
+    ["BS:iron_saw",["III"," S "," S "],[["I","MC:iron_ingot"],["S","MC:stick"]],1],
+    ["BS:diamond_saw",["DDD"," S "," S "],[["D","MC:diamond"],["S","MC:stick"]],1],
+    ["BS:netherite_saw",["NNN"," S "," S "],[["N","MC:netherite_ingot"],["S","MC:stick"]],1],
+    ["BS:glow_string_light",["#BS:string_lights","MC:glow_ink_sac"],1],
+    ["BS:cube_string_light_template",["PPP","PLP","PPP"],[["P","MC:paper"],["L","#BS:string_lights"]],1],
+    ["BS:tiny_cube_string_light_template",[" P ","PLP"," P "],[["P","MC:paper"],["L","#BS:string_lights"]],1],
+    ["BS:pointed_string_light_template",[" P ","PPP"," L "],[["P","MC:paper"],["L","#BS:string_lights"]],1],
+    ["BS:medium_pointed_string_light_template",[" P "," L ","PPP"],[["P","MC:paper"],["L","#BS:string_lights"]],1],
+    ["BS:tiny_pointed_string_light_template",["PLP"," P "],[["P","MC:paper"],["L","#BS:string_lights"]],1],
+    {"type":"buildscape:saw_template_attach"}
   ]
 }

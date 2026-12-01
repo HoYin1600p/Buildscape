@@ -74,6 +74,14 @@ public final class ItemFactory {
             case "copper_biome_brush" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createBiomeBrushItem(BiomeBrushItem.BiomeBrushTier.COPPER, props);
             case "diamond_biome_brush" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createBiomeBrushItem(BiomeBrushItem.BiomeBrushTier.DIAMOND, props);
             case "netherite_biome_brush" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createBiomeBrushItem(BiomeBrushItem.BiomeBrushTier.NETHERITE, props);
+            case "iron_saw" -> Services.PLATFORM.createSawItem(SawItem.SawTier.IRON, props);
+            case "diamond_saw" -> Services.PLATFORM.createSawItem(SawItem.SawTier.DIAMOND, props);
+            case "netherite_saw" -> Services.PLATFORM.createSawItem(SawItem.SawTier.NETHERITE, props);
+            case "cube_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.CUBE, props);
+            case "tiny_cube_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.TINY_CUBE, props);
+            case "pointed_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.POINTED, props);
+            case "medium_pointed_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.MEDIUM_POINTED, props);
+            case "tiny_pointed_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.TINY_POINTED, props);
             case "confetti" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createConfettiItem(props);
             case "bottle_of_mist" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createBottleOfMistItem(props);
             case "festive_glint_shard" -> Services.PLATFORM.createFestiveGlintShardItem(props);

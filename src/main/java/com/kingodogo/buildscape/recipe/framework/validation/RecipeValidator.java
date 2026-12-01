@@ -43,7 +43,7 @@ public class RecipeValidator {
     private String invalidReason(RecipeIR.CompiledRecipe recipe) {
         if (parseId(recipe.id()) == null) return "invalid recipe id";
         String type = recipe.type().toLowerCase(Locale.ROOT).replaceFirst("^buildscape:", "");
-        if (type.equals("confetti_configure") || type.equals("clear_shulker_filters")) return null;
+        if (type.equals("confetti_configure") || type.equals("clear_shulker_filters") || type.equals("saw_template_attach")) return null;
         CommonId result = parseId(recipe.resultItem());
         if (result == null || !hasItem(result)) return "result resolves to air: " + recipe.resultItem();
         boolean shaped = type.equals("shaped") || type.equals("shaped_durability");

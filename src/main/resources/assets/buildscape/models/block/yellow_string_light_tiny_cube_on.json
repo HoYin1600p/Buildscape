@@ -1,0 +1,7 @@
+{
+  "parent": "buildscape:block/string_light_shape_tiny_cube",
+  "textures": {
+    "1": "buildscape:block/yellow_string_light",
+    "particle": "buildscape:block/yellow_string_light"
+  }
+}

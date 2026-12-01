@@ -39,6 +39,7 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
     public static final EnumProperty<OrnamentBlock.StringColor> STRING_COLOR = EnumProperty.create("string_color", OrnamentBlock.StringColor.class);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<StringLightShape> SHAPE = EnumProperty.create("shape", StringLightShape.class);
 
     private static final VoxelShape SHAPE_NORTH = Block.box(0, 12, 0, 16, 15, 2);
     private static final VoxelShape SHAPE_SOUTH = Block.box(0, 12, 14, 16, 15, 16);
@@ -51,12 +52,13 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
                 .setValue(STRING_COLOR, OrnamentBlock.StringColor.BLACK)
                 .setValue(LIT, false)
                 .setValue(FACING, Direction.NORTH)
-                .setValue(WATERLOGGED, false));
+                .setValue(WATERLOGGED, false)
+                .setValue(SHAPE, StringLightShape.DEFAULT));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(STRING_COLOR, LIT, FACING, WATERLOGGED);
+        builder.add(STRING_COLOR, LIT, FACING, WATERLOGGED, SHAPE);
     }
 
     @Override
@@ -135,6 +137,9 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
         }
 
         ItemStack heldItem = player.getItemInHand(hand);
+        if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.SawItem) {
+            return InteractionResult.PASS;
+        }
         if (!heldItem.isEmpty()) {
             DyeColor dyeColor = Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {

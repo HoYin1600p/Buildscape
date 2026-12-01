@@ -145,6 +145,12 @@ public class BuildScapeRecipeCompiler {
                     "clear_shulker_filters", "", 0, 0, List.of(), "", "", "minecraft:air", 1, "", 0f, 0, 0
             );
         }
+        if ("saw_template_attach".equalsIgnoreCase(spec.type()) || "buildscape:saw_template_attach".equalsIgnoreCase(spec.type())) {
+            return new RecipeIR.CompiledRecipe(
+                    BuildscapeCommon.MOD_ID + ":autogen/special/saw_template_attach",
+                    "saw_template_attach", "", 0, 0, List.of(), "", "", "minecraft:air", 1, "", 0f, 0, 0
+            );
+        }
 
         if (!validator.validate(spec, aliasResolver)) {
             return null;

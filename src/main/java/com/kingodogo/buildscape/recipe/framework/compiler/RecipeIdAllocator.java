@@ -18,6 +18,9 @@ public final class RecipeIdAllocator {
         if (type.equals("clear_shulker_filters") || type.equals("buildscape:clear_shulker_filters")) {
             return "buildscape:autogen/special/clear_shulker_filters";
         }
+        if (type.equals("saw_template_attach") || type.equals("buildscape:saw_template_attach")) {
+            return "buildscape:autogen/special/saw_template_attach";
+        }
         String name;
         if (spec.id() != null) {
             name = spec.id();

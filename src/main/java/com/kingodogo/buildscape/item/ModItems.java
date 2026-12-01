@@ -794,6 +794,7 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> RED_STRING_LIGHT = register("red_string_light");
     public static final RegistrySupplier<ItemDefinition> BLACK_STRING_LIGHT = register("black_string_light");
     public static final RegistrySupplier<ItemDefinition> MULTICOLOR_STRING_LIGHT = register("multicolor_string_light");
+    public static final RegistrySupplier<ItemDefinition> GLOW_STRING_LIGHT = register("glow_string_light");
     public static final RegistrySupplier<ItemDefinition> WHITE_STAR = register("white_star");
     public static final RegistrySupplier<ItemDefinition> ORANGE_STAR = register("orange_star");
     public static final RegistrySupplier<ItemDefinition> MAGENTA_STAR = register("magenta_star");
@@ -851,6 +852,14 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> COPPER_BIOME_BRUSH = register("copper_biome_brush");
     public static final RegistrySupplier<ItemDefinition> DIAMOND_BIOME_BRUSH = register("diamond_biome_brush");
     public static final RegistrySupplier<ItemDefinition> NETHERITE_BIOME_BRUSH = register("netherite_biome_brush");
+    public static final RegistrySupplier<ItemDefinition> IRON_SAW = register("iron_saw");
+    public static final RegistrySupplier<ItemDefinition> DIAMOND_SAW = register("diamond_saw");
+    public static final RegistrySupplier<ItemDefinition> NETHERITE_SAW = register("netherite_saw");
+    public static final RegistrySupplier<ItemDefinition> CUBE_STRING_LIGHT_TEMPLATE = register("cube_string_light_template");
+    public static final RegistrySupplier<ItemDefinition> TINY_CUBE_STRING_LIGHT_TEMPLATE = register("tiny_cube_string_light_template");
+    public static final RegistrySupplier<ItemDefinition> POINTED_STRING_LIGHT_TEMPLATE = register("pointed_string_light_template");
+    public static final RegistrySupplier<ItemDefinition> MEDIUM_POINTED_STRING_LIGHT_TEMPLATE = register("medium_pointed_string_light_template");
+    public static final RegistrySupplier<ItemDefinition> TINY_POINTED_STRING_LIGHT_TEMPLATE = register("tiny_pointed_string_light_template");
     public static final RegistrySupplier<ItemDefinition> BUILDERS_WORKBENCH = register("builders_workbench");
     public static final RegistrySupplier<ItemDefinition> BUILDERS_POUCH = register("builders_pouch");
     public static final RegistrySupplier<ItemDefinition> SNOW_STAIRS = register("snow_stairs");

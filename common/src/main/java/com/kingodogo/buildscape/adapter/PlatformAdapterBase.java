@@ -3914,7 +3914,9 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         public void tick() {
             super.tick();
             if (!this.level().isClientSide()) {
-                if (this.getPassengers().isEmpty()) {
+                if (this.getPassengers().isEmpty()
+                        || !com.kingodogo.buildscape.entity.SeatEntity.isSeatSupported(this.level(), this)) {
+                    this.ejectPassengers();
                     this.discard();
                 }
             }
@@ -3931,7 +3933,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         public CushionEntityImpl(EntityType<?> type, Level level) {
             super(type, level);
-            this.noPhysics = true;
+            this.noPhysics = false;
         }
 
         public CushionEntityImpl(Level level, BlockPos supportPos, double localX, double localZ, double supportHeight, net.minecraft.world.item.DyeColor color) {
@@ -3967,6 +3969,11 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         @Override
         public void tick() {
             super.tick();
+            if (!this.isNoGravity()) {
+                this.setDeltaMovement(this.getDeltaMovement().add(0.0D, -0.04D, 0.0D));
+            }
+            this.move(net.minecraft.world.entity.MoverType.SELF, this.getDeltaMovement());
+            this.setDeltaMovement(this.getDeltaMovement().scale(this.onGround() ? 0.7D : 0.98D));
             if (!this.level().isClientSide() && this.tickCount % SUPPORT_CHECK_INTERVAL == 0) {
                 this.refreshSupport();
             }
@@ -4026,7 +4033,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         public boolean isNoGravity() {
-            return true;
+            return false;
         }
 
         @Override

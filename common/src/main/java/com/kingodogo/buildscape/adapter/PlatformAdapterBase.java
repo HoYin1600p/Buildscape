@@ -4372,7 +4372,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         public CushionEntityImpl(EntityType<?> type, Level level) {
             super(type, level);
-            this.noPhysics = true;
+            this.noPhysics = false;
         }
 
         public CushionEntityImpl(Level level, BlockPos supportPos, double localX, double localZ, double supportHeight, net.minecraft.world.item.DyeColor color) {
@@ -4472,7 +4472,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public boolean isNoGravity() {
-            return true;
+            return false;
         }
 
         @Override

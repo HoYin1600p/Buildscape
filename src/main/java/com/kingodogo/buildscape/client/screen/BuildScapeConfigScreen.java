@@ -1,5 +1,8 @@
 package com.kingodogo.buildscape.client.screen;
 
+import com.kingodogo.buildscape.cfgscreen.LinksTabHelper;
+import com.kingodogo.buildscape.cfgscreen.SystemTabHelper;
+import com.kingodogo.buildscape.cfgscreen.WorldTabHelper;
 import com.kingodogo.buildscape.config.BuildscapeClientConfig;
 import com.kingodogo.buildscape.config.ConfigSetting;
 import com.kingodogo.buildscape.config.CosmeticsConfig;
@@ -36,6 +39,10 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import static com.kingodogo.buildscape.cfgscreen.ConfigScreenDrawing.*;
+import static com.kingodogo.buildscape.cfgscreen.ConfigScreenHitTests.*;
+import static com.kingodogo.buildscape.cfgscreen.ConfigScreenMath.*;
+
 
 // Unified Single-Panel Buildscape Configuration Screen.
 public class BuildScapeConfigScreen implements IScreenDelegate {
@@ -43,7 +50,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     private static final Map<String, CommonId> UI_ICONS = new HashMap<>();
     private static final java.util.regex.Pattern SEARCH_WHITESPACE = java.util.regex.Pattern.compile("\\s+");
 
-    private static CommonId uiIcon(String name) {
+    public static CommonId uiIcon(String name) {
         return UI_ICONS.computeIfAbsent(name, key -> new CommonId("buildscape", "textures/client/ui/" + key + ".png"));
     }
 
@@ -54,14 +61,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
 
     private static int themeToggleX(Font font, int headerX, int headerWidth) {
         return headerX + headerWidth - font.width(modVersionTag()) - 28 - 54;
-    }
-
-    private static int firstVisibleRow(int viewportY, int startY, int step) {
-        return Math.max(0, Math.floorDiv(viewportY - startY, step) - 1);
-    }
-
-    private static int endVisibleRow(int viewportY, int viewportHeight, int startY, int step, int count) {
-        return Math.min(count, Math.max(0, Math.floorDiv(viewportY + viewportHeight - startY, step) + 1));
     }
 
     private final Map<String, Boolean> toggleLastState = new HashMap<>();
@@ -122,7 +121,9 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         }
     }
 
-    record ConfigLink(String title, String description, String url) {}
+    static List<LinksTabHelper.ConfigLink> getConfigLinks() {
+        return LinksTabHelper.LINKS;
+    }
 
     record PresetSideTabGeometry(int x, int y, int width, int height, int centerX, int centerY) {}
     record PresetPanelGeometry(int x, int y, int width) {}
@@ -146,10 +147,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return new PresetPanelGeometry(x, y, width);
     }
 
-    static int cyclePresetIndex(int currentIndex, int direction, int presetCount) {
-        return presetCount <= 0 ? 0 : Math.floorMod(currentIndex + Integer.signum(direction), presetCount);
-    }
-
     static SidePanelContentGeometry calculateSidePanelContentGeometry(int panelX, int panelY, int panelWidth, int panelHeight) {
         int inset = 8;
         int headerY = panelY + 9;
@@ -157,23 +154,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         int contentY = headerY + headerHeight + 4;
         return new SidePanelContentGeometry(panelX + inset, headerY, panelWidth - inset * 2,
                 panelX + inset, contentY, panelWidth - inset * 2, panelY + panelHeight - inset - contentY);
-    }
-
-    static float interpolatePresetDeleteReveal(long now, long startedAt, float from, float to, int durationMs) {
-        float progress = durationMs <= 0 ? 1.0F : Math.min(1.0F, Math.max(0.0F, (now - startedAt) / (float) durationMs));
-        return from + (to - from) * progress;
-    }
-
-    static String applyPresetNamePaste(String currentValue, boolean selected, String clipboardValue) {
-        String current = currentValue == null ? "" : currentValue;
-        String pasted = clipboardValue == null ? "" : clipboardValue.replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
-        String combined = selected ? pasted : current + pasted;
-        return combined.substring(0, Math.min(32, combined.length()));
-    }
-
-    static String applyPresetNameBackspace(String currentValue, boolean selected) {
-        String current = currentValue == null ? "" : currentValue;
-        return selected || current.isEmpty() ? "" : current.substring(0, current.length() - 1);
     }
 
     static ItemToolbarGeometry calculateItemToolbarGeometry(int availableWidth) {
@@ -191,23 +171,15 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return List.of("All", "Inventory", "Active");
     }
 
-    static String getNamespaceSelectorLabel(int selectedIndex, List<String> namespaces) {
-        return selectedIndex >= 0 && selectedIndex < namespaces.size() ? namespaces.get(selectedIndex) : "All";
-    }
-
     static int getSystemSettingRowCount() {
         return 5;
-    }
-
-    static int calculateCycleDescriptionWidth(int rowWidth, int controlWidth) {
-        return Math.max(1, rowWidth - controlWidth - 20);
     }
 
     static int getItemToolbarControlHeight() {
         return 15;
     }
 
-    static int getSystemSettingRowHeight() {
+    public static int getSystemSettingRowHeight() {
         return 36;
     }
 
@@ -215,65 +187,8 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return getSystemSettingRowCount() * (getSystemSettingRowHeight() + gap) - gap;
     }
 
-    static String applySearchCharacter(String value, boolean selectAll, char character) {
-        return selectAll ? String.valueOf(character) : value + character;
-    }
-
-    static String applySearchBackspace(String value, boolean selectAll) {
-        if (selectAll) return "";
-        return value.isEmpty() ? value : value.substring(0, value.length() - 1);
-    }
-
-    static float calculateItemContentTransitionAlpha(long now, long startedAt, int duration) {
-        if (duration <= 0) return 1.0F;
-        float progress = Math.min(1.0F, Math.max(0.0F, (now - startedAt) / (float) duration));
-        return 0.45F + 0.55F * easeOutCubic(progress);
-    }
-
-    static boolean shouldCacheTagDiscovery(Collection<String> tags) {
-        return tags != null && !tags.isEmpty();
-    }
-
-    static List<String> mergeDiscoveredTags(Collection<String> registryTags, Collection<String> holderTags) {
-        Set<String> merged = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        if (registryTags != null) {
-            for (String tag : registryTags) {
-                if (tag != null && !tag.isBlank()) merged.add(tag.startsWith("#") ? tag : "#" + tag);
-            }
-        }
-        if (holderTags != null) {
-            for (String tag : holderTags) {
-                if (tag != null && !tag.isBlank()) merged.add(tag.startsWith("#") ? tag : "#" + tag);
-            }
-        }
-        return new ArrayList<>(merged);
-    }
-
-    static int resolveClientPermissionLevel(int syncedLevel, boolean localLevelTwo, boolean localLevelFour) {
-        if (syncedLevel >= 0) return Math.min(PillarParticleConfig.CONFIG_PERMISSION_LEVEL, syncedLevel);
-        return localLevelFour ? PillarParticleConfig.CONFIG_PERMISSION_LEVEL : localLevelTwo ? 2 : 0;
-    }
-
-    static float readOnlyFeedbackAlpha(long now, long startedAt) {
-        if (startedAt < 0L) return 0.0F;
-        long elapsed = Math.max(0L, now - startedAt);
-        return elapsed >= 600L ? 0.0F : 1.0F - elapsed / 600.0F;
-    }
-
     static List<String> getWorldSettingSections() {
         return List.of("Player Settings", "World Rules");
-    }
-
-    private static final List<ConfigLink> CONFIG_LINKS = Collections.unmodifiableList(Arrays.asList(
-            new ConfigLink("Buildscape Website", "News, documentation, and project information", "https://buildscape.online/"),
-            new ConfigLink("Report a Bug", "Report issues with Buildscape", "https://buildscape.online/report"),
-            new ConfigLink("Ko-fi", "Support continued Buildscape development", "https://ko-fi.com/itzmedga"),
-            new ConfigLink("CurseForge", "View releases on CurseForge", "https://www.curseforge.com/minecraft/mc-mods/buildscape"),
-            new ConfigLink("Modrinth", "View releases on Modrinth", "https://modrinth.com/project/9qweL5rw")
-    ));
-
-    static List<ConfigLink> getConfigLinks() {
-        return CONFIG_LINKS;
     }
 
     private final Screen parent;
@@ -287,8 +202,8 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public int height;
 
     // Local client preferences and animation scaling.
-    private static int animSpeedIndex = 0;
-    private static final String[] ANIM_SPEEDS = {"Smooth", "Snappy", "Instant"};
+    public static int animSpeedIndex = 0;
+    public static final String[] ANIM_SPEEDS = {"Smooth", "Snappy", "Instant"};
 
     public static float getAnimSpeedMultiplier() {
         return switch (animSpeedIndex) {
@@ -304,22 +219,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public static int getNavIndicatorAnimMs() { return Math.max(1, (int) (260 * getAnimSpeedMultiplier())); }
     public static int getTabTransitionAnimMs() { return Math.max(1, (int) (240 * getAnimSpeedMultiplier())); }
     public static int getSidePanelAnimMs() { return Math.max(1, (int) (280 * getAnimSpeedMultiplier())); }
-
-    public static float easeOutSine(float t) {
-        float clamped = Math.min(1.0f, Math.max(0.0f, t));
-        return (float) Math.sin(clamped * (Math.PI / 2.0));
-    }
-
-    public static float easeInSine(float t) {
-        float clamped = Math.min(1.0f, Math.max(0.0f, t));
-        return 1.0f - (float) Math.cos(clamped * (Math.PI / 2.0));
-    }
-
-    public static float easeOutCubic(float t) {
-        float clamped = Math.min(1.0f, Math.max(0.0f, t));
-        float f = 1.0f - clamped;
-        return 1.0f - f * f * f;
-    }
 
     private long openStartTime;
     private long closeStartTime = -1;
@@ -1116,7 +1015,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         }
     }
 
-    private static String capitalize(String str) {
+    public static String capitalize(String str) {
         if (str == null || str.isEmpty()) return "";
         return Character.toUpperCase(str.charAt(0)) + str.substring(1);
     }
@@ -1624,13 +1523,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         this.closeStartTime = System.currentTimeMillis();
     }
 
-    private static int applyAlpha(int argb, float factor) {
-        int a = (argb >>> 24) & 0xFF;
-        int rgb = argb & 0x00FFFFFF;
-        int newA = Math.max(0, Math.min(255, Math.round(a * factor)));
-        return (newA << 24) | rgb;
-    }
-
     public boolean hasOpAccess() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return false;
@@ -1683,7 +1575,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return Math.floorMod(current + direction, count);
     }
 
-    private void persistServerConfig(PillarParticleConfig config) {
+    public void persistServerConfig(PillarParticleConfig config) {
         uploadBatch.edited(config, System.currentTimeMillis());
     }
 
@@ -1723,7 +1615,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return false;
     }
 
-    private boolean requireConfigModificationAccess() {
+    public boolean requireConfigModificationAccess() {
         String tabId = selectedTabIndex >= 0 && selectedTabIndex < navItems.size() ? navItems.get(selectedTabIndex).id : "";
         PillarParticleConfig.EditScope scope = "items".equals(tabId) || "pillars".equals(tabId)
                 || sidePanelType == SidePanelType.PRESETS
@@ -1731,7 +1623,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return requireConfigModificationAccess(scope);
     }
 
-    private boolean requireConfigModificationAccess(PillarParticleConfig.EditScope scope) {
+    public boolean requireConfigModificationAccess(PillarParticleConfig.EditScope scope) {
         if (hasEditAccess(scope)) {
             return true;
         }
@@ -1745,7 +1637,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return false;
     }
 
-    private boolean requireConfigFilesEditable(boolean items, boolean properties) {
+    public boolean requireConfigFilesEditable(boolean items, boolean properties) {
         if (PillarParticleConfig.get().canApplyUpdate(items, properties)) return true;
         readOnlyDeniedAt = System.currentTimeMillis();
         readOnlyDeniedX = rawMouseX;
@@ -1754,12 +1646,12 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return false;
     }
 
-    private UUID getPlayerUuid() {
+    public UUID getPlayerUuid() {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null ? mc.player.getUUID() : null;
     }
 
-    private Level getLevel() {
+    public Level getLevel() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level;
     }
@@ -2150,9 +2042,9 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             enableGuiScissor(poseStackOrGraphics, x + 4, clipY, w - 8, viewH);
             switch (current.id) {
                 case "particles" -> renderParticleSettingsRows(poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "world" -> renderWorldSettingsRows(poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "system" -> renderSystemRows(poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "links" -> renderLinksRows(poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                case "world" -> WorldTabHelper.renderRows(this, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                case "system" -> SystemTabHelper.renderRows(this, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                case "links" -> LinksTabHelper.renderRows(this, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
             }
             disableGuiScissor(poseStackOrGraphics);
 
@@ -2181,34 +2073,10 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             case "particles" -> 12;
             case "world" -> 11;
             case "system" -> 0;
-            case "links" -> CONFIG_LINKS.size();
+            case "links" -> LinksTabHelper.LINKS.size();
             default -> 0;
         };
         return "system".equals(tabId) ? calculateSystemContentHeight(gap) + 6 : count * (rowH + gap) + 6;
-    }
-
-    private void renderLinksRows(Object poseStackOrGraphics, Font font, int x, int startY, int w, int h, int gap,
-                                 int clipY, int clipH, int mouseX, int mouseY, float alpha) {
-        int curY = startY;
-        String[] icons = {"link_website", "link_bugs", "link_kofi", "link_curseforge", "link_modrinth"};
-        for (int i = 0; i < CONFIG_LINKS.size(); i++) {
-            ConfigLink link = CONFIG_LINKS.get(i);
-            if (curY >= clipY && curY + h <= clipY + clipH) {
-                renderRowCardBase(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "", "", mouseX, mouseY, alpha);
-                Services.PLATFORM.blitTinted(poseStackOrGraphics, uiIcon(icons[i]), x + 6, curY + (h - 16) / 2,
-                        16, 16, 16, 16, applyAlpha(COLOR_ACCENT, alpha));
-                int btnW = getConfigRowButtonWidth(font, "Open ↗");
-                int btnX = x + w - btnW - 8;
-                int btnY = curY + (h - 14) / 2;
-                int textWidth = Math.max(0, btnX - x - 33);
-                drawText(poseStackOrGraphics, font, trimTextToWidth(font, link.title(), textWidth, false), x + 27, curY + 5, applyAlpha(COLOR_TEXT_WHITE, alpha));
-                drawText(poseStackOrGraphics, font, trimTextToWidth(font, link.description(), textWidth, false), x + 27, curY + 15, applyAlpha(COLOR_TEXT_MUTED, alpha));
-                boolean hover = mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + 14;
-                drawBeveledButton(poseStackOrGraphics, btnX, btnY, btnW, 14, hover ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hover, false, alpha);
-                drawCenteredText(poseStackOrGraphics, font, "Open ↗", btnX + btnW / 2, btnY + 3, applyAlpha(hover ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
-            }
-            curY += h + gap;
-        }
     }
 
     // Items and tags panel rendering.
@@ -2475,7 +2343,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         }
     }
 
-    private static String trimTextToWidth(Font font, String text, int maximumWidth, boolean keepEnd) {
+    public static String trimTextToWidth(Font font, String text, int maximumWidth, boolean keepEnd) {
         String result = text == null ? "" : text;
         while (result.length() > 1 && font.width(result) > maximumWidth) {
             result = keepEnd ? result.substring(1) : result.substring(0, result.length() - 1);
@@ -2915,59 +2783,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         renderCustomScrollbar(poseStackOrGraphics, scrollbarTrackX, viewportY, scrollbarW, viewportH, scrollOffset, maxScroll, mouseX, mouseY, alpha);
     }
 
-    // World setting rows.
-    private void renderWorldSettingsRows(Object poseStackOrGraphics, Font font, int x, int startY, int w, int h, int gap, int clipY, int clipH, int mouseX, int mouseY, float alpha) {
-        UUID playerUuid = getPlayerUuid();
-        Level level = getLevel();
-
-        boolean treeBreaker = CosmeticsConfig.get().getCreativeTreeBreaker(playerUuid);
-        boolean shulkerPeek = CosmeticsConfig.get().getShulkerPreview(playerUuid);
-        boolean cushionEntities = level != null
-                ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CUSHION_ENTITIES, ModGameRules.clientCushionEntities)
-                : CosmeticsConfig.get().getCushionEntities(playerUuid);
-        boolean fastLeaves = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FAST_LEAF_DECAY, ModGameRules.clientFastLeafDecay) : ModGameRules.clientFastLeafDecay;
-        boolean endermanGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_ENDERMAN_GRIEFING, ModGameRules.clientDisableEndermanGriefing) : ModGameRules.clientDisableEndermanGriefing;
-        boolean creeperGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_CREEPER_GRIEFING, ModGameRules.clientDisableCreeperGriefing) : ModGameRules.clientDisableCreeperGriefing;
-        boolean ghastGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_GHAST_GRIEFING, ModGameRules.clientDisableGhastGriefing) : ModGameRules.clientDisableGhastGriefing;
-        boolean cakeStack = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_CAKE_STACK, ModGameRules.clientCakeStacking) : ModGameRules.clientCakeStacking;
-        boolean waterStack = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_WATER_BOTTLE_STACK, ModGameRules.clientWaterBottleStacking) : ModGameRules.clientWaterBottleStacking;
-
-        int curY = startY;
-
-        renderSectionDivider(poseStackOrGraphics, font, x, curY, w, "Player Settings", alpha);
-        curY += 14;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Creative Tree Breaker", "Break entire trees at once in Creative mode.", treeBreaker, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Shulker Box Preview", "Preview shulker box inventory contents on hover.", shulkerPeek, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Cushion Entities", "Place cushions as seating entities on shaped surfaces.", cushionEntities, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderSectionDivider(poseStackOrGraphics, font, x, curY, w, "World Rules", alpha);
-        curY += 14;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Fast Leaf Decay", "Leaves decay rapidly when tree trunks are broken.", fastLeaves, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Disable Enderman Griefing", "Prevent Endermen from picking up or placing blocks.", endermanGrief, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Disable Creeper Griefing", "Prevent Creepers from destroying blocks when exploding.", creeperGrief, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Disable Ghast Griefing", "Prevent Ghast fireballs from destroying blocks.", ghastGrief, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Cake Stacking", "Allow cakes to stack up to 64 in player inventories.", cakeStack, mouseX, mouseY, alpha);
-        curY += h + gap;
-
-        renderConfigRowToggle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH, "Water Bottle Stacking", "Allow water bottles to stack up to 16 in player inventories.", waterStack, mouseX, mouseY, alpha);
-    }
-
-    private void renderSectionDivider(Object poseStackOrGraphics, Font font, int x, int y, int w, String label, float alpha) {
+    public void renderSectionDivider(Object poseStackOrGraphics, Font font, int x, int y, int w, String label, float alpha) {
         drawText(poseStackOrGraphics, font, label.toUpperCase(Locale.ROOT), x + 5, y + 2, applyAlpha(COLOR_ACCENT, alpha));
         int lineX = x + 12 + font.width(label.toUpperCase(Locale.ROOT));
         if (lineX < x + w - 4) {
@@ -2976,27 +2792,14 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     }
 
     // System setting rows.
-    private void renderSystemRows(Object poseStackOrGraphics, Font font, int x, int startY, int w, int h, int gap, int clipY, int clipH, int mouseX, int mouseY, float alpha) {
-        int curY = startY;
-        int systemRowH = getSystemSettingRowHeight();
-
-        renderConfigRowCycleDetailed(poseStackOrGraphics, font, x, curY, w, systemRowH, clipY, clipH, "UI Theme", "Visual color palette for configuration interface", currentTheme.displayName, mouseX, mouseY, alpha);
-        curY += systemRowH + gap;
-
-        renderConfigRowCycleDetailed(poseStackOrGraphics, font, x, curY, w, systemRowH, clipY, clipH, "UI Background", "Decorative backdrop pattern applied over the theme", ConfigBackgrounds.getCurrentBackground().displayName, mouseX, mouseY, alpha);
-        curY += systemRowH + gap;
-
-        renderConfigRowCycleDetailed(poseStackOrGraphics, font, x, curY, w, systemRowH, clipY, clipH, "Screen Animation", "Smooth UI transitions and animation speed", ANIM_SPEEDS[animSpeedIndex], mouseX, mouseY, alpha);
-        curY += systemRowH + gap;
-
-        PillarParticleConfig.EditPermissionMode policy = PillarParticleConfig.get().edit_permission_mode;
-        renderConfigRowCycleDetailed(poseStackOrGraphics, font, x, curY, w, systemRowH, clipY, clipH, "Edit Permissions",
-                "Choose Strict (level 4), Standard (limited level 2), or Open access", capitalize(policy.name().toLowerCase(Locale.ROOT)), mouseX, mouseY, alpha);
-        curY += systemRowH + gap;
-
-        int opacity = BuildscapeClientConfig.get().getPlacementPreviewOpacity();
-        renderConfigRowSlider(poseStackOrGraphics, font, x, curY, w, systemRowH, clipY, clipH, "Preview Opacity",
-                "Opacity of vertical stair and slab placement previews (0% - 100%)", opacity, mouseX, mouseY, alpha);
+    public void startPreviewOpacityDrag(int sliderX, int sliderY, int sliderW, int sliderH, double mouseX) {
+        draggingPreviewOpacity = true;
+        previewOpacitySliderX = sliderX;
+        previewOpacitySliderY = sliderY;
+        previewOpacitySliderW = sliderW;
+        previewOpacitySliderH = sliderH;
+        int pct = Math.max(0, Math.min(100, (int) Math.round(((mouseX - sliderX) / (double) sliderW) * 100.0)));
+        BuildscapeClientConfig.get().setPlacementPreviewOpacity(pct);
     }
 
     // Draggable saturation, brightness, and hue picker.
@@ -3867,186 +3670,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             drawBorder(poseStackOrGraphics, swX, swY, swSize, swSize, applyAlpha(borderCol, alpha));
         }
     }
-    private void drawHorizontalGradientLine(Object poseStackOrGraphics, int x, int y, int w, int startCol, int endCol, float alpha) {
-        if (w <= 0) return;
-        if (w <= 6) {
-            int col = lerpColor(startCol, endCol, 0.5f);
-            Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + w, y + 1, applyAlpha(col, alpha));
-            return;
-        }
-        int numSegments = Math.min(28, w);
-        int segW = Math.max(1, w / numSegments);
-        for (int i = 0; i < w; i += segW) {
-            int curW = Math.min(segW, w - i);
-            float t = (float) (i + curW / 2) / (float) Math.max(1, w - 1);
-            int col = lerpColor(startCol, endCol, t);
-            Services.PLATFORM.fill(poseStackOrGraphics, x + i, y, x + i + curW, y + 1, applyAlpha(col, alpha));
-        }
-    }
-
-    private void drawVerticalGradientLine(Object poseStackOrGraphics, int x, int y, int h, int startCol, int endCol, float alpha) {
-        if (h <= 0) return;
-        if (h <= 6) {
-            int col = lerpColor(startCol, endCol, 0.5f);
-            Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + 1, y + h, applyAlpha(col, alpha));
-            return;
-        }
-        int numSegments = Math.min(28, h);
-        int segH = Math.max(1, h / numSegments);
-        for (int j = 0; j < h; j += segH) {
-            int curH = Math.min(segH, h - j);
-            float t = (float) (j + curH / 2) / (float) Math.max(1, h - 1);
-            int col = lerpColor(startCol, endCol, t);
-            Services.PLATFORM.fill(poseStackOrGraphics, x, y + j, x + 1, y + j + curH, applyAlpha(col, alpha));
-        }
-    }
-
-    private void drawBeveledComponent(Object poseStackOrGraphics, int x, int y, int w, int h, int bgRgb, float alpha) {
-        // 1. Interior Fill
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + w - 1, y + h - 1, applyAlpha(bgRgb, alpha));
-
-        // 2. Bottom & Right dark recessed shadow
-        int dark = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 1, x + w, y + h, dark);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + w - 1, y, x + w, y + h, dark);
-
-        // 3. Top & Left Metallic Gradient Highlights
-        drawHorizontalGradientLine(poseStackOrGraphics, x, y, w - 1, COLOR_BEVEL_HIGHLIGHT, COLOR_BORDER_SHADOW, alpha);
-        drawVerticalGradientLine(poseStackOrGraphics, x, y, h - 1, COLOR_BEVEL_HIGHLIGHT, COLOR_BORDER_SHADOW, alpha);
-    }
-
-    // Top & Left Metallic Gradient Button Frame
-    private void drawBeveledButton(Object poseStackOrGraphics, int x, int y, int w, int h, int bgRgb, boolean hover, boolean active, float alpha) {
-        int bg = bgRgb;
-        if (active) {
-            bg = hover ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG_ACTIVE;
-        } else if (hover) {
-            bg = COLOR_BTN_BG_HOVER;
-        }
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + w - 1, y + h - 1, applyAlpha(bg, alpha));
-
-        int dark = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 1, x + w, y + h, dark);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + w - 1, y, x + w, y + h, dark);
-
-        int startCol = active ? COLOR_BEVEL_HIGHLIGHT : (hover ? COLOR_BORDER_GRADIENT_START : COLOR_BTN_BORDER);
-        int endCol = active ? COLOR_BORDER_SHADOW : (hover ? COLOR_BORDER_GRADIENT_END : COLOR_BEVEL_SHADOW);
-
-        drawHorizontalGradientLine(poseStackOrGraphics, x, y, w - 1, startCol, endCol, alpha);
-        drawVerticalGradientLine(poseStackOrGraphics, x, y, h - 1, startCol, endCol, alpha);
-    }
-
-    // Top & Left Metallic Green Button (for Apply / ON states)
-    private void drawBeveledGreenButton(Object poseStackOrGraphics, int x, int y, int w, int h, boolean hover, float alpha) {
-        boolean light = currentTheme != null && currentTheme.isLight();
-        int bg = hover ? (light ? 0xFFBBF7D0 : 0xFF1E4828) : COLOR_TOGGLE_ON_BG;
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + w - 1, y + h - 1, applyAlpha(bg, alpha));
-
-        int dark = applyAlpha(light ? 0xFF86EFAC : 0xFF0A2412, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 1, x + w, y + h, dark);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + w - 1, y, x + w, y + h, dark);
-
-        int startCol = hover ? (light ? 0xFF4ADE80 : 0xFFCEFFE0) : (light ? 0xFF86EFAC : 0xFF86EFAC);
-        int endCol = hover ? (light ? 0xFF22C55E : 0xFF4ADE80) : (light ? 0xFF22C55E : 0xFF22C55E);
-
-        drawHorizontalGradientLine(poseStackOrGraphics, x, y, w - 1, startCol, endCol, alpha);
-        drawVerticalGradientLine(poseStackOrGraphics, x, y, h - 1, startCol, endCol, alpha);
-    }
-
-    // Top & Left Metallic Crimson Red Button (for OFF states / Cancel)
-    private void drawBeveledRedButton(Object poseStackOrGraphics, int x, int y, int w, int h, boolean hover, float alpha) {
-        boolean light = currentTheme != null && currentTheme.isLight();
-        int bg = hover ? (light ? 0xFFE2E8F0 : 0xFF4A1A1A) : COLOR_TOGGLE_OFF_BG;
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + w - 1, y + h - 1, applyAlpha(bg, alpha));
-
-        int dark = applyAlpha(light ? COLOR_BEVEL_SHADOW : 0xFF200808, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 1, x + w, y + h, dark);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + w - 1, y, x + w, y + h, dark);
-
-        int startCol = hover ? (light ? 0xFFCBD5E1 : 0xFFFFD2D2) : (light ? COLOR_BTN_BORDER : 0xFFFCA5A5);
-        int endCol = hover ? (light ? 0xFF94A3B8 : 0xFFF87171) : (light ? COLOR_BEVEL_SHADOW : 0xFFEF4444);
-
-        drawHorizontalGradientLine(poseStackOrGraphics, x, y, w - 1, startCol, endCol, alpha);
-        drawVerticalGradientLine(poseStackOrGraphics, x, y, h - 1, startCol, endCol, alpha);
-    }
-
-    // Viewport Scissor Helpers
-    private void enableGuiScissor(Object poseStackOrGraphics, int guiX, int guiY, int guiW, int guiH) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getWindow() == null) return;
-        double scale = mc.getWindow().getGuiScale();
-        int winH = mc.getWindow().getHeight();
-        int sx = (int) Math.round(guiX * scale);
-        int sy = (int) Math.round(winH - (guiY + guiH) * scale);
-        int sw = (int) Math.round(guiW * scale);
-        int sh = (int) Math.round(guiH * scale);
-        if (sw > 0 && sh > 0) {
-            Services.PLATFORM.enableScissor(poseStackOrGraphics, sx, sy, sw, sh);
-        }
-    }
-
-    private void disableGuiScissor(Object poseStackOrGraphics) {
-        Services.PLATFORM.disableScissor(poseStackOrGraphics);
-    }
-
-    private void drawInsetBox(Object poseStackOrGraphics, int x, int y, int w, int h, int fillRgb, float alpha) {
-        drawBeveledComponent(poseStackOrGraphics, x, y, w, h, fillRgb, alpha);
-    }
-
-    private void drawGroove(Object poseStackOrGraphics, int x, int y, int w, boolean horizontal, float alpha) {
-        int dark = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
-        int light = applyAlpha(COLOR_BEVEL_HIGHLIGHT, alpha);
-        if (horizontal) {
-            Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + w, y + 1, dark);
-            Services.PLATFORM.fill(poseStackOrGraphics, x, y + 1, x + w, y + 2, light);
-        }
-    }
-
-    private static void drawBorder(Object poseStackOrGraphics, int x, int y, int w, int h, int color) {
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + w, y + 1, color);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 1, x + w, y + h, color);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + 1, x + 1, y + h - 1, color);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + w - 1, y + 1, x + w, y + h - 1, color);
-    }
-
-    private int lerpColor(int c1, int c2, float t) {
-        int a1 = (c1 >> 24) & 0xFF;
-        int r1 = (c1 >> 16) & 0xFF;
-        int g1 = (c1 >> 8) & 0xFF;
-        int b1 = c1 & 0xFF;
-
-        int a2 = (c2 >> 24) & 0xFF;
-        int r2 = (c2 >> 16) & 0xFF;
-        int g2 = (c2 >> 8) & 0xFF;
-        int b2 = c2 & 0xFF;
-
-        int a = Math.round(a1 + (a2 - a1) * t);
-        int r = Math.round(r1 + (r2 - r1) * t);
-        int g = Math.round(g1 + (g2 - g1) * t);
-        int b = Math.round(b1 + (b2 - b1) * t);
-
-        return (a << 24) | (r << 16) | (g << 8) | b;
-    }
-
-    private void drawText(Object poseStackOrGraphics, Font font, String text, int x, int y, int color) {
-        if (currentTheme != null && currentTheme.isLight()) {
-            Services.PLATFORM.draw(poseStackOrGraphics, font, text, x, y, color);
-        } else {
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, text, x, y, color);
-        }
-    }
-
-    private void drawCenteredText(Object poseStackOrGraphics, Font font, String text, int centerX, int y, int color) {
-        if (text == null) return;
-        int textW = font.width(text);
-        int startX = centerX - textW / 2;
-        if (currentTheme != null && currentTheme.isLight()) {
-            Services.PLATFORM.draw(poseStackOrGraphics, font, text, startX, y, color);
-        } else {
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, text, startX, y, color);
-        }
-    }
-
     // Top-center crest frame.
     private static final CommonId LOGO_TEXTURE = CommonId.of("buildscape", "textures/gui/logo.png");
 
@@ -4174,7 +3797,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     }
 
     // Configuration row rendering helpers.
-    private void renderRowCardBase(Object poseStackOrGraphics, Font font, int x, int y, int w, int h, int clipY, int clipH, String label, String desc, int mouseX, int mouseY, float alpha) {
+    public void renderRowCardBase(Object poseStackOrGraphics, Font font, int x, int y, int w, int h, int clipY, int clipH, String label, String desc, int mouseX, int mouseY, float alpha) {
         if (y + h < clipY || y > clipY + clipH) return;
 
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h && mouseY >= clipY && mouseY <= clipY + clipH;
@@ -4187,7 +3810,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         }
     }
 
-    private void renderConfigRowToggle(Object poseStackOrGraphics, Font font, int x, int y, int w, int h, int clipY, int clipH, String label, String desc, boolean value, int mouseX, int mouseY, float alpha) {
+    public void renderConfigRowToggle(Object poseStackOrGraphics, Font font, int x, int y, int w, int h, int clipY, int clipH, String label, String desc, boolean value, int mouseX, int mouseY, float alpha) {
         if (y < clipY || y + h > clipY + clipH) return;
         renderRowCardBase(poseStackOrGraphics, font, x, y, w, h, clipY, clipH, label, desc, mouseX, mouseY, alpha);
 
@@ -4239,7 +3862,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         drawCenteredText(poseStackOrGraphics, font, "›", rightX + arrowW / 2, cycleY + 3, applyAlpha(hoverNext ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
     }
 
-    private void renderConfigRowCycleDetailed(Object graphics, Font font, int x, int y, int w, int h, int clipY,
+    public void renderConfigRowCycleDetailed(Object graphics, Font font, int x, int y, int w, int h, int clipY,
                                               int clipH, String label, String description, String value,
                                               int mouseX, int mouseY, float alpha) {
         if (y < clipY || y + h > clipY + clipH) return;
@@ -4295,7 +3918,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         drawCenteredText(poseStackOrGraphics, font, "+", plusX + stepBtnW / 2, counterY + 4, applyAlpha(hoverPlus ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
     }
 
-    private void renderConfigRowSlider(Object poseStackOrGraphics, Font font, int x, int y, int w, int h, int clipY, int clipH, String label, String desc, int percent, int mouseX, int mouseY, float alpha) {
+    public void renderConfigRowSlider(Object poseStackOrGraphics, Font font, int x, int y, int w, int h, int clipY, int clipH, String label, String desc, int percent, int mouseX, int mouseY, float alpha) {
         if (y < clipY || y + h > clipY + clipH) return;
         int sliderW = 138;
         String visibleDescription = trimTextToWidth(font, desc, calculateCycleDescriptionWidth(w, sliderW), false);
@@ -4333,7 +3956,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         drawCenteredText(poseStackOrGraphics, font, btnText, btnX + btnW / 2, btnY + 3, applyAlpha(hoverBtn ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
     }
 
-    private static int getConfigRowButtonWidth(Font font, String buttonText) {
+    public static int getConfigRowButtonWidth(Font font, String buttonText) {
         return Math.max(86, font.width(buttonText) + 14);
     }
 
@@ -4402,67 +4025,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     }
 
     // Color conversion helpers.
-    private static int hsbToRgb(float hue, float saturation, float brightness) {
-        int r = 0, g = 0, b = 0;
-        if (saturation <= 0.0001f) {
-            r = g = b = (int) (brightness * 255.0f + 0.5f);
-        } else {
-            float h = (hue - (float) Math.floor(hue / 360.0f) * 360.0f) / 60.0f;
-            int i = (int) Math.floor(h);
-            float f = h - i;
-            float p = brightness * (1.0f - saturation);
-            float q = brightness * (1.0f - saturation * f);
-            float t = brightness * (1.0f - (saturation * (1.0f - f)));
-            switch (i) {
-                case 0 -> { r = Math.round(brightness * 255); g = Math.round(t * 255); b = Math.round(p * 255); }
-                case 1 -> { r = Math.round(q * 255); g = Math.round(brightness * 255); b = Math.round(p * 255); }
-                case 2 -> { r = Math.round(p * 255); g = Math.round(brightness * 255); b = Math.round(t * 255); }
-                case 3 -> { r = Math.round(p * 255); g = Math.round(q * 255); b = Math.round(brightness * 255); }
-                case 4 -> { r = Math.round(t * 255); g = Math.round(p * 255); b = Math.round(brightness * 255); }
-                default -> { r = Math.round(brightness * 255); g = Math.round(p * 255); b = Math.round(q * 255); }
-            }
-        }
-        return 0xFF000000 | (clamp255(r) << 16) | (clamp255(g) << 8) | clamp255(b);
-    }
-
-    private static void rgbToHsb(int rgb, float[] hsb) {
-        int r = (rgb >> 16) & 0xFF;
-        int g = (rgb >> 8) & 0xFF;
-        int b = rgb & 0xFF;
-        int max = Math.max(r, Math.max(g, b));
-        int min = Math.min(r, Math.min(g, b));
-        float delta = max - min;
-        float brightness = max / 255.0f;
-        float saturation = max == 0 ? 0 : delta / (float) max;
-        float hue = 0;
-        if (delta > 0.0001f) {
-            if (max == r) {
-                hue = ((g - b) / delta) % 6.0f;
-            } else if (max == g) {
-                hue = ((b - r) / delta) + 2.0f;
-            } else {
-                hue = ((r - g) / delta) + 4.0f;
-            }
-            hue *= 60.0f;
-            if (hue < 0) hue += 360.0f;
-        }
-        hsb[0] = hue;
-        hsb[1] = saturation;
-        hsb[2] = brightness;
-    }
-
-    static int parseHexColor(String value) {
-        if (value == null) return -1;
-        String normalized = value.trim();
-        if (normalized.startsWith("#")) normalized = normalized.substring(1);
-        if (normalized.length() != 6) return -1;
-        try {
-            return Integer.parseInt(normalized, 16);
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
-    }
-
     private String currentPickerHex() {
         return String.format("#%06X", hsbToRgb(pickerHue, pickerSat, pickerBri) & 0xFFFFFF);
     }
@@ -4477,17 +4039,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         pickerSat = hsb[1];
         pickerBri = hsb[2];
         return true;
-    }
-
-    private static int scaleBrightness(int color, float ratio) {
-        int red = Math.round(((color >> 16) & 0xFF) * ratio);
-        int green = Math.round(((color >> 8) & 0xFF) * ratio);
-        int blue = Math.round((color & 0xFF) * ratio);
-        return 0xFF000000 | (clamp255(red) << 16) | (clamp255(green) << 8) | clamp255(blue);
-    }
-
-    private static int clamp255(int val) {
-        return Math.max(0, Math.min(255, val));
     }
 
     // Mouse and keyboard event handling.
@@ -5045,178 +4596,17 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
                 }
             }
             case "world" -> {
-                UUID playerUuid = getPlayerUuid();
-                Level level = getLevel();
-                curY += 14;
-
-                // Row 0: Creative Tree Breaker
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    boolean val = !CosmeticsConfig.get().getCreativeTreeBreaker(playerUuid);
-                    CosmeticsConfig.get().setCreativeTreeBreaker(playerUuid, val);
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 1: Shulker Box Preview
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    boolean val = !CosmeticsConfig.get().getShulkerPreview(playerUuid);
-                    CosmeticsConfig.get().setShulkerPreview(playerUuid, val);
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 2: Cushion Entities
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    boolean cur = level != null
-                            ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CUSHION_ENTITIES, ModGameRules.clientCushionEntities)
-                            : CosmeticsConfig.get().getCushionEntities(playerUuid);
-                    boolean val = !cur;
-                    ModGameRules.clientCushionEntities = val;
-                    CosmeticsConfig.get().setCushionEntities(playerUuid, val);
-                    if (level != null) {
-                        PacketFactory.sendToServer(new UpdateGameRulePacket("cushionEntities", val));
-                    }
-                    return true;
-                }
-                curY += h + gap;
-
-                curY += 14;
-
-                // Row 2: Fast Leaf Decay
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    if (!requireConfigModificationAccess()) return true;
-                    boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FAST_LEAF_DECAY, ModGameRules.clientFastLeafDecay) : ModGameRules.clientFastLeafDecay;
-                    ModGameRules.clientFastLeafDecay = !cur;
-                    PacketFactory.sendToServer(new UpdateGameRulePacket("fastLeafDecay", !cur));
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 3: Disable Enderman Griefing
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    if (!requireConfigModificationAccess()) return true;
-                    boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_ENDERMAN_GRIEFING, ModGameRules.clientDisableEndermanGriefing) : ModGameRules.clientDisableEndermanGriefing;
-                    ModGameRules.clientDisableEndermanGriefing = !cur;
-                    PacketFactory.sendToServer(new UpdateGameRulePacket("disableEndermanGriefing", !cur));
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 4: Disable Creeper Griefing
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    if (!requireConfigModificationAccess()) return true;
-                    boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_CREEPER_GRIEFING, ModGameRules.clientDisableCreeperGriefing) : ModGameRules.clientDisableCreeperGriefing;
-                    ModGameRules.clientDisableCreeperGriefing = !cur;
-                    PacketFactory.sendToServer(new UpdateGameRulePacket("disableCreeperGriefing", !cur));
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 5: Disable Ghast Griefing
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    if (!requireConfigModificationAccess()) return true;
-                    boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_GHAST_GRIEFING, ModGameRules.clientDisableGhastGriefing) : ModGameRules.clientDisableGhastGriefing;
-                    ModGameRules.clientDisableGhastGriefing = !cur;
-                    PacketFactory.sendToServer(new UpdateGameRulePacket("disableGhastGriefing", !cur));
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 6: Cake Stacking
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    if (!requireConfigModificationAccess()) return true;
-                    boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_CAKE_STACK, ModGameRules.clientCakeStacking) : ModGameRules.clientCakeStacking;
-                    ModGameRules.clientCakeStacking = !cur;
-                    PacketFactory.sendToServer(new UpdateGameRulePacket("isCakeStack", !cur));
-                    return true;
-                }
-                curY += h + gap;
-
-                // Row 7: Water Bottle Stacking
-                if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    if (!requireConfigModificationAccess()) return true;
-                    boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_WATER_BOTTLE_STACK, ModGameRules.clientWaterBottleStacking) : ModGameRules.clientWaterBottleStacking;
-                    ModGameRules.clientWaterBottleStacking = !cur;
-                    PacketFactory.sendToServer(new UpdateGameRulePacket("isWaterbottleStack", !cur));
+                if (WorldTabHelper.handleClick(this, mouseX, mouseY, x, curY, w, h, gap, clipY, clipH)) {
                     return true;
                 }
             }
             case "links" -> {
-                for (ConfigLink link : CONFIG_LINKS) {
-                    if (checkButtonClick(mouseX, mouseY, x, curY, w, h, clipY, clipH,
-                            getConfigRowButtonWidth(Minecraft.getInstance().font, "Open ↗"))) {
-                        try {
-                            Services.PLATFORM.openUri(new URI(link.url()));
-                        } catch (Exception error) {
-                            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Unable to open Buildscape link {}", link.url(), error);
-                        }
-                        return true;
-                    }
-                    curY += h + gap;
+                if (LinksTabHelper.handleClick(mouseX, mouseY, x, curY, w, h, gap, clipY, clipH)) {
+                    return true;
                 }
             }
             case "system" -> {
-                int systemRowH = getSystemSettingRowHeight();
-                // Row 0: UI Theme Cycle
-                int themeStep = checkCycleClick(mouseX, mouseY, x, curY, w, systemRowH, clipY, clipH);
-                if (themeStep != 0) {
-                    ConfigThemes.Theme next = (themeStep < 0) ? ConfigThemes.cyclePrevTheme() : ConfigThemes.cycleNextTheme();
-                    applyTheme(next);
-                    return true;
-                }
-                curY += systemRowH + gap;
-
-                // Row 1: UI Background Cycle
-                int bgStep = checkCycleClick(mouseX, mouseY, x, curY, w, systemRowH, clipY, clipH);
-                if (bgStep != 0) {
-                    if (bgStep < 0) {
-                        ConfigBackgrounds.cyclePrevBackground();
-                    } else {
-                        ConfigBackgrounds.cycleNextBackground();
-                    }
-                    return true;
-                }
-                curY += systemRowH + gap;
-
-                // Row 2: Screen Animation Cycle
-                int animStep = checkCycleClick(mouseX, mouseY, x, curY, w, systemRowH, clipY, clipH);
-                if (animStep != 0) {
-                    animSpeedIndex = (animSpeedIndex + animStep + ANIM_SPEEDS.length) % ANIM_SPEEDS.length;
-                    try {
-                        BuildscapeClientConfig.get().setAnimationSpeedIndex(animSpeedIndex);
-                    } catch (Exception ignored) {}
-                    return true;
-                }
-                curY += systemRowH + gap;
-
-                // Row 3: Edit permission policy
-                int permissionStep = checkCycleClick(mouseX, mouseY, x, curY, w, systemRowH, clipY, clipH);
-                if (permissionStep != 0) {
-                    if (!requireConfigModificationAccess(PillarParticleConfig.EditScope.POLICY)) return true;
-                    if (!requireConfigFilesEditable(false, true)) return true;
-                    PillarParticleConfig cfg = PillarParticleConfig.get();
-                    PillarParticleConfig.EditPermissionMode[] modes = PillarParticleConfig.EditPermissionMode.values();
-                    int next = Math.floorMod(cfg.edit_permission_mode.ordinal() + permissionStep, modes.length);
-                    cfg.edit_permission_mode = modes[next];
-                    persistServerConfig(cfg);
-                    return true;
-                }
-                curY += systemRowH + gap;
-
-                // Row 4: Preview Opacity Slider
-                int sliderW = 138;
-                int sliderH = 15;
-                int sliderX = x + w - sliderW - 8;
-                int sliderY = curY + (systemRowH - sliderH) / 2;
-                if (curY >= clipY && curY + systemRowH <= clipY + clipH
-                        && mouseX >= sliderX && mouseX <= sliderX + sliderW && mouseY >= sliderY && mouseY <= sliderY + sliderH) {
-                    draggingPreviewOpacity = true;
-                    previewOpacitySliderX = sliderX;
-                    previewOpacitySliderY = sliderY;
-                    previewOpacitySliderW = sliderW;
-                    previewOpacitySliderH = sliderH;
-                    int pct = Math.max(0, Math.min(100, (int) Math.round(((mouseX - sliderX) / (double) sliderW) * 100.0)));
-                    BuildscapeClientConfig.get().setPlacementPreviewOpacity(pct);
+                if (SystemTabHelper.handleClick(this, mouseX, mouseY, x, curY, w, gap, clipY, clipH)) {
                     return true;
                 }
             }
@@ -5718,38 +5108,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return true;
     }
 
-    private boolean checkSideRowToggleClick(double mouseX, double mouseY, int x, int y, int w, int h) {
-        int btnW = 36;
-        int btnH = 15;
-        int btnX = x + w - btnW - 4;
-        int btnY = y + (h - btnH) / 2;
-        return mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
-    }
-
-    private boolean checkSideRowCycleClick(double mouseX, double mouseY, int x, int y, int w, int h) {
-        int btnW = 66;
-        int btnH = 15;
-        int btnX = x + w - btnW - 4;
-        int btnY = y + (h - btnH) / 2;
-        return mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
-    }
-
-    private int checkSideRowCounterClick(double mouseX, double mouseY, int x, int y, int w, int h) {
-        int counterW = 74;
-        int counterH = 15;
-        int counterX = x + w - counterW - 4;
-        int counterY = y + (h - counterH) / 2;
-        int stepW = 15;
-        if (mouseY >= counterY && mouseY <= counterY + counterH) {
-            if (mouseX >= counterX && mouseX <= counterX + stepW) {
-                return -1;
-            } else if (mouseX >= counterX + counterW - stepW && mouseX <= counterX + counterW) {
-                return 1;
-            }
-        }
-        return 0;
-    }
-
     private boolean handleSidePanelClick(double mouseX, double mouseY, int button, int x, int y, int w, int h) {
         SidePanelContentGeometry geometry = calculateSidePanelContentGeometry(x, y, w, h);
         int sHeadX = geometry.headerX();
@@ -6234,69 +5592,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         }
 
         return false;
-    }
-
-    private boolean checkToggleClick(double mouseX, double mouseY, int x, int y, int w, int h, int clipY, int clipH) {
-        if (y < clipY || y + h > clipY + clipH) return false;
-        int btnW = 38;
-        int btnH = 15;
-        int btnX = x + w - btnW - 8;
-        int btnY = y + (h - btnH) / 2;
-        return mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
-    }
-
-    private int checkCycleClick(double mouseX, double mouseY, int x, int y, int w, int h, int clipY, int clipH) {
-        if (y < clipY || y + h > clipY + clipH) return 0;
-        int cycleW = 138;
-        int cycleH = 15;
-        int cycleX = x + w - cycleW - 8;
-        int cycleY = y + (h - cycleH) / 2;
-        int arrowW = 14;
-
-        if (mouseY >= cycleY && mouseY <= cycleY + cycleH) {
-            // Left arrow button: go back
-            if (mouseX >= cycleX && mouseX <= cycleX + arrowW) {
-                return -1;
-            }
-            // Right arrow button: go forward
-            int rightX = cycleX + cycleW - arrowW;
-            if (mouseX >= rightX && mouseX <= rightX + arrowW) {
-                return 1;
-            }
-            // Value container: left half goes back, right half goes forward
-            int valX = cycleX + arrowW;
-            int valW = cycleW - (arrowW * 2);
-            if (mouseX >= valX && mouseX <= valX + valW) {
-                return (mouseX < valX + valW / 2.0) ? -1 : 1;
-            }
-        }
-        return 0;
-    }
-
-    private int checkCounterClick(double mouseX, double mouseY, int x, int y, int w, int h, int clipY, int clipH) {
-        if (y < clipY || y + h > clipY + clipH) return 0;
-        int counterW = 86;
-        int counterH = 16;
-        int counterX = x + w - counterW - 8;
-        int counterY = y + (h - counterH) / 2;
-        int stepBtnW = 16;
-
-        if (mouseY >= counterY && mouseY <= counterY + counterH) {
-            if (mouseX >= counterX && mouseX <= counterX + stepBtnW) {
-                return -1;
-            } else if (mouseX >= counterX + counterW - stepBtnW && mouseX <= counterX + counterW) {
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private boolean checkButtonClick(double mouseX, double mouseY, int x, int y, int w, int h, int clipY, int clipH, int btnW) {
-        if (y < clipY || y + h > clipY + clipH) return false;
-        int btnH = 14;
-        int btnX = x + w - btnW - 8;
-        int btnY = y + (h - btnH) / 2;
-        return mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
     }
 
     @Override

@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.cfgscreen;
+package com.kingodogo.buildscape.cfgscreen.tabs;
 
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
@@ -9,8 +9,8 @@ import net.minecraft.client.gui.Font;
 import java.net.URI;
 import java.util.List;
 
-import static com.kingodogo.buildscape.cfgscreen.ConfigScreenDrawing.*;
-import static com.kingodogo.buildscape.cfgscreen.ConfigScreenHitTests.*;
+import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.*;
+import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenHitTests.*;
 
 /**
  * Renders and handles clicks for the Links tab of {@link BuildScapeConfigScreen}.

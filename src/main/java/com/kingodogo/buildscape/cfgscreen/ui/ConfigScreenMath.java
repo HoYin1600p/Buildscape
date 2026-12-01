@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.cfgscreen;
+package com.kingodogo.buildscape.cfgscreen.ui;
 
 import com.kingodogo.buildscape.config.PillarParticleConfig;
 
@@ -220,5 +220,90 @@ public final class ConfigScreenMath {
 
     public static int clamp255(int val) {
         return Math.max(0, Math.min(255, val));
+    }
+
+    public record PresetSideTabGeometry(int x, int y, int width, int height, int centerX, int centerY) {}
+    public record PresetPanelGeometry(int x, int y, int width) {}
+    public record SidePanelContentGeometry(int headerX, int headerY, int headerWidth,
+                                           int contentX, int contentY, int contentWidth, int contentHeight) {}
+    public record ItemToolbarGeometry(int filterWidth, int searchWidth, int namespaceWidth, int gap, int totalWidth) {}
+
+    public static PresetSideTabGeometry calculatePresetSideTabGeometry(int frameRight, int tabY, boolean hovered) {
+        int width = hovered ? 32 : 30;
+        int height = 30;
+        int x = frameRight - 2;
+        return new PresetSideTabGeometry(x, tabY, width, height, x + width / 2, tabY + height / 2);
+    }
+
+    public static PresetPanelGeometry calculatePresetPanelGeometry(int contentX, int contentY, int contentWidth,
+                                                                    int contentHeight, int groupHeight, int maximumWidth) {
+        int width = Math.min(Math.max(1, maximumWidth), Math.max(1, contentWidth - 16));
+        int x = contentX + (contentWidth - width) / 2;
+        int y = contentY + Math.max(8, (contentHeight - groupHeight) / 2);
+        return new PresetPanelGeometry(x, y, width);
+    }
+
+    public static SidePanelContentGeometry calculateSidePanelContentGeometry(int panelX, int panelY, int panelWidth, int panelHeight) {
+        int inset = 8;
+        int headerY = panelY + 9;
+        int headerHeight = 22;
+        int contentY = headerY + headerHeight + 4;
+        return new SidePanelContentGeometry(panelX + inset, headerY, panelWidth - inset * 2,
+                panelX + inset, contentY, panelWidth - inset * 2, panelY + panelHeight - inset - contentY);
+    }
+
+    public static ItemToolbarGeometry calculateItemToolbarGeometry(int availableWidth) {
+        int gap = 3;
+        int safeWidth = Math.max(120, availableWidth);
+        int filterWidth = safeWidth >= 255 ? Math.max(60, Math.min(92, safeWidth / 8))
+                : Math.max(24, (safeWidth - 51) / 4);
+        int namespaceWidth = safeWidth >= 255 ? Math.max(62, Math.min(128, safeWidth / 6)) : Math.max(30, filterWidth);
+        int searchWidth = Math.max(1, safeWidth - filterWidth * 3 - namespaceWidth - gap * 4);
+        return new ItemToolbarGeometry(filterWidth, searchWidth, namespaceWidth, gap,
+                filterWidth * 3 + searchWidth + namespaceWidth + gap * 4);
+    }
+
+    public static List<String> getCompactFilterLabels() {
+        return List.of("All", "Inventory", "Active");
+    }
+
+    public static int getItemToolbarControlHeight() {
+        return 15;
+    }
+
+    public static int calculateSystemContentHeight(int gap) {
+        return 5 * (36 + gap) - gap;
+    }
+
+    public static boolean isConfirmedAction(String pendingAction, String requestedAction) {
+        return requestedAction != null && requestedAction.equals(pendingAction);
+    }
+
+    public static int moveSelection(int current, int direction, int count) {
+        if (count <= 0) return 0;
+        return Math.floorMod(current + direction, count);
+    }
+
+    public static String normalizePresetName(String value) {
+        String normalized = value == null ? "" : value.trim();
+        if (normalized.isEmpty()) normalized = "Custom Preset";
+        return normalized.substring(0, Math.min(32, normalized.length()));
+    }
+
+    public static String formatDimensionName(String dimension) {
+        if (dimension == null || dimension.isEmpty()) {
+            return "Overworld";
+        }
+        String dim = dimension.toLowerCase(Locale.ROOT);
+        if (dim.contains("overworld")) return "Overworld";
+        if (dim.contains("the_nether") || dim.contains("nether")) return "The Nether";
+        if (dim.contains("the_end") || dim.contains("end")) return "The End";
+        int idx = dim.lastIndexOf(':');
+        if (idx >= 0 && idx < dim.length() - 1) {
+            dim = dim.substring(idx + 1);
+        }
+        dim = dim.replace('_', ' ');
+        if (dim.isEmpty()) return "";
+        return Character.toUpperCase(dim.charAt(0)) + dim.substring(1);
     }
 }

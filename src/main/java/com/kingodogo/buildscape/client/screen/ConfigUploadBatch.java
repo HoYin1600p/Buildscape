@@ -31,7 +31,7 @@ import java.util.function.Function;
  * after a send is the sent values), and a refusal restores the refused fields from that confirmed state, leaving
  * fields edited again since as they are.
  */
-final class ConfigUploadBatch {
+public final class ConfigUploadBatch {
     static final long DELAY_MS = 3000L;
 
     /** The scalar settings that can be edited one by one. */
@@ -133,7 +133,7 @@ final class ConfigUploadBatch {
     }
 
     /** The upload went out with {@code config}'s values: later edits are measured against them, not the server state. */
-    void measureFrom(PillarParticleConfig config) {
+    public void measureFrom(PillarParticleConfig config) {
         baseline = new Baseline(config);
     }
 
@@ -183,7 +183,7 @@ final class ConfigUploadBatch {
         }
     }
 
-    void edited(PillarParticleConfig config, long now) {
+    public void edited(PillarParticleConfig config, long now) {
         for (ConfigSetting setting : ConfigSetting.uploadable()) {
             edited(setting, config, now);
             boolean changed = fieldEdits.keySet().stream().anyMatch(field -> field.group == setting);
@@ -207,7 +207,7 @@ final class ConfigUploadBatch {
         }
     }
 
-    boolean hasPending() {
+    public boolean hasPending() {
         return !groups.isEmpty();
     }
 
@@ -250,7 +250,7 @@ final class ConfigUploadBatch {
     }
 
     /** The groups with edits waiting. */
-    Set<ConfigSetting> pendingSettings() {
+    public Set<ConfigSetting> pendingSettings() {
         return groups.isEmpty() ? EnumSet.noneOf(ConfigSetting.class) : EnumSet.copyOf(groups);
     }
 
@@ -258,7 +258,7 @@ final class ConfigUploadBatch {
      * {@code setting}'s edits will not be uploaded (edit access was lost during the wait): put the server's values
      * back into {@code config} and forget the edits, so the screen does not keep showing a change the server never got.
      */
-    void revert(ConfigSetting setting, PillarParticleConfig config) {
+    public void revert(ConfigSetting setting, PillarParticleConfig config) {
         if (setting == null) {
             return;
         }
@@ -292,7 +292,7 @@ final class ConfigUploadBatch {
      * those edited again since (still waiting, with their timer). The refusal normally comes after a snapshot that
      * already shows the server state; this makes the result the same when it comes first or without one.
      */
-    void refuse(ConfigSetting setting, PillarParticleConfig config) {
+    public void refuse(ConfigSetting setting, PillarParticleConfig config) {
         Set<ConfigSetting> targets = EnumSet.noneOf(ConfigSetting.class);
         for (ConfigSetting group : inFlight.groups) {
             if (setting == null || group == setting) {
@@ -387,7 +387,7 @@ final class ConfigUploadBatch {
     }
 
     /** The changed groups; they and their edits move from waiting to sent-and-unanswered. */
-    Set<ConfigSetting> take() {
+    public Set<ConfigSetting> take() {
         EnumSet<ConfigSetting> taken = EnumSet.noneOf(ConfigSetting.class);
         taken.addAll(groups);
         inFlight.groups.addAll(groups);

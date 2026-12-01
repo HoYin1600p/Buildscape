@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.cfgscreen;
+package com.kingodogo.buildscape.cfgscreen.ui;
 
 /**
  * Click hit-testing helpers for main and side-panel configuration rows.

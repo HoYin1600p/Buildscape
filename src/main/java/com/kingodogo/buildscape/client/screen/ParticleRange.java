@@ -9,7 +9,7 @@ import java.util.Locale;
  * value outside a range is kept and shown exactly; only an explicit edit of that one setting moves it in,
  * after a first click that says so ({@link Migration}).
  */
-enum ParticleRange {
+public enum ParticleRange {
     PATTERN_SPEED("Pattern Speed", 0.01D, 0.50D, 0.01D, 2, ""),
     PATTERN_SPREAD("Pattern Spread", 0.01D, 0.50D, 0.01D, 2, ""),
     PATTERN_INTENSITY("Pattern Intensity", 0.1D, 5.0D, 0.1D, 1, "x"),
@@ -20,13 +20,13 @@ enum ParticleRange {
 
     private static final double EPSILON = 1.0E-9D;
     /** How long the first click of a migration stays armed for the second one. */
-    static final long MIGRATION_WINDOW_MS = 6000L;
+    public static final long MIGRATION_WINDOW_MS = 6000L;
 
-    final String label;
-    final double min;
-    final double max;
-    final double step;
-    final int decimals;
+    public final String label;
+    public final double min;
+    public final double max;
+    public final double step;
+    public final int decimals;
     private final String suffix;
 
     ParticleRange(String label, double min, double max, double step, int decimals, String suffix) {
@@ -43,7 +43,7 @@ enum ParticleRange {
     }
 
     /** The in-range value an explicit edit of an out-of-range value lands on: the nearest bound. */
-    double nearestInRange(double value) {
+    public double nearestInRange(double value) {
         if (Double.isNaN(value) || value < min) {
             return min;
         }
@@ -51,7 +51,7 @@ enum ParticleRange {
     }
 
     /** The value as the counter shows it: the setting's usual precision, more digits only when it stores more. */
-    String formatValue(double value) {
+    public String formatValue(double value) {
         return plain(value) + suffix;
     }
 
@@ -72,7 +72,7 @@ enum ParticleRange {
     }
 
     /** Hover text for the counter. */
-    String tooltip(double value) {
+    public String tooltip(double value) {
         String range = "Range: " + formatBound(min) + " - " + formatBound(max);
         return isOutOfRange(value)
                 ? range + " (stored value " + plain(value) + " is outside it)"
@@ -80,12 +80,12 @@ enum ParticleRange {
     }
 
     /** Notice shown by the first click on an out-of-range value. */
-    String warning(double value) {
+    public String warning(double value) {
         return label + " " + plain(value) + " is " + (value > max ? "above the new limit" : "below the new minimum")
                 + "; the next click sets it to " + formatBound(nearestInRange(value));
     }
 
-    String migrated(double value) {
+    public String migrated(double value) {
         return label + " set to " + formatBound(nearestInRange(value));
     }
 
@@ -93,8 +93,8 @@ enum ParticleRange {
      * Two-click migration of one out-of-range setting. The first click only warns; a second click on the same
      * setting within {@link #MIGRATION_WINDOW_MS} commits the in-range value. Another setting's click starts over.
      */
-    static final class Migration {
-        enum Step {
+    public static final class Migration {
+        public enum Step {
             EDIT,
             WARN,
             COMMIT
@@ -105,7 +105,7 @@ enum ParticleRange {
         private long armedUntil;
 
         /** What a click on this setting does now; {@code scope} tells apart the same setting on another pillar. */
-        Step click(ParticleRange range, String scope, double value, long now) {
+        public Step click(ParticleRange range, String scope, double value, long now) {
             if (!range.isOutOfRange(value)) {
                 armed = null;
                 return Step.EDIT;

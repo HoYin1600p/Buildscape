@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.cfgscreen;
+package com.kingodogo.buildscape.cfgscreen.ui;
 
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.platform.Services;

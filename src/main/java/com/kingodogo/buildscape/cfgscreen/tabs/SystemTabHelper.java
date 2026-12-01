@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.cfgscreen;
+package com.kingodogo.buildscape.cfgscreen.tabs;
 
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.client.screen.ConfigBackgrounds;
@@ -9,7 +9,7 @@ import net.minecraft.client.gui.Font;
 
 import java.util.Locale;
 
-import static com.kingodogo.buildscape.cfgscreen.ConfigScreenHitTests.*;
+import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenHitTests.*;
 
 /**
  * Renders and handles clicks for the System tab of {@link BuildScapeConfigScreen}.

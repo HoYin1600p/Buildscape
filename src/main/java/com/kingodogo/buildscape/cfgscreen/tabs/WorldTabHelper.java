@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.cfgscreen;
+package com.kingodogo.buildscape.cfgscreen.tabs;
 
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.config.CosmeticsConfig;
@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.UUID;
 
-import static com.kingodogo.buildscape.cfgscreen.ConfigScreenHitTests.*;
+import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenHitTests.*;
 
 /**
  * Renders and handles clicks for the World tab of {@link BuildScapeConfigScreen}.

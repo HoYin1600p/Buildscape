@@ -182,6 +182,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             Minecraft mc = Minecraft.getInstance();
             ClientEvents.renderOverlay(pose, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             PillarOverlayHandler.renderOverlay(pose);
+            com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(pose);
             String text = TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
             if (text != null && !text.isEmpty()) {
                 net.minecraft.client.gui.GuiComponent.drawCenteredString(pose, mc.font, text,

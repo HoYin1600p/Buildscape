@@ -98,6 +98,7 @@ public final class ForgeClientEvents {
         if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
         ClientEvents.renderOverlay(event.getPoseStack(), event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight());
         PillarOverlayHandler.renderOverlay(event.getPoseStack());
+        com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(event.getPoseStack());
         Minecraft mc = Minecraft.getInstance();
         String text = TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
         if (text != null && !text.isEmpty()) {

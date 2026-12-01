@@ -139,6 +139,7 @@ public final class BuildscapeForgeClient {
             com.kingodogo.buildscape.adapter.client.ClientAccess.withGuiGraphics(graphics, () -> {
                 com.kingodogo.buildscape.client.ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
+                com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
                 if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,

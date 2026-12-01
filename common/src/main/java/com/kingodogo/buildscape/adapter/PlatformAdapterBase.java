@@ -4207,4 +4207,88 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     public net.minecraft.client.gui.components.AbstractWidget wrapCustomWidget(int x, int y, int width, int height, net.minecraft.network.chat.Component message, com.kingodogo.buildscape.client.screen.widget.ICustomWidget customWidget) {
         return ClientAccess.wrapCustomWidget(x, y, width, height, message, customWidget);
     }
+
+    @Override
+    public void setSawTemplateModelData(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StringLightShape shape) {
+        if (stack == null || stack.isEmpty()) return;
+        if (shape == null || shape == com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
+            stack.remove(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
+        } else {
+            int idx = switch (shape) {
+                case CUBE -> 1;
+                case TINY_CUBE -> 2;
+                case POINTED -> 3;
+                case MEDIUM_POINTED -> 4;
+                case TINY_POINTED -> 5;
+                default -> 0;
+            };
+            if (idx > 0) {
+                stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                        new net.minecraft.world.item.component.CustomModelData(idx));
+            }
+        }
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack createStringLightPreviewStack(net.minecraft.world.level.block.state.BlockState state, com.kingodogo.buildscape.block.StringLightShape shape) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(state.getBlock());
+        boolean lit = state.hasProperty(com.kingodogo.buildscape.block.StringLightBlock.LIT)
+                && state.getValue(com.kingodogo.buildscape.block.StringLightBlock.LIT);
+        int shapeIdx = switch (shape) {
+            case DEFAULT -> 1;
+            case CUBE -> 2;
+            case TINY_CUBE -> 3;
+            case POINTED -> 4;
+            case MEDIUM_POINTED -> 5;
+            case TINY_POINTED -> 6;
+        };
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                new net.minecraft.world.item.component.CustomModelData(lit ? shapeIdx + 6 : shapeIdx));
+        return stack;
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack createStringLightDropStack(net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(state.getBlock());
+        com.kingodogo.buildscape.block.StringLightShape shape = state.hasProperty(com.kingodogo.buildscape.block.StringLightBlock.SHAPE)
+                ? state.getValue(com.kingodogo.buildscape.block.StringLightBlock.SHAPE)
+                : com.kingodogo.buildscape.block.StringLightShape.DEFAULT;
+        if (shape != com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
+            stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                    net.minecraft.world.item.component.BlockItemStateProperties.EMPTY.with(com.kingodogo.buildscape.block.StringLightBlock.SHAPE, shape));
+            int shapeIdx = switch (shape) {
+                case DEFAULT -> 1;
+                case CUBE -> 2;
+                case TINY_CUBE -> 3;
+                case POINTED -> 4;
+                case MEDIUM_POINTED -> 5;
+                case TINY_POINTED -> 6;
+            };
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+                    new net.minecraft.world.item.component.CustomModelData(shapeIdx));
+        }
+        return stack;
+    }
+
+    @Override
+    public com.kingodogo.buildscape.block.StringLightShape getStringLightItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props != null) {
+            return props.get(com.kingodogo.buildscape.block.StringLightBlock.SHAPE);
+        }
+        return null;
+    }
+
+    @Override
+    public net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
+        return new net.minecraft.world.item.BlockItem(block, properties) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                com.kingodogo.buildscape.block.StringLightBlock.appendShapeTooltip(stack, tooltip::add);
+                super.appendHoverText(stack, context, tooltip, flag);
+            }
+        };
+    }
+
 }

@@ -4289,7 +4289,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
 
     @Override
-    public void renderScaledGuiItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
+    public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
         if (Math.abs(scale - 1.0f) < 0.001f) {
             renderGuiItem(graphics, stack, x, y);
             return;

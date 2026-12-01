@@ -4230,4 +4230,23 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         };
     }
 
+
+    @Override
+    public void renderScaledGuiItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            renderGuiItem(graphics, stack, x, y);
+            return;
+        }
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
+            gfx.pose().pushPose();
+            gfx.pose().translate(x, y, 0);
+            gfx.pose().scale(scale, scale, 1.0f);
+            try {
+                gfx.renderItem(stack, 0, 0);
+            } finally {
+                gfx.pose().popPose();
+            }
+        }
+    }
+
 }

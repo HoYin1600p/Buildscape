@@ -637,4 +637,22 @@ public interface IPlatformAdapter {
         renderGuiItem(graphics, stack, x, y);
     }
     void renderGuiItemDecorations(Object poseStackOrGraphics, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y);
+
+    default void setSawTemplateModelData(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StringLightShape shape) {}
+
+    default net.minecraft.world.item.ItemStack createStringLightPreviewStack(net.minecraft.world.level.block.state.BlockState state, com.kingodogo.buildscape.block.StringLightShape shape) {
+        return new net.minecraft.world.item.ItemStack(state.getBlock());
+    }
+
+    default net.minecraft.world.item.ItemStack createStringLightDropStack(net.minecraft.world.level.block.state.BlockState state) {
+        return new net.minecraft.world.item.ItemStack(state.getBlock());
+    }
+
+    default com.kingodogo.buildscape.block.StringLightShape getStringLightItemShape(net.minecraft.world.item.ItemStack stack) {
+        return null;
+    }
+
+    default net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
+        return new net.minecraft.world.item.BlockItem(block, properties);
+    }
 }

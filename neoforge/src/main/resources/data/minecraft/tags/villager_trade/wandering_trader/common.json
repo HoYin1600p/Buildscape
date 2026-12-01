@@ -1,7 +1,6 @@
 {
   "values": [
     "buildscape:wandering_trader/emerald_mangrove_propagule",
-    "buildscape:wandering_trader/emerald_poplar_sapling",
     "buildscape:wandering_trader/emerald_cherry_sapling",
     "buildscape:wandering_trader/emerald_pale_oak_sapling",
     "buildscape:wandering_trader/emerald_red_monets",
@@ -24,7 +23,6 @@
     "buildscape:wandering_trader/emerald_icicle",
     "buildscape:wandering_trader/emerald_sulfur_spike",
     "buildscape:wandering_trader/emerald_sulfur",
-    "buildscape:wandering_trader/emerald_cinnabar",
-    "buildscape:wandering_trader/emerald_poplar_sapling_2"
+    "buildscape:wandering_trader/emerald_cinnabar"
   ]
 }

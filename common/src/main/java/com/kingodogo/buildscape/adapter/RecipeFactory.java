@@ -37,7 +37,7 @@ public final class RecipeFactory {
             Services.REGISTRY.registerRecipeSerializer("shapeless_durability", ShapelessDurabilitySerializer::new);
     private static final RegistrySupplier<RecipeSerializer<SawTemplateAttachRecipe>> SAW_TEMPLATE_ATTACH =
             Services.REGISTRY.registerRecipeSerializer("saw_template_attach",
-                    () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(SawTemplateAttachRecipe::new));
+                    () -> new CustomRecipe.Serializer<>(SawTemplateAttachRecipe::new));
     private static final RegistrySupplier<RecipeSerializer<ClearShulkerFiltersRecipe>> CLEAR_SHULKER_FILTERS =
             Services.REGISTRY.registerRecipeSerializer("clear_shulker_filters",
                     () -> new CustomRecipe.Serializer<>(ClearShulkerFiltersRecipe::new));
@@ -244,8 +244,7 @@ public final class RecipeFactory {
                     ((com.kingodogo.buildscape.item.SawShapeTemplateItem) pair[1].getItem()).getShape());
             return out;
         }
-        @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
-        @Override public RecipeSerializer<?> getSerializer() { return SAW_TEMPLATE_ATTACH.get(); }
+        @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return SAW_TEMPLATE_ATTACH.get(); }
         private static ItemStack[] findPair(CraftingInput input) {
             ItemStack saw = ItemStack.EMPTY, tmpl = ItemStack.EMPTY;
             for (int i = 0; i < input.size(); i++) {
@@ -482,7 +481,7 @@ public final class RecipeFactory {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ConfettiConfigureRecipe(CraftingBookCategory.MISC));
             }
             case "saw_template_attach" -> {
-                return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new SawTemplateAttachRecipe(CraftingBookCategory.MISC));
+                return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new SawTemplateAttachRecipe(CraftingBookCategory.MISC));
             }
             case "clear_shulker_filters" -> {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ClearShulkerFiltersRecipe(CraftingBookCategory.MISC));

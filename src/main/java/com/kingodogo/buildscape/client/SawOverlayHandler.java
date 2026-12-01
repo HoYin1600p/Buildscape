@@ -62,43 +62,54 @@ public class SawOverlayHandler {
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
         String title = state.getBlock().getName().getString();
-        String label = shortShapeName(current) + " \u2192 " + shortShapeName(next);
+        String leftText = shortShapeName(current);
+        String midArrow = "\u2192";
+        String rightText = shortShapeName(next);
 
         int titleWidth = font.width(title);
-        int labelWidth = font.width(label);
-        int previewRowWidth = ICON_SIZE + 8 + ARROW_WIDTH + 8 + ICON_SIZE;
+        int midArrowWidth = font.width(midArrow);
+        int leftTextWidth = font.width(leftText);
+        int maxSideTextWidth = Math.max(font.width("Tiny Pointed"), font.width("Med Pointed"));
+        int minHalfForText = (midArrowWidth / 2) + 5 + maxSideTextWidth + 10;
+        int minHalfForIcons = (ARROW_WIDTH / 2) + 12 + ICON_SIZE + 10;
+        int halfWidth = Math.max(Math.max(minHalfForText, minHalfForIcons), (titleWidth + 18) / 2);
 
-        int overlayWidth = Math.max(titleWidth, Math.max(labelWidth, previewRowWidth)) + 16;
+        int overlayWidth = halfWidth * 2;
         int overlayHeight = 8 + 11 + ICON_SIZE + 11 + 6;
 
         int x = screenWidth - overlayWidth - MARGIN_RIGHT;
         int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
+        int centerX = x + overlayWidth / 2;
 
         PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
-        int titleX = x + (overlayWidth - titleWidth) / 2;
+        int titleX = centerX - titleWidth / 2;
         int titleY = y + 5;
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, 0xFFFFD700);
 
-        int rowStartX = x + (overlayWidth - previewRowWidth) / 2;
         int iconY = titleY + 12;
-        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, rowStartX, iconY);
-
-        int arrowX = rowStartX + ICON_SIZE + 8;
+        int arrowX = centerX - ARROW_WIDTH / 2;
         int arrowY = iconY + 5;
+        int leftIconX = arrowX - 12 - ICON_SIZE;
+        int rightIconX = arrowX + ARROW_WIDTH + 12;
+
+        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, leftIconX, iconY);
         drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
 
         int sawX = arrowX + 2;
         int sawY = arrowY - 5;
-        Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
+        Services.PLATFORM.renderHudScaledItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
 
-        int nextIconX = arrowX + ARROW_WIDTH + 8;
-        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, nextIconX, iconY);
+        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY);
 
-        int labelX = x + (overlayWidth - labelWidth) / 2;
         int labelY = iconY + ICON_SIZE + 3;
         int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, label, labelX, labelY, labelColor);
+        int midArrowX = centerX - midArrowWidth / 2;
+        int leftTextX = midArrowX - 5 - leftTextWidth;
+        int rightTextX = midArrowX + midArrowWidth + 5;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, leftText, leftTextX, labelY, labelColor);
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, midArrow, midArrowX, labelY, 0xFF55FFFF);
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, rightText, rightTextX, labelY, labelColor);
     }
 
     private static void drawPixelArrow(Object graphics, int x, int y, int color) {

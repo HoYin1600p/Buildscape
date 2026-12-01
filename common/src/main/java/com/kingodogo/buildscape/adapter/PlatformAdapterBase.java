@@ -1476,10 +1476,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public void applyFoodEffects(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, net.minecraft.world.item.ItemStack foodStack) {
         if (player == null || foodStack == null || foodStack.isEmpty()) return;
-        net.minecraft.world.food.FoodProperties food = foodStack.get(net.minecraft.core.component.DataComponents.FOOD);
-        if (food != null) {
-            player.getFoodData().eat(food);
-        }
+        foodStack.finishUsingItem(level, player);
     }
 
     @Override

@@ -180,9 +180,13 @@ public final class RenderFactory {
     public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks, PoseStack poseStack, Object bufferSource, int packedLight) {
         if (entity == null) return;
         try {
-            Minecraft.getInstance().getEntityRenderDispatcher().render(
-                    entity, x, y, z, yaw, partialTicks, poseStack, (MultiBufferSource) bufferSource, packedLight
-            );
+            var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+            dispatcher.setRenderShadow(false);
+            try {
+                dispatcher.render(entity, x, y, z, yaw, partialTicks, poseStack, (MultiBufferSource) bufferSource, packedLight);
+            } finally {
+                dispatcher.setRenderShadow(true);
+            }
         } catch (Throwable ignored) {}
     }
 

@@ -36,6 +36,9 @@ public final class RecipeFactory {
             Services.REGISTRY.registerRecipeSerializer("shaped_durability", ShapedDurabilitySerializer::new);
     private static final RegistrySupplier<RecipeSerializer<ShapelessDurabilityRecipe>> SHAPELESS_DURABILITY =
             Services.REGISTRY.registerRecipeSerializer("shapeless_durability", ShapelessDurabilitySerializer::new);
+    private static final RegistrySupplier<RecipeSerializer<SawTemplateAttachRecipe>> SAW_TEMPLATE_ATTACH =
+            Services.REGISTRY.registerRecipeSerializer("saw_template_attach",
+                    () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(SawTemplateAttachRecipe::new));
     private static final RegistrySupplier<RecipeSerializer<ClearShulkerFiltersRecipe>> CLEAR_SHULKER_FILTERS =
             Services.REGISTRY.registerRecipeSerializer("clear_shulker_filters",
                     () -> new SimpleCraftingRecipeSerializer<>(ClearShulkerFiltersRecipe::new));
@@ -219,6 +222,35 @@ public final class RecipeFactory {
             NonNullList<Ingredient> ingredients = NonNullList.create();
             ingredients.addAll(values);
             return ingredients;
+        }
+    }
+
+    public static final class SawTemplateAttachRecipe extends CustomRecipe {
+        public SawTemplateAttachRecipe(CraftingBookCategory category) { super(category); }
+        @Override public boolean matches(CraftingInput input, Level level) {
+            return findPair(input) != null;
+        }
+        @Override public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+            ItemStack[] pair = findPair(input);
+            if (pair == null) return ItemStack.EMPTY;
+            ItemStack out = pair[0].copy();
+            out.setCount(1);
+            com.kingodogo.buildscape.item.SawItem.setAttachedTemplate(out,
+                    ((com.kingodogo.buildscape.item.SawShapeTemplateItem) pair[1].getItem()).getShape());
+            return out;
+        }
+        @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+        @Override public RecipeSerializer<?> getSerializer() { return SAW_TEMPLATE_ATTACH.get(); }
+        private static ItemStack[] findPair(CraftingInput input) {
+            ItemStack saw = ItemStack.EMPTY, tmpl = ItemStack.EMPTY;
+            for (int i = 0; i < input.size(); i++) {
+                ItemStack s = input.getItem(i);
+                if (s.isEmpty()) continue;
+                if (s.getItem() instanceof com.kingodogo.buildscape.item.SawItem && saw.isEmpty()) saw = s;
+                else if (s.getItem() instanceof com.kingodogo.buildscape.item.SawShapeTemplateItem && tmpl.isEmpty()) tmpl = s;
+                else return null;
+            }
+            return (!saw.isEmpty() && !tmpl.isEmpty()) ? new ItemStack[]{saw, tmpl} : null;
         }
     }
 
@@ -451,6 +483,9 @@ public final class RecipeFactory {
         switch (type) {
             case "confetti_configure" -> {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new ConfettiConfigureRecipe(CraftingBookCategory.MISC));
+            }
+            case "saw_template_attach" -> {
+                return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new SawTemplateAttachRecipe(CraftingBookCategory.MISC));
             }
             case "clear_shulker_filters" -> {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new ClearShulkerFiltersRecipe(CraftingBookCategory.MISC));

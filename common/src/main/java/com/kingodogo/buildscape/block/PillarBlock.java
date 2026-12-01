@@ -485,13 +485,16 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
             }
         }
 
-        if (player.isShiftKeyDown()) {
-            ItemStack displayed = pillarBE.getDisplayedItem();
-            boolean isSpawnEgg = !displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed);
-
-            if (isSpawnEgg) {
-                pillarBE.rotateFacing();
-                float facingYaw = pillarBE.getFacingYaw();
+        if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
+            BlockPos targetPos = findTopBlock(level, pos);
+            BlockEntity targetEntity = level.getBlockEntity(targetPos);
+            PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
+                    ? topBE
+                    : pillarBE;
+            ItemStack displayed = targetBE.getDisplayedItem();
+            if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) {
+                targetBE.rotateFacing();
+                float facingYaw = targetBE.getFacingYaw();
                 String direction = getDirectionName(facingYaw);
                 Services.PLATFORM.sendActionBarMessage(
                         player,
@@ -499,20 +502,22 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 );
                 Services.PLATFORM.playButtonClick(level, pos);
                 return InteractionResult.SUCCESS;
-            } else {
-                pillarBE.cycleParticlePattern();
-                String pattern = pillarBE.getParticlePattern();
-                if (pattern == null) {
-                    pattern = "default";
-                }
-                ChatFormatting color = getPatternColor(pattern);
-                Services.PLATFORM.sendActionBarMessage(
-                        player,
-                        ComponentHelper.literal(pattern).withStyle(color)
-                );
-                Services.PLATFORM.playButtonClick(level, pos);
-                return InteractionResult.SUCCESS;
             }
+        }
+
+        if (player.isShiftKeyDown()) {
+            pillarBE.cycleParticlePattern();
+            String pattern = pillarBE.getParticlePattern();
+            if (pattern == null) {
+                pattern = "default";
+            }
+            ChatFormatting color = getPatternColor(pattern);
+            Services.PLATFORM.sendActionBarMessage(
+                    player,
+                    ComponentHelper.literal(pattern).withStyle(color)
+            );
+            Services.PLATFORM.playButtonClick(level, pos);
+            return InteractionResult.SUCCESS;
         }
 
         BlockPos topBlockPos = findTopBlock(level, pos);

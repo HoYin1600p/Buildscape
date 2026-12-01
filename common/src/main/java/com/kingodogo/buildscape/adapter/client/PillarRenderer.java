@@ -40,6 +40,8 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
             item.clear();
             display = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(entity, partialTick);
             display.lightCoords = light;
+            display.shadowRadius = 0.0F;
+            display.shadowPieces.clear();
             transform.set(pose.last().pose());
         }
     }

@@ -88,6 +88,31 @@ public final class ClientPillarVariants {
         }
         if (entity instanceof net.minecraft.world.entity.animal.wolf.Wolf)
             entity.setComponent(DataComponents.WOLF_COLLAR, namedColor(state));
+        if (entity instanceof net.minecraft.world.entity.animal.pig.Pig) {
+            String variant = named(state, "temperate", "warm", "cold");
+            if (variant != null) entity.setComponent(DataComponents.PIG_VARIANT, registry.lookupOrThrow(Registries.PIG_VARIANT)
+                    .getOrThrow(ResourceKey.create(Registries.PIG_VARIANT, Identifier.withDefaultNamespace(variant))));
+        }
+        if (entity instanceof net.minecraft.world.entity.animal.chicken.Chicken) {
+            String variant = named(state, "temperate", "warm", "cold");
+            if (variant != null) entity.setComponent(DataComponents.CHICKEN_VARIANT, registry.lookupOrThrow(Registries.CHICKEN_VARIANT)
+                    .getOrThrow(ResourceKey.create(Registries.CHICKEN_VARIANT, Identifier.withDefaultNamespace(variant))));
+        }
+        if (entity instanceof net.minecraft.world.entity.animal.cow.Cow) {
+            String variant = named(state, "temperate", "warm", "cold");
+            if (variant != null) entity.setComponent(DataComponents.COW_VARIANT, registry.lookupOrThrow(Registries.COW_VARIANT)
+                    .getOrThrow(ResourceKey.create(Registries.COW_VARIANT, Identifier.withDefaultNamespace(variant))));
+        }
+        if (entity instanceof net.minecraft.world.entity.monster.Shulker) {
+            DyeColor shulkerColor = namedColorOrNull(state);
+            if (shulkerColor != null) entity.setComponent(DataComponents.SHULKER_COLOR, shulkerColor);
+        }
+        String entityTypeDesc = entity.getType().getDescriptionId();
+        if (entityTypeDesc.endsWith(".zombie_nautilus")) {
+            String variant = named(state, "temperate", "warm", "coral");
+            if (variant != null) entity.setComponent(DataComponents.ZOMBIE_NAUTILUS_VARIANT, registry.lookupOrThrow(Registries.ZOMBIE_NAUTILUS_VARIANT)
+                    .getOrThrow(ResourceKey.create(Registries.ZOMBIE_NAUTILUS_VARIANT, Identifier.withDefaultNamespace(variant))));
+        }
         if (entity instanceof net.minecraft.world.entity.animal.frog.Frog) {
             String variant = named(state, "temperate", "warm", "cold");
             if (variant != null) entity.setComponent(DataComponents.FROG_VARIANT, registry.lookupOrThrow(Registries.FROG_VARIANT)
@@ -152,6 +177,10 @@ public final class ClientPillarVariants {
     private static String named(MobState state, String... names) {
         int index = namedIndex(state, names);
         return index < 0 ? null : names[index].split("\\|")[0];
+    }
+    private static DyeColor namedColorOrNull(MobState state) {
+        for (DyeColor color : DyeColor.values()) if (state.parsedStates.contains(color.getName())) return color;
+        return null;
     }
     private static DyeColor namedColor(MobState state) {
         for (DyeColor color : DyeColor.values()) if (state.parsedStates.contains(color.getName())) return color;

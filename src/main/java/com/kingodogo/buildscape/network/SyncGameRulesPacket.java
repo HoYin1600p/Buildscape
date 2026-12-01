@@ -15,16 +15,26 @@ public class SyncGameRulesPacket implements CommonPacket {
     public final boolean disableGhastGriefing;
     public final boolean cakeStacking;
     public final boolean waterBottleStacking;
+    public final boolean cushionEntities;
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
                                boolean disableCreeperGriefing, boolean disableGhastGriefing,
                                boolean cakeStacking, boolean waterBottleStacking) {
+        this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
+                cakeStacking, waterBottleStacking, true);
+    }
+
+    public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
+                               boolean disableCreeperGriefing, boolean disableGhastGriefing,
+                               boolean cakeStacking, boolean waterBottleStacking,
+                               boolean cushionEntities) {
         this.fastLeafDecay = fastLeafDecay;
         this.disableEndermanGriefing = disableEndermanGriefing;
         this.disableCreeperGriefing = disableCreeperGriefing;
         this.disableGhastGriefing = disableGhastGriefing;
         this.cakeStacking = cakeStacking;
         this.waterBottleStacking = waterBottleStacking;
+        this.cushionEntities = cushionEntities;
     }
 
     public SyncGameRulesPacket(FriendlyByteBuf buffer) {
@@ -34,6 +44,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         this.disableGhastGriefing = buffer.readBoolean();
         this.cakeStacking = buffer.readBoolean();
         this.waterBottleStacking = buffer.readBoolean();
+        this.cushionEntities = buffer.isReadable() ? buffer.readBoolean() : true;
     }
 
     public static SyncGameRulesPacket decode(FriendlyByteBuf buffer) {
@@ -59,6 +70,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         buffer.writeBoolean(state.disableGhastGriefing);
         buffer.writeBoolean(state.cakeStacking);
         buffer.writeBoolean(state.waterBottleStacking);
+        buffer.writeBoolean(state.cushionEntities);
     }
 
     @Override
@@ -69,5 +81,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         ModGameRules.clientDisableGhastGriefing = this.disableGhastGriefing;
         ModGameRules.clientCakeStacking = this.cakeStacking;
         ModGameRules.clientWaterBottleStacking = this.waterBottleStacking;
+        ModGameRules.clientCushionEntities = this.cushionEntities;
+        com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES = this.cushionEntities;
     }
 }

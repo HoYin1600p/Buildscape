@@ -144,25 +144,6 @@ processResources {
         exclude 'data/buildscape/tags/block/**'
         exclude 'data/buildscape/tags/item/**'
     }
-    if (targetMinecraft in ['26.3', '26.4']) {
-        def policyFile = new File(templateRoot, 'shared/src/main/java/com/kingodogo/buildscape/registry/ContentRemovalPolicy.java')
-        if (policyFile.isFile()) {
-            def policyText = policyFile.getText('UTF-8')
-            def ids = [] as Set
-            (policyText =~ /new Removal\("buildscape:([^"]+)"/).each { m -> ids.add(m[1]) }
-            def poplarSection = (policyText =~ /String\[\]\s+poplarRemovals\s*=\s*\{([^}]+)\}/)
-            if (poplarSection.find()) {
-                (poplarSection.group(1) =~ /"([^"]+)"/).each { m -> ids.add(m[1]) }
-            }
-            ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
-             'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'].each { c ->
-                ['_concrete_slab', '_concrete_stairs', '_wool_slab', '_wool_stairs'].each { suf ->
-                    ids.add("${c}${suf}".toString())
-                }
-            }
-            ids.each { id -> exclude "data/buildscape/loot_table/blocks/${id}.json" }
-        }
-    }
 }
 
 jar {

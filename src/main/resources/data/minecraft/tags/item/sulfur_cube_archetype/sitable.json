@@ -1,20 +1,68 @@
 {
   "values": [
-    "buildscape:black_cushion",
-    "buildscape:blue_cushion",
-    "buildscape:brown_cushion",
-    "buildscape:cyan_cushion",
-    "buildscape:gray_cushion",
-    "buildscape:green_cushion",
-    "buildscape:light_blue_cushion",
-    "buildscape:light_gray_cushion",
-    "buildscape:lime_cushion",
-    "buildscape:magenta_cushion",
-    "buildscape:orange_cushion",
-    "buildscape:pink_cushion",
-    "buildscape:purple_cushion",
-    "buildscape:red_cushion",
-    "buildscape:white_cushion",
-    "buildscape:yellow_cushion"
+    {
+      "id": "buildscape:black_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_cushion",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_cushion",
+      "required": false
+    }
   ]
 }

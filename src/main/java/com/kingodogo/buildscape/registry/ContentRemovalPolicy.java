@@ -409,6 +409,7 @@ public final class ContentRemovalPolicy {
             list263.add(new Removal("buildscape:" + c + "_concrete_stairs", "block+item", "minecraft:" + c + "_concrete_stairs"));
             list263.add(new Removal("buildscape:" + c + "_wool_slab", "block+item", "minecraft:" + c + "_wool_slab"));
             list263.add(new Removal("buildscape:" + c + "_wool_stairs", "block+item", "minecraft:" + c + "_wool_stairs"));
+            list263.add(new Removal("buildscape:" + c + "_cushion", "block+item", "minecraft:" + c + "_cushion"));
         }
         MINECRAFT_263 = List.copyOf(list263);
     }

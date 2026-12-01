@@ -2112,7 +2112,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         } else if ("items".equals(current.id)) {
             int presetBtnW = 32;
             int presetBtnH = 24;
-            int presetBtnX = (x + w + 4) - presetBtnW;
+            int presetBtnX = (x + w) - presetBtnW - 4;
             int presetBtnY = y + (catHeaderH - presetBtnH) / 2;
             boolean presetOpen = sidePanelProgress > 0.05f && sidePanelType == SidePanelType.PRESETS && !isSidePanelClosing;
             boolean hoverPresetBtn = mouseX >= presetBtnX && mouseX <= presetBtnX + presetBtnW && mouseY >= presetBtnY && mouseY <= presetBtnY + presetBtnH;
@@ -2922,7 +2922,9 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
 
         boolean treeBreaker = CosmeticsConfig.get().getCreativeTreeBreaker(playerUuid);
         boolean shulkerPeek = CosmeticsConfig.get().getShulkerPreview(playerUuid);
-        boolean cushionEntities = CosmeticsConfig.get().getCushionEntities(playerUuid);
+        boolean cushionEntities = level != null
+                ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CUSHION_ENTITIES, ModGameRules.clientCushionEntities)
+                : CosmeticsConfig.get().getCushionEntities(playerUuid);
         boolean fastLeaves = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FAST_LEAF_DECAY, ModGameRules.clientFastLeafDecay) : ModGameRules.clientFastLeafDecay;
         boolean endermanGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_ENDERMAN_GRIEFING, ModGameRules.clientDisableEndermanGriefing) : ModGameRules.clientDisableEndermanGriefing;
         boolean creeperGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_CREEPER_GRIEFING, ModGameRules.clientDisableCreeperGriefing) : ModGameRules.clientDisableCreeperGriefing;
@@ -3430,40 +3432,47 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         int bevelHighlight = applyAlpha(COLOR_BEVEL_HIGHLIGHT, alpha);
 
         Services.PLATFORM.fill(poseStackOrGraphics, btnX, btnY, btnX + 1, btnY + btnH, black);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnRight - 1, btnY, btnRight, btnY + btnH, black);
         Services.PLATFORM.fill(poseStackOrGraphics, btnX, btnY, btnRight, btnY + 1, black);
         Services.PLATFORM.fill(poseStackOrGraphics, btnX, btnY + btnH - 1, btnRight, btnY + btnH, black);
 
         drawVerticalGradientLine(poseStackOrGraphics, btnX + 1, btnY + 1, btnH - 2, COLOR_BORDER_GRADIENT_START, COLOR_BORDER_SHADOW, alpha);
-        drawHorizontalGradientLine(poseStackOrGraphics, btnX + 1, btnY + 1, btnW - 1, COLOR_BORDER_GRADIENT_START, COLOR_BORDER_GRADIENT_END, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 1, btnY + btnH - 2, btnRight, btnY + btnH - 1, shadow);
+        drawVerticalGradientLine(poseStackOrGraphics, btnRight - 2, btnY + 1, btnH - 2, COLOR_BORDER_GRADIENT_END, COLOR_BORDER_SHADOW, alpha);
+        drawHorizontalGradientLine(poseStackOrGraphics, btnX + 1, btnY + 1, btnW - 2, COLOR_BORDER_GRADIENT_START, COLOR_BORDER_GRADIENT_END, alpha);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 1, btnY + btnH - 2, btnRight - 1, btnY + btnH - 1, shadow);
 
         Services.PLATFORM.fill(poseStackOrGraphics, btnX + 2, btnY + 2, btnX + 3, btnY + btnH - 2, band);
-        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 2, btnY + 2, btnRight, btnY + 3, band);
-        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 2, btnY + btnH - 3, btnRight, btnY + btnH - 2, band);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnRight - 3, btnY + 2, btnRight - 2, btnY + btnH - 2, band);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 2, btnY + 2, btnRight - 2, btnY + 3, band);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 2, btnY + btnH - 3, btnRight - 2, btnY + btnH - 2, band);
 
         Services.PLATFORM.fill(poseStackOrGraphics, btnX + 3, btnY + 3, btnX + 4, btnY + btnH - 3, bevelShadow);
-        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 3, btnY + 3, btnRight, btnY + 4, bevelShadow);
-        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 3, btnY + btnH - 4, btnRight, btnY + btnH - 3, bevelHighlight);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnRight - 4, btnY + 3, btnRight - 3, btnY + btnH - 3, bevelHighlight);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 3, btnY + 3, btnRight - 3, btnY + 4, bevelShadow);
+        Services.PLATFORM.fill(poseStackOrGraphics, btnX + 3, btnY + btnH - 4, btnRight - 3, btnY + btnH - 3, bevelHighlight);
 
         int faceX = btnX + 4;
         int faceY = btnY + 4;
-        int faceW = btnRight - faceX;
+        int faceW = btnW - 8;
         int faceH = btnH - 8;
+        int faceRight = faceX + faceW;
         int bgCol = active
                 ? (hover ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG_ACTIVE)
                 : (hover ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG);
-        Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, btnRight, faceY + faceH, applyAlpha(bgCol, alpha));
+        Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, faceRight, faceY + faceH, applyAlpha(bgCol, alpha));
 
         if (active) {
             int accentGlow = applyAlpha(COLOR_ACCENT, (hover ? 0.90f : 0.70f) * alpha);
             Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, faceX + 1, faceY + faceH, accentGlow);
-            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, btnRight, faceY + 1, accentGlow);
-            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY + faceH - 1, btnRight, faceY + faceH, accentGlow);
+            Services.PLATFORM.fill(poseStackOrGraphics, faceRight - 1, faceY, faceRight, faceY + faceH, accentGlow);
+            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, faceRight, faceY + 1, accentGlow);
+            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY + faceH - 1, faceRight, faceY + faceH, accentGlow);
         } else if (hover) {
             int hoverGlow = applyAlpha(COLOR_ROW_BORDER_HOVER, alpha * 0.75f);
             Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, faceX + 1, faceY + faceH, hoverGlow);
-            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, btnRight, faceY + 1, hoverGlow);
-            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY + faceH - 1, btnRight, faceY + faceH, hoverGlow);
+            Services.PLATFORM.fill(poseStackOrGraphics, faceRight - 1, faceY, faceRight, faceY + faceH, hoverGlow);
+            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY, faceRight, faceY + 1, hoverGlow);
+            Services.PLATFORM.fill(poseStackOrGraphics, faceX, faceY + faceH - 1, faceRight, faceY + faceH, hoverGlow);
         }
 
         int cx = faceX + faceW / 2;
@@ -4624,7 +4633,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             case "items" -> {
                 int presetBtnW = 32;
                 int presetBtnH = 24;
-                int presetBtnX = (contentX + contentW + 4) - presetBtnW;
+                int presetBtnX = (contentX + contentW) - presetBtnW - 4;
                 int presetBtnY = contentY + (catHeaderH - presetBtnH) / 2;
                 if (mouseX >= presetBtnX && mouseX <= presetBtnX + presetBtnW
                         && mouseY >= presetBtnY && mouseY <= presetBtnY + presetBtnH) {
@@ -5065,8 +5074,15 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
 
                 // Row 2: Cushion Entities
                 if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-                    boolean val = !CosmeticsConfig.get().getCushionEntities(playerUuid);
+                    boolean cur = level != null
+                            ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CUSHION_ENTITIES, ModGameRules.clientCushionEntities)
+                            : CosmeticsConfig.get().getCushionEntities(playerUuid);
+                    boolean val = !cur;
+                    ModGameRules.clientCushionEntities = val;
                     CosmeticsConfig.get().setCushionEntities(playerUuid, val);
+                    if (level != null) {
+                        PacketFactory.sendToServer(new UpdateGameRulePacket("cushionEntities", val));
+                    }
                     return true;
                 }
                 curY += h + gap;

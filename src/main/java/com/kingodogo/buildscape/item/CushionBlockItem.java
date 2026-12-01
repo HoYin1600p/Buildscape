@@ -29,7 +29,8 @@ public class CushionBlockItem extends BlockItem {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        if (!CushionBlock.USE_CUSHION_ENTITIES || (context.getPlayer() != null && context.getPlayer().isShiftKeyDown())) {
+        if (!com.kingodogo.buildscape.world.ModGameRules.isCushionEntitiesEnabled()
+                || (context.getPlayer() != null && context.getPlayer().isShiftKeyDown())) {
             return super.useOn(context);
         }
 

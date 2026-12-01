@@ -2,7 +2,10 @@
   "replace": false,
   "values": [
     "buildscape:black_carpet_layers",
-    "buildscape:black_cushion",
+    {
+      "id": "buildscape:black_cushion",
+      "required": false
+    },
     "buildscape:black_wallpaper",
     "buildscape:black_wallpaper_flat",
     "buildscape:black_wallpaper_slab",
@@ -18,7 +21,10 @@
     "buildscape:black_wool_vertical_slab",
     "buildscape:black_wool_wall",
     "buildscape:blue_carpet_layers",
-    "buildscape:blue_cushion",
+    {
+      "id": "buildscape:blue_cushion",
+      "required": false
+    },
     "buildscape:blue_wallpaper",
     "buildscape:blue_wallpaper_flat",
     "buildscape:blue_wallpaper_slab",
@@ -34,7 +40,10 @@
     "buildscape:blue_wool_vertical_slab",
     "buildscape:blue_wool_wall",
     "buildscape:brown_carpet_layers",
-    "buildscape:brown_cushion",
+    {
+      "id": "buildscape:brown_cushion",
+      "required": false
+    },
     "buildscape:brown_wallpaper",
     "buildscape:brown_wallpaper_flat",
     "buildscape:brown_wallpaper_slab",
@@ -50,7 +59,10 @@
     "buildscape:brown_wool_vertical_slab",
     "buildscape:brown_wool_wall",
     "buildscape:cyan_carpet_layers",
-    "buildscape:cyan_cushion",
+    {
+      "id": "buildscape:cyan_cushion",
+      "required": false
+    },
     "buildscape:cyan_wallpaper",
     "buildscape:cyan_wallpaper_flat",
     "buildscape:cyan_wallpaper_slab",
@@ -66,7 +78,10 @@
     "buildscape:cyan_wool_vertical_slab",
     "buildscape:cyan_wool_wall",
     "buildscape:gray_carpet_layers",
-    "buildscape:gray_cushion",
+    {
+      "id": "buildscape:gray_cushion",
+      "required": false
+    },
     "buildscape:gray_wallpaper",
     "buildscape:gray_wallpaper_flat",
     "buildscape:gray_wallpaper_slab",
@@ -82,7 +97,10 @@
     "buildscape:gray_wool_vertical_slab",
     "buildscape:gray_wool_wall",
     "buildscape:green_carpet_layers",
-    "buildscape:green_cushion",
+    {
+      "id": "buildscape:green_cushion",
+      "required": false
+    },
     "buildscape:green_wallpaper",
     "buildscape:green_wallpaper_flat",
     "buildscape:green_wallpaper_slab",
@@ -98,7 +116,10 @@
     "buildscape:green_wool_vertical_slab",
     "buildscape:green_wool_wall",
     "buildscape:light_blue_carpet_layers",
-    "buildscape:light_blue_cushion",
+    {
+      "id": "buildscape:light_blue_cushion",
+      "required": false
+    },
     "buildscape:light_blue_wallpaper",
     "buildscape:light_blue_wallpaper_flat",
     "buildscape:light_blue_wallpaper_slab",
@@ -114,7 +135,10 @@
     "buildscape:light_blue_wool_vertical_slab",
     "buildscape:light_blue_wool_wall",
     "buildscape:light_gray_carpet_layers",
-    "buildscape:light_gray_cushion",
+    {
+      "id": "buildscape:light_gray_cushion",
+      "required": false
+    },
     "buildscape:light_gray_wallpaper",
     "buildscape:light_gray_wallpaper_flat",
     "buildscape:light_gray_wallpaper_slab",
@@ -130,7 +154,10 @@
     "buildscape:light_gray_wool_vertical_slab",
     "buildscape:light_gray_wool_wall",
     "buildscape:lime_carpet_layers",
-    "buildscape:lime_cushion",
+    {
+      "id": "buildscape:lime_cushion",
+      "required": false
+    },
     "buildscape:lime_wallpaper",
     "buildscape:lime_wallpaper_flat",
     "buildscape:lime_wallpaper_slab",
@@ -146,7 +173,10 @@
     "buildscape:lime_wool_vertical_slab",
     "buildscape:lime_wool_wall",
     "buildscape:magenta_carpet_layers",
-    "buildscape:magenta_cushion",
+    {
+      "id": "buildscape:magenta_cushion",
+      "required": false
+    },
     "buildscape:magenta_wallpaper",
     "buildscape:magenta_wallpaper_flat",
     "buildscape:magenta_wallpaper_slab",
@@ -162,7 +192,10 @@
     "buildscape:magenta_wool_vertical_slab",
     "buildscape:magenta_wool_wall",
     "buildscape:orange_carpet_layers",
-    "buildscape:orange_cushion",
+    {
+      "id": "buildscape:orange_cushion",
+      "required": false
+    },
     "buildscape:orange_wallpaper",
     "buildscape:orange_wallpaper_flat",
     "buildscape:orange_wallpaper_slab",
@@ -178,7 +211,10 @@
     "buildscape:orange_wool_vertical_slab",
     "buildscape:orange_wool_wall",
     "buildscape:pink_carpet_layers",
-    "buildscape:pink_cushion",
+    {
+      "id": "buildscape:pink_cushion",
+      "required": false
+    },
     "buildscape:pink_wallpaper",
     "buildscape:pink_wallpaper_flat",
     "buildscape:pink_wallpaper_slab",
@@ -194,7 +230,10 @@
     "buildscape:pink_wool_vertical_slab",
     "buildscape:pink_wool_wall",
     "buildscape:purple_carpet_layers",
-    "buildscape:purple_cushion",
+    {
+      "id": "buildscape:purple_cushion",
+      "required": false
+    },
     "buildscape:purple_wallpaper",
     "buildscape:purple_wallpaper_flat",
     "buildscape:purple_wallpaper_slab",
@@ -210,7 +249,10 @@
     "buildscape:purple_wool_vertical_slab",
     "buildscape:purple_wool_wall",
     "buildscape:red_carpet_layers",
-    "buildscape:red_cushion",
+    {
+      "id": "buildscape:red_cushion",
+      "required": false
+    },
     "buildscape:red_wallpaper",
     "buildscape:red_wallpaper_flat",
     "buildscape:red_wallpaper_slab",
@@ -230,7 +272,10 @@
       "required": false
     },
     "buildscape:white_carpet_layers",
-    "buildscape:white_cushion",
+    {
+      "id": "buildscape:white_cushion",
+      "required": false
+    },
     "buildscape:white_wallpaper",
     "buildscape:white_wallpaper_flat",
     "buildscape:white_wallpaper_slab",
@@ -246,7 +291,10 @@
     "buildscape:white_wool_vertical_slab",
     "buildscape:white_wool_wall",
     "buildscape:yellow_carpet_layers",
-    "buildscape:yellow_cushion",
+    {
+      "id": "buildscape:yellow_cushion",
+      "required": false
+    },
     "buildscape:yellow_wallpaper",
     "buildscape:yellow_wallpaper_flat",
     "buildscape:yellow_wallpaper_slab",

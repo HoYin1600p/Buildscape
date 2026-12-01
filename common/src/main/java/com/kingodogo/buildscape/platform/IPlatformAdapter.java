@@ -262,6 +262,9 @@ public interface IPlatformAdapter {
     net.minecraft.world.item.CreativeModeTab createCreativeTab(CommonId tabId, String titleKey, java.util.function.Supplier<net.minecraft.world.item.ItemStack> iconSupplier, java.util.List<String> orderedItemIds, java.util.Map<String, Item> items);
     Item createBiomeBrushItem(com.kingodogo.buildscape.item.BiomeBrushItem.BiomeBrushTier tier, Item.Properties properties);
     boolean supportsBiomeBrushEnchantment(net.minecraft.world.item.ItemStack stack, Object enchantment);
+    Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties);
+    boolean supportsSawEnchantment(net.minecraft.world.item.ItemStack stack, Object enchantment);
+    Item createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape shape, Item.Properties properties);
     net.minecraft.world.item.BlockItem createTrophyBlockItem(com.kingodogo.buildscape.trophy.TrophyBlock block, com.kingodogo.buildscape.trophy.TrophyDefinition definition, Item.Properties properties);
     com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition);
 

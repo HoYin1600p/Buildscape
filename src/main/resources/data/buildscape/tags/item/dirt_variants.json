@@ -3,10 +3,12 @@
     "buildscape:dirt_slab",
     "buildscape:podzol_slab",
     "buildscape:mycelium_slab",
-    "buildscape:mud",
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
     "buildscape:mud_slab",
     "buildscape:snowy_grass_block",
     "buildscape:snowy_grass_block_slab"
   ]
 }
-

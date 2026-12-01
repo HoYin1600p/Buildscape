@@ -1,0 +1,37 @@
+def jeiArtifacts = [
+        '1.18.2:fabric'  : 'mezz.jei:jei-1.18.2-fabric:10.81.0.1029',
+        '1.18.2:forge'   : 'mezz.jei:jei-1.18.2-forge:10.81.0.1029',
+        '1.19.2:fabric'  : 'mezz.jei:jei-1.19.2-fabric:11.81.0.1103',
+        '1.19.2:forge'   : 'mezz.jei:jei-1.19.2-forge:11.81.0.1103',
+        '1.20.1:fabric'  : 'mezz.jei:jei-1.20.1-fabric:15.75.0.244',
+        '1.20.1:forge'   : 'mezz.jei:jei-1.20.1-forge:15.75.0.244',
+        '1.20.1:neoforge': 'mezz.jei:jei-1.20.1-forge:15.75.0.244',
+        '1.20.4:fabric'  : 'mezz.jei:jei-1.20.4-fabric:17.3.1.5',
+        '1.20.4:forge'   : 'mezz.jei:jei-1.20.4-forge:17.3.1.5',
+        '1.20.4:neoforge': 'mezz.jei:jei-1.20.4-neoforge:17.3.1.5',
+        '1.20.6:fabric'  : 'mezz.jei:jei-1.20.6-fabric:18.0.0.66',
+        '1.20.6:forge'   : 'mezz.jei:jei-1.20.6-forge:18.0.0.66',
+        '1.20.6:neoforge': 'mezz.jei:jei-1.20.6-neoforge:18.0.0.66',
+        '1.21.1:fabric'  : 'mezz.jei:jei-1.21.1-fabric:19.21.2.313',
+        '1.21.1:forge'   : 'mezz.jei:jei-1.21.1-forge:19.76.1.484',
+        '1.21.1:neoforge': 'mezz.jei:jei-1.21.1-neoforge:19.76.1.484',
+        '1.21.4:neoforge': 'mezz.jei:jei-1.21.4-neoforge:20.0.0.4',
+        '26.2:fabric'    : 'mezz.jei:jei-26.2-fabric:30.48.0.244',
+        '26.2:neoforge'  : 'mezz.jei:jei-26.2-neoforge:30.48.0.244',
+        '26.3:fabric'    : 'mezz.jei:jei-26.3-fabric:31.24.0.132',
+        '26.3:neoforge'  : 'mezz.jei:jei-26.3-neoforge:31.24.0.132',
+]
+
+ext.resolveJeiArtifact = { String loader ->
+    if (project.findProperty('withJei') == 'false') {
+        return null
+    }
+    return jeiArtifacts["${targetMinecraft}:${loader}".toString()]
+}
+
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+    }
+}

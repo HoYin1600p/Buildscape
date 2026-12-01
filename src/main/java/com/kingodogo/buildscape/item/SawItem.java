@@ -95,8 +95,10 @@ public class SawItem extends Item {
     public static void setAttachedTemplate(ItemStack stack, StringLightShape shape) {
         if (shape == null || shape == StringLightShape.DEFAULT) {
             Services.PLATFORM.updateCustomData(stack, tag -> tag.remove(KEY_TEMPLATE));
+            Services.PLATFORM.setSawTemplateModelData(stack, null);
         } else {
             Services.PLATFORM.updateCustomData(stack, tag -> tag.putString(KEY_TEMPLATE, shape.getId()));
+            Services.PLATFORM.setSawTemplateModelData(stack, shape);
         }
     }
 

@@ -21,7 +21,10 @@
     "minecraft:cherry_pressure_plate",
     "minecraft:mangrove_pressure_plate",
     "minecraft:pale_oak_pressure_plate",
-    "buildscape:poplar_pressure_plate",
+    {
+      "id": "buildscape:poplar_pressure_plate",
+      "required": false
+    },
     "buildscape:stripped_bamboo_block_pressure_plate",
     "buildscape:flaming_steel_pressure_plate",
     "buildscape:steel_pressure_plate",

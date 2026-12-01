@@ -13,6 +13,9 @@
     "minecraft:crimson_door",
     "minecraft:warped_door",
     "minecraft:pale_oak_door",
-    "buildscape:poplar_door"
+    {
+      "id": "buildscape:poplar_door",
+      "required": false
+    }
   ]
 }

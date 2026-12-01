@@ -165,18 +165,7 @@ public class PillarOverlayHandler {
         int x = screenWidth - overlayWidth - MARGIN_RIGHT;
         int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
 
-        int bgColor = 0xDD1A1A1A;
-
-        Services.PLATFORM.fill(poseStackOrGraphics, x + CORNER_RADIUS, y, x + overlayWidth - CORNER_RADIUS, y + overlayHeight, bgColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + CORNER_RADIUS, x + CORNER_RADIUS, y + overlayHeight - CORNER_RADIUS, bgColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - CORNER_RADIUS, y + CORNER_RADIUS, x + overlayWidth, y + overlayHeight - CORNER_RADIUS, bgColor);
-
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + CORNER_RADIUS, y + CORNER_RADIUS, bgColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - CORNER_RADIUS, y + 1, x + overlayWidth - 1, y + CORNER_RADIUS, bgColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + overlayHeight - CORNER_RADIUS, x + CORNER_RADIUS, y + overlayHeight - 1, bgColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - CORNER_RADIUS, y + overlayHeight - CORNER_RADIUS, x + overlayWidth - 1, y + overlayHeight - 1, bgColor);
-
-        drawRoundedBorder(poseStackOrGraphics, x, y, overlayWidth, overlayHeight, LIME_COLOR, BORDER_WIDTH, CORNER_RADIUS);
+        renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
         int textX = x + (overlayWidth - idWidth) / 2;
         int textY = y + 6;
@@ -199,6 +188,21 @@ public class PillarOverlayHandler {
             int countX = x + (overlayWidth - colorCountWidth) / 2;
             Services.PLATFORM.drawShadow(poseStackOrGraphics, font, colorCountText, countX, countY, 0xFFAAAAAA);
         }
+    }
+
+    static void renderPanelBackground(Object poseStackOrGraphics, int x, int y, int overlayWidth, int overlayHeight) {
+        int bgColor = 0xDD1A1A1A;
+
+        Services.PLATFORM.fill(poseStackOrGraphics, x + CORNER_RADIUS, y, x + overlayWidth - CORNER_RADIUS, y + overlayHeight, bgColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x, y + CORNER_RADIUS, x + CORNER_RADIUS, y + overlayHeight - CORNER_RADIUS, bgColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - CORNER_RADIUS, y + CORNER_RADIUS, x + overlayWidth, y + overlayHeight - CORNER_RADIUS, bgColor);
+
+        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + CORNER_RADIUS, y + CORNER_RADIUS, bgColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - CORNER_RADIUS, y + 1, x + overlayWidth - 1, y + CORNER_RADIUS, bgColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + overlayHeight - CORNER_RADIUS, x + CORNER_RADIUS, y + overlayHeight - 1, bgColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - CORNER_RADIUS, y + overlayHeight - CORNER_RADIUS, x + overlayWidth - 1, y + overlayHeight - 1, bgColor);
+
+        drawRoundedBorder(poseStackOrGraphics, x, y, overlayWidth, overlayHeight, LIME_COLOR, BORDER_WIDTH, CORNER_RADIUS);
     }
 
     private static void drawRoundedBorder(

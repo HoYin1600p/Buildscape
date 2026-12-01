@@ -66,7 +66,10 @@
     "buildscape:stripped_mangrove_log_vertical_slab",
     "buildscape:ashpen_log_vertical_slab",
     "buildscape:ashpen_wood_vertical_slab",
-    "buildscape:poplar_slab",
+    {
+      "id": "buildscape:poplar_slab",
+      "required": false
+    },
     "buildscape:poplar_log_slab",
     "buildscape:stripped_poplar_log_slab",
     "buildscape:poplar_wood_slab",

@@ -4,8 +4,14 @@
     "buildscape:red_moss_block",
     "buildscape:orange_moss_block",
     "buildscape:yellow_moss_block",
-    "buildscape:pale_moss_block",
-    "buildscape:mud",
+    {
+      "id": "buildscape:pale_moss_block",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
     "minecraft:muddy_mangrove_roots",
     "minecraft:moss_block"
   ]

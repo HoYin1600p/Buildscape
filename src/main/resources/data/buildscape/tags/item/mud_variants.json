@@ -1,7 +1,9 @@
 {
   "values": [
-    "buildscape:mud",
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
     "buildscape:mud_slab"
   ]
 }
-

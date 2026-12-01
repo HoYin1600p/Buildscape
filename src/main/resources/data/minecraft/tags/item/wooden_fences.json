@@ -9,7 +9,10 @@
     "minecraft:dark_oak_fence",
     "minecraft:crimson_fence",
     "minecraft:warped_fence",
-    "buildscape:poplar_fence",
+    {
+      "id": "buildscape:poplar_fence",
+      "required": false
+    },
     "minecraft:mangrove_fence",
     "minecraft:cherry_fence",
     "minecraft:pale_oak_fence",

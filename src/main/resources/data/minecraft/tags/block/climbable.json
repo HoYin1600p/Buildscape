@@ -57,7 +57,10 @@
     "buildscape:stripped_hollow_pale_oak_log",
     "buildscape:hollow_cherry_log",
     "buildscape:stripped_hollow_cherry_log",
-    "buildscape:pale_hanging_moss",
+    {
+      "id": "buildscape:pale_hanging_moss",
+      "required": false
+    },
     "buildscape:hollow_steel_pipe"
   ]
 }

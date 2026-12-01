@@ -239,7 +239,10 @@
     "buildscape:cherry_wood_slab",
     "buildscape:cherry_wood_vertical_slab",
     "buildscape:cherry_wood_wall",
-    "buildscape:creaking_heart",
+    {
+      "id": "buildscape:creaking_heart",
+      "required": false
+    },
     "buildscape:crimson_hyphae_slab",
     "buildscape:crimson_hyphae_stairs",
     "buildscape:crimson_hyphae_vertical_slab",
@@ -328,23 +331,56 @@
     "buildscape:pale_oak_wood_vertical_slab",
     "buildscape:pale_oak_wood_wall",
     "buildscape:pink_big_book",
-    "buildscape:poplar_button",
-    "buildscape:poplar_door",
-    "buildscape:poplar_fence",
-    "buildscape:poplar_fence_gate",
+    {
+      "id": "buildscape:poplar_button",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_door",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_fence",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_fence_gate",
+      "required": false
+    },
     "buildscape:poplar_ladder",
-    "buildscape:poplar_log",
+    {
+      "id": "buildscape:poplar_log",
+      "required": false
+    },
     "buildscape:poplar_log_slab",
     "buildscape:poplar_log_stairs",
     "buildscape:poplar_log_vertical_slab",
     "buildscape:poplar_log_wall",
-    "buildscape:poplar_planks",
-    "buildscape:poplar_pressure_plate",
-    "buildscape:poplar_slab",
-    "buildscape:poplar_stairs",
-    "buildscape:poplar_trapdoor",
+    {
+      "id": "buildscape:poplar_planks",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_trapdoor",
+      "required": false
+    },
     "buildscape:poplar_vertical_slab",
-    "buildscape:poplar_wood",
+    {
+      "id": "buildscape:poplar_wood",
+      "required": false
+    },
     "buildscape:poplar_wood_slab",
     "buildscape:poplar_wood_stairs",
     "buildscape:poplar_wood_vertical_slab",
@@ -483,12 +519,18 @@
     "buildscape:stripped_pale_oak_wood_slab",
     "buildscape:stripped_pale_oak_wood_vertical_slab",
     "buildscape:stripped_pale_oak_wood_wall",
-    "buildscape:stripped_poplar_log",
+    {
+      "id": "buildscape:stripped_poplar_log",
+      "required": false
+    },
     "buildscape:stripped_poplar_log_slab",
     "buildscape:stripped_poplar_log_stairs",
     "buildscape:stripped_poplar_log_vertical_slab",
     "buildscape:stripped_poplar_log_wall",
-    "buildscape:stripped_poplar_wood",
+    {
+      "id": "buildscape:stripped_poplar_wood",
+      "required": false
+    },
     "buildscape:stripped_poplar_wood_slab",
     "buildscape:stripped_poplar_wood_stairs",
     "buildscape:stripped_poplar_wood_vertical_slab",
@@ -604,7 +646,10 @@
     "minecraft:bamboo_shelf",
     "buildscape:stripped_bamboo_shelf",
     "minecraft:pale_oak_shelf",
-    "buildscape:poplar_shelf",
+    {
+      "id": "buildscape:poplar_shelf",
+      "required": false
+    },
     "buildscape:hollow_oak_log",
     "buildscape:stripped_hollow_oak_log",
     "buildscape:hollow_spruce_log",

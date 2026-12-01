@@ -2,5 +2,37 @@
   "parent": "item/handheld",
   "textures": {
     "layer0": "buildscape:item/diamond_saw"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "buildscape:item/diamond_saw_cube"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "buildscape:item/diamond_saw_tiny_cube"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "buildscape:item/diamond_saw_pointed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "buildscape:item/diamond_saw_medium_pointed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "buildscape:item/diamond_saw_tiny_pointed"
+    }
+  ]
 }

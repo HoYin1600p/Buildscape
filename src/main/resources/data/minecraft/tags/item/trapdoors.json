@@ -19,7 +19,10 @@
     "minecraft:cherry_trapdoor",
     "minecraft:mangrove_trapdoor",
     "minecraft:pale_oak_trapdoor",
-    "buildscape:poplar_trapdoor",
+    {
+      "id": "buildscape:poplar_trapdoor",
+      "required": false
+    },
     "minecraft:copper_trapdoor",
     "minecraft:exposed_copper_trapdoor",
     "minecraft:weathered_copper_trapdoor",

@@ -1,0 +1,102 @@
+package com.kingodogo.buildscape.client;
+
+import com.kingodogo.buildscape.block.StringLightBlock;
+import com.kingodogo.buildscape.block.StringLightShape;
+import com.kingodogo.buildscape.item.SawItem;
+import com.kingodogo.buildscape.platform.Services;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+/**
+ * Renders a bottom-right HUD preview when holding a {@link SawItem} and looking at a {@link StringLightBlock},
+ * showing the current shape item transitioning to the next/template shape item with exact color and lit state.
+ */
+public class SawOverlayHandler {
+
+    private static final int MARGIN_RIGHT = 5;
+    private static final int MARGIN_BOTTOM = 5;
+    private static final int ICON_SIZE = 16;
+
+    public static void renderOverlay(Object poseStackOrGraphics) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            return;
+        }
+
+        HitResult hitResult = mc.hitResult;
+        if (hitResult == null || hitResult.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+
+        ItemStack mainHand = mc.player.getMainHandItem();
+        ItemStack offHand = mc.player.getOffhandItem();
+        ItemStack sawStack = (mainHand.getItem() instanceof SawItem) ? mainHand
+                : (offHand.getItem() instanceof SawItem) ? offHand : ItemStack.EMPTY;
+        if (sawStack.isEmpty()) {
+            return;
+        }
+
+        BlockHitResult blockHit = (BlockHitResult) hitResult;
+        BlockPos pos = blockHit.getBlockPos();
+        BlockState state = mc.level.getBlockState(pos);
+        if (!(state.getBlock() instanceof StringLightBlock)) {
+            return;
+        }
+
+        StringLightShape current = state.getValue(StringLightBlock.SHAPE);
+        StringLightShape template = SawItem.getAttachedTemplate(sawStack);
+        StringLightShape next = (template != null) ? template : current.nextSawShape();
+
+        ItemStack currentPreview = Services.PLATFORM.createStringLightPreviewStack(state, current);
+        ItemStack nextPreview = Services.PLATFORM.createStringLightPreviewStack(state, next);
+
+        Font font = mc.font;
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
+
+        String title = state.getBlock().getName().getString();
+        if (template != null) {
+            title += " [Template]";
+        }
+        String arrow = "-->";
+        String label = current.getDisplayName() + "  -->  " + next.getDisplayName();
+
+        int titleWidth = font.width(title);
+        int arrowWidth = font.width(arrow);
+        int labelWidth = font.width(label);
+        int previewRowWidth = ICON_SIZE + 8 + arrowWidth + 8 + ICON_SIZE;
+
+        int overlayWidth = Math.max(titleWidth, Math.max(labelWidth, previewRowWidth)) + 18;
+        int overlayHeight = 10 + 12 + ICON_SIZE + 12 + 8;
+
+        int x = screenWidth - overlayWidth - MARGIN_RIGHT;
+        int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
+
+        PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
+
+        int titleX = x + (overlayWidth - titleWidth) / 2;
+        int titleY = y + 6;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, 0xFFFFD700);
+
+        int rowStartX = x + (overlayWidth - previewRowWidth) / 2;
+        int iconY = titleY + 13;
+        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, rowStartX, iconY);
+
+        int arrowX = rowStartX + ICON_SIZE + 8;
+        int arrowY = iconY + 4;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, arrow, arrowX, arrowY, 0xFF55FFFF);
+
+        int nextIconX = arrowX + arrowWidth + 8;
+        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, nextIconX, iconY);
+
+        int labelX = x + (overlayWidth - labelWidth) / 2;
+        int labelY = iconY + ICON_SIZE + 4;
+        int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, label, labelX, labelY, labelColor);
+    }
+}

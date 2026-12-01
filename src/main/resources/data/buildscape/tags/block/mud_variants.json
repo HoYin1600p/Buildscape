@@ -1,1 +1,14 @@
-{"values": ["buildscape:mud", "buildscape:mud_slab", "buildscape:packed_mud", "buildscape:packed_mud_slab"]}
+{
+  "values": [
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
+    "buildscape:mud_slab",
+    {
+      "id": "buildscape:packed_mud",
+      "required": false
+    },
+    "buildscape:packed_mud_slab"
+  ]
+}

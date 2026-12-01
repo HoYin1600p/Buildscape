@@ -49,6 +49,9 @@ public final class ItemFactory {
         if (block instanceof com.kingodogo.buildscape.block.CushionBlock) {
             return new CushionBlockItem(block, p, getColorFromId(id));
         }
+        if (block instanceof com.kingodogo.buildscape.block.StringLightBlock) {
+            return Services.PLATFORM.createStringLightBlockItem(block, p);
+        }
         return new BlockItem(block, p);
     }
 

@@ -1,6 +1,181 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "buildscape:item/blue_string_light"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "default",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "cube",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_cube",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "tiny_cube",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_tiny_cube",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "pointed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_pointed",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "medium_pointed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_medium_pointed",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "tiny_pointed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_tiny_pointed",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "default_on",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_on",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "cube_on",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_cube_on",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "tiny_cube_on",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_tiny_cube_on",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "pointed_on",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_pointed_on",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "medium_pointed_on",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_medium_pointed_on",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      },
+      {
+        "when": "tiny_pointed_on",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:block/blue_string_light_tiny_pointed_on",
+          "tints": [
+            {
+              "type": "minecraft:custom_model_data",
+              "index": 0,
+              "default": 459020
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "buildscape:item/blue_string_light"
+    }
   }
 }

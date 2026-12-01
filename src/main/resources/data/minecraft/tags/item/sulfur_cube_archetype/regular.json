@@ -7,9 +7,15 @@
     "buildscape:bone_pillar",
     "buildscape:chiseled_bone_block",
     "buildscape:green_sand",
-    "buildscape:mud",
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
     "buildscape:orange_sand",
-    "buildscape:packed_mud",
+    {
+      "id": "buildscape:packed_mud",
+      "required": false
+    },
     "buildscape:pink_sand",
     "buildscape:polished_bone_block",
     "buildscape:red_sand",

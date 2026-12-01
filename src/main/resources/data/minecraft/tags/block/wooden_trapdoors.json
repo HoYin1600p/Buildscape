@@ -13,6 +13,9 @@
     "minecraft:cherry_trapdoor",
     "minecraft:mangrove_trapdoor",
     "minecraft:pale_oak_trapdoor",
-    "buildscape:poplar_trapdoor"
+    {
+      "id": "buildscape:poplar_trapdoor",
+      "required": false
+    }
   ]
 }

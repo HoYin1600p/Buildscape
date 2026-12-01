@@ -19,14 +19,32 @@
     "buildscape:ashpen_wood",
     "buildscape:ashpen_yellow_planks",
     "buildscape:bamboo_wood",
-    "buildscape:creaking_heart",
-    "buildscape:poplar_log",
-    "buildscape:poplar_planks",
-    "buildscape:poplar_wood",
+    {
+      "id": "buildscape:creaking_heart",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_log",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_planks",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_wood",
+      "required": false
+    },
     "buildscape:stripped_ashpen_log",
     "buildscape:stripped_ashpen_wood",
     "buildscape:stripped_bamboo_wood",
-    "buildscape:stripped_poplar_log",
-    "buildscape:stripped_poplar_wood"
+    {
+      "id": "buildscape:stripped_poplar_log",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_poplar_wood",
+      "required": false
+    }
   ]
 }

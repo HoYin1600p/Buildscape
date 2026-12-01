@@ -4,9 +4,18 @@
     "minecraft:mangrove_leaves",
     "minecraft:cherry_leaves",
     "minecraft:pale_oak_leaves",
-    "buildscape:orange_poplar_leaves",
-    "buildscape:red_poplar_leaves",
-    "buildscape:yellow_poplar_leaves",
+    {
+      "id": "buildscape:orange_poplar_leaves",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_poplar_leaves",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_poplar_leaves",
+      "required": false
+    },
     "buildscape:snowy_acacia_leaves",
     "buildscape:snowy_azalea_leaves",
     "buildscape:snowy_birch_leaves",

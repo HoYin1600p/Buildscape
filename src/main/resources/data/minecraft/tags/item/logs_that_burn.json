@@ -1,10 +1,22 @@
 {
   "replace": false,
   "values": [
-    "buildscape:poplar_log",
-    "buildscape:stripped_poplar_log",
-    "buildscape:poplar_wood",
-    "buildscape:stripped_poplar_wood",
+    {
+      "id": "buildscape:poplar_log",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_poplar_log",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_wood",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_poplar_wood",
+      "required": false
+    },
     "buildscape:ashpen_log",
     "buildscape:ashpen_wood",
     "minecraft:mangrove_log",

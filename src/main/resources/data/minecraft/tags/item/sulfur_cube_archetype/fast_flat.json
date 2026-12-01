@@ -3,7 +3,10 @@
     "buildscape:ashen_froglight",
     "buildscape:azure_froglight",
     "buildscape:cerulean_froglight",
-    "buildscape:chiseled_resin_bricks",
+    {
+      "id": "buildscape:chiseled_resin_bricks",
+      "required": false
+    },
     "buildscape:coraline_froglight",
     "buildscape:dusky_froglight",
     "buildscape:gleaming_froglight",
@@ -11,10 +14,19 @@
     "buildscape:ivory_froglight",
     "buildscape:onyx_froglight",
     "buildscape:orange_moss_block",
-    "buildscape:pale_moss_block",
+    {
+      "id": "buildscape:pale_moss_block",
+      "required": false
+    },
     "buildscape:red_moss_block",
-    "buildscape:resin_block",
-    "buildscape:resin_bricks",
+    {
+      "id": "buildscape:resin_block",
+      "required": false
+    },
+    {
+      "id": "buildscape:resin_bricks",
+      "required": false
+    },
     "buildscape:russet_froglight",
     "buildscape:scarlet_froglight",
     "buildscape:tidal_froglight",

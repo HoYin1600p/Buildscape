@@ -66,7 +66,10 @@
     "buildscape:magenta_tiles_wall",
     "buildscape:magenta_wool_wall",
     "buildscape:mossy_calcite_wall",
-    "buildscape:mud_brick_wall",
+    {
+      "id": "buildscape:mud_brick_wall",
+      "required": false
+    },
     "buildscape:oak_wood_wall",
     "buildscape:orange_concrete_wall",
     "buildscape:orange_sandstone_wall",

@@ -169,4 +169,11 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
 
         return InteractionResult.SUCCESS;
     }
+
+    public static void appendShapeTooltip(ItemStack stack, java.util.function.Consumer<Component> tooltip) {
+        StringLightShape shape = Services.PLATFORM.getStringLightItemShape(stack);
+        if (shape != null && shape != StringLightShape.DEFAULT) {
+            tooltip.accept(ComponentHelper.literal("Shape: " + shape.getDisplayName()).withStyle(ChatFormatting.AQUA));
+        }
+    }
 }

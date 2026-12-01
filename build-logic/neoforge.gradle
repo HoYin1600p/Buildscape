@@ -1,3 +1,5 @@
+apply from: rootProject.file('shared/build-logic/jei.gradle')
+
 def targetJavaRelease = targetPins.getProperty('java.release').toInteger()
 
 if (targetPins.getProperty('neoforge.plugin') == 'xyz.wagyourtail.unimined' || targetMinecraft == '1.20.1') {
@@ -60,12 +62,22 @@ if (targetPins.getProperty('neoforge.plugin') == 'net.neoforged.moddev') {
             }
         }
     }
+    def jeiDep = resolveJeiArtifact('neoforge')
+    if (jeiDep != null) {
+        dependencies {
+            runtimeOnly jeiDep
+        }
+    }
 } else {
     dependencies {
         if (targetMinecraft == '1.20.1') {
             implementation "net.neoforged:forge:${targetMinecraft}-${targetPins.getProperty('neoforge.version')}"
         } else {
             implementation "net.neoforged:neoforge:${targetPins.getProperty('neoforge.version')}"
+        }
+        def jeiDep = resolveJeiArtifact('neoforge')
+        if (jeiDep != null) {
+            runtimeOnly jeiDep
         }
     }
         runs {

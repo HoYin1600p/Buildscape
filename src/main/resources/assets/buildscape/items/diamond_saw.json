@@ -1,6 +1,48 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "buildscape:item/diamond_saw"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "cube",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/diamond_saw_cube"
+        }
+      },
+      {
+        "when": "tiny_cube",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/diamond_saw_tiny_cube"
+        }
+      },
+      {
+        "when": "pointed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/diamond_saw_pointed"
+        }
+      },
+      {
+        "when": "medium_pointed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/diamond_saw_medium_pointed"
+        }
+      },
+      {
+        "when": "tiny_pointed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/diamond_saw_tiny_pointed"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "buildscape:item/diamond_saw"
+    }
   }
 }

@@ -2,5 +2,79 @@
   "parent": "item/generated",
   "textures": {
     "layer0": "buildscape:item/brown_string_light"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "buildscape:block/brown_string_light"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "buildscape:block/brown_string_light_cube"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "buildscape:block/brown_string_light_tiny_cube"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "buildscape:block/brown_string_light_pointed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "buildscape:block/brown_string_light_medium_pointed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "buildscape:block/brown_string_light_tiny_pointed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "buildscape:block/brown_string_light_on"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "buildscape:block/brown_string_light_cube_on"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "buildscape:block/brown_string_light_tiny_cube_on"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "buildscape:block/brown_string_light_pointed_on"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "buildscape:block/brown_string_light_medium_pointed_on"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "buildscape:block/brown_string_light_tiny_pointed_on"
+    }
+  ]
 }

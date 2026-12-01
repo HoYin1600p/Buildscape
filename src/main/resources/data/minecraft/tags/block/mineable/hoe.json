@@ -1,13 +1,19 @@
 {
   "replace": false,
   "values": [
-    "buildscape:resin_clump",
+    {
+      "id": "buildscape:resin_clump",
+      "required": false
+    },
     "minecraft:sculk",
     "minecraft:sculk_vein",
     "minecraft:sculk_catalyst",
     "minecraft:sculk_shrieker",
     "minecraft:sculk_sensor",
-    "buildscape:pale_hanging_moss",
+    {
+      "id": "buildscape:pale_hanging_moss",
+      "required": false
+    },
     "buildscape:pale_moss_block_slab",
     "buildscape:pale_moss_block_stairs",
     "buildscape:pale_moss_block_vertical_slab",
@@ -40,9 +46,18 @@
     "buildscape:orange_moss_layers",
     "buildscape:orange_moss_overlay",
     "buildscape:orange_poplar_leaf_layers",
-    "buildscape:orange_poplar_leaves",
-    "buildscape:pale_moss_block",
-    "buildscape:pale_moss_carpet",
+    {
+      "id": "buildscape:orange_poplar_leaves",
+      "required": false
+    },
+    {
+      "id": "buildscape:pale_moss_block",
+      "required": false
+    },
+    {
+      "id": "buildscape:pale_moss_carpet",
+      "required": false
+    },
     "buildscape:pale_moss_layers",
     "buildscape:pale_moss_overlay",
     "buildscape:pale_oak_leaf_layers",
@@ -55,7 +70,10 @@
     "buildscape:red_moss_layers",
     "buildscape:red_moss_overlay",
     "buildscape:red_poplar_leaf_layers",
-    "buildscape:red_poplar_leaves",
+    {
+      "id": "buildscape:red_poplar_leaves",
+      "required": false
+    },
     "buildscape:snowy_cherry_leaf_layers",
     "buildscape:snowy_cherry_leaves",
     "buildscape:snowy_orange_poplar_leaf_layers",
@@ -74,7 +92,10 @@
     "buildscape:yellow_moss_layers",
     "buildscape:yellow_moss_overlay",
     "buildscape:yellow_poplar_leaf_layers",
-    "buildscape:yellow_poplar_leaves",
+    {
+      "id": "buildscape:yellow_poplar_leaves",
+      "required": false
+    },
     "#buildscape:hedges",
     "#buildscape:leaf_layers",
     "buildscape:moss_block_slab",

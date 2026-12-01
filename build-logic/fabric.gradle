@@ -1,3 +1,5 @@
+apply from: rootProject.file('shared/build-logic/jei.gradle')
+
 if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
     apply plugin: 'xyz.wagyourtail.unimined'
 
@@ -63,6 +65,12 @@ if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
         if (targetPins.getProperty('fabric.api')) {
             modImplementation "net.fabricmc.fabric-api:fabric-api:${targetPins.getProperty('fabric.api')}"
         }
+        def jeiDep = resolveJeiArtifact('fabric')
+        if (jeiDep != null) {
+            runtimeOnly(jeiDep) {
+                transitive = false
+            }
+        }
     }
 } else {
     apply plugin: 'fabric-loom'
@@ -81,6 +89,12 @@ if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
         modImplementation "net.fabricmc:fabric-loader:${targetPins.getProperty('fabric.version')}"
         if (targetPins.getProperty('fabric.api')) {
             modImplementation "net.fabricmc.fabric-api:fabric-api:${targetPins.getProperty('fabric.api')}"
+        }
+        def jeiDep = resolveJeiArtifact('fabric')
+        if (jeiDep != null) {
+            runtimeOnly(jeiDep) {
+                transitive = false
+            }
         }
     }
 

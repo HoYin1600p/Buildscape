@@ -1,3 +1,5 @@
+apply from: rootProject.file('shared/build-logic/jei.gradle')
+
 if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || gradle.gradleVersion.startsWith('9')) {
     apply plugin: 'xyz.wagyourtail.unimined'
 
@@ -66,5 +68,9 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
 
     dependencies {
         minecraft "net.minecraftforge:forge:${targetMinecraft}-${targetPins.getProperty('forge.version')}"
+        def jeiDep = resolveJeiArtifact('forge')
+        if (jeiDep != null) {
+            runtimeOnly fg.deobf(jeiDep)
+        }
     }
 }

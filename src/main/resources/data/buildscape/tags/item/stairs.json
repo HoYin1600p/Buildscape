@@ -34,19 +34,37 @@
     "buildscape:bit_tuff_bricks_stairs",
     "buildscape:bit_weathered_copper_block_stairs",
     "buildscape:bit_weathered_cut_copper_stairs",
-    "buildscape:black_concrete_stairs",
+    {
+      "id": "buildscape:black_concrete_stairs",
+      "required": false
+    },
     "buildscape:black_sandstone_stairs",
     "buildscape:black_smooth_sandstone_stairs",
     "buildscape:black_tiles_stairs",
-    "buildscape:black_wool_stairs",
-    "buildscape:blue_concrete_stairs",
+    {
+      "id": "buildscape:black_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_concrete_stairs",
+      "required": false
+    },
     "buildscape:blue_sandstone_stairs",
     "buildscape:blue_smooth_sandstone_stairs",
     "buildscape:blue_tiles_stairs",
-    "buildscape:blue_wool_stairs",
-    "buildscape:brown_concrete_stairs",
+    {
+      "id": "buildscape:blue_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_concrete_stairs",
+      "required": false
+    },
     "buildscape:brown_tiles_stairs",
-    "buildscape:brown_wool_stairs",
+    {
+      "id": "buildscape:brown_wool_stairs",
+      "required": false
+    },
     "buildscape:bundled_cardboard_stairs",
     "buildscape:burnt_bundled_cardboard_stairs",
     "buildscape:burnt_cardboard_stairs",
@@ -59,35 +77,77 @@
     "buildscape:crying_obsidian_stairs",
     "buildscape:cut_red_sandstone_stairs",
     "buildscape:cut_sandstone_stairs",
-    "buildscape:cyan_concrete_stairs",
+    {
+      "id": "buildscape:cyan_concrete_stairs",
+      "required": false
+    },
     "buildscape:cyan_tiles_stairs",
-    "buildscape:cyan_wool_stairs",
+    {
+      "id": "buildscape:cyan_wool_stairs",
+      "required": false
+    },
     "buildscape:dark_oak_wood_stairs",
     "buildscape:dirt_stairs",
     "buildscape:dripstone_block_stairs",
     "buildscape:end_stone_stairs",
-    "buildscape:gray_concrete_stairs",
+    {
+      "id": "buildscape:gray_concrete_stairs",
+      "required": false
+    },
     "buildscape:gray_tiles_stairs",
-    "buildscape:gray_wool_stairs",
-    "buildscape:green_concrete_stairs",
+    {
+      "id": "buildscape:gray_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_concrete_stairs",
+      "required": false
+    },
     "buildscape:green_sandstone_stairs",
     "buildscape:green_smooth_sandstone_stairs",
     "buildscape:green_tiles_stairs",
-    "buildscape:green_wool_stairs",
+    {
+      "id": "buildscape:green_wool_stairs",
+      "required": false
+    },
     "buildscape:hay_bale_stairs",
     "buildscape:jungle_wood_stairs",
-    "buildscape:light_blue_concrete_stairs",
+    {
+      "id": "buildscape:light_blue_concrete_stairs",
+      "required": false
+    },
     "buildscape:light_blue_tiles_stairs",
-    "buildscape:light_blue_wool_stairs",
-    "buildscape:light_gray_concrete_stairs",
+    {
+      "id": "buildscape:light_blue_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_concrete_stairs",
+      "required": false
+    },
     "buildscape:light_gray_tiles_stairs",
-    "buildscape:light_gray_wool_stairs",
-    "buildscape:lime_concrete_stairs",
+    {
+      "id": "buildscape:light_gray_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_concrete_stairs",
+      "required": false
+    },
     "buildscape:lime_tiles_stairs",
-    "buildscape:lime_wool_stairs",
-    "buildscape:magenta_concrete_stairs",
+    {
+      "id": "buildscape:lime_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_concrete_stairs",
+      "required": false
+    },
     "buildscape:magenta_tiles_stairs",
-    "buildscape:magenta_wool_stairs",
+    {
+      "id": "buildscape:magenta_wool_stairs",
+      "required": false
+    },
     "buildscape:mangrove_log_stairs",
     "buildscape:moss_block_stairs",
     "buildscape:mossy_calcite_stairs",
@@ -95,34 +155,58 @@
     "buildscape:mycelium_stairs",
     "buildscape:oak_wood_stairs",
     "buildscape:obsidian_stairs",
-    "buildscape:orange_concrete_stairs",
+    {
+      "id": "buildscape:orange_concrete_stairs",
+      "required": false
+    },
     "buildscape:orange_moss_block_stairs",
     "buildscape:orange_sandstone_stairs",
     "buildscape:orange_smooth_sandstone_stairs",
     "buildscape:orange_tiles_stairs",
-    "buildscape:orange_wool_stairs",
-    "buildscape:pink_concrete_stairs",
+    {
+      "id": "buildscape:orange_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_concrete_stairs",
+      "required": false
+    },
     "buildscape:pink_sandstone_stairs",
     "buildscape:pink_smooth_sandstone_stairs",
     "buildscape:pink_tiles_stairs",
-    "buildscape:pink_wool_stairs",
+    {
+      "id": "buildscape:pink_wool_stairs",
+      "required": false
+    },
     "buildscape:podzol_stairs",
     "buildscape:polished_basalt_stairs",
     "minecraft:polished_tuff_stairs",
     "buildscape:poplar_log_stairs",
     "buildscape:poplar_wood_stairs",
     "buildscape:pressed_cardboard_stairs",
-    "buildscape:purple_concrete_stairs",
+    {
+      "id": "buildscape:purple_concrete_stairs",
+      "required": false
+    },
     "buildscape:purple_tiles_stairs",
-    "buildscape:purple_wool_stairs",
+    {
+      "id": "buildscape:purple_wool_stairs",
+      "required": false
+    },
     "buildscape:quartz_bricks_stairs",
     "buildscape:quartz_pillar_stairs",
-    "buildscape:red_concrete_stairs",
+    {
+      "id": "buildscape:red_concrete_stairs",
+      "required": false
+    },
     "buildscape:red_moss_block_stairs",
     "buildscape:red_sandstone_stairs",
     "buildscape:red_smooth_sandstone_stairs",
     "buildscape:red_tiles_stairs",
-    "buildscape:red_wool_stairs",
+    {
+      "id": "buildscape:red_wool_stairs",
+      "required": false
+    },
     "buildscape:smooth_basalt_stairs",
     "buildscape:smooth_cardboard_stairs",
     "buildscape:snow_bricks_stairs",
@@ -164,17 +248,29 @@
     "buildscape:washed_pressed_cardboard_stairs",
     "buildscape:washed_smooth_cardboard_stairs",
     "buildscape:washed_thick_cardboard_stairs",
-    "buildscape:white_concrete_stairs",
+    {
+      "id": "buildscape:white_concrete_stairs",
+      "required": false
+    },
     "buildscape:white_sandstone_stairs",
     "buildscape:white_smooth_sandstone_stairs",
     "buildscape:white_tiles_stairs",
-    "buildscape:white_wool_stairs",
-    "buildscape:yellow_concrete_stairs",
+    {
+      "id": "buildscape:white_wool_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_concrete_stairs",
+      "required": false
+    },
     "buildscape:yellow_moss_block_stairs",
     "buildscape:yellow_sandstone_stairs",
     "buildscape:yellow_smooth_sandstone_stairs",
     "buildscape:yellow_tiles_stairs",
-    "buildscape:yellow_wool_stairs",
+    {
+      "id": "buildscape:yellow_wool_stairs",
+      "required": false
+    },
     "buildscape:bone_block_stairs",
     "buildscape:stacked_bone_stairs",
     "buildscape:polished_bone_stairs",

@@ -69,7 +69,10 @@
     "buildscape:bit_weathered_copper_block_vertical_slab",
     "buildscape:bit_weathered_cut_copper_slab",
     "buildscape:bit_weathered_cut_copper_vertical_slab",
-    "buildscape:black_concrete_slab",
+    {
+      "id": "buildscape:black_concrete_slab",
+      "required": false
+    },
     "buildscape:black_concrete_vertical_slab",
     "buildscape:black_factory_mesh_vertical_slab",
     "buildscape:black_glazed_glass_vertical_slab",
@@ -84,10 +87,16 @@
     "buildscape:black_terracotta_vertical_slab",
     "buildscape:black_tiles_slab",
     "buildscape:black_tiles_vertical_slab",
-    "buildscape:black_wool_slab",
+    {
+      "id": "buildscape:black_wool_slab",
+      "required": false
+    },
     "buildscape:black_wool_vertical_slab",
     "buildscape:blackstone_vertical_slab",
-    "buildscape:blue_concrete_slab",
+    {
+      "id": "buildscape:blue_concrete_slab",
+      "required": false
+    },
     "buildscape:blue_concrete_vertical_slab",
     "buildscape:blue_factory_mesh_vertical_slab",
     "buildscape:blue_glazed_glass_vertical_slab",
@@ -102,10 +111,16 @@
     "buildscape:blue_terracotta_vertical_slab",
     "buildscape:blue_tiles_slab",
     "buildscape:blue_tiles_vertical_slab",
-    "buildscape:blue_wool_slab",
+    {
+      "id": "buildscape:blue_wool_slab",
+      "required": false
+    },
     "buildscape:blue_wool_vertical_slab",
     "buildscape:brick_vertical_slab",
-    "buildscape:brown_concrete_slab",
+    {
+      "id": "buildscape:brown_concrete_slab",
+      "required": false
+    },
     "buildscape:brown_concrete_vertical_slab",
     "buildscape:brown_factory_mesh_vertical_slab",
     "buildscape:brown_glazed_glass_vertical_slab",
@@ -116,7 +131,10 @@
     "buildscape:brown_terracotta_vertical_slab",
     "buildscape:brown_tiles_slab",
     "buildscape:brown_tiles_vertical_slab",
-    "buildscape:brown_wool_slab",
+    {
+      "id": "buildscape:brown_wool_slab",
+      "required": false
+    },
     "buildscape:brown_wool_vertical_slab",
     "buildscape:bundled_cardboard_slab",
     "buildscape:burnt_bundled_cardboard_slab",
@@ -153,7 +171,10 @@
     "buildscape:cut_red_sandstone_vertical_slab",
     "buildscape:cut_sandstone_vertical_slab",
     "buildscape:cut_steel_vertical_slab",
-    "buildscape:cyan_concrete_slab",
+    {
+      "id": "buildscape:cyan_concrete_slab",
+      "required": false
+    },
     "buildscape:cyan_concrete_vertical_slab",
     "buildscape:cyan_glazed_glass_vertical_slab",
     "buildscape:cyan_mosaic_glass_vertical_slab",
@@ -163,7 +184,10 @@
     "buildscape:cyan_terracotta_vertical_slab",
     "buildscape:cyan_tiles_slab",
     "buildscape:cyan_tiles_vertical_slab",
-    "buildscape:cyan_wool_slab",
+    {
+      "id": "buildscape:cyan_wool_slab",
+      "required": false
+    },
     "buildscape:cyan_wool_vertical_slab",
     "buildscape:dark_oak_log_vertical_slab",
     "buildscape:dark_oak_vertical_slab",
@@ -200,7 +224,10 @@
     "buildscape:framed_caution_vertical_slab",
     "buildscape:glass_vertical_slab",
     "buildscape:granite_vertical_slab",
-    "buildscape:gray_concrete_slab",
+    {
+      "id": "buildscape:gray_concrete_slab",
+      "required": false
+    },
     "buildscape:gray_concrete_vertical_slab",
     "buildscape:gray_factory_mesh_vertical_slab",
     "buildscape:gray_glazed_glass_vertical_slab",
@@ -211,9 +238,15 @@
     "buildscape:gray_terracotta_vertical_slab",
     "buildscape:gray_tiles_slab",
     "buildscape:gray_tiles_vertical_slab",
-    "buildscape:gray_wool_slab",
+    {
+      "id": "buildscape:gray_wool_slab",
+      "required": false
+    },
     "buildscape:gray_wool_vertical_slab",
-    "buildscape:green_concrete_slab",
+    {
+      "id": "buildscape:green_concrete_slab",
+      "required": false
+    },
     "buildscape:green_concrete_vertical_slab",
     "buildscape:green_factory_mesh_vertical_slab",
     "buildscape:green_glazed_glass_vertical_slab",
@@ -228,7 +261,10 @@
     "buildscape:green_terracotta_vertical_slab",
     "buildscape:green_tiles_slab",
     "buildscape:green_tiles_vertical_slab",
-    "buildscape:green_wool_slab",
+    {
+      "id": "buildscape:green_wool_slab",
+      "required": false
+    },
     "buildscape:green_wool_vertical_slab",
     "buildscape:hay_bale_slab",
     "buildscape:hay_bale_vertical_slab",
@@ -236,7 +272,10 @@
     "buildscape:jungle_vertical_slab",
     "buildscape:jungle_wood_slab",
     "buildscape:jungle_wood_vertical_slab",
-    "buildscape:light_blue_concrete_slab",
+    {
+      "id": "buildscape:light_blue_concrete_slab",
+      "required": false
+    },
     "buildscape:light_blue_concrete_vertical_slab",
     "buildscape:light_blue_glazed_glass_vertical_slab",
     "buildscape:light_blue_mosaic_glass_vertical_slab",
@@ -246,9 +285,15 @@
     "buildscape:light_blue_terracotta_vertical_slab",
     "buildscape:light_blue_tiles_slab",
     "buildscape:light_blue_tiles_vertical_slab",
-    "buildscape:light_blue_wool_slab",
+    {
+      "id": "buildscape:light_blue_wool_slab",
+      "required": false
+    },
     "buildscape:light_blue_wool_vertical_slab",
-    "buildscape:light_gray_concrete_slab",
+    {
+      "id": "buildscape:light_gray_concrete_slab",
+      "required": false
+    },
     "buildscape:light_gray_concrete_vertical_slab",
     "buildscape:light_gray_factory_mesh_vertical_slab",
     "buildscape:light_gray_glazed_glass_vertical_slab",
@@ -259,9 +304,15 @@
     "buildscape:light_gray_terracotta_vertical_slab",
     "buildscape:light_gray_tiles_slab",
     "buildscape:light_gray_tiles_vertical_slab",
-    "buildscape:light_gray_wool_slab",
+    {
+      "id": "buildscape:light_gray_wool_slab",
+      "required": false
+    },
     "buildscape:light_gray_wool_vertical_slab",
-    "buildscape:lime_concrete_slab",
+    {
+      "id": "buildscape:lime_concrete_slab",
+      "required": false
+    },
     "buildscape:lime_concrete_vertical_slab",
     "buildscape:lime_factory_mesh_vertical_slab",
     "buildscape:lime_glazed_glass_vertical_slab",
@@ -272,9 +323,15 @@
     "buildscape:lime_terracotta_vertical_slab",
     "buildscape:lime_tiles_slab",
     "buildscape:lime_tiles_vertical_slab",
-    "buildscape:lime_wool_slab",
+    {
+      "id": "buildscape:lime_wool_slab",
+      "required": false
+    },
     "buildscape:lime_wool_vertical_slab",
-    "buildscape:magenta_concrete_slab",
+    {
+      "id": "buildscape:magenta_concrete_slab",
+      "required": false
+    },
     "buildscape:magenta_concrete_vertical_slab",
     "buildscape:magenta_glazed_glass_vertical_slab",
     "buildscape:magenta_mosaic_glass_vertical_slab",
@@ -284,7 +341,10 @@
     "buildscape:magenta_terracotta_vertical_slab",
     "buildscape:magenta_tiles_slab",
     "buildscape:magenta_tiles_vertical_slab",
-    "buildscape:magenta_wool_slab",
+    {
+      "id": "buildscape:magenta_wool_slab",
+      "required": false
+    },
     "buildscape:magenta_wool_vertical_slab",
     "buildscape:mangrove_log_vertical_slab",
     "buildscape:mangrove_vertical_slab",
@@ -294,7 +354,10 @@
     "buildscape:mossy_calcite_vertical_slab",
     "buildscape:mossy_cobblestone_vertical_slab",
     "buildscape:mossy_stone_brick_vertical_slab",
-    "buildscape:mud_brick_slab",
+    {
+      "id": "buildscape:mud_brick_slab",
+      "required": false
+    },
     "buildscape:mud_brick_vertical_slab",
     "buildscape:mud_slab",
     "buildscape:mud_vertical_slab",
@@ -307,7 +370,10 @@
     "buildscape:oak_wood_vertical_slab",
     "buildscape:obsidian_slab",
     "buildscape:obsidian_vertical_slab",
-    "buildscape:orange_concrete_slab",
+    {
+      "id": "buildscape:orange_concrete_slab",
+      "required": false
+    },
     "buildscape:orange_concrete_vertical_slab",
     "buildscape:orange_factory_mesh_vertical_slab",
     "buildscape:orange_glazed_glass_vertical_slab",
@@ -324,12 +390,18 @@
     "buildscape:orange_terracotta_vertical_slab",
     "buildscape:orange_tiles_slab",
     "buildscape:orange_tiles_vertical_slab",
-    "buildscape:orange_wool_slab",
+    {
+      "id": "buildscape:orange_wool_slab",
+      "required": false
+    },
     "buildscape:orange_wool_vertical_slab",
     "buildscape:oxidized_cut_copper_vertical_slab",
     "buildscape:packed_mud_slab",
     "buildscape:packed_mud_vertical_slab",
-    "buildscape:pink_concrete_slab",
+    {
+      "id": "buildscape:pink_concrete_slab",
+      "required": false
+    },
     "buildscape:pink_concrete_vertical_slab",
     "buildscape:pink_glazed_glass_vertical_slab",
     "buildscape:pink_mosaic_glass_vertical_slab",
@@ -343,7 +415,10 @@
     "buildscape:pink_terracotta_vertical_slab",
     "buildscape:pink_tiles_slab",
     "buildscape:pink_tiles_vertical_slab",
-    "buildscape:pink_wool_slab",
+    {
+      "id": "buildscape:pink_wool_slab",
+      "required": false
+    },
     "buildscape:pink_wool_vertical_slab",
     "buildscape:podzol_slab",
     "buildscape:podzol_vertical_slab",
@@ -385,7 +460,10 @@
     "buildscape:pressed_steel_vertical_slab",
     "buildscape:prismarine_brick_vertical_slab",
     "buildscape:prismarine_vertical_slab",
-    "buildscape:purple_concrete_slab",
+    {
+      "id": "buildscape:purple_concrete_slab",
+      "required": false
+    },
     "buildscape:purple_concrete_vertical_slab",
     "buildscape:purple_glazed_glass_vertical_slab",
     "buildscape:purple_mosaic_glass_vertical_slab",
@@ -395,7 +473,10 @@
     "buildscape:purple_terracotta_vertical_slab",
     "buildscape:purple_tiles_slab",
     "buildscape:purple_tiles_vertical_slab",
-    "buildscape:purple_wool_slab",
+    {
+      "id": "buildscape:purple_wool_slab",
+      "required": false
+    },
     "buildscape:purple_wool_vertical_slab",
     "buildscape:purpur_vertical_slab",
     "buildscape:quartz_bricks_slab",
@@ -403,7 +484,10 @@
     "buildscape:quartz_pillar_slab",
     "buildscape:quartz_pillar_vertical_slab",
     "buildscape:quartz_vertical_slab",
-    "buildscape:red_concrete_slab",
+    {
+      "id": "buildscape:red_concrete_slab",
+      "required": false
+    },
     "buildscape:red_concrete_vertical_slab",
     "buildscape:red_factory_mesh_vertical_slab",
     "buildscape:red_glazed_glass_vertical_slab",
@@ -421,7 +505,10 @@
     "buildscape:red_terracotta_vertical_slab",
     "buildscape:red_tiles_slab",
     "buildscape:red_tiles_vertical_slab",
-    "buildscape:red_wool_slab",
+    {
+      "id": "buildscape:red_wool_slab",
+      "required": false
+    },
     "buildscape:red_wool_vertical_slab",
     "buildscape:sandstone_vertical_slab",
     "buildscape:smooth_basalt_slab",
@@ -522,7 +609,10 @@
     "buildscape:waxed_oxidized_cut_copper_vertical_slab",
     "buildscape:waxed_weathered_cut_copper_vertical_slab",
     "buildscape:weathered_cut_copper_vertical_slab",
-    "buildscape:white_concrete_slab",
+    {
+      "id": "buildscape:white_concrete_slab",
+      "required": false
+    },
     "buildscape:white_concrete_vertical_slab",
     "buildscape:white_glazed_glass_vertical_slab",
     "buildscape:white_mosaic_glass_vertical_slab",
@@ -536,9 +626,15 @@
     "buildscape:white_terracotta_vertical_slab",
     "buildscape:white_tiles_slab",
     "buildscape:white_tiles_vertical_slab",
-    "buildscape:white_wool_slab",
+    {
+      "id": "buildscape:white_wool_slab",
+      "required": false
+    },
     "buildscape:white_wool_vertical_slab",
-    "buildscape:yellow_concrete_slab",
+    {
+      "id": "buildscape:yellow_concrete_slab",
+      "required": false
+    },
     "buildscape:yellow_concrete_vertical_slab",
     "buildscape:yellow_factory_mesh_vertical_slab",
     "buildscape:yellow_glazed_glass_vertical_slab",
@@ -555,7 +651,10 @@
     "buildscape:yellow_terracotta_vertical_slab",
     "buildscape:yellow_tiles_slab",
     "buildscape:yellow_tiles_vertical_slab",
-    "buildscape:yellow_wool_slab",
+    {
+      "id": "buildscape:yellow_wool_slab",
+      "required": false
+    },
     "buildscape:yellow_wool_vertical_slab",
     "buildscape:bone_block_slab",
     "buildscape:stacked_bone_slab",

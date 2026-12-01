@@ -20,7 +20,10 @@
     "buildscape:bamboo_block_fence_gate",
     "buildscape:stripped_bamboo_block_fence_gate",
     "minecraft:mangrove_fence_gate",
-    "buildscape:poplar_fence_gate",
+    {
+      "id": "buildscape:poplar_fence_gate",
+      "required": false
+    },
     "minecraft:cherry_fence_gate",
     "minecraft:pale_oak_fence_gate"
   ]

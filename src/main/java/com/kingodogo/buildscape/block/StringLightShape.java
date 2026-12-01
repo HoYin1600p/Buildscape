@@ -53,11 +53,12 @@ public enum StringLightShape implements StringRepresentable {
      */
     public StringLightShape nextSawShape() {
         return switch (this) {
-            case DEFAULT, TINY_POINTED -> CUBE;
+            case DEFAULT -> CUBE;
             case CUBE -> TINY_CUBE;
             case TINY_CUBE -> POINTED;
             case POINTED -> MEDIUM_POINTED;
             case MEDIUM_POINTED -> TINY_POINTED;
+            case TINY_POINTED -> DEFAULT;
         };
     }
 

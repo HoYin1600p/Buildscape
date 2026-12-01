@@ -93,8 +93,14 @@
     "buildscape:bit_weathered_cut_copper_stairs",
     "buildscape:bit_weathered_cut_copper_vertical_slab",
     "buildscape:bit_weathered_cut_copper_wall",
-    "buildscape:black_concrete_slab",
-    "buildscape:black_concrete_stairs",
+    {
+      "id": "buildscape:black_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_concrete_stairs",
+      "required": false
+    },
     "buildscape:black_concrete_vertical_slab",
     "buildscape:black_concrete_wall",
     "buildscape:black_decorated_pot",
@@ -176,8 +182,14 @@
     "buildscape:black_trapped_decorated_pot",
     "buildscape:blackstone_pillar",
     "buildscape:blackstone_vertical_slab",
-    "buildscape:blue_concrete_slab",
-    "buildscape:blue_concrete_stairs",
+    {
+      "id": "buildscape:blue_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_concrete_stairs",
+      "required": false
+    },
     "buildscape:blue_concrete_vertical_slab",
     "buildscape:blue_concrete_wall",
     "buildscape:blue_decorated_pot",
@@ -260,8 +272,14 @@
     "buildscape:blue_trapped_decorated_pot",
     "buildscape:bolted_steel_pillar",
     "buildscape:brick_vertical_slab",
-    "buildscape:brown_concrete_slab",
-    "buildscape:brown_concrete_stairs",
+    {
+      "id": "buildscape:brown_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_concrete_stairs",
+      "required": false
+    },
     "buildscape:brown_concrete_vertical_slab",
     "buildscape:brown_concrete_wall",
     "buildscape:brown_decorated_pot",
@@ -388,7 +406,10 @@
     "buildscape:caution_yellow_vertical_slab",
     "minecraft:chiseled_cinnabar",
     "minecraft:chiseled_copper",
-    "buildscape:chiseled_resin_bricks",
+    {
+      "id": "buildscape:chiseled_resin_bricks",
+      "required": false
+    },
     "minecraft:chiseled_sulfur",
     "minecraft:chiseled_tuff",
     "minecraft:chiseled_tuff_bricks",
@@ -437,8 +458,14 @@
     "buildscape:cut_steel_stairs",
     "buildscape:cut_steel_vertical_slab",
     "buildscape:cut_steel_wall",
-    "buildscape:cyan_concrete_slab",
-    "buildscape:cyan_concrete_stairs",
+    {
+      "id": "buildscape:cyan_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_concrete_stairs",
+      "required": false
+    },
     "buildscape:cyan_concrete_vertical_slab",
     "buildscape:cyan_concrete_wall",
     "buildscape:cyan_decorated_pot",
@@ -686,8 +713,14 @@
     "buildscape:golden_jar_trophy",
     "buildscape:granite_pillar",
     "buildscape:granite_vertical_slab",
-    "buildscape:gray_concrete_slab",
-    "buildscape:gray_concrete_stairs",
+    {
+      "id": "buildscape:gray_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_concrete_stairs",
+      "required": false
+    },
     "buildscape:gray_concrete_vertical_slab",
     "buildscape:gray_concrete_wall",
     "buildscape:gray_decorated_pot",
@@ -757,8 +790,14 @@
     "buildscape:gray_tiles_vertical_slab",
     "buildscape:gray_tiles_wall",
     "buildscape:gray_trapped_decorated_pot",
-    "buildscape:green_concrete_slab",
-    "buildscape:green_concrete_stairs",
+    {
+      "id": "buildscape:green_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_concrete_stairs",
+      "required": false
+    },
     "buildscape:green_concrete_vertical_slab",
     "buildscape:green_concrete_wall",
     "buildscape:green_decorated_pot",
@@ -856,8 +895,14 @@
     "buildscape:large_netherite_chain",
     "buildscape:large_oxidized_copper_chain",
     "buildscape:large_weathered_copper_chain",
-    "buildscape:light_blue_concrete_slab",
-    "buildscape:light_blue_concrete_stairs",
+    {
+      "id": "buildscape:light_blue_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_concrete_stairs",
+      "required": false
+    },
     "buildscape:light_blue_concrete_vertical_slab",
     "buildscape:light_blue_concrete_wall",
     "buildscape:light_blue_decorated_pot",
@@ -922,8 +967,14 @@
     "buildscape:light_blue_tiles_vertical_slab",
     "buildscape:light_blue_tiles_wall",
     "buildscape:light_blue_trapped_decorated_pot",
-    "buildscape:light_gray_concrete_slab",
-    "buildscape:light_gray_concrete_stairs",
+    {
+      "id": "buildscape:light_gray_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_concrete_stairs",
+      "required": false
+    },
     "buildscape:light_gray_concrete_vertical_slab",
     "buildscape:light_gray_concrete_wall",
     "buildscape:light_gray_decorated_pot",
@@ -993,8 +1044,14 @@
     "buildscape:light_gray_tiles_vertical_slab",
     "buildscape:light_gray_tiles_wall",
     "buildscape:light_gray_trapped_decorated_pot",
-    "buildscape:lime_concrete_slab",
-    "buildscape:lime_concrete_stairs",
+    {
+      "id": "buildscape:lime_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_concrete_stairs",
+      "required": false
+    },
     "buildscape:lime_concrete_vertical_slab",
     "buildscape:lime_concrete_wall",
     "buildscape:lime_decorated_pot",
@@ -1064,8 +1121,14 @@
     "buildscape:lime_tiles_vertical_slab",
     "buildscape:lime_tiles_wall",
     "buildscape:lime_trapped_decorated_pot",
-    "buildscape:magenta_concrete_slab",
-    "buildscape:magenta_concrete_stairs",
+    {
+      "id": "buildscape:magenta_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_concrete_stairs",
+      "required": false
+    },
     "buildscape:magenta_concrete_vertical_slab",
     "buildscape:magenta_concrete_wall",
     "buildscape:magenta_decorated_pot",
@@ -1144,11 +1207,23 @@
     "buildscape:mossy_cobblestone_vertical_slab",
     "buildscape:mossy_pillar",
     "buildscape:mossy_stone_brick_vertical_slab",
-    "buildscape:mud_brick_slab",
-    "buildscape:mud_brick_stairs",
+    {
+      "id": "buildscape:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_brick_stairs",
+      "required": false
+    },
     "buildscape:mud_brick_vertical_slab",
-    "buildscape:mud_brick_wall",
-    "buildscape:mud_bricks",
+    {
+      "id": "buildscape:mud_brick_wall",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_bricks",
+      "required": false
+    },
     "buildscape:mud_slab",
     "buildscape:mud_stairs",
     "buildscape:mud_vertical_slab",
@@ -1164,8 +1239,14 @@
     "buildscape:obsidian_slab",
     "buildscape:obsidian_stairs",
     "buildscape:obsidian_vertical_slab",
-    "buildscape:orange_concrete_slab",
-    "buildscape:orange_concrete_stairs",
+    {
+      "id": "buildscape:orange_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_concrete_stairs",
+      "required": false
+    },
     "buildscape:orange_concrete_vertical_slab",
     "buildscape:orange_concrete_wall",
     "buildscape:orange_decorated_pot",
@@ -1247,8 +1328,14 @@
     "buildscape:packed_mud_stairs",
     "buildscape:packed_mud_vertical_slab",
     "buildscape:packed_mud_wall",
-    "buildscape:pink_concrete_slab",
-    "buildscape:pink_concrete_stairs",
+    {
+      "id": "buildscape:pink_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_concrete_stairs",
+      "required": false
+    },
     "buildscape:pink_concrete_vertical_slab",
     "buildscape:pink_concrete_wall",
     "buildscape:pink_decorated_pot",
@@ -1445,8 +1532,14 @@
     "buildscape:prismarine_bricks_wall",
     "buildscape:prismarine_pillar",
     "buildscape:prismarine_vertical_slab",
-    "buildscape:purple_concrete_slab",
-    "buildscape:purple_concrete_stairs",
+    {
+      "id": "buildscape:purple_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_concrete_stairs",
+      "required": false
+    },
     "buildscape:purple_concrete_vertical_slab",
     "buildscape:purple_concrete_wall",
     "buildscape:purple_decorated_pot",
@@ -1523,8 +1616,14 @@
     "buildscape:quartz_pillar_vertical_slab",
     "buildscape:quartz_pillar_wall",
     "buildscape:quartz_vertical_slab",
-    "buildscape:red_concrete_slab",
-    "buildscape:red_concrete_stairs",
+    {
+      "id": "buildscape:red_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_concrete_stairs",
+      "required": false
+    },
     "buildscape:red_concrete_vertical_slab",
     "buildscape:red_concrete_wall",
     "buildscape:red_decorated_pot",
@@ -1605,15 +1704,30 @@
     "buildscape:red_tiles_vertical_slab",
     "buildscape:red_tiles_wall",
     "buildscape:red_trapped_decorated_pot",
-    "buildscape:resin_block",
+    {
+      "id": "buildscape:resin_block",
+      "required": false
+    },
     "buildscape:resin_block_slab",
     "buildscape:resin_block_stairs",
     "buildscape:resin_block_vertical_slab",
-    "buildscape:resin_brick_slab",
-    "buildscape:resin_brick_stairs",
+    {
+      "id": "buildscape:resin_brick_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:resin_brick_stairs",
+      "required": false
+    },
     "buildscape:resin_brick_vertical_slab",
-    "buildscape:resin_brick_wall",
-    "buildscape:resin_bricks",
+    {
+      "id": "buildscape:resin_brick_wall",
+      "required": false
+    },
+    {
+      "id": "buildscape:resin_bricks",
+      "required": false
+    },
     "buildscape:rustic_scraped_steel",
     "buildscape:rustic_scraped_steel_slab",
     "buildscape:rustic_scraped_steel_vertical_slab",
@@ -1807,8 +1921,14 @@
     "buildscape:weathered_slit_copper_slab",
     "buildscape:weathered_slit_copper_stairs",
     "buildscape:weathered_slit_copper_vertical_slab",
-    "buildscape:white_concrete_slab",
-    "buildscape:white_concrete_stairs",
+    {
+      "id": "buildscape:white_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_concrete_stairs",
+      "required": false
+    },
     "buildscape:white_concrete_vertical_slab",
     "buildscape:white_concrete_wall",
     "buildscape:white_decorated_pot",
@@ -1859,8 +1979,14 @@
     "buildscape:white_tiles_vertical_slab",
     "buildscape:white_tiles_wall",
     "buildscape:white_trapped_decorated_pot",
-    "buildscape:yellow_concrete_slab",
-    "buildscape:yellow_concrete_stairs",
+    {
+      "id": "buildscape:yellow_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_concrete_stairs",
+      "required": false
+    },
     "buildscape:yellow_concrete_vertical_slab",
     "buildscape:yellow_concrete_wall",
     "buildscape:yellow_decorated_pot",

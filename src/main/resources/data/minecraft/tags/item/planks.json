@@ -1,7 +1,10 @@
 {
   "replace": false,
   "values": [
-    "buildscape:poplar_planks",
+    {
+      "id": "buildscape:poplar_planks",
+      "required": false
+    },
     "minecraft:mangrove_planks",
     "minecraft:cherry_planks",
     "minecraft:pale_oak_planks",

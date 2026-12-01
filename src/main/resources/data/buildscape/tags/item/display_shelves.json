@@ -12,7 +12,10 @@
     "minecraft:warped_shelf",
     "minecraft:cherry_shelf",
     "minecraft:pale_oak_shelf",
-    "buildscape:poplar_shelf",
+    {
+      "id": "buildscape:poplar_shelf",
+      "required": false
+    },
     "minecraft:bamboo_shelf",
     "buildscape:stripped_bamboo_shelf"
   ]

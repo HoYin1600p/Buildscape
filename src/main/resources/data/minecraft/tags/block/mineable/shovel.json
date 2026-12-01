@@ -4,9 +4,15 @@
     "buildscape:black_sand",
     "buildscape:blue_sand",
     "buildscape:green_sand",
-    "buildscape:mud",
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
     "buildscape:orange_sand",
-    "buildscape:packed_mud",
+    {
+      "id": "buildscape:packed_mud",
+      "required": false
+    },
     "buildscape:pink_sand",
     "buildscape:red_sand",
     "buildscape:snowy_grass_block",

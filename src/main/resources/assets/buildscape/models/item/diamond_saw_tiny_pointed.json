@@ -1,0 +1,7 @@
+{
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "buildscape:item/diamond_saw",
+    "layer1": "buildscape:item/saw_overlay_tiny_pointed"
+  }
+}

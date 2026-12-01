@@ -14,7 +14,10 @@
     "minecraft:warped_door",
     "minecraft:iron_door",
     "minecraft:pale_oak_door",
-    "buildscape:poplar_door",
+    {
+      "id": "buildscape:poplar_door",
+      "required": false
+    },
     "minecraft:copper_door",
     "minecraft:exposed_copper_door",
     "minecraft:weathered_copper_door",

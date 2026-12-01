@@ -52,7 +52,10 @@
     "buildscape:magenta_stained_bricks",
     "buildscape:magenta_tiles",
     "buildscape:mossy_calcite",
-    "buildscape:mud_bricks",
+    {
+      "id": "buildscape:mud_bricks",
+      "required": false
+    },
     "buildscape:orange_redstone_lamp",
     "buildscape:orange_sandstone",
     "buildscape:orange_smooth_sandstone",

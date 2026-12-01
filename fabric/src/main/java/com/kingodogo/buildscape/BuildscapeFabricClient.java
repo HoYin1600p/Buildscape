@@ -110,6 +110,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((graphics, delta) -> ClientAccess.withGuiGraphics(graphics, () -> {
             ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
             com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
+            com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
             var mc = Minecraft.getInstance();
             String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
             if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,

@@ -767,6 +767,7 @@ public final class ClientPlatformHooks {
             beginGuiOverlayRender();
             try {
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics);
+                com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
                 String logs = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(
                         minecraft.player, minecraft.hitResult);
                 if (logs != null) {

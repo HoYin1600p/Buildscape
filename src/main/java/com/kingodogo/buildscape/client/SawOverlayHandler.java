@@ -21,8 +21,8 @@ public class SawOverlayHandler {
     private static final int MARGIN_RIGHT = 5;
     private static final int MARGIN_BOTTOM = 5;
     private static final int ICON_SIZE = 16;
-    private static final int ARROW_WIDTH = 13;
-    private static final int ARROW_HEIGHT = 7;
+    private static final int ARROW_WIDTH = 17;
+    private static final int ARROW_HEIGHT = 9;
 
     public static void renderOverlay(Object poseStackOrGraphics) {
         Minecraft mc = Minecraft.getInstance();
@@ -69,7 +69,7 @@ public class SawOverlayHandler {
         int previewRowWidth = ICON_SIZE + 8 + ARROW_WIDTH + 8 + ICON_SIZE;
 
         int overlayWidth = Math.max(titleWidth, Math.max(labelWidth, previewRowWidth)) + 16;
-        int overlayHeight = 8 + 12 + ICON_SIZE + 12 + 6;
+        int overlayHeight = 8 + 11 + ICON_SIZE + 11 + 6;
 
         int x = screenWidth - overlayWidth - MARGIN_RIGHT;
         int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
@@ -81,23 +81,22 @@ public class SawOverlayHandler {
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, 0xFFFFD700);
 
         int rowStartX = x + (overlayWidth - previewRowWidth) / 2;
-        int iconY = titleY + 13;
+        int iconY = titleY + 12;
         Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, rowStartX, iconY);
 
         int arrowX = rowStartX + ICON_SIZE + 8;
-        int sawSize = 10;
-        int sawX = arrowX + (ARROW_WIDTH - sawSize) / 2;
-        int sawY = iconY - 1;
-        Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.625f);
-
-        int arrowY = iconY + 10;
+        int arrowY = iconY + 5;
         drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
+
+        int sawX = arrowX + 2;
+        int sawY = arrowY - 5;
+        Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
 
         int nextIconX = arrowX + ARROW_WIDTH + 8;
         Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, nextIconX, iconY);
 
         int labelX = x + (overlayWidth - labelWidth) / 2;
-        int labelY = iconY + ICON_SIZE + 4;
+        int labelY = iconY + ICON_SIZE + 3;
         int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
         Services.PLATFORM.drawShadow(poseStackOrGraphics, font, label, labelX, labelY, labelColor);
     }
@@ -108,11 +107,12 @@ public class SawOverlayHandler {
     }
 
     private static void drawArrowShape(Object graphics, int x, int y, int color) {
-        Services.PLATFORM.fill(graphics, x, y + 2, x + 8, y + 5, color);
-        Services.PLATFORM.fill(graphics, x + 8, y, x + 9, y + 7, color);
-        Services.PLATFORM.fill(graphics, x + 9, y + 1, x + 10, y + 6, color);
-        Services.PLATFORM.fill(graphics, x + 10, y + 2, x + 11, y + 5, color);
-        Services.PLATFORM.fill(graphics, x + 11, y + 3, x + 12, y + 4, color);
+        Services.PLATFORM.fill(graphics, x, y + 3, x + 11, y + 6, color);
+        Services.PLATFORM.fill(graphics, x + 11, y, x + 12, y + 9, color);
+        Services.PLATFORM.fill(graphics, x + 12, y + 1, x + 13, y + 8, color);
+        Services.PLATFORM.fill(graphics, x + 13, y + 2, x + 14, y + 7, color);
+        Services.PLATFORM.fill(graphics, x + 14, y + 3, x + 15, y + 6, color);
+        Services.PLATFORM.fill(graphics, x + 15, y + 4, x + 16, y + 5, color);
     }
 
     private static String shortShapeName(StringLightShape shape) {

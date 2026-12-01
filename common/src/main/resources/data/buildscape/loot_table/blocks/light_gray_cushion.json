@@ -1,17 +1,3 @@
 {
-  "type": "minecraft:block",
-  "pools": [
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "buildscape:light_gray_cushion"
-        }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
-    }
-  ]
+  "type": "minecraft:empty"
 }

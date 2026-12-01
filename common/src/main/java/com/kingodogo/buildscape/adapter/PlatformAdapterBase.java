@@ -1676,6 +1676,41 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean supportsSawEnchantment(ItemStack stack, Object enchantment) {
+        if (enchantment instanceof net.minecraft.world.item.enchantment.Enchantment e) {
+            return e == net.minecraft.world.item.enchantment.Enchantments.UNBREAKING
+                    || e == net.minecraft.world.item.enchantment.Enchantments.MENDING;
+        }
+        return false;
+    }
+
+    @Override
+    public Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.SawItem(tier, properties) {
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+                return supportsSawEnchantment(stack, enchantment);
+            }
+
+            @Override
+            public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                appendSawTooltip(stack, tooltip::add);
+                super.appendHoverText(stack, level, tooltip, flag);
+            }
+        };
+    }
+
+    @Override
+    public Item createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape shape, Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.SawShapeTemplateItem(shape, properties) {
+            @Override
+            public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                appendTemplateTooltip(tooltip::add);
+                super.appendHoverText(stack, level, tooltip, flag);
+            }
+        };
+    }
+
+    @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
             @Override

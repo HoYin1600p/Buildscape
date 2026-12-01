@@ -34,6 +34,8 @@ public final class RecipeFactory {
             Services.REGISTRY.registerRecipeSerializer("confetti_configure", () -> new net.minecraft.world.item.crafting.SimpleRecipeSerializer<>(ConfettiConfigureRecipe::new));
     public static final RegistrySupplier<RecipeSerializer<ClearShulkerFiltersRecipe>> CLEAR_SHULKER_FILTERS =
             Services.REGISTRY.registerRecipeSerializer("clear_shulker_filters", () -> new net.minecraft.world.item.crafting.SimpleRecipeSerializer<>(ClearShulkerFiltersRecipe::new));
+    public static final RegistrySupplier<RecipeSerializer<SawTemplateAttachRecipe>> SAW_TEMPLATE_ATTACH =
+            Services.REGISTRY.registerRecipeSerializer("saw_template_attach", () -> new net.minecraft.world.item.crafting.SimpleRecipeSerializer<>(SawTemplateAttachRecipe::new));
     public static final RegistrySupplier<RecipeSerializer<CustomFireworkStarRecipe>> CUSTOM_FIREWORK_STAR =
             Services.REGISTRY.registerRecipeSerializer("custom_firework_star", () -> new net.minecraft.world.item.crafting.SimpleRecipeSerializer<>(CustomFireworkStarRecipe::new));
     public static final RegistrySupplier<RecipeSerializer<InfinitePhoenixFireworkStarRecipe>> INFINITE_PHOENIX =
@@ -159,6 +161,35 @@ public final class RecipeFactory {
         @Override public void toNetwork(FriendlyByteBuf buffer, ShapelessDurabilityRecipe recipe) {
             RecipeSerializer.SHAPELESS_RECIPE.toNetwork(buffer, recipe);
             buffer.writeVarInt(recipe.damageAmount);
+        }
+    }
+
+    public static final class SawTemplateAttachRecipe extends CustomRecipe {
+        public SawTemplateAttachRecipe(net.minecraft.resources.ResourceLocation id) { super(id); }
+        @Override public boolean matches(net.minecraft.world.inventory.CraftingContainer input, Level level) {
+            return findPair(input) != null;
+        }
+        @Override public ItemStack assemble(net.minecraft.world.inventory.CraftingContainer input) {
+            ItemStack[] pair = findPair(input);
+            if (pair == null) return ItemStack.EMPTY;
+            ItemStack out = pair[0].copy();
+            out.setCount(1);
+            com.kingodogo.buildscape.item.SawItem.setAttachedTemplate(out,
+                    ((com.kingodogo.buildscape.item.SawShapeTemplateItem) pair[1].getItem()).getShape());
+            return out;
+        }
+        @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+        @Override public RecipeSerializer<?> getSerializer() { return SAW_TEMPLATE_ATTACH.get(); }
+        private static ItemStack[] findPair(net.minecraft.world.inventory.CraftingContainer input) {
+            ItemStack saw = ItemStack.EMPTY, tmpl = ItemStack.EMPTY;
+            for (int i = 0; i < input.getContainerSize(); i++) {
+                ItemStack s = input.getItem(i);
+                if (s.isEmpty()) continue;
+                if (s.getItem() instanceof com.kingodogo.buildscape.item.SawItem && saw.isEmpty()) saw = s;
+                else if (s.getItem() instanceof com.kingodogo.buildscape.item.SawShapeTemplateItem && tmpl.isEmpty()) tmpl = s;
+                else return null;
+            }
+            return (!saw.isEmpty() && !tmpl.isEmpty()) ? new ItemStack[]{saw, tmpl} : null;
         }
     }
 
@@ -370,6 +401,7 @@ public final class RecipeFactory {
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
 
         if (type.equals("confetti_configure")) return new ConfettiConfigureRecipe(id);
+        if (type.equals("saw_template_attach")) return new SawTemplateAttachRecipe(id);
         if (type.equals("clear_shulker_filters")) return new ClearShulkerFiltersRecipe(id);
         ItemStack result = parseResult(cr.resultItem(), cr.resultCount(), cr.resultNbt());
         if (result == null) return null;

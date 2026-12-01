@@ -544,6 +544,7 @@ public final class RecipeFactory {
         // Special recipes have no result item, so they must not go through the result check below.
         if (type.equals("confetti_configure")) return new RecipeHolder<>(key, CONFETTI_CONFIGURE_RECIPE);
         if (type.equals("clear_shulker_filters")) return new RecipeHolder<>(key, CLEAR_SHULKER_FILTERS_RECIPE);
+        if (type.equals("saw_template_attach")) return new RecipeHolder<>(key, SAW_TEMPLATE_ATTACH_RECIPE);
         ItemStackTemplate result = parseResult(cr.id(), cr.resultItem(), cr.resultCount(), cr.resultNbt());
         if (result == null) return null;
 

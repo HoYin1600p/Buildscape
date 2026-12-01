@@ -1430,6 +1430,13 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isStringLight()) {
             return new StringLightBlock(props) {
                 @Override
+                public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
+                        return java.util.List.of(Services.PLATFORM.createStringLightDropStack(state));
+                    }
+                    return super.getDrops(state, builder);
+                }
+                @Override
                 public MapCodec<? extends Block> codec() {
                     return MapCodec.unit(this);
                 }

@@ -254,25 +254,25 @@ public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWat
 
                     if (liquidItem.getItem() instanceof PotionItem) {
                         com.kingodogo.buildscape.platform.Services.PLATFORM.applyPotionEffects(player, liquidItem);
-                        jarBE.extractBottle();
+                        jarBE.consumeLiquidUnit();
                         com.kingodogo.buildscape.platform.Services.PLATFORM.playDrinkSound(level, pos);
                         return InteractionResult.SUCCESS;
                     } else if (liquidItem.is(Items.HONEY_BOTTLE)) {
                         player.getFoodData().eat(6, 0.6F);
                         player.removeEffect(MobEffects.POISON);
-                        jarBE.extractBottle();
+                        jarBE.consumeLiquidUnit();
                         com.kingodogo.buildscape.platform.Services.PLATFORM.playHoneyDrinkSound(level, pos);
                         return InteractionResult.SUCCESS;
                     } else if (liquidItem.is(Items.MILK_BUCKET)) {
                         player.removeAllEffects();
-                        jarBE.extractBottle();
+                        jarBE.consumeLiquidUnit();
                         com.kingodogo.buildscape.platform.Services.PLATFORM.playDrinkSound(level, pos);
                         return InteractionResult.SUCCESS;
                     } else {
                         if (player.isOnFire()) {
                             player.clearFire();
                         }
-                        jarBE.extractBottle();
+                        jarBE.consumeLiquidUnit();
                         com.kingodogo.buildscape.platform.Services.PLATFORM.playDrinkSound(level, pos);
                         return InteractionResult.SUCCESS;
                     }

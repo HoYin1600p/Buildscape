@@ -384,11 +384,41 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:pale_moss_block", "block+item", "minecraft:pale_moss_block")
     );
 
+    public static final List<Removal> MINECRAFT_263;
+
+    static {
+        List<Removal> list263 = new java.util.ArrayList<>(MINECRAFT_262);
+        String[] poplarRemovals = {
+                "poplar_log", "stripped_poplar_log", "poplar_wood", "stripped_poplar_wood",
+                "poplar_planks", "poplar_slab", "poplar_stairs", "poplar_fence", "poplar_fence_gate",
+                "poplar_door", "poplar_trapdoor", "poplar_button", "poplar_pressure_plate",
+                "poplar_sapling", "potted_poplar_sapling", "poplar_shelf", "poplar_boat",
+                "orange_poplar_leaves", "red_poplar_leaves", "yellow_poplar_leaves",
+                "red_bush", "potted_red_bush", "straw_bed"
+        };
+        for (String id : poplarRemovals) {
+            String kind = id.startsWith("potted_") ? "block" : (id.endsWith("_boat") ? "item" : "block+item");
+            list263.add(new Removal("buildscape:" + id, kind, "minecraft:" + id));
+        }
+        String[] colors = {
+                "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+                "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
+        };
+        for (String c : colors) {
+            list263.add(new Removal("buildscape:" + c + "_concrete_slab", "block+item", "minecraft:" + c + "_concrete_slab"));
+            list263.add(new Removal("buildscape:" + c + "_concrete_stairs", "block+item", "minecraft:" + c + "_concrete_stairs"));
+            list263.add(new Removal("buildscape:" + c + "_wool_slab", "block+item", "minecraft:" + c + "_wool_slab"));
+            list263.add(new Removal("buildscape:" + c + "_wool_stairs", "block+item", "minecraft:" + c + "_wool_stairs"));
+        }
+        MINECRAFT_263 = List.copyOf(list263);
+    }
+
     public static List<Removal> removals(String cluster) {
         return switch (cluster) {
             case "minecraft1182" -> List.of();
             case "minecraft1211" -> MINECRAFT_1211;
             case "minecraft262" -> MINECRAFT_262;
+            case "minecraft263" -> MINECRAFT_263;
             default -> throw new IllegalArgumentException("Unknown VersionCluster: " + cluster);
         };
     }

@@ -132,7 +132,13 @@ public class MobPillarRenderer {
             float gameTime,
             MobState state
     ) {
+        CommonId typeId = Services.PLATFORM.getEntityTypeId(entity.getType());
+        String typeName = typeId != null ? typeId.getPath() : "";
+
         float finalYaw = facingYaw;
+        if ("ender_dragon".equals(typeName)) {
+            finalYaw -= 90.0f;
+        }
         if (state.upsideDown) {
             finalYaw = (finalYaw + 180.0f) % 360.0f;
         }
@@ -159,9 +165,6 @@ public class MobPillarRenderer {
 
         float bobAmount = (float) Math.sin(gameTime * 2.0f) * 0.05f;
         float baseY = pos.getY() + 1.125f;
-
-        CommonId typeId = Services.PLATFORM.getEntityTypeId(entity.getType());
-        String typeName = typeId != null ? typeId.getPath() : "";
 
         if ("sheep".equals(typeName) && (state.parsedStates.contains("rainbow") || state.parsedStates.contains("jeb"))) {
             entity.tickCount = (int)(gameTime * 20);
@@ -214,17 +217,18 @@ public class MobPillarRenderer {
         } else if (state.parsedStates.contains("tiny") && ("slime".equals(typeName) || "magma_cube".equals(typeName))) {
             scale = 1.0f;
         } else {
-            float targetSize = state.baby ? 0.45f : 0.8f;
+            boolean applyBabyScale = state.baby && !hasDedicatedBabyModel(typeName);
+            float targetSize = applyBabyScale ? 0.45f : 0.8f;
 
             if (entityHeight <= 1.0f) {
                 float maxDimension = Math.max(entityWidth, entityHeight);
                 scale = targetSize / maxDimension;
-                scale = Math.min(state.baby ? 1.0f : 1.5f, scale);
+                scale = Math.min(applyBabyScale ? 1.0f : 1.5f, scale);
             } else {
                 if (entityHeight > 2.5f) {
                     scale = (targetSize * 2.25f) / entityHeight;
                 } else {
-                    scale = state.baby ? 0.5f : 0.9f;
+                    scale = applyBabyScale ? 0.5f : 0.9f;
                 }
                 scale = Math.max(0.3f, scale);
             }
@@ -255,6 +259,17 @@ public class MobPillarRenderer {
         }
     }
 
+
+    private static boolean hasDedicatedBabyModel(String typeName) {
+        return "happy_ghast".equals(typeName)
+                || "turtle".equals(typeName)
+                || "sniffer".equals(typeName)
+                || "dolphin".equals(typeName)
+                || "squid".equals(typeName)
+                || "glow_squid".equals(typeName)
+                || "nautilus".equals(typeName)
+                || "zombie_nautilus".equals(typeName);
+    }
 
     public static void clearEntityCache(BlockPos pos) {
         entityCache.entrySet().removeIf(entry -> {

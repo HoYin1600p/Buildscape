@@ -259,7 +259,7 @@ public class MobStateParser {
                 state.glowing = true;
             } else if (word.equals("fire")) {
                 state.fire = true;
-            } else if (word.equals("frozen") || word.equals("shivering") || word.equals("cold")) {
+            } else if (word.equals("frozen") || word.equals("shivering")) {
                 state.frozen = true;
             }
         }

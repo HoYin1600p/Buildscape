@@ -6372,8 +6372,9 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> reg(
             String id, String type, float h, float r, String sound, String mat, String col,
             boolean tool, boolean noCol, boolean noOcc, int light, String copy, String parent) {
-        if (Services.isVersionCluster("minecraft1211")
-                && com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id)) return null;
+        String cluster = Services.BLOCK_FACTORY.versionCluster();
+        if (!"minecraft1182".equals(cluster)
+                && com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, id)) return null;
         CommonBlockProperties p = CommonBlockProperties.of()
                 .strength(h, r)
                 .sound(sound)

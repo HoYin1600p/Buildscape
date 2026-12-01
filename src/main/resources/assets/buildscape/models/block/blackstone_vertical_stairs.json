@@ -1,0 +1,9 @@
+{
+  "parent": "buildscape:block/template_vertical_stair",
+  "textures": {
+    "bottom": "minecraft:block/blackstone_top",
+    "top": "minecraft:block/blackstone_top",
+    "side": "minecraft:block/blackstone",
+    "particle": "#side"
+  }
+}

@@ -447,6 +447,64 @@ public final class ModVerticalStairs {
     public static final RegistrySupplier<BlockDefinition> BURNT_PRESSED_CARDBOARD_VERTICAL_STAIRS = ModBlocks.reg("burnt_pressed_cardboard_vertical_stairs", "VerticalStairBlock", 0.5f, 0.5f, "WOOD", "WOOD", "COLOR_BLACK", false, false, false, 0, null, "BURNT_PRESSED_CARDBOARD");
     public static final RegistrySupplier<BlockDefinition> BURNT_THICK_CARDBOARD_VERTICAL_STAIRS = ModBlocks.reg("burnt_thick_cardboard_vertical_stairs", "VerticalStairBlock", 0.5f, 0.5f, "WOOD", "WOOD", "COLOR_BLACK", false, false, false, 0, null, "BURNT_THICK_CARDBOARD_BLOCK");
 
+    public static final RegistrySupplier<BlockDefinition> OAK_VERTICAL_STAIRS = ModBlocks.reg("oak_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "WOOD", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> SPRUCE_VERTICAL_STAIRS = ModBlocks.reg("spruce_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "PODZOL", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> BIRCH_VERTICAL_STAIRS = ModBlocks.reg("birch_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "SAND", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> JUNGLE_VERTICAL_STAIRS = ModBlocks.reg("jungle_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "DIRT", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> ACACIA_VERTICAL_STAIRS = ModBlocks.reg("acacia_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_ORANGE", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> DARK_OAK_VERTICAL_STAIRS = ModBlocks.reg("dark_oak_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_BROWN", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> MANGROVE_VERTICAL_STAIRS = ModBlocks.reg("mangrove_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_RED", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> CHERRY_VERTICAL_STAIRS = ModBlocks.reg("cherry_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "CHERRY_WOOD", "WOOD", "TERRACOTTA_WHITE", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> PALE_OAK_VERTICAL_STAIRS = ModBlocks.reg("pale_oak_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "QUARTZ", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> BAMBOO_VERTICAL_STAIRS = ModBlocks.reg("bamboo_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "BAMBOO_WOOD", "WOOD", "COLOR_YELLOW", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> BAMBOO_MOSAIC_VERTICAL_STAIRS = ModBlocks.reg("bamboo_mosaic_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "BAMBOO_WOOD", "WOOD", "COLOR_YELLOW", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> CRIMSON_VERTICAL_STAIRS = ModBlocks.reg("crimson_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "NETHER_WOOD", "WOOD", "CRIMSON_STEM", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> WARPED_VERTICAL_STAIRS = ModBlocks.reg("warped_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "NETHER_WOOD", "WOOD", "WARPED_STEM", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> STONE_VERTICAL_STAIRS = ModBlocks.reg("stone_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> COBBLESTONE_VERTICAL_STAIRS = ModBlocks.reg("cobblestone_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> MOSSY_COBBLESTONE_VERTICAL_STAIRS = ModBlocks.reg("mossy_cobblestone_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> STONE_BRICK_VERTICAL_STAIRS = ModBlocks.reg("stone_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> MOSSY_STONE_BRICK_VERTICAL_STAIRS = ModBlocks.reg("mossy_stone_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> GRANITE_VERTICAL_STAIRS = ModBlocks.reg("granite_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "DIRT", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_GRANITE_VERTICAL_STAIRS = ModBlocks.reg("polished_granite_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "DIRT", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> DIORITE_VERTICAL_STAIRS = ModBlocks.reg("diorite_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "QUARTZ", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_DIORITE_VERTICAL_STAIRS = ModBlocks.reg("polished_diorite_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "QUARTZ", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> ANDESITE_VERTICAL_STAIRS = ModBlocks.reg("andesite_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_ANDESITE_VERTICAL_STAIRS = ModBlocks.reg("polished_andesite_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "STONE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> COBBLED_DEEPSLATE_VERTICAL_STAIRS = ModBlocks.reg("cobbled_deepslate_vertical_stairs", "VerticalStairBlock", 3.5f, 6.0f, "DEEPSLATE", "STONE", "DEEPSLATE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_DEEPSLATE_VERTICAL_STAIRS = ModBlocks.reg("polished_deepslate_vertical_stairs", "VerticalStairBlock", 3.5f, 6.0f, "DEEPSLATE", "STONE", "DEEPSLATE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> DEEPSLATE_BRICK_VERTICAL_STAIRS = ModBlocks.reg("deepslate_brick_vertical_stairs", "VerticalStairBlock", 3.5f, 6.0f, "DEEPSLATE", "STONE", "DEEPSLATE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> DEEPSLATE_TILE_VERTICAL_STAIRS = ModBlocks.reg("deepslate_tile_vertical_stairs", "VerticalStairBlock", 3.5f, 6.0f, "DEEPSLATE", "STONE", "DEEPSLATE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> TUFF_VERTICAL_STAIRS = ModBlocks.reg("tuff_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "TUFF", "STONE", "TERRACOTTA_GRAY", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_TUFF_VERTICAL_STAIRS = ModBlocks.reg("polished_tuff_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "TUFF", "STONE", "TERRACOTTA_GRAY", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> TUFF_BRICK_VERTICAL_STAIRS = ModBlocks.reg("tuff_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "TUFF", "STONE", "TERRACOTTA_GRAY", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> BRICK_VERTICAL_STAIRS = ModBlocks.reg("brick_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "COLOR_RED", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> MUD_BRICK_VERTICAL_STAIRS = ModBlocks.reg("mud_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 3.0f, "MUD_BRICKS", "STONE", "TERRACOTTA_LIGHT_GRAY", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> RESIN_BRICK_VERTICAL_STAIRS = ModBlocks.reg("resin_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "TERRACOTTA_ORANGE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> SANDSTONE_VERTICAL_STAIRS = ModBlocks.reg("sandstone_vertical_stairs", "VerticalStairBlock", 0.8f, 0.8f, "STONE", "STONE", "SAND", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> SMOOTH_SANDSTONE_VERTICAL_STAIRS = ModBlocks.reg("smooth_sandstone_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "SAND", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> SMOOTH_RED_SANDSTONE_VERTICAL_STAIRS = ModBlocks.reg("smooth_red_sandstone_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "COLOR_ORANGE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> PRISMARINE_VERTICAL_STAIRS = ModBlocks.reg("prismarine_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_CYAN", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> PRISMARINE_BRICK_VERTICAL_STAIRS = ModBlocks.reg("prismarine_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "DIAMOND", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> DARK_PRISMARINE_VERTICAL_STAIRS = ModBlocks.reg("dark_prismarine_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "DIAMOND", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> NETHER_BRICK_VERTICAL_STAIRS = ModBlocks.reg("nether_brick_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "NETHER_BRICKS", "STONE", "NETHER", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> RED_NETHER_BRICK_VERTICAL_STAIRS = ModBlocks.reg("red_nether_brick_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "NETHER_BRICKS", "STONE", "NETHER", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> BLACKSTONE_VERTICAL_STAIRS = ModBlocks.reg("blackstone_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_BLACK", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_BLACKSTONE_VERTICAL_STAIRS = ModBlocks.reg("polished_blackstone_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "COLOR_BLACK", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_BLACKSTONE_BRICK_VERTICAL_STAIRS = ModBlocks.reg("polished_blackstone_brick_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_BLACK", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> END_STONE_BRICK_VERTICAL_STAIRS = ModBlocks.reg("end_stone_brick_vertical_stairs", "VerticalStairBlock", 3.0f, 9.0f, "STONE", "STONE", "SAND", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> PURPUR_VERTICAL_STAIRS = ModBlocks.reg("purpur_vertical_stairs", "VerticalStairBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_MAGENTA", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> QUARTZ_VERTICAL_STAIRS = ModBlocks.reg("quartz_vertical_stairs", "VerticalStairBlock", 0.8f, 0.8f, "STONE", "STONE", "QUARTZ", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> SMOOTH_QUARTZ_VERTICAL_STAIRS = ModBlocks.reg("smooth_quartz_vertical_stairs", "VerticalStairBlock", 2.0f, 6.0f, "STONE", "STONE", "QUARTZ", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "COLOR_ORANGE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> EXPOSED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("exposed_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "TERRACOTTA_LIGHT_GRAY", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> WEATHERED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("weathered_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "WARPED_NYLIUM", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> OXIDIZED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("oxidized_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "WARPED_STEM", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> WAXED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("waxed_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "COLOR_ORANGE", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> WAXED_EXPOSED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("waxed_exposed_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "TERRACOTTA_LIGHT_GRAY", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> WAXED_WEATHERED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("waxed_weathered_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "WARPED_NYLIUM", true, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> WAXED_OXIDIZED_CUT_COPPER_VERTICAL_STAIRS = ModBlocks.reg("waxed_oxidized_cut_copper_vertical_stairs", "VerticalStairBlock", 3.0f, 6.0f, "COPPER", "METAL", "WARPED_STEM", true, false, false, 0, null, null);
+
     private static final String[] ITEM_IDS = {
         "black_sandstone_vertical_stairs",
         "blue_sandstone_vertical_stairs",
@@ -887,6 +945,63 @@ public final class ModVerticalStairs {
         "burnt_bundled_cardboard_vertical_stairs",
         "burnt_pressed_cardboard_vertical_stairs",
         "burnt_thick_cardboard_vertical_stairs",
+        "oak_vertical_stairs",
+        "spruce_vertical_stairs",
+        "birch_vertical_stairs",
+        "jungle_vertical_stairs",
+        "acacia_vertical_stairs",
+        "dark_oak_vertical_stairs",
+        "mangrove_vertical_stairs",
+        "cherry_vertical_stairs",
+        "pale_oak_vertical_stairs",
+        "bamboo_vertical_stairs",
+        "bamboo_mosaic_vertical_stairs",
+        "crimson_vertical_stairs",
+        "warped_vertical_stairs",
+        "stone_vertical_stairs",
+        "cobblestone_vertical_stairs",
+        "mossy_cobblestone_vertical_stairs",
+        "stone_brick_vertical_stairs",
+        "mossy_stone_brick_vertical_stairs",
+        "granite_vertical_stairs",
+        "polished_granite_vertical_stairs",
+        "diorite_vertical_stairs",
+        "polished_diorite_vertical_stairs",
+        "andesite_vertical_stairs",
+        "polished_andesite_vertical_stairs",
+        "cobbled_deepslate_vertical_stairs",
+        "polished_deepslate_vertical_stairs",
+        "deepslate_brick_vertical_stairs",
+        "deepslate_tile_vertical_stairs",
+        "tuff_vertical_stairs",
+        "polished_tuff_vertical_stairs",
+        "tuff_brick_vertical_stairs",
+        "brick_vertical_stairs",
+        "mud_brick_vertical_stairs",
+        "resin_brick_vertical_stairs",
+        "sandstone_vertical_stairs",
+        "smooth_sandstone_vertical_stairs",
+        "smooth_red_sandstone_vertical_stairs",
+        "prismarine_vertical_stairs",
+        "prismarine_brick_vertical_stairs",
+        "dark_prismarine_vertical_stairs",
+        "nether_brick_vertical_stairs",
+        "red_nether_brick_vertical_stairs",
+        "blackstone_vertical_stairs",
+        "polished_blackstone_vertical_stairs",
+        "polished_blackstone_brick_vertical_stairs",
+        "end_stone_brick_vertical_stairs",
+        "purpur_vertical_stairs",
+        "quartz_vertical_stairs",
+        "smooth_quartz_vertical_stairs",
+        "cut_copper_vertical_stairs",
+        "exposed_cut_copper_vertical_stairs",
+        "weathered_cut_copper_vertical_stairs",
+        "oxidized_cut_copper_vertical_stairs",
+        "waxed_cut_copper_vertical_stairs",
+        "waxed_exposed_cut_copper_vertical_stairs",
+        "waxed_weathered_cut_copper_vertical_stairs",
+        "waxed_oxidized_cut_copper_vertical_stairs",
     };
 
     public static void init() {}

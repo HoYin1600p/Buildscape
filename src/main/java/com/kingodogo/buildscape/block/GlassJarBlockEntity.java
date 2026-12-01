@@ -265,6 +265,21 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
         }
         return result;
     }
+
+    public boolean consumeLiquidUnit() {
+        if (!hasLiquid() || liquidLevel <= 0) {
+            return false;
+        }
+        liquidLevel--;
+        if (liquidLevel <= 0) {
+            storedLiquidItem = ItemStack.EMPTY;
+            liquidLevel = 0;
+        }
+        triggerWobble();
+        sync();
+        return true;
+    }
+
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide()) {

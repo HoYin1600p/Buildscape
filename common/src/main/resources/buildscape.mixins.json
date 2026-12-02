@@ -59,6 +59,7 @@
     "BiomeTintPacketMixin",
     "BiomeTintChunkUnloadMixin",
     "LiquidBlockRendererMixin",
+    "ModelBlockRendererMixin",
     "client.SoundMuffMixin",
     "client.AdvancementsScreenMixin",
     "ScreenMixin",

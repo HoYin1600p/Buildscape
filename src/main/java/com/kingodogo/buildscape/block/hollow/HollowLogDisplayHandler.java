@@ -194,7 +194,7 @@ public final class HollowLogDisplayHandler {
                 return 0.38F;
             }
             if (path.contains("decorated_pot")) {
-                return 0.50F;
+                return 0.42F;
             }
         }
         return 0.55F;

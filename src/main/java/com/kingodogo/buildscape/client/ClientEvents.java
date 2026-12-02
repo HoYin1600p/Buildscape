@@ -237,6 +237,7 @@ public class ClientEvents {
             return;
         }
         ModKeyBinds.tick();
+        WrenchClientHandler.clientTick();
         if (mc.level == null || mc.player == null || mc.isPaused()) {
             return;
         }

@@ -28,8 +28,7 @@ public final class ModGameRules {
                 new Definition("flushOverlays", "flush_overlays", "MISC", true),
                 new Definition("flowerStacking", "flower_stacking", "MISC", false),
                 new Definition("stackedCakes", "stacked_cakes", "MISC", true),
-                new Definition("chainClimbing", "chain_climbing", "MISC", true),
-                new Definition("homemakerSpawning", "homemaker_spawning", "MISC", true));
+                new Definition("chainClimbing", "chain_climbing", "MISC", true));
     }
 
     private static final StartupOnce REGISTRATION = new StartupOnce();
@@ -52,7 +51,6 @@ public final class ModGameRules {
                 FLOWER_STACKING = access.registerBooleanRule(definitions.get(8));
                 STACKED_CAKES = access.registerBooleanRule(definitions.get(9));
                 CHAIN_CLIMBING = access.registerBooleanRule(definitions.get(10));
-                HOMEMAKER_SPAWNING = access.registerBooleanRule(definitions.get(11));
                 clientCakeStacking = definitions.get(4).defaultValue();
                 clientWaterBottleStacking = definitions.get(5).defaultValue();
                 clientCushionEntities = definitions.get(6).defaultValue();
@@ -60,7 +58,6 @@ public final class ModGameRules {
                 clientFlowerStacking = definitions.get(8).defaultValue();
                 clientStackedCakes = definitions.get(9).defaultValue();
                 clientChainClimbing = definitions.get(10).defaultValue();
-                clientHomemakerSpawning = definitions.get(11).defaultValue();
                 serverPipeNetworkLimit = config.getMaxPipeNetworkSize();
                 clientPipeNetworkLimit = serverPipeNetworkLimit;
                 serverHomemakerCooldownMinutes = config.getHomemakerCooldownMinutes();
@@ -83,7 +80,6 @@ public final class ModGameRules {
     public static volatile boolean clientFlowerStacking = false;
     public static volatile boolean clientStackedCakes = true;
     public static volatile boolean clientChainClimbing = true;
-    public static volatile boolean clientHomemakerSpawning = true;
     public static volatile int serverPipeNetworkLimit = BuildscapeClientConfig.DEFAULT_MAX_PIPE_NETWORK_SIZE;
     public static volatile int clientPipeNetworkLimit = BuildscapeClientConfig.DEFAULT_MAX_PIPE_NETWORK_SIZE;
     public static volatile int serverHomemakerCooldownMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_COOLDOWN_MINUTES;
@@ -100,7 +96,6 @@ public final class ModGameRules {
     public static Object FLOWER_STACKING;
     public static Object STACKED_CAKES;
     public static Object CHAIN_CLIMBING;
-    public static Object HOMEMAKER_SPAWNING;
 
     public static boolean isPlacedCakeStackingEnabled() {
         return currentValue(STACKED_CAKES, clientStackedCakes);
@@ -110,17 +105,13 @@ public final class ModGameRules {
         return currentValue(CHAIN_CLIMBING, clientChainClimbing);
     }
 
-    public static boolean isHomemakerSpawningEnabled() {
-        return currentValue(HOMEMAKER_SPAWNING, clientHomemakerSpawning);
-    }
-
     public static int getPipeNetworkLimit() {
         Level level = ((GameRuleAccess) Services.PLATFORM).currentServerRuleLevel();
         return level == null ? clientPipeNetworkLimit : serverPipeNetworkLimit;
     }
 
     public static void setPipeNetworkLimit(int limit) {
-        int clamped = Math.max(16, Math.min(8192, limit));
+        int clamped = Math.max(16, Math.min(1024, limit));
         serverPipeNetworkLimit = clamped;
         clientPipeNetworkLimit = clamped;
     }
@@ -192,7 +183,6 @@ public final class ModGameRules {
             case "flowerStacking", "buildscape:flower_stacking" -> FLOWER_STACKING;
             case "stackedCakes", "buildscape:stacked_cakes" -> STACKED_CAKES;
             case "chainClimbing", "buildscape:chain_climbing" -> CHAIN_CLIMBING;
-            case "homemakerSpawning", "buildscape:homemaker_spawning" -> HOMEMAKER_SPAWNING;
             default -> null;
         };
     }
@@ -210,7 +200,6 @@ public final class ModGameRules {
                 Services.PLATFORM.getGameRuleBoolean(level, FLOWER_STACKING, clientFlowerStacking),
                 Services.PLATFORM.getGameRuleBoolean(level, STACKED_CAKES, clientStackedCakes),
                 Services.PLATFORM.getGameRuleBoolean(level, CHAIN_CLIMBING, clientChainClimbing),
-                Services.PLATFORM.getGameRuleBoolean(level, HOMEMAKER_SPAWNING, clientHomemakerSpawning),
                 serverPipeNetworkLimit,
                 serverHomemakerCooldownMinutes);
     }
@@ -228,7 +217,7 @@ public final class ModGameRules {
         List<Object> values = List.of(packet.fastLeafDecay, packet.disableEndermanGriefing,
                 packet.disableCreeperGriefing, packet.disableGhastGriefing, packet.cakeStacking, packet.waterBottleStacking,
                 packet.cushionEntities, packet.flushOverlays, packet.flowerStacking, packet.stackedCakes,
-                packet.chainClimbing, packet.homemakerSpawning, packet.pipeNetworkLimit, packet.homemakerCooldownMinutes);
+                packet.chainClimbing, packet.pipeNetworkLimit, packet.homemakerCooldownMinutes);
         if (!values.equals(LAST_SENT_STATE.put(level, values))) PacketFactory.sendToAll(packet);
     }
 

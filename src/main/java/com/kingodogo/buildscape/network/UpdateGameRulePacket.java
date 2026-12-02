@@ -68,7 +68,7 @@ public class UpdateGameRulePacket implements CommonPacket {
         if (!(player instanceof ServerPlayer serverPlayer) || !EditGuard.require(serverPlayer, ConfigSetting.WORLD_RULES)) return;
         if (isInt) {
             if ("pipeNetworkLimit".equals(ruleName)) {
-                int clamped = Math.max(16, Math.min(8192, intValue));
+                int clamped = Math.max(16, Math.min(1024, intValue));
                 ModGameRules.setPipeNetworkLimit(clamped);
                 BuildscapeClientConfig.get().setMaxPipeNetworkSize(clamped);
                 PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));

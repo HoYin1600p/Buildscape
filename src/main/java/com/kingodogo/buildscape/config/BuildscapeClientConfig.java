@@ -286,11 +286,11 @@ public class BuildscapeClientConfig {
     }
 
     public int getMaxPipeNetworkSize() {
-        return Math.max(16, Math.min(8192, getInt(KEY_MAX_PIPE_NETWORK_SIZE, DEFAULT_MAX_PIPE_NETWORK_SIZE)));
+        return Math.max(16, Math.min(1024, getInt(KEY_MAX_PIPE_NETWORK_SIZE, DEFAULT_MAX_PIPE_NETWORK_SIZE)));
     }
 
     public void setMaxPipeNetworkSize(int size) {
-        values.put(KEY_MAX_PIPE_NETWORK_SIZE, String.valueOf(Math.max(16, Math.min(8192, size))));
+        values.put(KEY_MAX_PIPE_NETWORK_SIZE, String.valueOf(Math.max(16, Math.min(1024, size))));
         save();
     }
 

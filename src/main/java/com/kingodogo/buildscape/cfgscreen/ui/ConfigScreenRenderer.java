@@ -270,9 +270,12 @@ public final class ConfigScreenRenderer {
                 return tags.size() * (tagRowH + tagRowGap) + 6;
             }
         }
+        if ("world".equals(tabId)) {
+            int rows = com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED ? 15 : 14;
+            return 28 + rows * (rowH + gap) + 6;
+        }
         int count = switch (tabId) {
             case "particles" -> 12;
-            case "world" -> 16;
             case "system" -> 0;
             case "links" -> LinksTabHelper.LINKS.size();
             default -> 0;

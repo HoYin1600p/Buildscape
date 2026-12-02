@@ -79,10 +79,6 @@ public final class WanderingHomemakerSpawningLogic {
             return;
         }
 
-        if (!com.kingodogo.buildscape.world.ModGameRules.isHomemakerSpawningEnabled()) {
-            return;
-        }
-
         BlockCategory category = getCategory(state.getBlock());
         if (category == BlockCategory.NONE) {
             return;

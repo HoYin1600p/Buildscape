@@ -44,7 +44,6 @@ public final class WorldTabHelper {
         boolean waterStack = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_WATER_BOTTLE_STACK, ModGameRules.clientWaterBottleStacking) : ModGameRules.clientWaterBottleStacking;
         boolean stackedCakes = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.STACKED_CAKES, ModGameRules.clientStackedCakes) : ModGameRules.clientStackedCakes;
         boolean chainClimbing = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CHAIN_CLIMBING, ModGameRules.clientChainClimbing) : ModGameRules.clientChainClimbing;
-        boolean homemakerSpawning = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.HOMEMAKER_SPAWNING, ModGameRules.clientHomemakerSpawning) : ModGameRules.clientHomemakerSpawning;
         int homemakerCooldown = ModGameRules.getHomemakerCooldownMinutes();
         int pipeLimit = ModGameRules.getPipeNetworkLimit();
 
@@ -100,16 +99,13 @@ public final class WorldTabHelper {
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Chain Climbing", "Allow players to climb vertical vanilla and Buildscape chains.", chainClimbing, mouseX, mouseY, alpha);
         curY += h + gap;
 
-        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Homemaker Spawning", "Allow Wandering Homemakers to spawn from flower pot squares.", homemakerSpawning, mouseX, mouseY, alpha);
-        curY += h + gap;
-
         ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
                 "Homemaker Cooldown", "Cooldown in minutes between Wandering Homemaker summons.",
                 homemakerCooldown + "m", mouseX, mouseY, alpha);
         curY += h + gap;
 
         ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
-                "Pipe Network Limit", "Maximum connected pipes per fluid network (default 512).",
+                "Pipe Network Limit", "Maximum connected pipes per fluid network (default 512, max 1024).",
                 String.valueOf(pipeLimit), mouseX, mouseY, alpha);
     }
 
@@ -252,15 +248,6 @@ public final class WorldTabHelper {
         }
         curY += h + gap;
 
-        if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
-            if (!screen.requireConfigModificationAccess()) return true;
-            boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.HOMEMAKER_SPAWNING, ModGameRules.clientHomemakerSpawning) : ModGameRules.clientHomemakerSpawning;
-            ModGameRules.clientHomemakerSpawning = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerSpawning", !cur));
-            return true;
-        }
-        curY += h + gap;
-
         int cooldownStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
         if (cooldownStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
@@ -277,7 +264,7 @@ public final class WorldTabHelper {
         int pipeStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
         if (pipeStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
-            int next = Math.max(64, Math.min(8192, ModGameRules.getPipeNetworkLimit() + pipeStep * 64));
+            int next = Math.max(64, Math.min(1024, ModGameRules.getPipeNetworkLimit() + pipeStep * 64));
             ModGameRules.setPipeNetworkLimit(next);
             BuildscapeClientConfig.get().setMaxPipeNetworkSize(next);
             if (level != null) {

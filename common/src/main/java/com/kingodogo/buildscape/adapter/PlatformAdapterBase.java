@@ -4600,6 +4600,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean hasVanillaRegistryEntry(String path) {
+        ResourceLocation id = new ResourceLocation("minecraft", path);
+        return Registry.BLOCK.containsKey(id) || Registry.ITEM.containsKey(id);
+    }
+
+    @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
         if (Math.abs(scale - 1.0f) < 0.001f) {
             renderGuiItem(graphics, stack, x, y);

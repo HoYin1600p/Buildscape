@@ -83,9 +83,11 @@ public class SawOverlayHandler {
 
         PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
+        com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
+                com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
         int titleX = centerX - titleWidth / 2;
         int titleY = y + 5;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, 0xFFFFD700);
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, theme.colorAccent);
 
         int iconY = titleY + 12;
         int arrowX = centerX - ARROW_WIDTH / 2;

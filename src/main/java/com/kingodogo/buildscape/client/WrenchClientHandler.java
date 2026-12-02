@@ -117,7 +117,7 @@ public class WrenchClientHandler {
 
     private static boolean trySendHollowLogScale(Minecraft mc, ArrowDirection dir) {
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || player.isCrouching() || !hasWrench(player)) return false;
+        if (player == null || mc.level == null || !player.isCrouching() || !hasWrench(player)) return false;
         HitResult hit = mc.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
@@ -138,7 +138,7 @@ public class WrenchClientHandler {
         if (Services.PLATFORM.isScreenOpen() || mc.player == null || mc.level == null) return false;
 
         LocalPlayer player = mc.player;
-        if (!hasWrench(player)) return false;
+        if (!player.isCrouching() || !hasWrench(player)) return false;
 
         HitResult hit = mc.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) return false;
@@ -155,14 +155,9 @@ public class WrenchClientHandler {
         };
 
         if (arrowDir != null) {
-            boolean isHollowLogScale = !player.isCrouching()
-                    && (arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
-                    && mc.level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock;
-            if (isHollowLogScale) {
+            if ((arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
+                    && mc.level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock) {
                 return trySendHollowLogScale(mc, arrowDir);
-            }
-            if (!player.isCrouching()) {
-                return false;
             }
             PacketFactory.sendToServer(new RotateBlockPacket(pos, arrowDir, player.getDirection()));
             return true;
@@ -173,7 +168,7 @@ public class WrenchClientHandler {
     public static void renderOverlay(Object poseStackOrGraphics) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || Services.PLATFORM.isScreenOpen()) return;
-        if (!hasWrench(mc.player) || mc.player.isCrouching()) return;
+        if (!hasWrench(mc.player)) return;
 
         HitResult hitResult = mc.hitResult;
         if (hitResult == null || hitResult.getType() != HitResult.Type.BLOCK) return;
@@ -197,37 +192,40 @@ public class WrenchClientHandler {
             sizeLabel = scale <= 0.01F ? "1/2 (Small)" : "2/2 (Medium)";
         }
 
+        com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
+                com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
+
         String title = (hasStand ? "Armor Stand" : "Hollow Log Display") + " \u2022 " + sizeLabel;
-        String lineRotate = "Right-Click  \u21BB  Rotate";
-        String lineUp = "\u25B2 Arrow Up    Bigger Size";
-        String lineDown = "\u25BC Arrow Down  Smaller Size";
+        String lineRotate = "Right-Click \u21BB Rotate";
+        String lineUp = "Sneak + \u25B2  Bigger Size";
+        String lineDown = "Sneak + \u25BC  Smaller Size";
 
         int textW = Math.max(font.width(title), Math.max(font.width(lineUp), font.width(lineDown)));
         textW = Math.max(textW, font.width(lineRotate));
 
         int iconPad = hasStand ? 22 : 0;
-        int overlayW = textW + 16 + iconPad;
-        int overlayH = 18 + 3 * 11 + 6;
+        int overlayW = textW + 20 + iconPad;
+        int overlayH = 20 + 3 * 11 + 6;
 
-        int x = screenWidth - overlayW - 5;
-        int y = screenHeight - overlayH - 5;
+        int x = screenWidth - overlayW - 6;
+        int y = screenHeight - overlayH - 6;
 
         PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayW, overlayH);
 
         if (hasStand) {
             Services.PLATFORM.renderGuiItem(poseStackOrGraphics,
                     new ItemStack(net.minecraft.world.item.Items.ARMOR_STAND),
-                    x + 6, y + (overlayH - 16) / 2);
+                    x + 7, y + (overlayH - 16) / 2);
         }
 
-        int tx = x + 8 + iconPad;
-        int ty = y + 6;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, tx, ty, 0xFFFFD700);
-        ty += 13;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, tx, ty, 0xFF7CE8FF);
+        int tx = x + 10 + iconPad;
+        int ty = y + 7;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, tx, ty, theme.colorAccent);
+        ty += 14;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, tx, ty, theme.colorTextWhite);
         ty += 11;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, tx, ty, 0xFF8CFF8C);
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, tx, ty, theme.colorTextSilver);
         ty += 11;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, tx, ty, 0xFFFFB07C);
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, tx, ty, theme.colorTextSilver);
     }
 }

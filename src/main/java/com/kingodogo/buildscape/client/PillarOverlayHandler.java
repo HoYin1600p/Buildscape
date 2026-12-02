@@ -167,9 +167,11 @@ public class PillarOverlayHandler {
 
         renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
+        com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
+                com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
         int textX = x + (overlayWidth - idWidth) / 2;
         int textY = y + 6;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, id, textX, textY, 0xFFFFD700);
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, id, textX, textY, theme.colorAccent);
 
         if (numColors > 0) {
             int swatchStartX = x + (overlayWidth - swatchRowWidth) / 2;
@@ -186,25 +188,28 @@ public class PillarOverlayHandler {
 
             int countY = swatchY + SWATCH_SIZE + 4;
             int countX = x + (overlayWidth - colorCountWidth) / 2;
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, colorCountText, countX, countY, 0xFFAAAAAA);
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, colorCountText, countX, countY, theme.colorTextSilver);
         }
     }
 
     static void renderPanelBackground(Object poseStackOrGraphics, int x, int y, int overlayWidth, int overlayHeight) {
         com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
                 com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
-        int bgColor = (theme.colorPanelBg & 0x00FFFFFF) | 0xE6000000;
-        int innerColor = (theme.colorInnerDark & 0x00FFFFFF) | 0xD8000000;
         int frameColor = theme.colorFrameBlack;
-        int borderColor = theme.colorBorderGradientStart;
+        int chassisColor = (theme.colorChassisBody & 0x00FFFFFF) | 0xEB000000;
+        int innerColor = (theme.colorInnerDark & 0x00FFFFFF) | 0xE6000000;
+        int borderStart = theme.colorBorderGradientStart;
+        int bevelHighlight = theme.colorBevelHighlight;
         int accentColor = theme.colorAccent;
 
         Services.PLATFORM.fill(poseStackOrGraphics, x - 1, y - 1, x + overlayWidth + 1, y + overlayHeight + 1, frameColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + overlayWidth, y + overlayHeight, bgColor);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 2, y + 2, x + overlayWidth - 2, y + overlayHeight - 2, innerColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + overlayWidth, y + overlayHeight, chassisColor);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + 3, y + 3, x + overlayWidth - 3, y + overlayHeight - 3, innerColor);
 
-        drawRoundedBorder(poseStackOrGraphics, x, y, overlayWidth, overlayHeight, borderColor, 1, 1);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 2, y + 1, x + overlayWidth - 2, y + 2, accentColor);
+        // Config-screen style 1px outer bevel + inner recess border + left accent bar
+        drawRoundedBorder(poseStackOrGraphics, x, y, overlayWidth, overlayHeight, borderStart, 1, 0);
+        drawRoundedBorder(poseStackOrGraphics, x + 2, y + 2, overlayWidth - 4, overlayHeight - 4, bevelHighlight, 1, 0);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + 2, y + 2, x + 4, y + overlayHeight - 2, accentColor);
     }
 
     private static void drawRoundedBorder(

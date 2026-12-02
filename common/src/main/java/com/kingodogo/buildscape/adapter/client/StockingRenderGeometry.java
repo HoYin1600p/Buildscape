@@ -25,8 +25,8 @@ public final class StockingRenderGeometry {
         return switch (facing) {
             case NORTH -> new Placement(0.5, 0.5, 0.999, 180, 0);
             case SOUTH -> new Placement(0.5, 0.5, 0.001, 0, 0);
-            case WEST -> new Placement(0.999, 0.5, 0.5, 90, 0);
-            case EAST -> new Placement(0.001, 0.5, 0.5, 270, 0);
+            case WEST -> new Placement(0.999, 0.5, 0.5, 270, 0);
+            case EAST -> new Placement(0.001, 0.5, 0.5, 90, 0);
             case UP -> new Placement(0.5, 0.5 / 16, 0.5, 180, -90);
             case DOWN -> new Placement(0.5, 15.5 / 16, 0.5, 180, 90);
         };

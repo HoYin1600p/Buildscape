@@ -33,9 +33,11 @@ import org.joml.Matrix4f;
 public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlockEntity, HollowLogRenderer.State> {
     public static final class State extends BlockEntityRenderState {
         final BlockModelRenderState decoration = new BlockModelRenderState();
+        final BlockModelRenderState plantedCrop = new BlockModelRenderState();
         final BlockModelRenderState negativeGlass = new BlockModelRenderState();
         final BlockModelRenderState positiveGlass = new BlockModelRenderState();
         final Matrix4f decorationTransform = new Matrix4f();
+        final Matrix4f plantedTransform = new Matrix4f();
         final Matrix4f entityTransform = new Matrix4f();
         EntityRenderState displayEntity;
         int decorationLight;
@@ -65,6 +67,19 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             state.decorationTransform.set(decPose.last().pose());
         }
         extractModel(entity, decoration, state.decoration);
+
+        state.plantedCrop.clear();
+        state.plantedTransform.identity();
+        if (decoration != null && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
+                && entity.getDisplayItem() != null && !entity.getDisplayItem().isEmpty()
+                && entity.getDisplayItem().getItem() instanceof net.minecraft.world.item.BlockItem cropBi) {
+            PoseStack cropPose = new PoseStack();
+            cropPose.translate(0.5D, HollowLogRenderConfig.INTERIOR_MIN + 0.68D, 0.5D);
+            cropPose.scale(0.55F, 0.55F, 0.55F);
+            cropPose.translate(-0.5D, 0.0D, -0.5D);
+            state.plantedTransform.set(cropPose.last().pose());
+            extractModel(entity, cropBi.getBlock().defaultBlockState(), state.plantedCrop);
+        }
 
         state.displayEntity = null;
         state.entityTransform.identity();
@@ -140,6 +155,13 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             try {
                 pose.mulPose(state.decorationTransform);
                 state.decoration.submit(pose, collector, state.decorationLight, OverlayTexture.NO_OVERLAY, 0);
+            } finally { pose.popPose(); }
+        }
+        if (!state.plantedCrop.isEmpty()) {
+            pose.pushPose();
+            try {
+                pose.mulPose(state.plantedTransform);
+                state.plantedCrop.submit(pose, collector, state.decorationLight, OverlayTexture.NO_OVERLAY, 0);
             } finally { pose.popPose(); }
         }
         if (state.displayEntity != null) {

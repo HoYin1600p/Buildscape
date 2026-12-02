@@ -399,6 +399,18 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     return Services.PLATFORM.sidedSuccess(level.isClientSide());
                 }
             }
+            if (decState.getBlock() == Blocks.FARMLAND
+                    && hollowBe.getDisplayItem().isEmpty()
+                    && held.getItem() instanceof BlockItem bi
+                    && (bi.getBlock() instanceof net.minecraft.world.level.block.CropBlock
+                    || bi.getBlock() instanceof net.minecraft.world.level.block.BushBlock)) {
+                if (!level.isClientSide()) {
+                    hollowBe.setDisplayItem(held);
+                    if (!player.getAbilities().instabuild) held.shrink(1);
+                    Services.PLATFORM.playGrassPlace(level, pos);
+                }
+                return Services.PLATFORM.sidedSuccess(level.isClientSide());
+            }
         }
 
         if (hasDecoration && hollowBe != null && hollowBe.hasAnyDecoration() && !player.isShiftKeyDown()) {
@@ -470,7 +482,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
                 if (isCompatible) {
                     if (!level.isClientSide()) {
-                        BlockState stateToStore = HollowLogDisplayHandler.createInitialDecorationState(block, player);
+                        BlockState stateToStore = HollowLogDisplayHandler.createInitialDecorationState(block, player, hitFace);
                         state = state.setValue(HAS_DECORATION, true);
                         level.setBlock(pos, state, 3);
                         if (hollowBe != null) {
@@ -572,7 +584,21 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         if (stack != null && !stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
 
-            // Glass pane classes can also contain "Glass"; covers require a full block.
+            if (block instanceof net.minecraft.world.level.block.StainedGlassPaneBlock
+                    || block == Blocks.GLASS_PANE) {
+                return true;
+            }
+
+            CommonId rl = Services.PLATFORM.getBlockId(block);
+            if (rl != null && rl.getPath().contains("glass")) {
+                String path = rl.getPath();
+                if (!path.contains("fence") && !path.contains("slab")
+                        && !path.contains("stair") && !path.contains("wall") && !path.contains("jar")
+                        && !path.contains("door")) {
+                    return true;
+                }
+            }
+
             try {
                 if (!Block.isShapeFullBlock(block.defaultBlockState().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO))) {
                     return false;
@@ -583,15 +609,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
             if (block.getClass().getSimpleName().contains("Glass") || block.getClass().getSimpleName().contains("Transparent")) {
                 return true;
-            }
-
-            CommonId rl = Services.PLATFORM.getBlockId(block);
-            if (rl != null && rl.getPath().contains("glass")) {
-                String path = rl.getPath();
-                if (!path.contains("pane") && !path.contains("fence") && !path.contains("slab")
-                        && !path.contains("stair") && !path.contains("wall") && !path.contains("jar")) {
-                    return true;
-                }
             }
         }
         return false;

@@ -117,11 +117,12 @@ public class WrenchClientHandler {
 
     private static boolean trySendHollowLogScale(Minecraft mc, ArrowDirection dir) {
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || !player.isCrouching() || !hasWrench(player)) return false;
+        if (player == null || mc.level == null || !hasWrench(player)) return false;
         HitResult hit = mc.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
-        if (!(mc.level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock)) {
+        if (!(mc.level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe)
+                || !hollowBe.hasAnyDecoration()) {
             return false;
         }
         long now = System.currentTimeMillis();
@@ -138,7 +139,7 @@ public class WrenchClientHandler {
         if (Services.PLATFORM.isScreenOpen() || mc.player == null || mc.level == null) return false;
 
         LocalPlayer player = mc.player;
-        if (!player.isCrouching() || !hasWrench(player)) return false;
+        if (!hasWrench(player)) return false;
 
         HitResult hit = mc.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) return false;
@@ -156,9 +157,10 @@ public class WrenchClientHandler {
 
         if (arrowDir != null) {
             if ((arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
-                    && mc.level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock) {
-                return trySendHollowLogScale(mc, arrowDir);
+                    && trySendHollowLogScale(mc, arrowDir)) {
+                return true;
             }
+            if (!player.isCrouching()) return false;
             PacketFactory.sendToServer(new RotateBlockPacket(pos, arrowDir, player.getDirection()));
             return true;
         }

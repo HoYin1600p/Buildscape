@@ -23,18 +23,31 @@ import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.BaseCoralPlantTypeBlock;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BrewingStandBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.CakeBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.ConduitBlock;
+import net.minecraft.world.level.block.CoralBlock;
+import net.minecraft.world.level.block.DragonEggBlock;
 import net.minecraft.world.level.block.EndRodBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LightningRodBlock;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
+import net.minecraft.world.level.block.SculkCatalystBlock;
+import net.minecraft.world.level.block.SculkSensorBlock;
+import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.SeaPickleBlock;
+import net.minecraft.world.level.block.SnifferEggBlock;
+import net.minecraft.world.level.block.SpawnerBlock;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.TurtleEggBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -84,7 +97,21 @@ public final class HollowLogDisplayHandler {
                 || block instanceof FlowerClusterBlock
                 || block instanceof CloverBlock
                 || block instanceof PetalBlock
-                || block instanceof PottedHazeBushBlock) {
+                || block instanceof PottedHazeBushBlock
+                || block == Blocks.FARMLAND
+                || block == Blocks.DIRT_PATH
+                || block instanceof PointedDripstoneBlock
+                || block instanceof CactusBlock
+                || block instanceof SnifferEggBlock
+                || block instanceof DragonEggBlock
+                || block instanceof BaseCoralPlantTypeBlock
+                || block instanceof CoralBlock
+                || block instanceof SculkSensorBlock
+                || block instanceof SculkShriekerBlock
+                || block instanceof SculkCatalystBlock
+                || block instanceof LightningRodBlock
+                || block instanceof ConduitBlock
+                || block instanceof SpawnerBlock) {
             return true;
         }
         CommonId id = Services.PLATFORM.getBlockId(block);
@@ -95,12 +122,27 @@ public final class HollowLogDisplayHandler {
                     || path.contains("chest")
                     || path.contains("barrel")
                     || path.contains("anvil")
-                    || path.contains("shulker_box");
+                    || path.contains("shulker_box")
+                    || path.contains("farmland")
+                    || path.contains("dirt_path")
+                    || path.contains("grass_path")
+                    || path.contains("dripstone")
+                    || path.contains("cactus")
+                    || path.contains("egg")
+                    || path.contains("coral")
+                    || path.contains("sculk_")
+                    || path.contains("lightning_rod")
+                    || path.contains("conduit")
+                    || path.contains("spawner");
         }
         return false;
     }
 
     public static BlockState createInitialDecorationState(Block block, Player player) {
+        return createInitialDecorationState(block, player, Direction.UP);
+    }
+
+    public static BlockState createInitialDecorationState(Block block, Player player, Direction clickedFace) {
         BlockState state = block.defaultBlockState();
         if (player == null) return state;
         Direction horizontalFacing = player.getDirection().getOpposite();
@@ -111,9 +153,12 @@ public final class HollowLogDisplayHandler {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, horizontalFacing);
         } else if (state.hasProperty(BlockStateProperties.FACING)) {
             Direction facing = (block instanceof EndRodBlock || block instanceof AmethystClusterBlock)
-                    ? Direction.UP
+                    ? (clickedFace != null ? clickedFace : Direction.UP)
                     : horizontalFacing;
             state = state.setValue(BlockStateProperties.FACING, facing);
+        } else if (block instanceof PointedDripstoneBlock && state.hasProperty(PointedDripstoneBlock.TIP_DIRECTION)) {
+            Direction tip = (clickedFace == Direction.DOWN) ? Direction.DOWN : Direction.UP;
+            state = state.setValue(PointedDripstoneBlock.TIP_DIRECTION, tip);
         }
         return state;
     }
@@ -151,6 +196,18 @@ public final class HollowLogDisplayHandler {
                 } else if (!dec.isAir() && dec.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
                     Direction next = dec.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
                     hollowBe.setDecorationState(dec.setValue(BlockStateProperties.HORIZONTAL_FACING, next));
+                } else if (!dec.isAir() && HollowLogBlock.isValidFullBlockDecoration(dec.getBlock())) {
+                    if (dec.hasProperty(BlockStateProperties.AXIS)) {
+                        Direction.Axis cur = dec.getValue(BlockStateProperties.AXIS);
+                        Direction.Axis next = switch (cur) {
+                            case Y -> Direction.Axis.X;
+                            case X -> Direction.Axis.Z;
+                            case Z -> Direction.Axis.Y;
+                        };
+                        hollowBe.setDecorationState(dec.setValue(BlockStateProperties.AXIS, next));
+                    } else {
+                        return InteractionResult.PASS;
+                    }
                 } else {
                     config.rotateY(45.0F);
                 }
@@ -180,9 +237,16 @@ public final class HollowLogDisplayHandler {
         if (decoration == null || decoration.isAir()) return 0.55F;
         Block block = decoration.getBlock();
         if (block instanceof HollowLogBlock) return 1.0F;
-        if (HollowLogBlock.isValidFullBlockDecoration(block)) return 0.75F;
+        if (HollowLogBlock.isValidFullBlockDecoration(block)
+                || block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) return 0.75F;
         if (block instanceof FlowerPotBlock) return 0.65F;
-        if (block instanceof CampfireBlock) return 0.45F;
+        if (block instanceof CampfireBlock || block instanceof CactusBlock
+                || block instanceof SnifferEggBlock || block instanceof DragonEggBlock
+                || block instanceof SculkSensorBlock || block instanceof SculkShriekerBlock
+                || block instanceof SculkCatalystBlock || block instanceof ConduitBlock
+                || block instanceof SpawnerBlock) return 0.45F;
+        if (block instanceof PointedDripstoneBlock || block instanceof BaseCoralPlantTypeBlock
+                || block instanceof CoralBlock) return 0.50F;
         if (block instanceof AbstractChestBlock<?> || block instanceof EnderChestBlock
                 || block instanceof BarrelBlock || block instanceof AnvilBlock) {
             return 0.38F;

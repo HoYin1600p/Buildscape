@@ -84,6 +84,15 @@ public class HollowLogBlockEntityRenderer {
             renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
             renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
             poseStack.popPose();
+            if (hasDisplayItem && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
+                    && displayItem.getItem() instanceof net.minecraft.world.item.BlockItem cropItem) {
+                poseStack.pushPose();
+                poseStack.translate(0.5D, HollowLogRenderConfig.INTERIOR_MIN + 0.68D, 0.5D);
+                poseStack.scale(0.55F, 0.55F, 0.55F);
+                poseStack.translate(-0.5D, 0.0D, -0.5D);
+                renderBlockState(cropItem.getBlock().defaultBlockState(), pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
+                poseStack.popPose();
+            }
         }
 
         if (hasArmorStand && level != null) {

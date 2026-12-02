@@ -58,6 +58,14 @@ public final class WorldTabHelper {
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Flush Overlays", "Make snow and moss overlays sit flush on slabs, stairs, and flowers.", flushOverlays, mouseX, mouseY, alpha);
         curY += h + gap;
 
+        if (com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED) {
+            boolean flowerStacking = level != null
+                    ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FLOWER_STACKING, ModGameRules.clientFlowerStacking)
+                    : ModGameRules.clientFlowerStacking;
+            screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Flower Stacking", "Stack up to 4 different flowers into block quadrants.", flowerStacking, mouseX, mouseY, alpha);
+            curY += h + gap;
+        }
+
         screen.renderSectionDivider(graphics, font, x, curY, w, "World Rules", alpha);
         curY += 14;
 
@@ -125,6 +133,21 @@ public final class WorldTabHelper {
             return true;
         }
         curY += h + gap;
+
+        if (com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED) {
+            if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+                boolean cur = level != null
+                        ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FLOWER_STACKING, ModGameRules.clientFlowerStacking)
+                        : ModGameRules.clientFlowerStacking;
+                boolean val = !cur;
+                ModGameRules.clientFlowerStacking = val;
+                if (level != null) {
+                    PacketFactory.sendToServer(new UpdateGameRulePacket("flowerStacking", val));
+                }
+                return true;
+            }
+            curY += h + gap;
+        }
 
         curY += 14;
 

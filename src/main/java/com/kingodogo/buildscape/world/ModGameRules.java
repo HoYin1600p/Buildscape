@@ -25,7 +25,8 @@ public final class ModGameRules {
                 new Definition("isCakeStack", "is_cake_stack", "MISC", cakeStacking),
                 new Definition("isWaterbottleStack", "is_waterbottle_stack", "MISC", waterBottleStacking),
                 new Definition("cushionEntities", "cushion_entities", "MISC", true),
-                new Definition("flushOverlays", "flush_overlays", "MISC", true));
+                new Definition("flushOverlays", "flush_overlays", "MISC", true),
+                new Definition("flowerStacking", "flower_stacking", "MISC", false));
     }
 
     private static final StartupOnce REGISTRATION = new StartupOnce();
@@ -45,10 +46,12 @@ public final class ModGameRules {
                 IS_WATER_BOTTLE_STACK = access.registerBooleanRule(definitions.get(5));
                 CUSHION_ENTITIES = access.registerBooleanRule(definitions.get(6));
                 FLUSH_OVERLAYS = access.registerBooleanRule(definitions.get(7));
+                FLOWER_STACKING = access.registerBooleanRule(definitions.get(8));
                 clientCakeStacking = definitions.get(4).defaultValue();
                 clientWaterBottleStacking = definitions.get(5).defaultValue();
                 clientCushionEntities = definitions.get(6).defaultValue();
                 clientFlushOverlays = definitions.get(7).defaultValue();
+                clientFlowerStacking = definitions.get(8).defaultValue();
             } catch (RuntimeException exception) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to register Buildscape game rules", exception);
                 throw exception;
@@ -64,6 +67,7 @@ public final class ModGameRules {
     public static volatile boolean clientWaterBottleStacking = true;
     public static volatile boolean clientCushionEntities = true;
     public static volatile boolean clientFlushOverlays = true;
+    public static volatile boolean clientFlowerStacking = false;
 
     public static Object FAST_LEAF_DECAY;
     public static Object DISABLE_ENDERMAN_GRIEFING;
@@ -73,6 +77,12 @@ public final class ModGameRules {
     public static Object IS_WATER_BOTTLE_STACK;
     public static Object CUSHION_ENTITIES;
     public static Object FLUSH_OVERLAYS;
+    public static Object FLOWER_STACKING;
+
+    public static boolean isFlowerStackingEnabled() {
+        return com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED
+                && currentValue(FLOWER_STACKING, clientFlowerStacking);
+    }
 
     public static boolean isFlushOverlaysEnabled() {
         return currentValue(FLUSH_OVERLAYS, clientFlushOverlays);
@@ -122,6 +132,7 @@ public final class ModGameRules {
             case "isWaterbottleStack", "buildscape:is_waterbottle_stack" -> IS_WATER_BOTTLE_STACK;
             case "cushionEntities", "buildscape:cushion_entities" -> CUSHION_ENTITIES;
             case "flushOverlays", "buildscape:flush_overlays" -> FLUSH_OVERLAYS;
+            case "flowerStacking", "buildscape:flower_stacking" -> FLOWER_STACKING;
             default -> null;
         };
     }
@@ -135,7 +146,8 @@ public final class ModGameRules {
                 Services.PLATFORM.getGameRuleBoolean(level, IS_CAKE_STACK, clientCakeStacking),
                 Services.PLATFORM.getGameRuleBoolean(level, IS_WATER_BOTTLE_STACK, clientWaterBottleStacking),
                 Services.PLATFORM.getGameRuleBoolean(level, CUSHION_ENTITIES, clientCushionEntities),
-                Services.PLATFORM.getGameRuleBoolean(level, FLUSH_OVERLAYS, clientFlushOverlays));
+                Services.PLATFORM.getGameRuleBoolean(level, FLUSH_OVERLAYS, clientFlushOverlays),
+                Services.PLATFORM.getGameRuleBoolean(level, FLOWER_STACKING, clientFlowerStacking));
     }
 
     /** Also corrects legacy join callers that construct a packet from client caches. */
@@ -149,7 +161,7 @@ public final class ModGameRules {
         if (level == null) return;
         SyncGameRulesPacket packet = snapshot(level);
         List<Boolean> values = List.of(packet.fastLeafDecay, packet.disableEndermanGriefing,
-                packet.disableCreeperGriefing, packet.disableGhastGriefing, packet.cakeStacking, packet.waterBottleStacking, packet.cushionEntities, packet.flushOverlays);
+                packet.disableCreeperGriefing, packet.disableGhastGriefing, packet.cakeStacking, packet.waterBottleStacking, packet.cushionEntities, packet.flushOverlays, packet.flowerStacking);
         if (!values.equals(LAST_SENT.put(level, values))) PacketFactory.sendToAll(packet);
     }
 

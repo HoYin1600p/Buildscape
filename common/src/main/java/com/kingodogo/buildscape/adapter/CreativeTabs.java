@@ -79,13 +79,19 @@ public final class CreativeTabs {
 
     public static CreativeModeTab tabFor(CommonId id) {
         String path = id.getPath();
+        String base = null;
+        String vanillaSuffix = null;
         if (path.endsWith("_vertical_slab")) {
-            String base = path.substring(0, path.length() - "_vertical_slab".length());
-            if (Registry.ITEM.containsKey(new ResourceLocation("minecraft", base))
-                    || Registry.ITEM.containsKey(new ResourceLocation("minecraft", base + "_slab"))) {
-                return base.endsWith("_wool") || base.equals("crying_obsidian") || base.equals("tinted_glass")
-                        ? CreativeModeTab.TAB_DECORATIONS : CreativeModeTab.TAB_BUILDING_BLOCKS;
-            }
+            base = path.substring(0, path.length() - "_vertical_slab".length());
+            vanillaSuffix = "_slab";
+        } else if (path.endsWith("_vertical_stairs")) {
+            base = path.substring(0, path.length() - "_vertical_stairs".length());
+            vanillaSuffix = "_stairs";
+        }
+        if (base != null && (Registry.ITEM.containsKey(new ResourceLocation("minecraft", base))
+                || Registry.ITEM.containsKey(new ResourceLocation("minecraft", base + vanillaSuffix)))) {
+            return base.endsWith("_wool") || base.equals("crying_obsidian") || base.equals("tinted_glass")
+                    ? CreativeModeTab.TAB_DECORATIONS : CreativeModeTab.TAB_BUILDING_BLOCKS;
         }
         return TAB;
     }

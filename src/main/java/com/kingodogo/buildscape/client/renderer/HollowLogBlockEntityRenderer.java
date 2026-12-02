@@ -82,6 +82,10 @@ public class HollowLogBlockEntityRenderer {
             if (HollowLogDisplayHandler.isSoilPanel(decoration, axis)) {
                 poseStack.translate(0.125D, 0.75D, 0.125D);
                 poseStack.scale(0.75F, 0.25F, 0.75F);
+            } else if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+                float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                HollowLogDisplayHandler.applyAmethystTransform(poseStack,
+                        decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
             } else {
                 float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
                 float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);

@@ -10,6 +10,7 @@ import com.kingodogo.buildscape.block.PottedHazeBushBlock;
 import com.kingodogo.buildscape.item.WrenchItem;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -139,10 +140,14 @@ public final class HollowLogDisplayHandler {
     }
 
     public static BlockState createInitialDecorationState(Block block, Player player) {
-        return createInitialDecorationState(block, player, Direction.UP);
+        return createInitialDecorationState(block, player, Direction.UP, Direction.Axis.Y);
     }
 
     public static BlockState createInitialDecorationState(Block block, Player player, Direction clickedFace) {
+        return createInitialDecorationState(block, player, clickedFace, Direction.Axis.Y);
+    }
+
+    public static BlockState createInitialDecorationState(Block block, Player player, Direction clickedFace, Direction.Axis logAxis) {
         BlockState state = block.defaultBlockState();
         if (player == null) return state;
         Direction horizontalFacing = player.getDirection().getOpposite();
@@ -152,9 +157,18 @@ public final class HollowLogDisplayHandler {
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, horizontalFacing);
         } else if (state.hasProperty(BlockStateProperties.FACING)) {
-            Direction facing = (block instanceof EndRodBlock || block instanceof AmethystClusterBlock)
-                    ? (clickedFace != null ? clickedFace : Direction.UP)
-                    : horizontalFacing;
+            Direction facing;
+            if (block instanceof AmethystClusterBlock) {
+                Direction candidate = (clickedFace != null) ? clickedFace : Direction.UP;
+                if (logAxis != null && candidate.getAxis() == logAxis) {
+                    candidate = (logAxis == Direction.Axis.Y) ? Direction.NORTH : Direction.UP;
+                }
+                facing = candidate;
+            } else if (block instanceof EndRodBlock) {
+                facing = clickedFace != null ? clickedFace : Direction.UP;
+            } else {
+                facing = horizontalFacing;
+            }
             state = state.setValue(BlockStateProperties.FACING, facing);
         } else if (block instanceof PointedDripstoneBlock && state.hasProperty(PointedDripstoneBlock.TIP_DIRECTION)) {
             Direction tip = (clickedFace == Direction.DOWN) ? Direction.DOWN : Direction.UP;
@@ -176,12 +190,52 @@ public final class HollowLogDisplayHandler {
         return Direction.NORTH;
     }
 
+    private static Direction cycleWallDirections(Direction current, Direction.Axis logAxis) {
+        Direction[] order = switch (logAxis != null ? logAxis : Direction.Axis.Y) {
+            case X -> new Direction[]{Direction.UP, Direction.SOUTH, Direction.DOWN, Direction.NORTH};
+            case Z -> new Direction[]{Direction.UP, Direction.EAST, Direction.DOWN, Direction.WEST};
+            default -> new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+        };
+        for (int i = 0; i < order.length; i++) {
+            if (order[i] == current) {
+                return order[(i + 1) % order.length];
+            }
+        }
+        return order[0];
+    }
+
+    public static boolean isWallAmethyst(BlockState decoration) {
+        return decoration != null && decoration.getBlock() instanceof AmethystClusterBlock
+                && decoration.hasProperty(BlockStateProperties.FACING);
+    }
+
+    public static void applyAmethystTransform(PoseStack poseStack, Direction facing, float scale) {
+        float min = HollowLogRenderConfig.INTERIOR_MIN;
+        float max = HollowLogRenderConfig.INTERIOR_MAX;
+        float half = scale * 0.5F;
+        switch (facing) {
+            case UP -> poseStack.translate(0.5D - half, min, 0.5D - half);
+            case DOWN -> poseStack.translate(0.5D - half, max - scale, 0.5D - half);
+            case SOUTH -> poseStack.translate(0.5D - half, 0.5D - half, min);
+            case NORTH -> poseStack.translate(0.5D - half, 0.5D - half, max - scale);
+            case EAST -> poseStack.translate(min, 0.5D - half, 0.5D - half);
+            case WEST -> poseStack.translate(max - scale, 0.5D - half, 0.5D - half);
+        }
+        poseStack.scale(scale, scale, scale);
+    }
+
+    public static InteractionResult tryCustomizeDecoration(Level level, BlockPos pos, Player player,
+                                                         InteractionHand hand, HollowLogBlockEntity hollowBe) {
+        return tryCustomizeDecoration(level, pos, player, hand, hollowBe, Direction.Axis.Y);
+    }
+
     /**
      * Allows in-place customization of non-ArmorStand Hollow Log decorations
      * (Wrench rotation, lighting, and alignment).
      */
     public static InteractionResult tryCustomizeDecoration(Level level, BlockPos pos, Player player,
-                                                         InteractionHand hand, HollowLogBlockEntity hollowBe) {
+                                                         InteractionHand hand, HollowLogBlockEntity hollowBe,
+                                                         Direction.Axis logAxis) {
         if (player == null || hollowBe == null) return InteractionResult.PASS;
         HollowLogRenderConfig config = hollowBe.getRenderConfig();
         ItemStack held = player.getItemInHand(hand);
@@ -190,7 +244,11 @@ public final class HollowLogDisplayHandler {
         if (held.getItem() instanceof WrenchItem) {
             if (!level.isClientSide()) {
                 BlockState dec = hollowBe.getDecorationState();
-                if (!dec.isAir() && dec.hasProperty(BlockStateProperties.FACING)) {
+                if (!dec.isAir() && dec.getBlock() instanceof AmethystClusterBlock
+                        && dec.hasProperty(BlockStateProperties.FACING)) {
+                    Direction next = cycleWallDirections(dec.getValue(BlockStateProperties.FACING), logAxis);
+                    hollowBe.setDecorationState(dec.setValue(BlockStateProperties.FACING, next));
+                } else if (!dec.isAir() && dec.hasProperty(BlockStateProperties.FACING)) {
                     Direction next = cycleAllDirections(dec.getValue(BlockStateProperties.FACING));
                     hollowBe.setDecorationState(dec.setValue(BlockStateProperties.FACING, next));
                 } else if (!dec.isAir() && dec.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {

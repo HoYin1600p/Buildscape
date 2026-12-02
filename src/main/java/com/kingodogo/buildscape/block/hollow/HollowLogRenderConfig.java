@@ -183,13 +183,8 @@ public class HollowLogRenderConfig {
 
         poseStack.translate(tx, ty, tz);
 
-        if (axisAligned && axis != null && axis != Direction.Axis.Y) {
-            if (axis == Direction.Axis.X && rotY == 0.0F) {
-                Services.PLATFORM.rotateY(poseStack, 90.0F);
-            }
-        }
-
-        if (rotY != 0.0F) Services.PLATFORM.rotateY(poseStack, rotY);
+        float totalRotY = rotY + (axisAligned && axis == Direction.Axis.X ? 90.0F : 0.0F);
+        if (totalRotY != 0.0F) Services.PLATFORM.rotateY(poseStack, totalRotY);
         if (rotX != 0.0F) Services.PLATFORM.rotateX(poseStack, rotX);
         if (rotZ != 0.0F) Services.PLATFORM.rotateZ(poseStack, rotZ);
 

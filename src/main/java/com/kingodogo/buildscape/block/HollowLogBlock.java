@@ -185,8 +185,9 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
         if (item instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
+            boolean isSoilPanel = (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) && axis == Direction.Axis.Y;
             return HollowLogDisplayHandler.isCompatibleDecorationBlock(block)
-                    && (isPotAllowed || isValidFullBlockDecoration(block));
+                    && (isPotAllowed || isValidFullBlockDecoration(block) || isSoilPanel);
         }
         return false;
     }
@@ -323,6 +324,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
                     level.setBlock(pos, state, 3);
                     HollowPipeTransportManager.onBucketUsed(level, pos, state);
+                    scheduleFluidTick(level, pos, state);
 
                     if (!player.getAbilities().instabuild) {
                         held.shrink(1);
@@ -415,7 +417,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
         if (hasDecoration && hollowBe != null && hollowBe.hasAnyDecoration() && !player.isShiftKeyDown()) {
             InteractionResult customResult = HollowLogDisplayHandler.tryCustomizeDecoration(
-                    level, pos, player, hand, hollowBe);
+                    level, pos, player, hand, hollowBe, axis);
             if (customResult != InteractionResult.PASS) {
                 if (!level.isClientSide()) {
                     hollowBe.syncDecorationChange();
@@ -477,12 +479,13 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             if (held.getItem() instanceof BlockItem blockItem) {
                 Block block = blockItem.getBlock();
                 boolean isFullBlock = isValidFullBlockDecoration(block);
+                boolean isSoilPanel = (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) && axis == Direction.Axis.Y;
                 boolean isCompatible = HollowLogDisplayHandler.isCompatibleDecorationBlock(block)
-                        && (isPotAllowed || isFullBlock);
+                        && (isPotAllowed || isFullBlock || isSoilPanel);
 
                 if (isCompatible) {
                     if (!level.isClientSide()) {
-                        BlockState stateToStore = HollowLogDisplayHandler.createInitialDecorationState(block, player, hitFace);
+                        BlockState stateToStore = HollowLogDisplayHandler.createInitialDecorationState(block, player, hitFace, axis);
                         state = state.setValue(HAS_DECORATION, true);
                         level.setBlock(pos, state, 3);
                         if (hollowBe != null) {
@@ -521,6 +524,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     }
                     Services.PLATFORM.playGlassBreak(level, pos);
                     HollowPipeTransportManager.markDirty(level, pos);
+                    scheduleFluidTick(level, pos, state);
                 }
                 return InteractionResult.SUCCESS;
             } else if (hasAnyDecoration) {
@@ -796,6 +800,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 }
             }
             HollowPipeTransportManager.onBlockPlaced(level, pos, state);
+            scheduleFluidTick(level, pos, state);
         }
     }
 
@@ -803,6 +808,32 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
         if (!level.isClientSide()) {
             HollowPipeTransportManager.onNeighborChanged(level, pos, state, neighborPos);
+            scheduleFluidTick(level, pos, state);
+        }
+    }
+
+    public void onBlockTick(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state) {
+        BlockEntity be = level.getBlockEntity(pos);
+        Fluid fluid = HollowPipeBlock.getContainedFluid(state, be);
+        if (fluid == Fluids.EMPTY) return;
+        boolean spread = false;
+        for (Direction dir : Direction.values()) {
+            if (dir == Direction.UP || !isOpenEnd(state, dir)) continue;
+            int amount = (dir == Direction.DOWN) ? 8 : 7;
+            if (HollowPipeBlock.spreadToWorldBlock(level, pos.relative(dir), fluid, amount, dir == Direction.DOWN)) {
+                spread = true;
+            }
+        }
+        if (spread) {
+            level.scheduleTick(pos, this, fluid.getTickDelay(level));
+        }
+    }
+
+    private void scheduleFluidTick(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
+        Fluid fluid = HollowPipeBlock.getContainedFluid(state, level.getBlockEntity(pos));
+        if (fluid != Fluids.EMPTY) {
+            level.scheduleTick(pos, this, fluid.getTickDelay(level));
         }
     }
 
@@ -817,6 +848,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 BlockState newState = state.setValue(WATERLOGGED, true);
                 level.setBlock(pos, newState, 3);
                 level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
+                level.scheduleTick(pos, this, fluidState.getType().getTickDelay(level));
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof HollowLogBlockEntity hollowBe) {
                     hollowBe.setFluidType("water");

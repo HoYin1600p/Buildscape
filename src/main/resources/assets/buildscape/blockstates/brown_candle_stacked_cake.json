@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "lit=false,tier=2": {
+      "model": "buildscape:block/brown_candle_stacked_cake_tier2"
+    },
+    "lit=true,tier=2": {
+      "model": "buildscape:block/brown_candle_stacked_cake_tier2_lit"
+    },
+    "lit=false,tier=3": {
+      "model": "buildscape:block/brown_candle_stacked_cake_tier3"
+    },
+    "lit=true,tier=3": {
+      "model": "buildscape:block/brown_candle_stacked_cake_tier3_lit"
+    }
+  }
+}

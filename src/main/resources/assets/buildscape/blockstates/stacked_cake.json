@@ -1,0 +1,88 @@
+{
+  "variants": {
+    "bites=0,part=double": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=0,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=0,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=0,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper"
+    },
+    "bites=1,part=double": {
+      "model": "buildscape:block/stacked_cake_double_slice1"
+    },
+    "bites=1,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=1,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=1,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper_slice1"
+    },
+    "bites=2,part=double": {
+      "model": "buildscape:block/stacked_cake_double_slice2"
+    },
+    "bites=2,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=2,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=2,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper_slice2"
+    },
+    "bites=3,part=double": {
+      "model": "buildscape:block/stacked_cake_double_slice3"
+    },
+    "bites=3,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=3,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=3,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper_slice3"
+    },
+    "bites=4,part=double": {
+      "model": "buildscape:block/stacked_cake_double_slice4"
+    },
+    "bites=4,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=4,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=4,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper_slice4"
+    },
+    "bites=5,part=double": {
+      "model": "buildscape:block/stacked_cake_double_slice5"
+    },
+    "bites=5,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=5,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=5,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper_slice5"
+    },
+    "bites=6,part=double": {
+      "model": "buildscape:block/stacked_cake_double_slice6"
+    },
+    "bites=6,part=double_candled": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=6,part=triple_lower": {
+      "model": "buildscape:block/stacked_cake_double"
+    },
+    "bites=6,part=triple_upper": {
+      "model": "buildscape:block/stacked_cake_triple_upper_slice6"
+    }
+  }
+}

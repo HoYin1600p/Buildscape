@@ -1,0 +1,9 @@
+{
+  "textures": {
+    "bottom": "buildscape:block/peppermint_ember",
+    "top": "buildscape:block/peppermint_ember",
+    "side": "buildscape:block/peppermint_ember",
+    "particle": "#side"
+  },
+  "parent": "minecraft:block/outer_stairs"
+}

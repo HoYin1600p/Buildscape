@@ -1,0 +1,9 @@
+{
+  "textures": {
+    "bottom": "buildscape:block/peppermint_cola",
+    "top": "buildscape:block/peppermint_cola",
+    "side": "buildscape:block/peppermint_cola",
+    "particle": "#side"
+  },
+  "parent": "minecraft:block/inner_stairs"
+}

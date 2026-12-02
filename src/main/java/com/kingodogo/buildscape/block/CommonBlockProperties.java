@@ -12,6 +12,7 @@ public class CommonBlockProperties {
     private String copyFrom = null;
     private boolean tintedGlass = false;
     private boolean glass = false;
+    private float friction = 0.6f;
 
     public static CommonBlockProperties of() {
         return new CommonBlockProperties();
@@ -95,4 +96,6 @@ public class CommonBlockProperties {
     public String getCopyFrom() { return copyFrom; }
     public boolean isTintedGlass() { return tintedGlass; }
     public boolean isGlass() { return glass; }
+    public CommonBlockProperties friction(float friction) { this.friction = friction; return this; }
+    public float getFriction() { return friction; }
 }

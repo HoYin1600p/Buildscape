@@ -1,4 +1,4 @@
-apply from: rootProject.file('shared/build-logic/jei.gradle')
+apply from: new File(templateRoot, 'shared/build-logic/jei.gradle')
 
 if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || gradle.gradleVersion.startsWith('9')) {
     apply plugin: 'xyz.wagyourtail.unimined'
@@ -11,7 +11,7 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
 
     unimined.minecraft {
         version targetMinecraft
-        if (targetMinecraft.startsWith('1.18') || targetMinecraft.startsWith('1.19') || targetMinecraft.startsWith('1.20')) {
+        if (targetPins.getProperty('forge.reobfuscate', 'true') != 'false') {
             mappings {
                 mojmap()
                 searge()
@@ -26,6 +26,21 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
         minecraftForge {
             loader targetPins.getProperty('forge.version')
             mixinConfig(['buildscape.mixins.json', 'buildscape.forge.mixins.json'])
+        }
+        runs {
+            config('client') {
+                workingDir = new File(templateRoot, "run/${targetMinecraft}/forge/client")
+            }
+            config('server') {
+                workingDir = new File(templateRoot, "run/${targetMinecraft}/forge/server")
+            }
+        }
+    }
+
+    dependencies {
+        def jeiDep = resolveJeiArtifact('forge')
+        if (jeiDep != null) {
+            modImplementation jeiDep
         }
     }
 } else {
@@ -52,25 +67,21 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
         }
     }
 
-    gradle.projectsEvaluated {
-        tasks.matching { it.name.startsWith('run') }.configureEach {
-            doFirst {
-                new File(templateRoot, "run/${targetMinecraft}/forge/client").mkdirs()
-                new File(templateRoot, "run/${targetMinecraft}/forge/server").mkdirs()
-            }
-        }
-    }
-
-    repositories {
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-        maven { url = 'https://maven.minecraftforge.net/' }
-    }
-
     dependencies {
         minecraft "net.minecraftforge:forge:${targetMinecraft}-${targetPins.getProperty('forge.version')}"
         def jeiDep = resolveJeiArtifact('forge')
         if (jeiDep != null) {
             runtimeOnly fg.deobf(jeiDep)
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    tasks.matching { it.name.startsWith('run') }.configureEach {
+        dependsOn tasks.named('processResources')
+        doFirst {
+            new File(templateRoot, "run/${targetMinecraft}/forge/client").mkdirs()
+            new File(templateRoot, "run/${targetMinecraft}/forge/server").mkdirs()
         }
     }
 }

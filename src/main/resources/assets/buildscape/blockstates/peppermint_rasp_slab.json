@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "buildscape:block/peppermint_rasp_slab"
+    },
+    "type=top": {
+      "model": "buildscape:block/peppermint_rasp_slab_top"
+    },
+    "type=double": {
+      "model": "buildscape:block/peppermint_rasp"
+    }
+  }
+}

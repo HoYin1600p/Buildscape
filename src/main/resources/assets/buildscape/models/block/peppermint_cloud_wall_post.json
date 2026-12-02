@@ -1,0 +1,7 @@
+{
+  "textures": {
+    "wall": "buildscape:block/peppermint_cloud",
+    "particle": "buildscape:block/peppermint_cloud"
+  },
+  "parent": "minecraft:block/template_wall_post"
+}

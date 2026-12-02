@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "wall": "buildscape:block/peppermint_pearl"
+  },
+  "parent": "minecraft:block/wall_inventory"
+}

@@ -168,6 +168,8 @@ public class BlockDefinition {
     public boolean isCushion() { return typeIn("CushionBlock") || id.contains("cushion"); }
     public boolean isBigBook() { return typeIn("BigBookBlock") || id.contains("big_book"); }
     public boolean isBigCandle() { return "BigCandleBlock".equals(blockType) || id.contains("big_candle"); }
+    public boolean isStackedCake() { return "StackedCakeBlock".equals(blockType); }
+    public boolean isStackedCandleCake() { return "StackedCandleCakeBlock".equals(blockType); }
     public boolean isSoftFabric() { return "SoftFabricBlock".equals(blockType) || id.endsWith("_dye_sack") || "glow_ink_sack".equals(id); }
     public boolean isSpool() { return typeIn("SpoolBlock") || id.endsWith("_spool") || "spool".equals(id); }
     public boolean isSteelBolt() { return "SteelBoltBlock".equals(blockType) || (!isWeatheringBolt() && (id.endsWith("_bolts") || id.contains("bolt"))); }

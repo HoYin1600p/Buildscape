@@ -1,0 +1,9 @@
+{
+  "textures": {
+    "bottom": "buildscape:block/peppermint_polar",
+    "top": "buildscape:block/peppermint_polar",
+    "side": "buildscape:block/peppermint_polar",
+    "particle": "#side"
+  },
+  "parent": "minecraft:block/slab_top"
+}

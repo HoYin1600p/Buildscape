@@ -1,0 +1,6 @@
+{
+  "parent": "buildscape:block/template_stacked_cake_tier3_candle",
+  "textures": {
+    "candle": "minecraft:block/blue_candle"
+  }
+}

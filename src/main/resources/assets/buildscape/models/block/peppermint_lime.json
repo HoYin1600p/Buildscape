@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "all": "buildscape:block/peppermint_lime"
+  },
+  "parent": "minecraft:block/cube_all"
+}

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "buildscape:peppermint_cloud_stairs",
+    "buildscape:peppermint_ember_stairs",
+    "buildscape:peppermint_rasp_stairs",
+    "buildscape:peppermint_ice_stairs",
+    "buildscape:peppermint_citrine_stairs",
+    "buildscape:peppermint_lime_stairs",
+    "buildscape:peppermint_blush_stairs",
+    "buildscape:peppermint_pearl_stairs",
+    "buildscape:peppermint_silver_stairs",
+    "buildscape:peppermint_glacier_stairs",
+    "buildscape:peppermint_grape_stairs",
+    "buildscape:peppermint_polar_stairs",
+    "buildscape:peppermint_choco_stairs",
+    "buildscape:peppermint_mint_stairs",
+    "buildscape:peppermint_red_stairs",
+    "buildscape:peppermint_cola_stairs"
+  ]
+}

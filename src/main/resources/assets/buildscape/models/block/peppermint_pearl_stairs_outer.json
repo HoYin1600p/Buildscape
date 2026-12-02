@@ -1,0 +1,9 @@
+{
+  "textures": {
+    "bottom": "buildscape:block/peppermint_pearl",
+    "top": "buildscape:block/peppermint_pearl",
+    "side": "buildscape:block/peppermint_pearl",
+    "particle": "#side"
+  },
+  "parent": "minecraft:block/outer_stairs"
+}

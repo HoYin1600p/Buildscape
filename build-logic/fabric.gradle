@@ -1,4 +1,4 @@
-apply from: rootProject.file('shared/build-logic/jei.gradle')
+apply from: new File(templateRoot, 'shared/build-logic/jei.gradle')
 
 if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
     apply plugin: 'xyz.wagyourtail.unimined'
@@ -59,17 +59,24 @@ if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
         mods.modImplementation {
             catchAWNamespaceAssertion()
         }
+        runs {
+            config('client') {
+                workingDir = new File(templateRoot, "run/${targetMinecraft}/fabric/client")
+            }
+            config('server') {
+                workingDir = new File(templateRoot, "run/${targetMinecraft}/fabric/server")
+            }
+        }
     }
 
     dependencies {
         if (targetPins.getProperty('fabric.api')) {
             modImplementation "net.fabricmc.fabric-api:fabric-api:${targetPins.getProperty('fabric.api')}"
         }
+
         def jeiDep = resolveJeiArtifact('fabric')
         if (jeiDep != null) {
-            runtimeOnly(jeiDep) {
-                transitive = false
-            }
+            modImplementation jeiDep
         }
     }
 } else {
@@ -92,8 +99,9 @@ if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
         }
         def jeiDep = resolveJeiArtifact('fabric')
         if (jeiDep != null) {
-            runtimeOnly(jeiDep) {
-                transitive = false
+            modRuntimeOnly(jeiDep) {
+                exclude group: 'net.fabricmc'
+                exclude group: 'net.fabricmc.fabric-api'
             }
         }
     }

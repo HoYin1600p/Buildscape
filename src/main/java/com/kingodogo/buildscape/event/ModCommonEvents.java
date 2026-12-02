@@ -62,6 +62,9 @@ public final class ModCommonEvents {
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
+        InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
+                level, pos, level.getBlockState(pos), player, hand);
+        if (cakeResult != InteractionResult.PASS) return cakeResult;
         ItemStack potHeld = player.getItemInHand(hand);
         if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.FLOWER_POT)
                 && !player.isSecondaryUseActive()

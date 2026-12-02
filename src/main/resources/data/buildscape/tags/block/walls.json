@@ -147,6 +147,22 @@
     "buildscape:bone_block_wall",
     "buildscape:stacked_bone_wall",
     "buildscape:polished_bone_wall",
-    "buildscape:bone_brick_wall"
+    "buildscape:bone_brick_wall",
+    "buildscape:peppermint_cloud_wall",
+    "buildscape:peppermint_ember_wall",
+    "buildscape:peppermint_rasp_wall",
+    "buildscape:peppermint_ice_wall",
+    "buildscape:peppermint_citrine_wall",
+    "buildscape:peppermint_lime_wall",
+    "buildscape:peppermint_blush_wall",
+    "buildscape:peppermint_pearl_wall",
+    "buildscape:peppermint_silver_wall",
+    "buildscape:peppermint_glacier_wall",
+    "buildscape:peppermint_grape_wall",
+    "buildscape:peppermint_polar_wall",
+    "buildscape:peppermint_choco_wall",
+    "buildscape:peppermint_mint_wall",
+    "buildscape:peppermint_red_wall",
+    "buildscape:peppermint_cola_wall"
   ]
 }

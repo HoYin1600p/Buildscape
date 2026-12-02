@@ -1,4 +1,4 @@
-apply from: rootProject.file('shared/build-logic/jei.gradle')
+apply from: new File(templateRoot, 'shared/build-logic/jei.gradle')
 
 def targetJavaRelease = targetPins.getProperty('java.release').toInteger()
 
@@ -26,6 +26,21 @@ if (targetPins.getProperty('neoforge.plugin') == 'xyz.wagyourtail.unimined' || t
         neoForged {
             loader targetPins.getProperty('neoforge.version')
             mixinConfig(['buildscape.mixins.json', 'buildscape.neoforge.mixins.json'])
+        }
+        runs {
+            config('client') {
+                workingDir = new File(templateRoot, "run/${targetMinecraft}/neoforge/client")
+            }
+            config('server') {
+                workingDir = new File(templateRoot, "run/${targetMinecraft}/neoforge/server")
+            }
+        }
+    }
+
+    dependencies {
+        def jeiDep = resolveJeiArtifact('neoforge')
+        if (jeiDep != null) {
+            modImplementation jeiDep
         }
     }
 } else {

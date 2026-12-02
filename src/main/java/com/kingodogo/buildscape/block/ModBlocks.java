@@ -3188,6 +3188,84 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> BAMBOO_SHELF;
     public static RegistrySupplier<BlockDefinition> PALE_OAK_SHELF;
 
+    public static RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_TILES;
+    public static RegistrySupplier<BlockDefinition> CHISELED_PACKED_ICE;
+    public static RegistrySupplier<BlockDefinition> CHISELED_PACKED_ICE_BRICKS;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_PILLAR;
+    public static RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES;
+
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_EMBER;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_EMBER_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_EMBER_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_EMBER_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RASP;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RASP_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RASP_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RASP_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_ICE;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_ICE_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_ICE_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_ICE_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CITRINE;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CITRINE_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CITRINE_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CITRINE_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_LIME;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_LIME_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_LIME_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_LIME_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_BLUSH;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_BLUSH_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_BLUSH_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_BLUSH_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_PEARL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_PEARL_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_PEARL_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_PEARL_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_SILVER;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_SILVER_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_SILVER_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_SILVER_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GLACIER;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GLACIER_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GLACIER_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GLACIER_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GRAPE;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GRAPE_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GRAPE_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_GRAPE_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_POLAR;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_POLAR_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_POLAR_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_POLAR_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CHOCO;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CHOCO_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CHOCO_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_CHOCO_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_MINT;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_MINT_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_MINT_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_MINT_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RED;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RED_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RED_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_RED_WALL;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_COLA;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_COLA_SLAB;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_COLA_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PEPPERMINT_COLA_WALL;
+
+    public static RegistrySupplier<BlockDefinition> STACKED_CAKE;
+    public static final java.util.Map<String, RegistrySupplier<BlockDefinition>> STACKED_CANDLE_CAKES = new java.util.LinkedHashMap<>();
+
     static {
         initPart0();
         initPart1();
@@ -3196,6 +3274,7 @@ public class ModBlocks {
         initPart4();
         initPart5();
         initPart6();
+        initPart7();
     }
 
     private static void initPart0() {
@@ -6356,6 +6435,72 @@ public class ModBlocks {
         EXPERIENCE_CAULDRON = reg("experience_cauldron", "ExperienceCauldronBlock", 2.0f, 2.0f, "STONE", "METAL", "COLOR_GRAY", true, false, true, 15, null, null);
     }
 
+    private static void initPart7() {
+        POLISHED_PACKED_ICE = regIce("polished_packed_ice", "ModBlock", 0.5f, 0.98f);
+        PACKED_ICE_BRICKS = regIce("packed_ice_bricks", "ModBlock", 0.5f, 0.98f);
+        PACKED_ICE_TILES = regIce("packed_ice_tiles", "ModBlock", 0.5f, 0.98f);
+        CHISELED_PACKED_ICE = regIce("chiseled_packed_ice", "ModBlock", 0.5f, 0.98f);
+        CHISELED_PACKED_ICE_BRICKS = regIce("chiseled_packed_ice_bricks", "ModBlock", 0.5f, 0.98f);
+        PACKED_ICE_PILLAR = regIce("packed_ice_pillar", "RotatedPillarBlock", 0.5f, 0.98f);
+
+        POLISHED_BLUE_ICE = regIce("polished_blue_ice", "ModBlock", 2.8f, 0.989f);
+        BLUE_ICE_BRICKS = regIce("blue_ice_bricks", "ModBlock", 2.8f, 0.989f);
+        BLUE_ICE_TILES = regIce("blue_ice_tiles", "ModBlock", 2.8f, 0.989f);
+
+        regPeppermintSet("cloud", "SNOW", b -> PEPPERMINT_CLOUD = b, s -> PEPPERMINT_CLOUD_SLAB = s, st -> PEPPERMINT_CLOUD_STAIRS = st, w -> PEPPERMINT_CLOUD_WALL = w);
+        regPeppermintSet("ember", "COLOR_ORANGE", b -> PEPPERMINT_EMBER = b, s -> PEPPERMINT_EMBER_SLAB = s, st -> PEPPERMINT_EMBER_STAIRS = st, w -> PEPPERMINT_EMBER_WALL = w);
+        regPeppermintSet("rasp", "COLOR_MAGENTA", b -> PEPPERMINT_RASP = b, s -> PEPPERMINT_RASP_SLAB = s, st -> PEPPERMINT_RASP_STAIRS = st, w -> PEPPERMINT_RASP_WALL = w);
+        regPeppermintSet("ice", "COLOR_LIGHT_BLUE", b -> PEPPERMINT_ICE = b, s -> PEPPERMINT_ICE_SLAB = s, st -> PEPPERMINT_ICE_STAIRS = st, w -> PEPPERMINT_ICE_WALL = w);
+        regPeppermintSet("citrine", "COLOR_YELLOW", b -> PEPPERMINT_CITRINE = b, s -> PEPPERMINT_CITRINE_SLAB = s, st -> PEPPERMINT_CITRINE_STAIRS = st, w -> PEPPERMINT_CITRINE_WALL = w);
+        regPeppermintSet("lime", "LIME", b -> PEPPERMINT_LIME = b, s -> PEPPERMINT_LIME_SLAB = s, st -> PEPPERMINT_LIME_STAIRS = st, w -> PEPPERMINT_LIME_WALL = w);
+        regPeppermintSet("blush", "COLOR_PINK", b -> PEPPERMINT_BLUSH = b, s -> PEPPERMINT_BLUSH_SLAB = s, st -> PEPPERMINT_BLUSH_STAIRS = st, w -> PEPPERMINT_BLUSH_WALL = w);
+        regPeppermintSet("pearl", "COLOR_GRAY", b -> PEPPERMINT_PEARL = b, s -> PEPPERMINT_PEARL_SLAB = s, st -> PEPPERMINT_PEARL_STAIRS = st, w -> PEPPERMINT_PEARL_WALL = w);
+        regPeppermintSet("silver", "COLOR_LIGHT_GRAY", b -> PEPPERMINT_SILVER = b, s -> PEPPERMINT_SILVER_SLAB = s, st -> PEPPERMINT_SILVER_STAIRS = st, w -> PEPPERMINT_SILVER_WALL = w);
+        regPeppermintSet("glacier", "COLOR_CYAN", b -> PEPPERMINT_GLACIER = b, s -> PEPPERMINT_GLACIER_SLAB = s, st -> PEPPERMINT_GLACIER_STAIRS = st, w -> PEPPERMINT_GLACIER_WALL = w);
+        regPeppermintSet("grape", "COLOR_PURPLE", b -> PEPPERMINT_GRAPE = b, s -> PEPPERMINT_GRAPE_SLAB = s, st -> PEPPERMINT_GRAPE_STAIRS = st, w -> PEPPERMINT_GRAPE_WALL = w);
+        regPeppermintSet("polar", "COLOR_BLUE", b -> PEPPERMINT_POLAR = b, s -> PEPPERMINT_POLAR_SLAB = s, st -> PEPPERMINT_POLAR_STAIRS = st, w -> PEPPERMINT_POLAR_WALL = w);
+        regPeppermintSet("choco", "COLOR_BROWN", b -> PEPPERMINT_CHOCO = b, s -> PEPPERMINT_CHOCO_SLAB = s, st -> PEPPERMINT_CHOCO_STAIRS = st, w -> PEPPERMINT_CHOCO_WALL = w);
+        regPeppermintSet("mint", "COLOR_GREEN", b -> PEPPERMINT_MINT = b, s -> PEPPERMINT_MINT_SLAB = s, st -> PEPPERMINT_MINT_STAIRS = st, w -> PEPPERMINT_MINT_WALL = w);
+        regPeppermintSet("red", "COLOR_RED", b -> PEPPERMINT_RED = b, s -> PEPPERMINT_RED_SLAB = s, st -> PEPPERMINT_RED_STAIRS = st, w -> PEPPERMINT_RED_WALL = w);
+        regPeppermintSet("cola", "COLOR_BLACK", b -> PEPPERMINT_COLA = b, s -> PEPPERMINT_COLA_SLAB = s, st -> PEPPERMINT_COLA_STAIRS = st, w -> PEPPERMINT_COLA_WALL = w);
+
+        regStackedCakes();
+    }
+
+    private static void regStackedCakes() {
+        STACKED_CAKE = reg("stacked_cake", "StackedCakeBlock", 0.5f, 0.5f, "WOOL", "WOOL", null, false, false, true, 0, null, null);
+        String[] candleIds = {
+            "candle", "white_candle", "orange_candle", "magenta_candle", "light_blue_candle",
+            "yellow_candle", "lime_candle", "pink_candle", "gray_candle", "light_gray_candle",
+            "cyan_candle", "purple_candle", "blue_candle", "brown_candle", "green_candle",
+            "red_candle", "black_candle"
+        };
+        for (String candleId : candleIds) {
+            String blockId = candleId + "_stacked_cake";
+            STACKED_CANDLE_CAKES.put(
+                    candleId,
+                    reg(blockId, "StackedCandleCakeBlock", 0.5f, 0.5f, "WOOL", "WOOL", null, false, false, true, 0, null, null));
+        }
+    }
+
+    private static RegistrySupplier<BlockDefinition> regIce(String id, String type, float hardness, float friction) {
+        return reg(id, type, hardness, hardness, "GLASS", "ICE", null, false, false, false, 0, null, null, friction);
+    }
+
+    private static void regPeppermintSet(
+            String colorId, String mapColor,
+            java.util.function.Consumer<RegistrySupplier<BlockDefinition>> baseSetter,
+            java.util.function.Consumer<RegistrySupplier<BlockDefinition>> slabSetter,
+            java.util.function.Consumer<RegistrySupplier<BlockDefinition>> stairsSetter,
+            java.util.function.Consumer<RegistrySupplier<BlockDefinition>> wallSetter) {
+        String baseId = "peppermint_" + colorId;
+        String parent = baseId.toUpperCase();
+        baseSetter.accept(reg(baseId, "ModBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, null));
+        slabSetter.accept(reg(baseId + "_slab", "SlabBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, parent));
+        stairsSetter.accept(reg(baseId + "_stairs", "ModStairBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, parent));
+        wallSetter.accept(reg(baseId + "_wall", "WallBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, null));
+    }
+
 
     /** Retired content retains its original position in clusters that still need it. */
     private static RegistrySupplier<BlockDefinition> registerLegacyBlock(
@@ -6372,15 +6517,23 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> reg(
             String id, String type, float h, float r, String sound, String mat, String col,
             boolean tool, boolean noCol, boolean noOcc, int light, String copy, String parent) {
+        return reg(id, type, h, r, sound, mat, col, tool, noCol, noOcc, light, copy, parent, 0.6f);
+    }
+
+    public static RegistrySupplier<BlockDefinition> reg(
+            String id, String type, float h, float r, String sound, String mat, String col,
+            boolean tool, boolean noCol, boolean noOcc, int light, String copy, String parent, float friction) {
         String cluster = Services.BLOCK_FACTORY.versionCluster();
         if (!"minecraft1182".equals(cluster)
                 && com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, id)) return null;
+
         CommonBlockProperties p = CommonBlockProperties.of()
                 .strength(h, r)
                 .sound(sound)
                 .material(mat)
                 .mapColor(col)
                 .lightLevel(light)
+                .friction(friction)
                 .setCopyFrom(copy);
         if (tool) p.requiresCorrectToolForDrops();
         if (noCol) p.noCollision();

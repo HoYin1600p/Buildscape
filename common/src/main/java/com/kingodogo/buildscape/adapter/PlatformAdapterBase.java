@@ -3386,6 +3386,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     public static class FestiveWanderingHomemakerEntityImpl extends WanderingTrader implements FestiveWanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public FestiveWanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -3400,6 +3401,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -3414,12 +3423,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             }
             super.addAdditionalSaveData(output);
             output.putInt("DespawnDelay", this.despawnDelay);
+            output.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
             this.despawnDelay = input.getIntOr("DespawnDelay", 48000);
+            this.allTradesExhausted = input.getBooleanOr("AllTradesExhausted", false);
         }
 
         @Override
@@ -3642,6 +3653,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     public static class WanderingHomemakerEntityImpl extends WanderingTrader implements WanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public WanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -3656,6 +3668,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -3670,12 +3690,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             }
             super.addAdditionalSaveData(output);
             output.putInt("DespawnDelay", this.despawnDelay);
+            output.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
             this.despawnDelay = input.getIntOr("DespawnDelay", 48000);
+            this.allTradesExhausted = input.getBooleanOr("AllTradesExhausted", false);
         }
 
         @Override

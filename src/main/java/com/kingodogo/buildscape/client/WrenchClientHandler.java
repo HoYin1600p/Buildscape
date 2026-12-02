@@ -94,7 +94,6 @@ public class WrenchClientHandler {
         if (Services.PLATFORM.isScreenOpen() || mc.player == null || mc.level == null) return false;
 
         LocalPlayer player = mc.player;
-        if (!player.isCrouching()) return false;
         if (!hasWrench(player)) return false;
 
         HitResult hit = mc.hitResult;
@@ -112,6 +111,11 @@ public class WrenchClientHandler {
         };
 
         if (arrowDir != null) {
+            boolean isHollowLogScale = (arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
+                    && mc.level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock;
+            if (!player.isCrouching() && !isHollowLogScale) {
+                return false;
+            }
             PacketFactory.sendToServer(new RotateBlockPacket(pos, arrowDir, player.getDirection()));
             return true;
         }

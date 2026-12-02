@@ -87,6 +87,20 @@ public class HollowLogRenderConfig {
         return scale;
     }
 
+    public float stepScaleUp() {
+        if (scale <= 0.01F) scale = 0.36F;
+        else if (scale < 0.45F) scale = 0.55F;
+        else if (scale < 0.65F) scale = 0.75F;
+        return scale;
+    }
+
+    public float stepScaleDown() {
+        if (scale >= 0.65F) scale = 0.55F;
+        else if (scale >= 0.45F) scale = 0.36F;
+        else scale = 0.0F;
+        return scale;
+    }
+
     public Alignment cycleAlignment() {
         Alignment[] values = Alignment.values();
         alignment = values[(alignment.ordinal() + 1) % values.length];

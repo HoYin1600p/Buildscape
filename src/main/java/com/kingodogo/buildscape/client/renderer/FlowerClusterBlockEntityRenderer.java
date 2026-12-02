@@ -23,7 +23,10 @@ public final class FlowerClusterBlockEntityRenderer {
 
     public static void render(FlowerClusterBlockEntity be, float partialTicks, PoseStack poseStack,
                               Object buffer, int packedLight, int packedOverlay) {
-        if (be == null || be.getLevel() == null || Services.isVersionCluster("minecraft262")) {
+        if (be == null || be.getLevel() == null
+                || Services.isVersionCluster("minecraft262")
+                || Services.isVersionCluster("minecraft263")
+                || Services.isVersionCluster("minecraft264")) {
             return;
         }
         ItemStack[] slots = be.getSlots();

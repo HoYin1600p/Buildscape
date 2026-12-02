@@ -46,11 +46,13 @@ public final class OverlaySupport {
 
     public static final VoxelShape SHAPE_FULL = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
     public static final VoxelShape SHAPE_SLAB = Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D);
-    private static final VoxelShape[] DROPPED_SHAPES = new VoxelShape[16];
+    private static final VoxelShape[] DROPPED_FULL_SHAPES = new VoxelShape[16];
+    private static final VoxelShape[] SHIFTED_SLAB_SHAPES = new VoxelShape[16];
 
     static {
         for (int i = 0; i < 16; i++) {
-            DROPPED_SHAPES[i] = SHAPE_FULL.move(0.0D, -i / 16.0D, 0.0D);
+            DROPPED_FULL_SHAPES[i] = SHAPE_FULL.move(0.0D, -i / 16.0D, 0.0D);
+            SHIFTED_SLAB_SHAPES[i] = i == 0 ? SHAPE_SLAB : SHAPE_SLAB.move(0.0D, (i - 8) / 16.0D, 0.0D);
         }
     }
 
@@ -75,8 +77,9 @@ public final class OverlaySupport {
 
     public static VoxelShape shapeFor(BlockState state) {
         SupportType support = state.getValue(SUPPORT);
+        int dropY = state.hasProperty(DROP_Y) ? Math.max(0, Math.min(15, state.getValue(DROP_Y))) : 0;
         if (support == SupportType.SLAB) {
-            return SHAPE_SLAB;
+            return SHIFTED_SLAB_SHAPES[dropY];
         }
         if (support == SupportType.STAIRS) {
             return switch (state.getValue(FACING)) {
@@ -86,8 +89,7 @@ public final class OverlaySupport {
                 default -> SHAPE_STAIRS_NORTH;
             };
         }
-        int dropY = state.hasProperty(DROP_Y) ? state.getValue(DROP_Y) : 0;
-        return DROPPED_SHAPES[Math.max(0, Math.min(15, dropY))];
+        return DROPPED_FULL_SHAPES[dropY];
     }
 
     public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {
@@ -118,8 +120,12 @@ public final class OverlaySupport {
             if (!belowShape.isEmpty()) {
                 double maxY = belowShape.max(Direction.Axis.Y);
                 if (maxY > 0.01D && maxY < 0.999D) {
-                    int dropY = Math.max(0, Math.min(15, 16 - (int) Math.round(maxY * 16.0D)));
-                    return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, dropY);
+                    int heightPx = Math.max(1, Math.min(15, (int) Math.round(maxY * 16.0D)));
+                    if (heightPx >= 14) {
+                        return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 16 - heightPx);
+                    }
+                    int dropProp = (heightPx == 8) ? 0 : heightPx;
+                    return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH).setValue(DROP_Y, dropProp);
                 }
             }
         }

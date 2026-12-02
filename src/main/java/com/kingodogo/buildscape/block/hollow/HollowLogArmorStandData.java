@@ -121,7 +121,7 @@ public class HollowLogArmorStandData {
             }
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
-        if (held.is(Items.COMPASS)) {
+        if (held.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
             if (!level.isClientSide()) {
                 yaw = (yaw + 45.0F) % 360.0F;
                 Services.PLATFORM.playStonePlace(level, pos);
@@ -132,13 +132,6 @@ public class HollowLogArmorStandData {
             if (!level.isClientSide()) {
                 config.toggleFullBright();
                 if (!player.getAbilities().instabuild) held.shrink(1);
-                Services.PLATFORM.playStonePlace(level, pos);
-            }
-            return Services.PLATFORM.sidedSuccess(level.isClientSide());
-        }
-        if (held.is(Items.AMETHYST_SHARD) && config != null) {
-            if (!level.isClientSide()) {
-                config.cycleScalePreset();
                 Services.PLATFORM.playStonePlace(level, pos);
             }
             return Services.PLATFORM.sidedSuccess(level.isClientSide());

@@ -176,9 +176,8 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     || Services.PLATFORM.isArmor(stack)
                     || Services.PLATFORM.isElytra(stack)
                     || item == Items.SHEARS
-                    || item == Items.COMPASS
+                    || stack.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem
                     || item == Items.GLOW_INK_SAC
-                    || item == Items.AMETHYST_SHARD
                     || item == Items.FEATHER;
         }
 

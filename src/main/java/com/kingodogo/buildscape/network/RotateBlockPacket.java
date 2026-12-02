@@ -73,8 +73,6 @@ public class RotateBlockPacket implements CommonPacket {
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.mayBuild()) return;
 
-        if (!serverPlayer.isCrouching()) return;
-
         ItemStack mainHand = serverPlayer.getMainHandItem();
         ItemStack offHand = serverPlayer.getOffhandItem();
         net.minecraft.world.item.Item wrenchItem = com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(new CommonId("buildscape", "wrench"));
@@ -90,6 +88,22 @@ public class RotateBlockPacket implements CommonPacket {
 
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
+
+        if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
+                && (direction == ArrowDirection.UP || direction == ArrowDirection.DOWN)
+                && level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe
+                && hollowBe.hasAnyDecoration()) {
+            if (direction == ArrowDirection.UP) {
+                hollowBe.getRenderConfig().stepScaleUp();
+            } else {
+                hollowBe.getRenderConfig().stepScaleDown();
+            }
+            hollowBe.syncDecorationChange();
+            com.kingodogo.buildscape.platform.Services.PLATFORM.playStonePlace(level, pos);
+            return;
+        }
+
+        if (!serverPlayer.isCrouching()) return;
 
         BlockState newState = calculateRotatedState(state, direction, serverPlayer.getDirection());
 

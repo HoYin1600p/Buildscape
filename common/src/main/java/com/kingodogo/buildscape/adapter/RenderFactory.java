@@ -82,6 +82,7 @@ public final class RenderFactory {
         PillarBlockEntityRenderer pillar = new PillarBlockEntityRenderer();
         registrar.registerBlockEntity(ModBlockEntities.PILLAR_TYPE, context -> pillar::render);
         registrar.registerBlockEntity(ModBlockEntities.HOLLOW_LOG_TYPE, context -> HollowLogBlockEntityRenderer::render);
+        registrar.registerBlockEntity(ModBlockEntities.FLOWER_CLUSTER_TYPE, context -> com.kingodogo.buildscape.client.renderer.FlowerClusterBlockEntityRenderer::render);
         registrar.registerBlockEntity(ModBlockEntities.SHELF_TYPE, context -> ShelfRenderer::render);
         registrar.registerBlockEntity(ModBlockEntities.FESTIVE_STOCKING_TYPE, context -> FestiveStockingBlockEntityRenderer::render);
         registrar.registerBlockEntity(ModBlockEntities.GLASS_JAR_TYPE, context -> GlassJarBlockEntityRenderer::render);

@@ -111,7 +111,8 @@ public class WrenchClientHandler {
         };
 
         if (arrowDir != null) {
-            boolean isHollowLogScale = (arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
+            boolean isHollowLogScale = !player.isCrouching()
+                    && (arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
                     && mc.level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock;
             if (!player.isCrouching() && !isHollowLogScale) {
                 return false;
@@ -120,5 +121,64 @@ public class WrenchClientHandler {
             return true;
         }
         return false;
+    }
+
+    public static void renderOverlay(Object poseStackOrGraphics) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || Services.PLATFORM.isScreenOpen()) return;
+        if (!hasWrench(mc.player) || mc.player.isCrouching()) return;
+
+        HitResult hitResult = mc.hitResult;
+        if (hitResult == null || hitResult.getType() != HitResult.Type.BLOCK) return;
+
+        BlockPos pos = ((BlockHitResult) hitResult).getBlockPos();
+        if (!(mc.level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe)) return;
+        boolean hasStand = hollowBe.getArmorStandData().isPresent();
+        if (!hasStand && !hollowBe.hasAnyDecoration()) return;
+
+        var font = mc.font;
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
+
+        float scale = hollowBe.getRenderConfig().getScale();
+        String sizeLabel = scale <= 0.01F ? "1/4 (Small)"
+                : (scale < 0.45F ? "2/4 (Medium)"
+                : (scale < 0.65F ? "3/4 (Large)" : "4/4 (Max)"));
+
+        String title = (hasStand ? "Armor Stand" : "Hollow Log Display") + " \u2022 " + sizeLabel;
+        String lineRotate = hasStand ? "Right-Click  \u21BB  Rotate 45\u00B0" : null;
+        String lineUp = "\u25B2 Arrow Up    Bigger Size";
+        String lineDown = "\u25BC Arrow Down  Smaller Size";
+
+        int textW = Math.max(font.width(title), Math.max(font.width(lineUp), font.width(lineDown)));
+        if (lineRotate != null) textW = Math.max(textW, font.width(lineRotate));
+
+        int iconPad = hasStand ? 22 : 0;
+        int overlayW = textW + 16 + iconPad;
+        int rows = (lineRotate != null ? 3 : 2);
+        int overlayH = 18 + rows * 11 + 6;
+
+        int x = screenWidth - overlayW - 5;
+        int y = screenHeight - overlayH - 5;
+
+        PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayW, overlayH);
+
+        if (hasStand) {
+            Services.PLATFORM.renderGuiItem(poseStackOrGraphics,
+                    new ItemStack(net.minecraft.world.item.Items.ARMOR_STAND),
+                    x + 6, y + (overlayH - 16) / 2);
+        }
+
+        int tx = x + 8 + iconPad;
+        int ty = y + 6;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, tx, ty, 0xFFFFD700);
+        ty += 13;
+        if (lineRotate != null) {
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, tx, ty, 0xFF7CE8FF);
+            ty += 11;
+        }
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, tx, ty, 0xFF8CFF8C);
+        ty += 11;
+        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, tx, ty, 0xFFFFB07C);
     }
 }

@@ -89,7 +89,8 @@ public class RotateBlockPacket implements CommonPacket {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
 
-        if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
+        if (!serverPlayer.isCrouching()
+                && state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
                 && (direction == ArrowDirection.UP || direction == ArrowDirection.DOWN)
                 && level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe
                 && hollowBe.hasAnyDecoration()) {

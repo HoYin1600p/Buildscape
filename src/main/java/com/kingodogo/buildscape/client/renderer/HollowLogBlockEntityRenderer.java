@@ -102,7 +102,7 @@ public class HollowLogBlockEntityRenderer {
             Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
             if (entity != null) {
                 poseStack.pushPose();
-                renderConfig.applyTransform(poseStack, axis, 0.35F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                renderConfig.applyTransform(poseStack, axis, HollowLogDisplayHandler.defaultScaleForEntity(entity), HollowLogRenderConfig.INTERIOR_MIN, false);
                 HollowLogDisplayClient.zeroEntityRotations(entity);
                 Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                 poseStack.popPose();

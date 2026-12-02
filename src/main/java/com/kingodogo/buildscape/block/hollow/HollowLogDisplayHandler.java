@@ -200,6 +200,13 @@ public final class HollowLogDisplayHandler {
         return 0.55F;
     }
 
+    public static float defaultScaleForEntity(net.minecraft.world.entity.Entity entity) {
+        if (entity == null) return 0.35F;
+        float maxDim = Math.max(entity.getBbWidth(), entity.getBbHeight());
+        if (maxDim <= 0.01F) return 0.35F;
+        return Math.min(0.45F, 0.58F / maxDim);
+    }
+
     public static float defaultBaseYForBlock(BlockState decoration) {
         if (decoration == null || decoration.isAir()) return HollowLogRenderConfig.INTERIOR_MIN;
         if (decoration.getBlock() instanceof HollowLogBlock) return 0.0F;

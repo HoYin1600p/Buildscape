@@ -87,5 +87,9 @@ public class FlowerClusterBlockEntity extends DataBlockEntity implements IDataSe
         for (int i = 0; i < MAX_SLOTS; i++) {
             slots[i] = data.getItemOrEmpty("Slot" + i);
         }
+        if (level != null && level.isClientSide()) {
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, 8);
+        }
     }
 }

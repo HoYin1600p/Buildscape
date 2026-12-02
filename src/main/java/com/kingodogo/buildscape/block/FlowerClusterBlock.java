@@ -56,7 +56,7 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return Services.PLATFORM.getEntityBlockRenderShape();
+        return RenderShape.MODEL;
     }
 
     private static VoxelShape getSlotShape(BlockGetter level, BlockPos pos, ItemStack stack, int slot) {

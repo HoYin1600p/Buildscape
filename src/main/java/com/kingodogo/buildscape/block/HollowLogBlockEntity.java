@@ -1,5 +1,7 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
 import com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
 import net.minecraft.core.BlockPos;
@@ -27,6 +29,9 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerializable {
     private BlockState decorationState = Blocks.AIR.defaultBlockState();
+    private final HollowLogArmorStandData armorStandData = new HollowLogArmorStandData();
+    private ItemStack displayItem = ItemStack.EMPTY;
+    private final HollowLogRenderConfig renderConfig = new HollowLogRenderConfig();
     private BlockState glassCoverNeg = Blocks.AIR.defaultBlockState();
     private BlockState glassCoverPos = Blocks.AIR.defaultBlockState();
     private String fluidType = "none";
@@ -104,6 +109,45 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
 
     public void setDecorationState(BlockState state) {
         this.decorationState = state != null ? state : Blocks.AIR.defaultBlockState();
+        setChanged();
+        syncToClient();
+    }
+
+    public HollowLogArmorStandData getArmorStandData() {
+        return armorStandData;
+    }
+
+    public ItemStack getDisplayItem() {
+        return displayItem;
+    }
+
+    public void setDisplayItem(ItemStack stack) {
+        this.displayItem = (stack != null && !stack.isEmpty()) ? stack.copy() : ItemStack.EMPTY;
+        if (!this.displayItem.isEmpty()) {
+            this.displayItem.setCount(1);
+        }
+        setChanged();
+        syncToClient();
+    }
+
+    public HollowLogRenderConfig getRenderConfig() {
+        return renderConfig;
+    }
+
+    public boolean hasAnyDecoration() {
+        return !decorationState.isAir() || armorStandData.isPresent() || !displayItem.isEmpty();
+    }
+
+    public void clearAllDecorations() {
+        decorationState = Blocks.AIR.defaultBlockState();
+        armorStandData.clear();
+        displayItem = ItemStack.EMPTY;
+        renderConfig.reset();
+        setChanged();
+        syncToClient();
+    }
+
+    public void syncDecorationChange() {
         setChanged();
         syncToClient();
     }
@@ -228,6 +272,19 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (!decorationState.isAir()) {
             data.putBlockState("DecorationState", decorationState);
         }
+        if (armorStandData.isPresent()) {
+            IBlockEntityWriteData standChild = data.createChild();
+            armorStandData.writeData(standChild);
+            data.putSubData("ArmorStandData", standChild);
+        }
+        if (!displayItem.isEmpty()) {
+            data.putItem("DisplayItem", displayItem);
+        }
+        if (!renderConfig.isDefault()) {
+            IBlockEntityWriteData cfgChild = data.createChild();
+            renderConfig.writeData(cfgChild);
+            data.putSubData("RenderConfig", cfgChild);
+        }
         if (!glassCoverNeg.isAir()) {
             data.putBlockState("GlassCoverNeg", glassCoverNeg);
         }
@@ -253,6 +310,9 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
     public void readData(IBlockEntityReadData data) {
         PipeFlowState previousFlow = pipeFlowState;
         decorationState = data.getBlockStateOrAir("DecorationState");
+        data.getSubData("ArmorStandData").ifPresentOrElse(armorStandData::readData, armorStandData::clear);
+        displayItem = data.getItemOrEmpty("DisplayItem");
+        data.getSubData("RenderConfig").ifPresentOrElse(renderConfig::readData, renderConfig::reset);
         glassCoverNeg = data.getBlockStateOrAir("GlassCoverNeg");
         glassCoverPos = data.getBlockStateOrAir("GlassCoverPos");
         fluidType = data.getStringOr("FluidType", "");

@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.block.hollow.HollowLogDisplayHandler;
 import com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -168,14 +169,24 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         boolean hasDecoration = logState.getValue(HAS_DECORATION);
 
         if (item == Items.FLOWER_POT && isPotAllowed && !hasDecoration) return true;
+        if (HollowLogDisplayHandler.isCompatibleDisplayItem(stack) && isPotAllowed && !hasDecoration) return true;
 
         if (hasDecoration) {
-            return getPottedBlockState(item) != null;
+            return getPottedBlockState(item) != null
+                    || Services.PLATFORM.isArmor(stack)
+                    || Services.PLATFORM.isElytra(stack)
+                    || item == Items.STICK
+                    || item == Items.SHEARS
+                    || item == Items.COMPASS
+                    || item == Items.GLOW_INK_SAC
+                    || item == Items.AMETHYST_SHARD
+                    || item == Items.FEATHER;
         }
 
         if (item instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
-            return isValidFullBlockDecoration(block);
+            return HollowLogDisplayHandler.isCompatibleDecorationBlock(block)
+                    && (isPotAllowed || isValidFullBlockDecoration(block));
         }
         return false;
     }
@@ -301,6 +312,17 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             }
         }
 
+        if (hasDecoration && hollowBe != null && hollowBe.getArmorStandData().isPresent()) {
+            InteractionResult standResult = hollowBe.getArmorStandData().interact(
+                    level, pos, player, hand, hollowBe.getRenderConfig());
+            if (standResult != InteractionResult.PASS) {
+                if (!level.isClientSide()) {
+                    hollowBe.syncDecorationChange();
+                }
+                return standResult;
+            }
+        }
+
         if (hasDecoration && hollowBe != null && hollowBe.getDecorationState().is(Blocks.FLOWER_POT)) {
             BlockState pottedState = getPottedBlockState(held.getItem());
             if (pottedState != null) {
@@ -320,8 +342,50 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             }
         }
 
+        if (hasDecoration && hollowBe != null && hollowBe.hasAnyDecoration() && !player.isShiftKeyDown()) {
+            InteractionResult customResult = HollowLogDisplayHandler.tryCustomizeDecoration(
+                    level, pos, player, hand, hollowBe.getRenderConfig());
+            if (customResult != InteractionResult.PASS) {
+                if (!level.isClientSide()) {
+                    hollowBe.syncDecorationChange();
+                }
+                return customResult;
+            }
+        }
+
         if (!hasFluid && !hasDecoration) {
             boolean isPotAllowed = isPotAllowed(axis, state.getValue(HAS_GLASS_NEG));
+
+            if (held.is(Items.ARMOR_STAND) && isPotAllowed) {
+                if (!level.isClientSide()) {
+                    state = state.setValue(HAS_DECORATION, true);
+                    level.setBlock(pos, state, 3);
+                    if (hollowBe != null) {
+                        hollowBe.getArmorStandData().place(HollowLogDisplayHandler.snapYaw45(player.getYRot() + 180.0F));
+                        hollowBe.syncDecorationChange();
+                    }
+                    if (!player.getAbilities().instabuild) {
+                        held.shrink(1);
+                    }
+                    Services.PLATFORM.playStonePlace(level, pos);
+                }
+                return Services.PLATFORM.sidedSuccess(level.isClientSide());
+            }
+
+            if (Services.PLATFORM.isSpawnEgg(held) && isPotAllowed) {
+                if (!level.isClientSide()) {
+                    state = state.setValue(HAS_DECORATION, true);
+                    level.setBlock(pos, state, 3);
+                    if (hollowBe != null) {
+                        hollowBe.setDisplayItem(held);
+                    }
+                    if (!player.getAbilities().instabuild) {
+                        held.shrink(1);
+                    }
+                    Services.PLATFORM.playStonePlace(level, pos);
+                }
+                return Services.PLATFORM.sidedSuccess(level.isClientSide());
+            }
 
             if (held.is(Items.FLOWER_POT) && isPotAllowed) {
                 if (!level.isClientSide()) {
@@ -342,8 +406,10 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             if (held.getItem() instanceof BlockItem blockItem) {
                 Block block = blockItem.getBlock();
                 boolean isFullBlock = isValidFullBlockDecoration(block);
+                boolean isCompatible = HollowLogDisplayHandler.isCompatibleDecorationBlock(block)
+                        && (isPotAllowed || isFullBlock);
 
-                if (isFullBlock) {
+                if (isCompatible) {
                     if (!level.isClientSide()) {
                         BlockState stateToStore = block.defaultBlockState();
                         state = state.setValue(HAS_DECORATION, true);
@@ -365,7 +431,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         if (held.isEmpty() || player.isShiftKeyDown()) {
             BooleanProperty glassProp = targetPos ? HAS_GLASS_POS : HAS_GLASS_NEG;
             boolean hasTargetGlass = state.getValue(glassProp) || (hollowBe != null && (targetPos ? !hollowBe.getGlassCoverPos().isAir() : !hollowBe.getGlassCoverNeg().isAir()));
-            boolean hasAnyDecoration = state.getValue(HAS_DECORATION) || (hollowBe != null && !hollowBe.getDecorationState().isAir());
+            boolean hasAnyDecoration = state.getValue(HAS_DECORATION) || (hollowBe != null && hollowBe.hasAnyDecoration());
 
             if (hasTargetGlass) {
                 if (!level.isClientSide()) {
@@ -395,8 +461,13 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                         for (ItemStack drop : getDecorationDrops(decState)) {
                             popResource(level, pos, drop);
                         }
-                        hollowBe.setDecorationState(Blocks.AIR.defaultBlockState());
-                        hollowBe.setChanged();
+                        for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
+                            popResource(level, pos, drop);
+                        }
+                        if (!hollowBe.getDisplayItem().isEmpty()) {
+                            popResource(level, pos, hollowBe.getDisplayItem().copy());
+                        }
+                        hollowBe.clearAllDecorations();
                     }
                     Services.PLATFORM.playGrassBreak(level, pos);
                 }
@@ -551,6 +622,12 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     popResource(level, pos, drop);
                 }
             }
+            for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
+                popResource(level, pos, drop);
+            }
+            if (!hollowBe.getDisplayItem().isEmpty()) {
+                popResource(level, pos, hollowBe.getDisplayItem().copy());
+            }
         }
         if (!level.isClientSide()) {
             HollowPipeTransportManager.onBlockRemoved(level, pos, state);
@@ -624,7 +701,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     hollowBe.setChanged();
                 }
 
-                boolean hasDec = !hollowBe.getDecorationState().isAir();
+                boolean hasDec = hollowBe.hasAnyDecoration();
                 boolean hasNeg = !hollowBe.getGlassCoverNeg().isAir();
                 boolean hasPos = !hollowBe.getGlassCoverPos().isAir();
 

@@ -1,0 +1,79 @@
+package com.kingodogo.buildscape.client.renderer;
+
+import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.platform.Services;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Shared client-side entity cache and helper for Hollow Log Armor Stands and display mobs.
+ */
+public final class HollowLogDisplayClient {
+
+    private static final Map<BlockPos, ArmorStand> ARMOR_STAND_CACHE = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, Integer> ARMOR_STAND_HASHES = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, Entity> DISPLAY_ENTITY_CACHE = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, ItemStack> DISPLAY_ITEM_CACHE = new ConcurrentHashMap<>();
+
+    private HollowLogDisplayClient() {}
+
+    public static ArmorStand getOrCreateArmorStand(Level level, BlockPos pos, HollowLogArmorStandData data) {
+        if (level == null || pos == null || data == null || !data.isPresent()) return null;
+        BlockPos key = pos.immutable();
+        ArmorStand stand = ARMOR_STAND_CACHE.get(key);
+        if (stand == null || !stand.isAlive() || Services.PLATFORM.getEntityLevel(stand) != level) {
+            if (stand != null) stand.discard();
+            Entity created = Services.PLATFORM.createArmorStandEntity(level, key.getX() + 0.5, key.getY() + 0.125, key.getZ() + 0.5);
+            if (!(created instanceof ArmorStand newStand)) return null;
+            Services.PLATFORM.setupArmorStand(newStand);
+            ARMOR_STAND_CACHE.put(key, newStand);
+            ARMOR_STAND_HASHES.remove(key);
+            stand = newStand;
+        }
+        int hash = data.stateHash();
+        Integer prev = ARMOR_STAND_HASHES.get(key);
+        if (prev == null || prev != hash) {
+            Services.PLATFORM.configureHollowArmorStand(
+                    stand, data.isShowArms(), data.isNoBasePlate(), data.getPosePreset(), data.getAllSlots());
+            ARMOR_STAND_HASHES.put(key, hash);
+        }
+        return stand;
+    }
+
+    public static Entity getOrCreateDisplayEntity(Level level, BlockPos pos, ItemStack spawnEgg) {
+        if (level == null || pos == null || spawnEgg == null || spawnEgg.isEmpty()) return null;
+        BlockPos key = pos.immutable();
+        Entity cached = DISPLAY_ENTITY_CACHE.get(key);
+        ItemStack prevEgg = DISPLAY_ITEM_CACHE.get(key);
+        boolean needsRebuild = cached == null || !cached.isAlive()
+                || Services.PLATFORM.getEntityLevel(cached) != level
+                || prevEgg == null || !ItemStack.matches(prevEgg, spawnEgg);
+        if (needsRebuild) {
+            if (cached != null) cached.discard();
+            Entity created = Services.PLATFORM.createMobPillarEntity(spawnEgg, level, key, new MobState());
+            if (created == null) return null;
+            DISPLAY_ENTITY_CACHE.put(key, created);
+            DISPLAY_ITEM_CACHE.put(key, spawnEgg.copy());
+            return created;
+        }
+        return cached;
+    }
+
+    public static void zeroEntityRotations(Entity entity) {
+        entity.setYRot(0.0F);
+        entity.yRotO = 0.0F;
+        if (entity instanceof LivingEntity living) {
+            living.setYHeadRot(0.0F);
+            living.yHeadRotO = 0.0F;
+            living.yBodyRot = 0.0F;
+            living.yBodyRotO = 0.0F;
+        }
+    }
+}

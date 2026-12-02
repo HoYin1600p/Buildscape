@@ -64,6 +64,10 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             if (HollowLogDisplayHandler.isSoilPanel(decoration, state.axis)) {
                 decPose.translate(0.125D, 0.75D, 0.125D);
                 decPose.scale(0.75F, 0.25F, 0.75F);
+            } else if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+                float s = cfg.getScale() > 0.0F ? cfg.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                HollowLogDisplayHandler.applyAmethystTransform(decPose,
+                        decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
             } else {
                 cfg.applyTransform(decPose, state.axis,
                         HollowLogDisplayHandler.defaultScaleForBlock(decoration),

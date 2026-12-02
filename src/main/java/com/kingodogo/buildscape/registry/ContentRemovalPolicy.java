@@ -424,11 +424,23 @@ public final class ContentRemovalPolicy {
         };
     }
 
+    private static final java.util.Set<String> KEEP_CUSTOM_VANILLA_NAME_COLLISIONS = java.util.Set.of(
+            "red_sand",
+            "red_sandstone",
+            "red_sandstone_stairs",
+            "red_sandstone_slab",
+            "red_sandstone_wall",
+            "quartz_pillar"
+    );
+
     public static boolean removes(String cluster, String path) {
         if ("minecraft1182".equals(cluster)) {
             return false;
         }
         String rawPath = path.contains(":") ? path.substring(path.indexOf(':') + 1) : path;
+        if (KEEP_CUSTOM_VANILLA_NAME_COLLISIONS.contains(rawPath)) {
+            return false;
+        }
         String id = path.contains(":") ? path : "buildscape:" + path;
         if (removals(cluster).stream().anyMatch(removal -> removal.id().equals(id))) {
             return true;

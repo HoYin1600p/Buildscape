@@ -180,6 +180,7 @@ public final class HollowLogDisplayHandler {
         if (decoration == null || decoration.isAir()) return 0.55F;
         Block block = decoration.getBlock();
         if (block instanceof HollowLogBlock) return 1.0F;
+        if (HollowLogBlock.isValidFullBlockDecoration(block)) return 0.75F;
         if (block instanceof FlowerPotBlock) return 0.65F;
         if (block instanceof CampfireBlock) return 0.45F;
         if (block instanceof AbstractChestBlock<?> || block instanceof EnderChestBlock

@@ -170,6 +170,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         boolean hasDecoration = logState.getValue(HAS_DECORATION);
 
         if (item == Items.FLOWER_POT && isPotAllowed && !hasDecoration) return true;
+        if (isFullGlassBlock(stack)) return true;
         if (HollowLogDisplayHandler.isCompatibleDisplayItem(stack) && isPotAllowed && !hasDecoration) return true;
 
         if (hasDecoration) {
@@ -245,7 +246,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         boolean hasFluid = HollowPipeBlock.getContainedFluid(state, hollowBe) != Fluids.EMPTY;
         boolean hasDecoration = state.getValue(HAS_DECORATION);
 
-        if (hasFluid && isFullGlassBlock(held)) {
+        if (isFullGlassBlock(held)) {
             BooleanProperty glassProp = targetPos ? HAS_GLASS_POS : HAS_GLASS_NEG;
             if (!state.getValue(glassProp)) {
                 if (!level.isClientSide()) {

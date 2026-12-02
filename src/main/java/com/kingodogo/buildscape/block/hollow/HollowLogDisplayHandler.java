@@ -3,18 +3,22 @@ package com.kingodogo.buildscape.block.hollow;
 import com.kingodogo.buildscape.block.CloverBlock;
 import com.kingodogo.buildscape.block.FlowerClusterBlock;
 import com.kingodogo.buildscape.block.HollowLogBlock;
+import com.kingodogo.buildscape.block.HollowLogBlockEntity;
 import com.kingodogo.buildscape.block.HollowPipeBlock;
 import com.kingodogo.buildscape.block.PetalBlock;
 import com.kingodogo.buildscape.block.PottedHazeBushBlock;
+import com.kingodogo.buildscape.item.WrenchItem;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractChestBlock;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.AnvilBlock;
@@ -27,12 +31,14 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EndRodBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.TurtleEggBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Modular placement, customization, and rendering profile registry for Hollow Log displays.
@@ -66,6 +72,8 @@ public final class HollowLogDisplayHandler {
                 || block instanceof BellBlock
                 || block instanceof AbstractSkullBlock
                 || block instanceof ChestBlock
+                || block instanceof EnderChestBlock
+                || block instanceof AbstractChestBlock<?>
                 || block instanceof BarrelBlock
                 || block instanceof AnvilBlock
                 || block instanceof BrewingStandBlock
@@ -82,24 +90,70 @@ public final class HollowLogDisplayHandler {
         CommonId id = Services.PLATFORM.getBlockId(block);
         if (id != null) {
             String path = id.getPath();
-            return path.contains("decorated_pot") || path.contains("enchanting_table");
+            return path.contains("decorated_pot")
+                    || path.contains("enchanting_table")
+                    || path.contains("chest")
+                    || path.contains("barrel")
+                    || path.contains("anvil")
+                    || path.contains("shulker_box");
         }
         return false;
     }
 
+    public static BlockState createInitialDecorationState(Block block, Player player) {
+        BlockState state = block.defaultBlockState();
+        if (player == null) return state;
+        Direction horizontalFacing = player.getDirection().getOpposite();
+        if (block instanceof AnvilBlock) {
+            horizontalFacing = player.getDirection().getClockWise();
+        }
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, horizontalFacing);
+        } else if (state.hasProperty(BlockStateProperties.FACING)) {
+            Direction facing = (block instanceof EndRodBlock || block instanceof AmethystClusterBlock)
+                    ? Direction.UP
+                    : horizontalFacing;
+            state = state.setValue(BlockStateProperties.FACING, facing);
+        }
+        return state;
+    }
+
+    private static Direction cycleAllDirections(Direction current) {
+        Direction[] order = {
+                Direction.NORTH, Direction.EAST, Direction.SOUTH,
+                Direction.WEST, Direction.UP, Direction.DOWN
+        };
+        for (int i = 0; i < order.length; i++) {
+            if (order[i] == current) {
+                return order[(i + 1) % order.length];
+            }
+        }
+        return Direction.NORTH;
+    }
+
     /**
      * Allows in-place customization of non-ArmorStand Hollow Log decorations
-     * (rotation, scale preset, alignment, and full-bright lighting override).
+     * (Wrench rotation, lighting, and alignment).
      */
     public static InteractionResult tryCustomizeDecoration(Level level, BlockPos pos, Player player,
-                                                         InteractionHand hand, HollowLogRenderConfig config) {
-        if (player == null || config == null) return InteractionResult.PASS;
+                                                         InteractionHand hand, HollowLogBlockEntity hollowBe) {
+        if (player == null || hollowBe == null) return InteractionResult.PASS;
+        HollowLogRenderConfig config = hollowBe.getRenderConfig();
         ItemStack held = player.getItemInHand(hand);
         if (held.isEmpty()) return InteractionResult.PASS;
 
-        if (held.is(Items.STICK) || held.is(Items.COMPASS)) {
+        if (held.getItem() instanceof WrenchItem) {
             if (!level.isClientSide()) {
-                config.rotateY(45.0F);
+                BlockState dec = hollowBe.getDecorationState();
+                if (!dec.isAir() && dec.hasProperty(BlockStateProperties.FACING)) {
+                    Direction next = cycleAllDirections(dec.getValue(BlockStateProperties.FACING));
+                    hollowBe.setDecorationState(dec.setValue(BlockStateProperties.FACING, next));
+                } else if (!dec.isAir() && dec.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+                    Direction next = dec.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
+                    hollowBe.setDecorationState(dec.setValue(BlockStateProperties.HORIZONTAL_FACING, next));
+                } else {
+                    config.rotateY(45.0F);
+                }
                 Services.PLATFORM.playStonePlace(level, pos);
             }
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
@@ -108,13 +162,6 @@ public final class HollowLogDisplayHandler {
             if (!level.isClientSide()) {
                 config.toggleFullBright();
                 if (!player.getAbilities().instabuild) held.shrink(1);
-                Services.PLATFORM.playStonePlace(level, pos);
-            }
-            return Services.PLATFORM.sidedSuccess(level.isClientSide());
-        }
-        if (held.is(Items.AMETHYST_SHARD)) {
-            if (!level.isClientSide()) {
-                config.cycleScalePreset();
                 Services.PLATFORM.playStonePlace(level, pos);
             }
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
@@ -130,11 +177,27 @@ public final class HollowLogDisplayHandler {
     }
 
     public static float defaultScaleForBlock(BlockState decoration) {
-        if (decoration == null || decoration.isAir()) return 0.75F;
+        if (decoration == null || decoration.isAir()) return 0.55F;
         Block block = decoration.getBlock();
-        if (block instanceof FlowerPotBlock) return 0.75F;
         if (block instanceof HollowLogBlock) return 1.0F;
-        return 0.75F;
+        if (block instanceof FlowerPotBlock) return 0.65F;
+        if (block instanceof CampfireBlock) return 0.45F;
+        if (block instanceof AbstractChestBlock<?> || block instanceof EnderChestBlock
+                || block instanceof BarrelBlock || block instanceof AnvilBlock) {
+            return 0.38F;
+        }
+        CommonId id = Services.PLATFORM.getBlockId(block);
+        if (id != null) {
+            String path = id.getPath();
+            if (path.contains("chest") || path.contains("barrel") || path.contains("anvil")
+                    || path.contains("enchanting_table") || path.contains("shulker_box")) {
+                return 0.38F;
+            }
+            if (path.contains("decorated_pot")) {
+                return 0.50F;
+            }
+        }
+        return 0.55F;
     }
 
     public static float defaultBaseYForBlock(BlockState decoration) {

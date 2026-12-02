@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.StainedGlassBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -367,9 +368,41 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             }
         }
 
+        if (hasDecoration && hollowBe != null && !hollowBe.getDecorationState().isAir() && !player.isShiftKeyDown()) {
+            BlockState decState = hollowBe.getDecorationState();
+            if (decState.getBlock() instanceof SeaPickleBlock
+                    && held.getItem() instanceof BlockItem bi && bi.getBlock() instanceof SeaPickleBlock
+                    && decState.hasProperty(SeaPickleBlock.PICKLES)) {
+                int count = decState.getValue(SeaPickleBlock.PICKLES);
+                if (count < 4) {
+                    if (!level.isClientSide()) {
+                        hollowBe.setDecorationState(decState.setValue(SeaPickleBlock.PICKLES, count + 1));
+                        hollowBe.syncDecorationChange();
+                        if (!player.getAbilities().instabuild) held.shrink(1);
+                        Services.PLATFORM.playGrassPlace(level, pos);
+                    }
+                    return Services.PLATFORM.sidedSuccess(level.isClientSide());
+                }
+            }
+            if (decState.getBlock() instanceof PetalBlock
+                    && held.getItem() instanceof BlockItem bi && bi.getBlock() == decState.getBlock()
+                    && decState.hasProperty(PetalBlock.FLOWER_AMOUNT)) {
+                int count = decState.getValue(PetalBlock.FLOWER_AMOUNT);
+                if (count < 4) {
+                    if (!level.isClientSide()) {
+                        hollowBe.setDecorationState(decState.setValue(PetalBlock.FLOWER_AMOUNT, count + 1));
+                        hollowBe.syncDecorationChange();
+                        if (!player.getAbilities().instabuild) held.shrink(1);
+                        Services.PLATFORM.playGrassPlace(level, pos);
+                    }
+                    return Services.PLATFORM.sidedSuccess(level.isClientSide());
+                }
+            }
+        }
+
         if (hasDecoration && hollowBe != null && hollowBe.hasAnyDecoration() && !player.isShiftKeyDown()) {
             InteractionResult customResult = HollowLogDisplayHandler.tryCustomizeDecoration(
-                    level, pos, player, hand, hollowBe.getRenderConfig());
+                    level, pos, player, hand, hollowBe);
             if (customResult != InteractionResult.PASS) {
                 if (!level.isClientSide()) {
                     hollowBe.syncDecorationChange();
@@ -436,7 +469,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
                 if (isCompatible) {
                     if (!level.isClientSide()) {
-                        BlockState stateToStore = block.defaultBlockState();
+                        BlockState stateToStore = HollowLogDisplayHandler.createInitialDecorationState(block, player);
                         state = state.setValue(HAS_DECORATION, true);
                         level.setBlock(pos, state, 3);
                         if (hollowBe != null) {
@@ -505,6 +538,12 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
     private static List<ItemStack> getDecorationDrops(BlockState decState) {
         if (decState == null || decState.isAir()) return Collections.emptyList();
+        if (decState.getBlock() instanceof SeaPickleBlock && decState.hasProperty(SeaPickleBlock.PICKLES)) {
+            return List.of(new ItemStack(decState.getBlock(), decState.getValue(SeaPickleBlock.PICKLES)));
+        }
+        if (decState.hasProperty(PetalBlock.FLOWER_AMOUNT)) {
+            return List.of(new ItemStack(decState.getBlock(), decState.getValue(PetalBlock.FLOWER_AMOUNT)));
+        }
         if (decState.getBlock() instanceof FlowerPotBlock potBlock) {
             if (potBlock instanceof PottedHazeBushBlock haze) {
                 return List.of(new ItemStack(Items.FLOWER_POT), haze.plantStack(decState));

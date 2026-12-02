@@ -425,7 +425,19 @@ public final class ContentRemovalPolicy {
     }
 
     public static boolean removes(String cluster, String path) {
+        if ("minecraft1182".equals(cluster)) {
+            return false;
+        }
+        String rawPath = path.contains(":") ? path.substring(path.indexOf(':') + 1) : path;
         String id = path.contains(":") ? path : "buildscape:" + path;
-        return removals(cluster).stream().anyMatch(removal -> removal.id().equals(id));
+        if (removals(cluster).stream().anyMatch(removal -> removal.id().equals(id))) {
+            return true;
+        }
+        try {
+            return com.kingodogo.buildscape.platform.Services.PLATFORM != null
+                    && com.kingodogo.buildscape.platform.Services.PLATFORM.hasVanillaRegistryEntry(rawPath);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }

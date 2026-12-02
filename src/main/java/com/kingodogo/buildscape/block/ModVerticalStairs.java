@@ -83,6 +83,7 @@ public final class ModVerticalStairs {
     public static final RegistrySupplier<BlockDefinition> HAY_BALE_VERTICAL_STAIRS = ModBlocks.reg("hay_bale_vertical_stairs", "VerticalStairBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "HAY_BALE_SLAB.get(", "HAY_BALE_SLAB");
     public static final RegistrySupplier<BlockDefinition> BAMBOO_BLOCK_VERTICAL_STAIRS = ModBlocks.reg("bamboo_block_vertical_stairs", "VerticalStairBlock", 2.0f, 2.0f, "BAMBOO", "WOOD", "COLOR_YELLOW", false, false, false, 0, null, "minecraft:bamboo_block");
     public static final RegistrySupplier<BlockDefinition> STRIPPED_BAMBOO_BLOCK_VERTICAL_STAIRS = ModBlocks.reg("stripped_bamboo_block_vertical_stairs", "VerticalStairBlock", 2.0f, 2.0f, "BAMBOO", "WOOD", "PLANT", false, false, false, 0, null, "minecraft:stripped_bamboo_block");
+    public static final RegistrySupplier<BlockDefinition> SCULK_VERTICAL_STAIRS = ModBlocks.reg("sculk_vertical_stairs", "VerticalStairBlock", 0.2f, 0.2f, "SCULK", "SCULK", "COLOR_BLACK", false, false, false, 0, null, null);
     public static final RegistrySupplier<BlockDefinition> ASHPEN_WHITE_VERTICAL_STAIRS = ModBlocks.reg("ashpen_white_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "SNOW", false, false, false, 0, null, "ASHPEN_WHITE_PLANKS");
     public static final RegistrySupplier<BlockDefinition> BLACK_ASHPEN_VERTICAL_STAIRS = ModBlocks.reg("ashpen_black_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_BLACK", false, false, false, 0, null, "BLACK_ASHPEN_PLANKS");
     public static final RegistrySupplier<BlockDefinition> BLUE_ASHPEN_VERTICAL_STAIRS = ModBlocks.reg("ashpen_blue_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_BLUE", false, false, false, 0, null, "BLUE_ASHPEN_PLANKS");
@@ -1002,6 +1003,7 @@ public final class ModVerticalStairs {
         "waxed_exposed_cut_copper_vertical_stairs",
         "waxed_weathered_cut_copper_vertical_stairs",
         "waxed_oxidized_cut_copper_vertical_stairs",
+        "sculk_vertical_stairs",
     };
 
     public static void init() {}

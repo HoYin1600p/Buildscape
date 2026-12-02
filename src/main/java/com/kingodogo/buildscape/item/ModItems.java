@@ -2281,6 +2281,8 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> PALE_OAK_STAIRS = registerLegacy("pale_oak_stairs");
     public static final RegistrySupplier<ItemDefinition> PALE_OAK_SLAB = registerLegacy("pale_oak_slab");
     public static final RegistrySupplier<ItemDefinition> PALE_OAK_VERTICAL_SLAB = register("pale_oak_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> BAMBOO_VERTICAL_SLAB = register("bamboo_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> BAMBOO_MOSAIC_VERTICAL_SLAB = register("bamboo_mosaic_vertical_slab");
     public static final RegistrySupplier<ItemDefinition> PALE_OAK_FENCE = registerLegacy("pale_oak_fence");
     public static final RegistrySupplier<ItemDefinition> PALE_OAK_FENCE_GATE = registerLegacy("pale_oak_fence_gate");
     public static final RegistrySupplier<ItemDefinition> PALE_OAK_DOOR = registerLegacy("pale_oak_door");

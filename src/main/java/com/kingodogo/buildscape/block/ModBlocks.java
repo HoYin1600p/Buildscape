@@ -2117,6 +2117,8 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> RED_BIG_BOOK;
     public static RegistrySupplier<BlockDefinition> BLACK_BIG_BOOK;
     public static RegistrySupplier<BlockDefinition> PALE_OAK_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> BAMBOO_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> BAMBOO_MOSAIC_VERTICAL_SLAB;
     public static RegistrySupplier<BlockDefinition> PALE_OAK_LOG_SLAB;
     public static RegistrySupplier<BlockDefinition> PALE_OAK_LOG_VERTICAL_SLAB;
     public static RegistrySupplier<BlockDefinition> STRIPPED_PALE_OAK_LOG_SLAB;
@@ -5439,6 +5441,8 @@ public class ModBlocks {
         PALE_OAK_STAIRS = registerLegacyBlock("pale_oak_stairs", "StairBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_STAIRS", "PALE_OAK_PLANKS");
         PALE_OAK_SLAB = registerLegacyBlock("pale_oak_slab", "ModSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_SLAB", "PALE_OAK_PLANKS");
         PALE_OAK_VERTICAL_SLAB = reg("pale_oak_vertical_slab", "VerticalSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_SLAB", "minecraft:pale_oak_planks");
+        BAMBOO_VERTICAL_SLAB = reg("bamboo_vertical_slab", "VerticalSlabBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_YELLOW", false, false, false, 0, "Blocks.OAK_SLAB", "minecraft:bamboo_planks");
+        BAMBOO_MOSAIC_VERTICAL_SLAB = reg("bamboo_mosaic_vertical_slab", "VerticalSlabBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_YELLOW", false, false, false, 0, "Blocks.OAK_SLAB", "minecraft:bamboo_mosaic");
         PALE_OAK_FENCE = registerLegacyBlock("pale_oak_fence", "FenceBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_FENCE", null);
         PALE_OAK_FENCE_GATE = registerLegacyBlock("pale_oak_fence_gate", "FenceGateBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_FENCE_GATE", null);
         PALE_OAK_DOOR = registerLegacyBlock("pale_oak_door", "DoorBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_DOOR", null);

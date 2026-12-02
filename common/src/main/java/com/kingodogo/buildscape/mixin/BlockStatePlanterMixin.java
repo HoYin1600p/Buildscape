@@ -35,9 +35,12 @@ public class BlockStatePlanterMixin {
             return;
         }
         if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)
-                && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT) == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL
                 && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y) > 0) {
-            cir.setReturnValue(true);
+            var support = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT);
+            if (support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL
+                    || support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.SLAB) {
+                cir.setReturnValue(true);
+            }
         }
     }
 
@@ -49,11 +52,15 @@ public class BlockStatePlanterMixin {
             cir.setReturnValue(net.minecraft.world.phys.Vec3.ZERO);
             return;
         }
-        if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)
-                && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT) == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL) {
+        if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)) {
             int dropY = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y);
             if (dropY > 0) {
-                cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, -dropY / 16.0D, 0.0D));
+                var support = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT);
+                if (support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL) {
+                    cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, -dropY / 16.0D, 0.0D));
+                } else if (support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.SLAB) {
+                    cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, (dropY - 8) / 16.0D, 0.0D));
+                }
             }
         }
     }

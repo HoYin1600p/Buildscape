@@ -22,6 +22,7 @@ public class SyncGameRulesPacket implements CommonPacket {
     public final boolean chainClimbing;
     public final int pipeNetworkLimit;
     public final int homemakerCooldownMinutes;
+    public final int homemakerDespawnDelayMinutes;
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
                                boolean disableCreeperGriefing, boolean disableGhastGriefing,
@@ -52,7 +53,7 @@ public class SyncGameRulesPacket implements CommonPacket {
                                boolean cushionEntities, boolean flushOverlays, boolean flowerStacking) {
         this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
                 cakeStacking, waterBottleStacking, cushionEntities, flushOverlays, flowerStacking,
-                true, true, 512, 30);
+                true, true, 512, 30, 4);
     }
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
@@ -61,6 +62,18 @@ public class SyncGameRulesPacket implements CommonPacket {
                                boolean cushionEntities, boolean flushOverlays, boolean flowerStacking,
                                boolean stackedCakes, boolean chainClimbing,
                                int pipeNetworkLimit, int homemakerCooldownMinutes) {
+        this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
+                cakeStacking, waterBottleStacking, cushionEntities, flushOverlays, flowerStacking,
+                stackedCakes, chainClimbing, pipeNetworkLimit, homemakerCooldownMinutes, 4);
+    }
+
+    public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
+                               boolean disableCreeperGriefing, boolean disableGhastGriefing,
+                               boolean cakeStacking, boolean waterBottleStacking,
+                               boolean cushionEntities, boolean flushOverlays, boolean flowerStacking,
+                               boolean stackedCakes, boolean chainClimbing,
+                               int pipeNetworkLimit, int homemakerCooldownMinutes,
+                               int homemakerDespawnDelayMinutes) {
         this.fastLeafDecay = fastLeafDecay;
         this.disableEndermanGriefing = disableEndermanGriefing;
         this.disableCreeperGriefing = disableCreeperGriefing;
@@ -74,6 +87,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         this.chainClimbing = chainClimbing;
         this.pipeNetworkLimit = pipeNetworkLimit;
         this.homemakerCooldownMinutes = homemakerCooldownMinutes;
+        this.homemakerDespawnDelayMinutes = homemakerDespawnDelayMinutes;
     }
 
     public SyncGameRulesPacket(FriendlyByteBuf buffer) {
@@ -90,6 +104,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         this.chainClimbing = buffer.isReadable() ? buffer.readBoolean() : true;
         this.pipeNetworkLimit = buffer.isReadable() ? buffer.readVarInt() : 512;
         this.homemakerCooldownMinutes = buffer.isReadable() ? buffer.readVarInt() : 30;
+        this.homemakerDespawnDelayMinutes = buffer.isReadable() ? buffer.readVarInt() : 4;
     }
 
     public static SyncGameRulesPacket decode(FriendlyByteBuf buffer) {
@@ -122,6 +137,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         buffer.writeBoolean(state.chainClimbing);
         buffer.writeVarInt(state.pipeNetworkLimit);
         buffer.writeVarInt(state.homemakerCooldownMinutes);
+        buffer.writeVarInt(state.homemakerDespawnDelayMinutes);
     }
 
     @Override
@@ -139,6 +155,7 @@ public class SyncGameRulesPacket implements CommonPacket {
         ModGameRules.clientChainClimbing = this.chainClimbing;
         ModGameRules.clientPipeNetworkLimit = this.pipeNetworkLimit;
         ModGameRules.clientHomemakerCooldownMinutes = this.homemakerCooldownMinutes;
+        ModGameRules.clientHomemakerDespawnDelayMinutes = this.homemakerDespawnDelayMinutes;
         com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES = this.cushionEntities;
     }
 }

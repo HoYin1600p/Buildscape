@@ -74,82 +74,155 @@ public final class WanderingHomemakerSpawningLogic {
         return false;
     }
 
+    private static boolean hasValidSquare(Level level, BlockPos pos) {
+        BlockCategory category = getCategory(level.getBlockState(pos).getBlock());
+        return category != BlockCategory.NONE && formsSquare(level, pos, category);
+    }
+
     public static void onBlockPlaced(Level level, BlockPos pos, BlockState state, Player player) {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel) || player == null) {
             return;
         }
 
         BlockCategory category = getCategory(state.getBlock());
-        if (category == BlockCategory.NONE) {
+        if (category == BlockCategory.NONE || !formsSquare(level, pos, category)) {
             return;
         }
 
-        if (formsSquare(level, pos, category)) {
-            long currentTime = System.currentTimeMillis();
-            long cooldown = 0;
+        CompoundTag data = Services.PLATFORM.getEntityData(player);
+        saveSquareLocation(data, serverLevel, pos);
 
-            CompoundTag data = Services.PLATFORM.getEntityData(player);
-            cooldown = Services.PLATFORM.getTagLong(data, "WanderingHomemakerCooldownRealTime", 0L);
+        long currentTime = System.currentTimeMillis();
+        long cooldown = Services.PLATFORM.getTagLong(data, "WanderingHomemakerCooldownRealTime", 0L);
+        if (currentTime < cooldown) {
+            return;
+        }
 
-            if (currentTime < cooldown) {
-                return;
-            }
+        spawnHomemakerAt(serverLevel, pos, player, data, currentTime);
+    }
 
-            if (Services.PLATFORM.hasTagUUID(data, "WanderingHomemakerUUID")) {
-                UUID oldUuid = Services.PLATFORM.getTagUUID(data, "WanderingHomemakerUUID");
-                if (oldUuid != null) {
-                    for (ServerLevel sl : serverLevel.getServer().getAllLevels()) {
-                        Entity oldEntity = sl.getEntity(oldUuid);
-                        if (oldEntity != null && oldEntity.isAlive()) {
-                            oldEntity.discard();
-                        }
+    public static void tickAutoRespawn(Player player) {
+        if (player == null || player.tickCount % 20 != 0) {
+            return;
+        }
+        Level level = Services.PLATFORM.getEntityLevel(player);
+        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        CompoundTag data = Services.PLATFORM.getEntityData(player);
+        String dimKey = Services.PLATFORM.getTagString(data, "WanderingHomemakerSquareDim", "");
+        if (dimKey == null || dimKey.isEmpty()) {
+            return;
+        }
+        long currentTime = System.currentTimeMillis();
+        long cooldown = Services.PLATFORM.getTagLong(data, "WanderingHomemakerCooldownRealTime", 0L);
+        if (currentTime < cooldown) {
+            return;
+        }
+        if (Services.PLATFORM.hasTagUUID(data, "WanderingHomemakerUUID")) {
+            UUID oldUuid = Services.PLATFORM.getTagUUID(data, "WanderingHomemakerUUID");
+            if (oldUuid != null) {
+                for (ServerLevel sl : serverLevel.getServer().getAllLevels()) {
+                    Entity oldEntity = sl.getEntity(oldUuid);
+                    if (oldEntity != null && oldEntity.isAlive()) {
+                        return;
                     }
                 }
             }
+        }
+        if (!serverLevel.dimension().toString().equals(dimKey)) {
+            return;
+        }
+        int sx = Services.PLATFORM.getTagInt(data, "WanderingHomemakerSquareX", 0);
+        int sy = Services.PLATFORM.getTagInt(data, "WanderingHomemakerSquareY", Integer.MIN_VALUE);
+        int sz = Services.PLATFORM.getTagInt(data, "WanderingHomemakerSquareZ", 0);
+        if (sy == Integer.MIN_VALUE) {
+            return;
+        }
+        BlockPos squarePos = new BlockPos(sx, sy, sz);
+        if (!serverLevel.isLoaded(squarePos)) {
+            return;
+        }
+        if (player.distanceToSqr(sx + 0.5D, sy, sz + 0.5D) > 64.0D * 64.0D) {
+            return;
+        }
+        if (!hasValidSquare(serverLevel, squarePos)) {
+            clearSquareLocation(data);
+            return;
+        }
+        spawnHomemakerAt(serverLevel, squarePos, player, data, currentTime);
+    }
 
-            LocalDate today = LocalDate.now();
-            int month = today.getMonthValue();
-            int day = today.getDayOfMonth();
+    private static void saveSquareLocation(CompoundTag data, ServerLevel level, BlockPos pos) {
+        data.putInt("WanderingHomemakerSquareX", pos.getX());
+        data.putInt("WanderingHomemakerSquareY", pos.getY());
+        data.putInt("WanderingHomemakerSquareZ", pos.getZ());
+        data.putString("WanderingHomemakerSquareDim", level.dimension().toString());
+    }
 
-            boolean spawnFestive = false;
-            if (month == 12) {
-                if (day == 24 || day == 25) {
-                    spawnFestive = level.getRandom().nextFloat() < 0.99f;
-                } else {
-                    spawnFestive = level.getRandom().nextFloat() < 0.50f;
+    private static void clearSquareLocation(CompoundTag data) {
+        data.remove("WanderingHomemakerSquareX");
+        data.remove("WanderingHomemakerSquareY");
+        data.remove("WanderingHomemakerSquareZ");
+        data.remove("WanderingHomemakerSquareDim");
+    }
+
+    private static void spawnHomemakerAt(ServerLevel serverLevel, BlockPos pos, Player player,
+                                         CompoundTag data, long currentTime) {
+        if (Services.PLATFORM.hasTagUUID(data, "WanderingHomemakerUUID")) {
+            UUID oldUuid = Services.PLATFORM.getTagUUID(data, "WanderingHomemakerUUID");
+            if (oldUuid != null) {
+                for (ServerLevel sl : serverLevel.getServer().getAllLevels()) {
+                    Entity oldEntity = sl.getEntity(oldUuid);
+                    if (oldEntity != null && oldEntity.isAlive()) {
+                        oldEntity.discard();
+                    }
                 }
             }
+        }
 
-            double angle = level.getRandom().nextDouble() * 2.0D * Math.PI;
-            double distance = 2.0D + level.getRandom().nextDouble() * 1.0D;
-            double spawnX = pos.getX() + 0.5D + Math.cos(angle) * distance;
-            double spawnY = pos.getY();
-            double spawnZ = pos.getZ() + 0.5D + Math.sin(angle) * distance;
+        LocalDate today = LocalDate.now();
+        int month = today.getMonthValue();
+        int day = today.getDayOfMonth();
 
-            Entity homemaker = Services.PLATFORM.createWanderingHomemakerEntity(serverLevel, spawnFestive);
-            if (homemaker == null) return;
-            homemaker.setPos(spawnX, spawnY, spawnZ);
-            homemaker.setYRot(level.getRandom().nextFloat() * 360F);
-            if (!serverLevel.addFreshEntity(homemaker)) return;
-            Services.PLATFORM.putTagUUID(data, "WanderingHomemakerUUID", homemaker.getUUID());
-
-            BlockPos spawnPos = new BlockPos((int) spawnX, (int) spawnY, (int) spawnZ);
-            Services.PLATFORM.playEvokerPrepareSummon(serverLevel, spawnPos);
-
-            for (int i = 0; i < 20; i++) {
-                double px = spawnX + (level.getRandom().nextDouble() - 0.5D) * 1.5D;
-                double py = spawnY + 0.5D + level.getRandom().nextDouble() * 2.0D;
-                double pz = spawnZ + (level.getRandom().nextDouble() - 0.5D) * 1.5D;
-                serverLevel.sendParticles(ParticleTypes.CLOUD, px, py, pz, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        boolean spawnFestive = false;
+        if (month == 12) {
+            if (day == 24 || day == 25) {
+                spawnFestive = serverLevel.getRandom().nextFloat() < 0.99f;
+            } else {
+                spawnFestive = serverLevel.getRandom().nextFloat() < 0.50f;
             }
+        }
 
-            long cooldownMinutes = com.kingodogo.buildscape.world.ModGameRules.getHomemakerCooldownMinutes();
-            long cooldownEnd = cooldownMinutes > 0 ? (currentTime + cooldownMinutes * 60000L) : 0L;
-            data.putLong("WanderingHomemakerCooldownRealTime", cooldownEnd);
-            if (player instanceof ServerPlayer serverPlayer) {
-                com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(serverPlayer,
-                        new com.kingodogo.buildscape.network.SyncHomemakerCooldownPacket(cooldownEnd));
-            }
+        double angle = serverLevel.getRandom().nextDouble() * 2.0D * Math.PI;
+        double distance = 2.0D + serverLevel.getRandom().nextDouble() * 1.0D;
+        double spawnX = pos.getX() + 0.5D + Math.cos(angle) * distance;
+        double spawnY = pos.getY();
+        double spawnZ = pos.getZ() + 0.5D + Math.sin(angle) * distance;
+
+        Entity homemaker = Services.PLATFORM.createWanderingHomemakerEntity(serverLevel, spawnFestive);
+        if (homemaker == null) return;
+        homemaker.setPos(spawnX, spawnY, spawnZ);
+        homemaker.setYRot(serverLevel.getRandom().nextFloat() * 360F);
+        if (!serverLevel.addFreshEntity(homemaker)) return;
+        Services.PLATFORM.putTagUUID(data, "WanderingHomemakerUUID", homemaker.getUUID());
+
+        BlockPos spawnPos = new BlockPos((int) spawnX, (int) spawnY, (int) spawnZ);
+        Services.PLATFORM.playEvokerPrepareSummon(serverLevel, spawnPos);
+
+        for (int i = 0; i < 20; i++) {
+            double px = spawnX + (serverLevel.getRandom().nextDouble() - 0.5D) * 1.5D;
+            double py = spawnY + 0.5D + serverLevel.getRandom().nextDouble() * 2.0D;
+            double pz = spawnZ + (serverLevel.getRandom().nextDouble() - 0.5D) * 1.5D;
+            serverLevel.sendParticles(ParticleTypes.CLOUD, px, py, pz, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
+
+        long cooldownMinutes = com.kingodogo.buildscape.world.ModGameRules.getHomemakerCooldownMinutes();
+        long cooldownEnd = cooldownMinutes > 0 ? (currentTime + cooldownMinutes * 60000L) : 0L;
+        data.putLong("WanderingHomemakerCooldownRealTime", cooldownEnd);
+        if (player instanceof ServerPlayer serverPlayer) {
+            com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(serverPlayer,
+                    new com.kingodogo.buildscape.network.SyncHomemakerCooldownPacket(cooldownEnd));
         }
     }
 }

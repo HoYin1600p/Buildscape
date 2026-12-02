@@ -77,6 +77,11 @@ public class UpdateGameRulePacket implements CommonPacket {
                 ModGameRules.setHomemakerCooldownMinutes(clamped);
                 BuildscapeClientConfig.get().setHomemakerCooldownMinutes(clamped);
                 PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
+            } else if ("homemakerDespawnDelayMinutes".equals(ruleName)) {
+                int clamped = Math.max(1, Math.min(60, intValue));
+                ModGameRules.setHomemakerDespawnDelayMinutes(clamped);
+                BuildscapeClientConfig.get().setHomemakerDespawnDelayMinutes(clamped);
+                PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
             }
             return;
         }

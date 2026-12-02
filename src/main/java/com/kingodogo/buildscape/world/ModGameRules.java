@@ -62,6 +62,8 @@ public final class ModGameRules {
                 clientPipeNetworkLimit = serverPipeNetworkLimit;
                 serverHomemakerCooldownMinutes = config.getHomemakerCooldownMinutes();
                 clientHomemakerCooldownMinutes = serverHomemakerCooldownMinutes;
+                serverHomemakerDespawnDelayMinutes = config.getHomemakerDespawnDelayMinutes();
+                clientHomemakerDespawnDelayMinutes = serverHomemakerDespawnDelayMinutes;
             } catch (RuntimeException exception) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to register Buildscape game rules", exception);
                 throw exception;
@@ -84,6 +86,8 @@ public final class ModGameRules {
     public static volatile int clientPipeNetworkLimit = BuildscapeClientConfig.DEFAULT_MAX_PIPE_NETWORK_SIZE;
     public static volatile int serverHomemakerCooldownMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_COOLDOWN_MINUTES;
     public static volatile int clientHomemakerCooldownMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_COOLDOWN_MINUTES;
+    public static volatile int serverHomemakerDespawnDelayMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES;
+    public static volatile int clientHomemakerDespawnDelayMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES;
 
     public static Object FAST_LEAF_DECAY;
     public static Object DISABLE_ENDERMAN_GRIEFING;
@@ -125,6 +129,17 @@ public final class ModGameRules {
         int clamped = Math.max(0, Math.min(240, minutes));
         serverHomemakerCooldownMinutes = clamped;
         clientHomemakerCooldownMinutes = clamped;
+    }
+
+    public static int getHomemakerDespawnDelayMinutes() {
+        Level level = ((GameRuleAccess) Services.PLATFORM).currentServerRuleLevel();
+        return level == null ? clientHomemakerDespawnDelayMinutes : serverHomemakerDespawnDelayMinutes;
+    }
+
+    public static void setHomemakerDespawnDelayMinutes(int minutes) {
+        int clamped = Math.max(1, Math.min(60, minutes));
+        serverHomemakerDespawnDelayMinutes = clamped;
+        clientHomemakerDespawnDelayMinutes = clamped;
     }
 
     public static boolean isFlowerStackingEnabled() {
@@ -201,7 +216,8 @@ public final class ModGameRules {
                 Services.PLATFORM.getGameRuleBoolean(level, STACKED_CAKES, clientStackedCakes),
                 Services.PLATFORM.getGameRuleBoolean(level, CHAIN_CLIMBING, clientChainClimbing),
                 serverPipeNetworkLimit,
-                serverHomemakerCooldownMinutes);
+                serverHomemakerCooldownMinutes,
+                serverHomemakerDespawnDelayMinutes);
     }
 
     /** Also corrects legacy join callers that construct a packet from client caches. */
@@ -217,7 +233,8 @@ public final class ModGameRules {
         List<Object> values = List.of(packet.fastLeafDecay, packet.disableEndermanGriefing,
                 packet.disableCreeperGriefing, packet.disableGhastGriefing, packet.cakeStacking, packet.waterBottleStacking,
                 packet.cushionEntities, packet.flushOverlays, packet.flowerStacking, packet.stackedCakes,
-                packet.chainClimbing, packet.pipeNetworkLimit, packet.homemakerCooldownMinutes);
+                packet.chainClimbing, packet.pipeNetworkLimit, packet.homemakerCooldownMinutes,
+                packet.homemakerDespawnDelayMinutes);
         if (!values.equals(LAST_SENT_STATE.put(level, values))) PacketFactory.sendToAll(packet);
     }
 

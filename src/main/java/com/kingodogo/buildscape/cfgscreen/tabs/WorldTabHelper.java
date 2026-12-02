@@ -45,6 +45,7 @@ public final class WorldTabHelper {
         boolean stackedCakes = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.STACKED_CAKES, ModGameRules.clientStackedCakes) : ModGameRules.clientStackedCakes;
         boolean chainClimbing = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CHAIN_CLIMBING, ModGameRules.clientChainClimbing) : ModGameRules.clientChainClimbing;
         int homemakerCooldown = ModGameRules.getHomemakerCooldownMinutes();
+        int homemakerDespawnDelay = ModGameRules.getHomemakerDespawnDelayMinutes();
         int pipeLimit = ModGameRules.getPipeNetworkLimit();
 
         int curY = startY;
@@ -102,6 +103,11 @@ public final class WorldTabHelper {
         ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
                 "Homemaker Cooldown", "Cooldown in minutes between Wandering Homemaker summons.",
                 homemakerCooldown + "m", mouseX, mouseY, alpha);
+        curY += h + gap;
+
+        ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
+                "Homemaker Despawn Delay", "Minutes before Wandering Homemaker despawns after all trades are taken.",
+                homemakerDespawnDelay + "m", mouseX, mouseY, alpha);
         curY += h + gap;
 
         ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
@@ -256,6 +262,19 @@ public final class WorldTabHelper {
             BuildscapeClientConfig.get().setHomemakerCooldownMinutes(next);
             if (level != null) {
                 PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerCooldownMinutes", next));
+            }
+            return true;
+        }
+        curY += h + gap;
+
+        int despawnStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
+        if (despawnStep != 0) {
+            if (!screen.requireConfigModificationAccess()) return true;
+            int next = Math.max(1, Math.min(60, ModGameRules.getHomemakerDespawnDelayMinutes() + despawnStep));
+            ModGameRules.setHomemakerDespawnDelayMinutes(next);
+            BuildscapeClientConfig.get().setHomemakerDespawnDelayMinutes(next);
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerDespawnDelayMinutes", next));
             }
             return true;
         }

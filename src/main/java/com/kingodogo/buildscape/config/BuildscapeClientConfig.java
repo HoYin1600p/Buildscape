@@ -18,8 +18,10 @@ public class BuildscapeClientConfig {
     public static final String KEY_PARALLEL_BLOCK_STATE_CACHE = "OptimizeBuildscapeBlockStateCache";
     public static final String KEY_MAX_PIPE_NETWORK_SIZE = "MaxPipeNetworkSize";
     public static final String KEY_HOMEMAKER_COOLDOWN_MINUTES = "HomemakerCooldownMinutes";
+    public static final String KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES = "HomemakerDespawnDelayMinutes";
     public static final int DEFAULT_MAX_PIPE_NETWORK_SIZE = 512;
     public static final int DEFAULT_HOMEMAKER_COOLDOWN_MINUTES = 30;
+    public static final int DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES = 4;
     public static final String KEY_CAKE_STACKING = "isCakeStack";
     public static final String KEY_WATER_BOTTLE_STACKING = "isWaterbottleStack";
     public static final String KEY_UI_THEME = "UITheme";
@@ -45,6 +47,7 @@ public class BuildscapeClientConfig {
         DEFAULTS.put(KEY_PARALLEL_BLOCK_STATE_CACHE, "true");
         DEFAULTS.put(KEY_MAX_PIPE_NETWORK_SIZE, String.valueOf(DEFAULT_MAX_PIPE_NETWORK_SIZE));
         DEFAULTS.put(KEY_HOMEMAKER_COOLDOWN_MINUTES, String.valueOf(DEFAULT_HOMEMAKER_COOLDOWN_MINUTES));
+        DEFAULTS.put(KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES, String.valueOf(DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES));
         DEFAULTS.put(KEY_CAKE_STACKING, "true");
         DEFAULTS.put(KEY_WATER_BOTTLE_STACKING, "true");
         DEFAULTS.put(KEY_UI_THEME, "dark");
@@ -300,6 +303,15 @@ public class BuildscapeClientConfig {
 
     public void setHomemakerCooldownMinutes(int minutes) {
         values.put(KEY_HOMEMAKER_COOLDOWN_MINUTES, String.valueOf(Math.max(0, Math.min(240, minutes))));
+        save();
+    }
+
+    public int getHomemakerDespawnDelayMinutes() {
+        return Math.max(1, Math.min(60, getInt(KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES, DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES)));
+    }
+
+    public void setHomemakerDespawnDelayMinutes(int minutes) {
+        values.put(KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES, String.valueOf(Math.max(1, Math.min(60, minutes))));
         save();
     }
 

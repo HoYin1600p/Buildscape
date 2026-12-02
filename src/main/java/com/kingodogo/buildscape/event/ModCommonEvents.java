@@ -322,6 +322,8 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(player);
         if (level.isClientSide()) return;
 
+        WanderingHomemakerSpawningLogic.tickAutoRespawn(player);
+
         CompoundTag playerData = Services.PLATFORM.getEntityData(player);
         int damageTicks = Services.PLATFORM.getTagInt(playerData, "FrostRoseStewDamageTicks", 0);
         if (damageTicks > 0) {

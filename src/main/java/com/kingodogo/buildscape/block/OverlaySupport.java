@@ -1,0 +1,119 @@
+package com.kingodogo.buildscape.block;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Shared support-detection and shape helpers for surface overlay blocks (snow &amp; moss overlays)
+ * so they sit flush on bottom slabs and adapt seamlessly to bottom stairs.
+ */
+public final class OverlaySupport {
+
+    public enum SupportType implements StringRepresentable {
+        FULL("full"),
+        SLAB("slab"),
+        STAIRS("stairs");
+
+        private final String name;
+
+        SupportType(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final EnumProperty<SupportType> SUPPORT = EnumProperty.create("support", SupportType.class);
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+
+    public static final VoxelShape SHAPE_FULL = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
+    public static final VoxelShape SHAPE_SLAB = Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D);
+
+    private static final VoxelShape SHAPE_STAIRS_NORTH = Shapes.or(
+            Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 8.0D),
+            Block.box(0.0D, -8.0D, 8.0D, 16.0D, -7.0D, 16.0D)
+    );
+    private static final VoxelShape SHAPE_STAIRS_SOUTH = Shapes.or(
+            Block.box(0.0D, 0.0D, 8.0D, 16.0D, 1.0D, 16.0D),
+            Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 8.0D)
+    );
+    private static final VoxelShape SHAPE_STAIRS_EAST = Shapes.or(
+            Block.box(8.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D),
+            Block.box(0.0D, -8.0D, 0.0D, 8.0D, -7.0D, 16.0D)
+    );
+    private static final VoxelShape SHAPE_STAIRS_WEST = Shapes.or(
+            Block.box(0.0D, 0.0D, 0.0D, 8.0D, 1.0D, 16.0D),
+            Block.box(8.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D)
+    );
+
+    private OverlaySupport() {}
+
+    public static VoxelShape shapeFor(BlockState state) {
+        SupportType support = state.getValue(SUPPORT);
+        if (support == SupportType.SLAB) {
+            return SHAPE_SLAB;
+        }
+        if (support == SupportType.STAIRS) {
+            return switch (state.getValue(FACING)) {
+                case EAST -> SHAPE_STAIRS_EAST;
+                case SOUTH -> SHAPE_STAIRS_SOUTH;
+                case WEST -> SHAPE_STAIRS_WEST;
+                default -> SHAPE_STAIRS_NORTH;
+            };
+        }
+        return SHAPE_FULL;
+    }
+
+    public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {
+        if (level == null || pos == null) {
+            return state;
+        }
+        BlockPos belowPos = pos.below();
+        BlockState below = level.getBlockState(belowPos);
+
+        if (below.getBlock() instanceof StairBlock && below.hasProperty(StairBlock.HALF)
+                && below.getValue(StairBlock.HALF) == Half.BOTTOM && below.hasProperty(StairBlock.FACING)) {
+            Direction dir = below.getValue(StairBlock.FACING);
+            if (dir.getAxis().isHorizontal()) {
+                return state.setValue(SUPPORT, SupportType.STAIRS).setValue(FACING, dir);
+            }
+        }
+
+        if (below.getBlock() instanceof SlabBlock && below.hasProperty(SlabBlock.TYPE)
+                && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
+            return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH);
+        }
+
+        if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof CushionBlock)) {
+            VoxelShape belowShape = below.getCollisionShape(level, belowPos);
+            if (!belowShape.isEmpty()) {
+                double maxY = belowShape.max(Direction.Axis.Y);
+                if (maxY >= 0.45D && maxY <= 0.51D) {
+                    return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH);
+                }
+            }
+        }
+
+        return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH);
+    }
+
+    public static BlockState resolve(BlockState state, LevelReader level, BlockPos pos) {
+        return resolve(state, (BlockGetter) level, pos);
+    }
+}

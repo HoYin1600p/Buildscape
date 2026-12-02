@@ -1,7 +1,28 @@
 {
-  "variants": {
-    "": {
-      "model": "buildscape:block/yellow_moss_overlay"
+  "multipart": [
+    {
+      "when": { "support": "full" },
+      "apply": { "model": "buildscape:block/yellow_moss_overlay" }
+    },
+    {
+      "when": { "support": "slab" },
+      "apply": { "model": "buildscape:block/yellow_moss_overlay_slab" }
+    },
+    {
+      "when": { "support": "stairs", "facing": "north" },
+      "apply": { "model": "buildscape:block/yellow_moss_overlay_stairs" }
+    },
+    {
+      "when": { "support": "stairs", "facing": "east" },
+      "apply": { "model": "buildscape:block/yellow_moss_overlay_stairs", "y": 90 }
+    },
+    {
+      "when": { "support": "stairs", "facing": "south" },
+      "apply": { "model": "buildscape:block/yellow_moss_overlay_stairs", "y": 180 }
+    },
+    {
+      "when": { "support": "stairs", "facing": "west" },
+      "apply": { "model": "buildscape:block/yellow_moss_overlay_stairs", "y": 270 }
     }
-  }
+  ]
 }

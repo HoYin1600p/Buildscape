@@ -12,23 +12,23 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
 
-    protected static final VoxelShape SHAPE = Block.box(
-            0.0D,
-            0.0D,
-            0.0D,
-            16.0D,
-            1.0D,
-            16.0D
-    );
-
     public SnowOverlayBlock(BlockBehaviour.Properties properties) {
         super(properties);
+        this.registerDefaultState(this.stateDefinition.any()
+                .setValue(OverlaySupport.SUPPORT, OverlaySupport.SupportType.FULL)
+                .setValue(OverlaySupport.FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(OverlaySupport.SUPPORT, OverlaySupport.FACING);
     }
 
     @Override
@@ -38,7 +38,7 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
             BlockPos pos,
             CollisionContext context
     ) {
-        return SHAPE;
+        return OverlaySupport.shapeFor(state);
     }
 
     @Override
@@ -58,7 +58,7 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
             BlockPos pos,
             CollisionContext context
     ) {
-        return SHAPE;
+        return OverlaySupport.shapeFor(state);
     }
 
     @Override
@@ -78,7 +78,7 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
     ) {
         return !canSurvive(state, level, pos)
                 ? Blocks.AIR.defaultBlockState()
-                : state;
+                : OverlaySupport.resolve(state, level, pos);
     }
 
     @Override
@@ -91,7 +91,7 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
                 placePos = placePos.relative(context.getClickedFace());
             }
             if (this.canSurvive(state, context.getLevel(), placePos)) {
-                return state;
+                return OverlaySupport.resolve(state, context.getLevel(), placePos);
             }
         }
         return null;

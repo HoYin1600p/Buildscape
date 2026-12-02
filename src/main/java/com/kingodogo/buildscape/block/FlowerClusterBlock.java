@@ -23,10 +23,14 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.Optional;
 
 /**
  * Quadrant flower cluster holding up to 4 different single flowers in one block space.
@@ -36,7 +40,12 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
 
     public static final boolean FEATURE_ENABLED = true;
 
-    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 12.0D, 16.0D);
+    private static final VoxelShape[] QUAD_SHAPES = {
+            Block.box(1.5D, 0.0D, 1.5D, 6.5D, 10.0D, 6.5D),
+            Block.box(9.5D, 0.0D, 1.5D, 14.5D, 10.0D, 6.5D),
+            Block.box(1.5D, 0.0D, 9.5D, 6.5D, 10.0D, 14.5D),
+            Block.box(9.5D, 0.0D, 9.5D, 14.5D, 10.0D, 14.5D)
+    };
 
     public FlowerClusterBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -49,7 +58,19 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        if (level != null && pos != null && level.getBlockEntity(pos) instanceof FlowerClusterBlockEntity be) {
+            VoxelShape combined = Shapes.empty();
+            ItemStack[] slots = be.getSlots();
+            for (int i = 0; i < Math.min(slots.length, QUAD_SHAPES.length); i++) {
+                if (!slots[i].isEmpty()) {
+                    combined = Shapes.or(combined, QUAD_SHAPES[i]);
+                }
+            }
+            if (!combined.isEmpty()) {
+                return combined;
+            }
+        }
+        return QUAD_SHAPES[0];
     }
 
     @Override
@@ -114,6 +135,52 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
         if (!state.is(newState.getBlock())) {
             onBlockRemoved(level, pos, state);
         }
+    }
+
+    public static boolean tryBreakSingleQuadrant(Level level, BlockPos pos, Player player) {
+        if (level == null || pos == null || player == null) return false;
+        if (!(level.getBlockEntity(pos) instanceof FlowerClusterBlockEntity be)) return false;
+        if (be.getFlowerCount() <= 1) return false;
+
+        int targetSlot = findTargetedSlot(pos, player, be);
+        if (targetSlot < 0) return false;
+
+        ItemStack removed = be.removeFlower(targetSlot);
+        if (removed.isEmpty()) return false;
+
+        if (!level.isClientSide()) {
+            if (!player.getAbilities().instabuild) {
+                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5, removed);
+            }
+            if (removed.getItem() instanceof BlockItem bi) {
+                level.levelEvent(2001, pos, Block.getId(bi.getBlock().defaultBlockState()));
+            }
+            level.playSound(null, pos, ModSounds.FLOWER_BED_SOUNDS().getBreakSound(), SoundSource.BLOCKS, 0.8f, 1.0f);
+        }
+        return true;
+    }
+
+    private static int findTargetedSlot(BlockPos pos, Player player, FlowerClusterBlockEntity be) {
+        Vec3 start = player.getEyePosition(1.0F);
+        Vec3 end = start.add(player.getViewVector(1.0F).scale(8.0D));
+        ItemStack[] slots = be.getSlots();
+        int bestSlot = -1;
+        double bestDistSq = Double.MAX_VALUE;
+        int fallbackSlot = -1;
+        for (int i = 0; i < Math.min(slots.length, QUAD_SHAPES.length); i++) {
+            if (slots[i].isEmpty()) continue;
+            fallbackSlot = i;
+            AABB box = QUAD_SHAPES[i].bounds().move(pos);
+            Optional<Vec3> hit = box.clip(start, end);
+            if (hit.isPresent()) {
+                double d2 = hit.get().distanceToSqr(start);
+                if (d2 < bestDistSq) {
+                    bestDistSq = d2;
+                    bestSlot = i;
+                }
+            }
+        }
+        return bestSlot >= 0 ? bestSlot : fallbackSlot;
     }
 
     public static boolean isSingleFlower(ItemStack stack) {

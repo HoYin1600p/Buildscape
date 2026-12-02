@@ -31,6 +31,28 @@ public class FlowerClusterBlockEntity extends DataBlockEntity implements IDataSe
         return slots;
     }
 
+    public int getFlowerCount() {
+        int count = 0;
+        for (ItemStack slot : slots) {
+            if (!slot.isEmpty()) count++;
+        }
+        return count;
+    }
+
+    public ItemStack removeFlower(int index) {
+        if (index < 0 || index >= MAX_SLOTS || slots[index].isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack removed = slots[index].copy();
+        slots[index] = ItemStack.EMPTY;
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, 3);
+        }
+        return removed;
+    }
+
     public boolean addFlower(ItemStack source) {
         if (source == null || source.isEmpty()) {
             return false;

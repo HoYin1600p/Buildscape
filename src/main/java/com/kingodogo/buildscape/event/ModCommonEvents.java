@@ -147,6 +147,9 @@ public final class ModCommonEvents {
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
         if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
+        if (com.kingodogo.buildscape.block.FlowerClusterBlock.tryBreakSingleQuadrant(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         if (held.getItem() instanceof com.kingodogo.buildscape.item.SawItem saw && player.isShiftKeyDown()) {
             saw.handleLeftClickBlock(held, level, pos, player);

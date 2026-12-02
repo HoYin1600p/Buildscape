@@ -81,8 +81,8 @@ public final class OverlaySupport {
     }
 
     public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {
-        if (level == null || pos == null) {
-            return state;
+        if (level == null || pos == null || !com.kingodogo.buildscape.world.ModGameRules.isFlushOverlaysEnabled()) {
+            return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH);
         }
         BlockPos belowPos = pos.below();
         BlockState below = level.getBlockState(belowPos);
@@ -102,9 +102,12 @@ public final class OverlaySupport {
 
         if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof CushionBlock)) {
             VoxelShape belowShape = below.getCollisionShape(level, belowPos);
+            if (belowShape.isEmpty()) {
+                belowShape = below.getShape(level, belowPos);
+            }
             if (!belowShape.isEmpty()) {
                 double maxY = belowShape.max(Direction.Axis.Y);
-                if (maxY >= 0.45D && maxY <= 0.51D) {
+                if (maxY > 0.01D && maxY <= 0.70D) {
                     return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH);
                 }
             }

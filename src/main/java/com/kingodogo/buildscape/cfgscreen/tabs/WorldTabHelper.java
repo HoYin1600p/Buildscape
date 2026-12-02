@@ -31,6 +31,9 @@ public final class WorldTabHelper {
         boolean cushionEntities = level != null
                 ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CUSHION_ENTITIES, ModGameRules.clientCushionEntities)
                 : CosmeticsConfig.get().getCushionEntities(playerUuid);
+        boolean flushOverlays = level != null
+                ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FLUSH_OVERLAYS, ModGameRules.clientFlushOverlays)
+                : ModGameRules.clientFlushOverlays;
         boolean fastLeaves = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FAST_LEAF_DECAY, ModGameRules.clientFastLeafDecay) : ModGameRules.clientFastLeafDecay;
         boolean endermanGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_ENDERMAN_GRIEFING, ModGameRules.clientDisableEndermanGriefing) : ModGameRules.clientDisableEndermanGriefing;
         boolean creeperGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_CREEPER_GRIEFING, ModGameRules.clientDisableCreeperGriefing) : ModGameRules.clientDisableCreeperGriefing;
@@ -50,6 +53,9 @@ public final class WorldTabHelper {
         curY += h + gap;
 
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Cushion Entities", "Place cushions as seating entities on shaped surfaces.", cushionEntities, mouseX, mouseY, alpha);
+        curY += h + gap;
+
+        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Flush Overlays", "Make snow and moss overlays sit flush on slabs, stairs, and flowers.", flushOverlays, mouseX, mouseY, alpha);
         curY += h + gap;
 
         screen.renderSectionDivider(graphics, font, x, curY, w, "World Rules", alpha);
@@ -102,6 +108,19 @@ public final class WorldTabHelper {
             CosmeticsConfig.get().setCushionEntities(playerUuid, val);
             if (level != null) {
                 PacketFactory.sendToServer(new UpdateGameRulePacket("cushionEntities", val));
+            }
+            return true;
+        }
+        curY += h + gap;
+
+        if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+            boolean cur = level != null
+                    ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FLUSH_OVERLAYS, ModGameRules.clientFlushOverlays)
+                    : ModGameRules.clientFlushOverlays;
+            boolean val = !cur;
+            ModGameRules.clientFlushOverlays = val;
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("flushOverlays", val));
             }
             return true;
         }

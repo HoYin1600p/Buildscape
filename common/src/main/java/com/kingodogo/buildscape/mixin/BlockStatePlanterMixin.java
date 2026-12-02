@@ -26,6 +26,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public class BlockStatePlanterMixin {
 
+    @Inject(method = "getOffset", at = @At("HEAD"), cancellable = true, require = 0)
+    private void buildscape$centerFlowers(BlockPos pos, CallbackInfoReturnable<net.minecraft.world.phys.Vec3> cir) {
+        if (com.kingodogo.buildscape.world.ModGameRules.isFlowerStackingEnabled()
+                && ((BlockState) (Object) this).getBlock() instanceof net.minecraft.world.level.block.FlowerBlock) {
+            cir.setReturnValue(net.minecraft.world.phys.Vec3.ZERO);
+        }
+    }
+
     @Inject(method = "canSurvive", at = @At("HEAD"), cancellable = true)
     private void onCanSurvive(LevelReader level, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (!buildscape$isPlanterPlant(((BlockState) (Object) this).getBlock())) {

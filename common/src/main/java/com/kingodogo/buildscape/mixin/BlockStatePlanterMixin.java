@@ -26,11 +26,35 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public class BlockStatePlanterMixin {
 
+    @Inject(method = "hasOffsetFunction", at = @At("HEAD"), cancellable = true, require = 0)
+    private void buildscape$hasOffsetFunction(CallbackInfoReturnable<Boolean> cir) {
+        BlockState state = (BlockState) (Object) this;
+        if (com.kingodogo.buildscape.world.ModGameRules.isFlowerStackingEnabled()
+                && state.getBlock() instanceof net.minecraft.world.level.block.FlowerBlock) {
+            cir.setReturnValue(false);
+            return;
+        }
+        if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)
+                && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT) == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL
+                && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y) > 0) {
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "getOffset", at = @At("HEAD"), cancellable = true, require = 0)
     private void buildscape$centerFlowers(BlockPos pos, CallbackInfoReturnable<net.minecraft.world.phys.Vec3> cir) {
+        BlockState state = (BlockState) (Object) this;
         if (com.kingodogo.buildscape.world.ModGameRules.isFlowerStackingEnabled()
-                && ((BlockState) (Object) this).getBlock() instanceof net.minecraft.world.level.block.FlowerBlock) {
+                && state.getBlock() instanceof net.minecraft.world.level.block.FlowerBlock) {
             cir.setReturnValue(net.minecraft.world.phys.Vec3.ZERO);
+            return;
+        }
+        if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)
+                && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT) == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL) {
+            int dropY = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y);
+            if (dropY > 0) {
+                cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, -dropY / 16.0D, 0.0D));
+            }
         }
     }
 

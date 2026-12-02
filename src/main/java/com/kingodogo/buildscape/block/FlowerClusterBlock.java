@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -40,11 +42,12 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
 
     public static final boolean FEATURE_ENABLED = true;
 
-    private static final VoxelShape[] QUAD_SHAPES = {
-            Block.box(1.5D, 0.0D, 1.5D, 6.5D, 10.0D, 6.5D),
-            Block.box(9.5D, 0.0D, 1.5D, 14.5D, 10.0D, 6.5D),
-            Block.box(1.5D, 0.0D, 9.5D, 6.5D, 10.0D, 14.5D),
-            Block.box(9.5D, 0.0D, 9.5D, 14.5D, 10.0D, 14.5D)
+    private static final VoxelShape DEFAULT_FLOWER_SHAPE = Block.box(5.0D, 0.0D, 5.0D, 11.0D, 10.0D, 11.0D);
+    private static final double[][] QUAD_OFFSETS = {
+            {-0.25D, -0.25D},
+            {0.25D, -0.25D},
+            {-0.25D, 0.25D},
+            {0.25D, 0.25D}
     };
 
     public FlowerClusterBlock(BlockBehaviour.Properties properties) {
@@ -56,21 +59,40 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
         return Services.PLATFORM.getEntityBlockRenderShape();
     }
 
+    private static VoxelShape getSlotShape(BlockGetter level, BlockPos pos, ItemStack stack, int slot) {
+        VoxelShape base = DEFAULT_FLOWER_SHAPE;
+        if (stack != null && !stack.isEmpty() && stack.getItem() instanceof BlockItem bi) {
+            BlockGetter getter = level != null ? level : EmptyBlockGetter.INSTANCE;
+            BlockPos shapePos = pos != null ? pos : BlockPos.ZERO;
+            VoxelShape flowerShape = bi.getBlock().defaultBlockState().getShape(getter, shapePos, CollisionContext.empty());
+            if (!flowerShape.isEmpty()) {
+                base = flowerShape;
+            }
+        }
+        return base.move(QUAD_OFFSETS[slot][0], 0.0D, QUAD_OFFSETS[slot][1]);
+    }
+
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (level != null && pos != null && level.getBlockEntity(pos) instanceof FlowerClusterBlockEntity be) {
+            if (context instanceof EntityCollisionContext ec && ec.getEntity() instanceof Player player) {
+                int targetSlot = findTargetedSlot(level, pos, player, be);
+                if (targetSlot >= 0) {
+                    return getSlotShape(level, pos, be.getSlots()[targetSlot], targetSlot);
+                }
+            }
             VoxelShape combined = Shapes.empty();
             ItemStack[] slots = be.getSlots();
-            for (int i = 0; i < Math.min(slots.length, QUAD_SHAPES.length); i++) {
+            for (int i = 0; i < Math.min(slots.length, QUAD_OFFSETS.length); i++) {
                 if (!slots[i].isEmpty()) {
-                    combined = Shapes.or(combined, QUAD_SHAPES[i]);
+                    combined = Shapes.or(combined, getSlotShape(level, pos, slots[i], i));
                 }
             }
             if (!combined.isEmpty()) {
                 return combined;
             }
         }
-        return QUAD_SHAPES[0];
+        return DEFAULT_FLOWER_SHAPE.move(QUAD_OFFSETS[0][0], 0.0D, QUAD_OFFSETS[0][1]);
     }
 
     @Override
@@ -142,7 +164,7 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
         if (!(level.getBlockEntity(pos) instanceof FlowerClusterBlockEntity be)) return false;
         if (be.getFlowerCount() <= 1) return false;
 
-        int targetSlot = findTargetedSlot(pos, player, be);
+        int targetSlot = findTargetedSlot(level, pos, player, be);
         if (targetSlot < 0) return false;
 
         ItemStack removed = be.removeFlower(targetSlot);
@@ -160,17 +182,15 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
         return true;
     }
 
-    private static int findTargetedSlot(BlockPos pos, Player player, FlowerClusterBlockEntity be) {
+    private static int findTargetedSlot(BlockGetter level, BlockPos pos, Player player, FlowerClusterBlockEntity be) {
         Vec3 start = player.getEyePosition(1.0F);
         Vec3 end = start.add(player.getViewVector(1.0F).scale(8.0D));
         ItemStack[] slots = be.getSlots();
         int bestSlot = -1;
         double bestDistSq = Double.MAX_VALUE;
-        int fallbackSlot = -1;
-        for (int i = 0; i < Math.min(slots.length, QUAD_SHAPES.length); i++) {
+        for (int i = 0; i < Math.min(slots.length, QUAD_OFFSETS.length); i++) {
             if (slots[i].isEmpty()) continue;
-            fallbackSlot = i;
-            AABB box = QUAD_SHAPES[i].bounds().move(pos);
+            AABB box = getSlotShape(level, pos, slots[i], i).bounds().move(pos);
             Optional<Vec3> hit = box.clip(start, end);
             if (hit.isPresent()) {
                 double d2 = hit.get().distanceToSqr(start);
@@ -180,7 +200,7 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
                 }
             }
         }
-        return bestSlot >= 0 ? bestSlot : fallbackSlot;
+        return bestSlot;
     }
 
     public static boolean isSingleFlower(ItemStack stack) {
@@ -192,6 +212,11 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
 
     public static InteractionResult tryStackFlower(Level level, BlockPos pos, BlockState state,
                                                    Player player, InteractionHand hand) {
+        return tryStackFlower(level, pos, state, player, hand, null);
+    }
+
+    public static InteractionResult tryStackFlower(Level level, BlockPos pos, BlockState state,
+                                                   Player player, InteractionHand hand, Direction face) {
         if (!FEATURE_ENABLED || !ModGameRules.isFlowerStackingEnabled()
                 || player == null || player.isShiftKeyDown()) {
             return InteractionResult.PASS;
@@ -200,10 +225,19 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
         if (!isSingleFlower(held)) {
             return InteractionResult.PASS;
         }
-        if (state.getBlock() instanceof FlowerClusterBlock cluster) {
-            return cluster.onInteract(level, pos, state, player, hand, null);
+        BlockPos targetPos = pos;
+        BlockState targetState = state;
+        if (!(targetState.getBlock() instanceof FlowerClusterBlock) && !(targetState.getBlock() instanceof FlowerBlock)) {
+            if (face == null) {
+                return InteractionResult.PASS;
+            }
+            targetPos = pos.relative(face);
+            targetState = level.getBlockState(targetPos);
         }
-        if (!(state.getBlock() instanceof FlowerBlock)) {
+        if (targetState.getBlock() instanceof FlowerClusterBlock cluster) {
+            return cluster.onInteract(level, targetPos, targetState, player, hand, null);
+        }
+        if (!(targetState.getBlock() instanceof FlowerBlock)) {
             return InteractionResult.PASS;
         }
         Block clusterBlock = ModBlocks.get(ModBlocks.FLOWER_CLUSTER);
@@ -211,16 +245,16 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
-            ItemStack existing = new ItemStack(state.getBlock().asItem());
-            level.setBlock(pos, clusterBlock.defaultBlockState(), 3);
-            if (level.getBlockEntity(pos) instanceof FlowerClusterBlockEntity be) {
+            ItemStack existing = new ItemStack(targetState.getBlock().asItem());
+            level.setBlock(targetPos, clusterBlock.defaultBlockState(), 3);
+            if (level.getBlockEntity(targetPos) instanceof FlowerClusterBlockEntity be) {
                 be.addFlower(existing);
                 be.addFlower(held);
             }
             if (!player.getAbilities().instabuild) {
                 held.shrink(1);
             }
-            level.playSound(null, pos, ModSounds.FLOWER_BED_SOUNDS().getPlaceSound(), SoundSource.BLOCKS, 0.8f, 1.1f);
+            level.playSound(null, targetPos, ModSounds.FLOWER_BED_SOUNDS().getPlaceSound(), SoundSource.BLOCKS, 0.8f, 1.1f);
         }
         return Services.PLATFORM.sidedSuccess(level.isClientSide());
     }

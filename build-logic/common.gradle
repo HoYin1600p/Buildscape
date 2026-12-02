@@ -1,3 +1,12 @@
+import groovy.text.SimpleTemplateEngine
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import org.gradle.api.file.FileType
+import org.gradle.work.Incremental
+import org.gradle.work.InputChanges
+
 def metadata = new Properties()
 new File(templateRoot, 'shared/properties/mod.properties').withReader('UTF-8') { metadata.load(it) }
 ext.modMetadata = metadata
@@ -119,31 +128,166 @@ tasks.withType(JavaCompile).configureEach {
     }
 }
 
+abstract class IncrementalProcessResourcesTask extends DefaultTask {
+    @Optional
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    @Incremental
+    abstract DirectoryProperty getLoaderDir()
+
+    @Optional
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    @Incremental
+    abstract DirectoryProperty getVersionCommonDir()
+
+    @Optional
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    @Incremental
+    abstract DirectoryProperty getSharedDir()
+
+    @Input
+    abstract MapProperty<String, String> getExpansionValues()
+
+    @Input
+    abstract Property<Boolean> getExcludeLegacy119()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    private static final Set<String> EXPAND_TARGETS = [
+        'fabric.mod.json',
+        'META-INF/mods.toml',
+        'META-INF/neoforge.mods.toml'
+    ] as Set
+
+    protected boolean isExcluded(String relPath) {
+        if (!excludeLegacy119.get()) return false
+        return relPath.startsWith('data/buildscape/loot_table/') ||
+               relPath.startsWith('data/buildscape/tags/block/') ||
+               relPath.startsWith('data/buildscape/tags/item/')
+    }
+
+    protected void copyOrExpand(File srcFile, File destFile, String relPath, Map<String, String> values) {
+        destFile.parentFile.mkdirs()
+        if (EXPAND_TARGETS.contains(relPath)) {
+            def template = new SimpleTemplateEngine().createTemplate(srcFile.getText('UTF-8'))
+            def rendered = template.make(new HashMap<>(values)).toString()
+            if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
+                destFile.setText(rendered, 'UTF-8')
+            }
+        } else {
+            Files.copy(
+                srcFile.toPath(),
+                destFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.COPY_ATTRIBUTES
+            )
+        }
+    }
+
+    @TaskAction
+    void sync(InputChanges inputChanges) {
+        File outRoot = outputDir.get().asFile
+        outRoot.mkdirs()
+        Map<String, String> values = expansionValues.get()
+        List<File> dirs = [
+            loaderDir.orNull?.asFile,
+            versionCommonDir.orNull?.asFile,
+            sharedDir.orNull?.asFile
+        ].findAll { it != null && it.isDirectory() }
+
+        if (inputChanges.isIncremental()) {
+            Set<String> dirtyPaths = new LinkedHashSet<>()
+            [loaderDir, versionCommonDir, sharedDir].each { DirectoryProperty prop ->
+                if (prop.isPresent()) {
+                    inputChanges.getFileChanges(prop).each { change ->
+                        if (change.fileType != FileType.DIRECTORY) {
+                            dirtyPaths.add(change.normalizedPath)
+                        }
+                    }
+                }
+            }
+            for (String relPath : dirtyPaths) {
+                File destFile = new File(outRoot, relPath)
+                if (isExcluded(relPath)) {
+                    Files.deleteIfExists(destFile.toPath())
+                    continue
+                }
+                File winnerDir = dirs.find { new File(it, relPath).isFile() }
+                File winner = winnerDir != null ? new File(winnerDir, relPath) : null
+                if (winner != null) {
+                    copyOrExpand(winner, destFile, relPath, values)
+                } else {
+                    Files.deleteIfExists(destFile.toPath())
+                }
+            }
+            return
+        }
+
+        // Non-incremental sync: copy only missing/changed files and prune stale outputs.
+        Set<String> seen = new HashSet<>()
+        for (File srcRoot : dirs) {
+            Path srcBase = srcRoot.toPath()
+            Files.walk(srcBase).withCloseable { stream ->
+                stream.filter { Files.isRegularFile(it) }.forEach { Path p ->
+                    String relPath = srcBase.relativize(p).toString().replace('\\', '/')
+                    if (isExcluded(relPath) || !seen.add(relPath)) {
+                        return
+                    }
+                    File srcFile = p.toFile()
+                    File destFile = new File(outRoot, relPath)
+                    if (EXPAND_TARGETS.contains(relPath) ||
+                        !destFile.isFile() ||
+                        destFile.length() != srcFile.length() ||
+                        destFile.lastModified() != srcFile.lastModified()) {
+                        copyOrExpand(srcFile, destFile, relPath, values)
+                    }
+                }
+            }
+        }
+        Path outBase = outRoot.toPath()
+        Files.walk(outBase).withCloseable { stream ->
+            stream.filter { Files.isRegularFile(it) }.forEach { Path p ->
+                String relPath = outBase.relativize(p).toString().replace('\\', '/')
+                if (!seen.contains(relPath)) {
+                    Files.deleteIfExists(p)
+                }
+            }
+        }
+    }
+}
+
+def resourceExpansionValues = [
+    mod_id: metadata.getProperty('mod.id'),
+    mod_name: metadata.getProperty('mod.name'),
+    mod_version: version.toString(),
+    version: version.toString(),
+    mod_description: metadata.getProperty('mod.description'),
+    mod_authors: metadata.getProperty('mod.authors', 'Kingodogo'),
+    mod_homepage: metadata.getProperty('mod.homepage', 'https://buildscape.online'),
+    mod_license: metadata.getProperty('mod.license'),
+    minecraft_version: targetMinecraft,
+    java_release: targetPins.getProperty('java.release'),
+    loader_version: targetPins.getProperty("${targetLoader}.version", '')
+].collectEntries { k, v -> [(k): v?.toString() ?: ''] }
+
+def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResourcesTask) {
+    def loaderRes = new File(versionRoot, "${targetLoader}/src/main/resources")
+    def versionCommonRes = new File(versionRoot, 'common/src/main/resources')
+    def sharedRes = new File(templateRoot, 'shared/src/main/resources')
+    if (loaderRes.isDirectory()) loaderDir.set(loaderRes)
+    if (versionCommonRes.isDirectory()) versionCommonDir.set(versionCommonRes)
+    if (sharedRes.isDirectory()) sharedDir.set(sharedRes)
+    expansionValues.set(resourceExpansionValues)
+    excludeLegacy119.set(targetMinecraft in ['1.18.2', '1.19.2'])
+    outputDir.set(sourceSets.main.output.resourcesDir)
+}
+
 processResources {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    outputs.cacheIf { true }
-    def values = [
-        mod_id: metadata.getProperty('mod.id'),
-        mod_name: metadata.getProperty('mod.name'),
-        mod_version: version.toString(),
-        version: version.toString(),
-        mod_description: metadata.getProperty('mod.description'),
-        mod_authors: metadata.getProperty('mod.authors', 'Kingodogo'),
-        mod_homepage: metadata.getProperty('mod.homepage', 'https://buildscape.online'),
-        mod_license: metadata.getProperty('mod.license'),
-        minecraft_version: targetMinecraft,
-        java_release: targetPins.getProperty('java.release'),
-        loader_version: targetPins.getProperty("${targetLoader}.version", '')
-    ]
-    inputs.properties(values)
-    filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
-        expand(values)
-    }
-    if (targetMinecraft in ['1.18.2', '1.19.2']) {
-        exclude 'data/buildscape/loot_table/**'
-        exclude 'data/buildscape/tags/block/**'
-        exclude 'data/buildscape/tags/item/**'
-    }
+    dependsOn syncResourcesTask
+    enabled = false
 }
 
 jar {

@@ -82,7 +82,7 @@ public class HollowLogRenderConfig {
     public float cycleScalePreset() {
         if (scale <= 0.01F) scale = 0.55F;
         else if (scale < 0.70F) scale = 0.75F;
-        else if (scale < 0.85F) scale = 0.40F;
+        else if (scale < 0.85F) scale = 0.36F;
         else scale = 0.0F;
         return scale;
     }

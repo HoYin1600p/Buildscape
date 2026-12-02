@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -41,6 +42,7 @@ public final class OverlaySupport {
 
     public static final EnumProperty<SupportType> SUPPORT = EnumProperty.create("support", SupportType.class);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final IntegerProperty DROP_Y = IntegerProperty.create("drop_y", 0, 15);
 
     public static final VoxelShape SHAPE_FULL = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
     public static final VoxelShape SHAPE_SLAB = Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D);
@@ -82,7 +84,7 @@ public final class OverlaySupport {
 
     public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {
         if (level == null || pos == null || !com.kingodogo.buildscape.world.ModGameRules.isFlushOverlaysEnabled()) {
-            return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH);
+            return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0);
         }
         BlockPos belowPos = pos.below();
         BlockState below = level.getBlockState(belowPos);
@@ -91,27 +93,30 @@ public final class OverlaySupport {
                 && below.getValue(StairBlock.HALF) == Half.BOTTOM && below.hasProperty(StairBlock.FACING)) {
             Direction dir = below.getValue(StairBlock.FACING);
             if (dir.getAxis().isHorizontal()) {
-                return state.setValue(SUPPORT, SupportType.STAIRS).setValue(FACING, dir);
+                return state.setValue(SUPPORT, SupportType.STAIRS).setValue(FACING, dir).setValue(DROP_Y, 0);
             }
         }
 
         if (below.getBlock() instanceof SlabBlock && below.hasProperty(SlabBlock.TYPE)
                 && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
-            return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH);
+            return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0);
         }
 
-        if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof CushionBlock)
-                && !(below.getBlock() instanceof FlowerClusterBlock)) {
-            VoxelShape belowShape = below.getCollisionShape(level, belowPos);
+        if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof FlowerClusterBlock)) {
+            VoxelShape belowShape = below.getShape(level, belowPos);
+            if (belowShape.isEmpty()) {
+                belowShape = below.getCollisionShape(level, belowPos);
+            }
             if (!belowShape.isEmpty()) {
                 double maxY = belowShape.max(Direction.Axis.Y);
-                if (maxY > 0.01D && maxY <= 0.70D) {
-                    return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH);
+                if (maxY > 0.01D && maxY < 0.999D) {
+                    int dropY = Math.max(0, Math.min(15, 16 - (int) Math.round(maxY * 16.0D)));
+                    return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, dropY);
                 }
             }
         }
 
-        return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH);
+        return state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0);
     }
 
     public static BlockState resolve(BlockState state, LevelReader level, BlockPos pos) {

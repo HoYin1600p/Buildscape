@@ -66,7 +66,7 @@ public final class ModCommonEvents {
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;
         InteractionResult flowerResult = com.kingodogo.buildscape.block.FlowerClusterBlock.tryStackFlower(
-                level, pos, level.getBlockState(pos), player, hand);
+                level, pos, level.getBlockState(pos), player, hand, face);
         if (flowerResult != InteractionResult.PASS) return flowerResult;
         ItemStack potHeld = player.getItemInHand(hand);
         if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.FLOWER_POT)

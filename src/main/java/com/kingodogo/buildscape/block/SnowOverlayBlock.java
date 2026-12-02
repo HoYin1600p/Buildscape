@@ -23,12 +23,13 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(OverlaySupport.SUPPORT, OverlaySupport.SupportType.FULL)
-                .setValue(OverlaySupport.FACING, Direction.NORTH));
+                .setValue(OverlaySupport.FACING, Direction.NORTH)
+                .setValue(OverlaySupport.DROP_Y, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(OverlaySupport.SUPPORT, OverlaySupport.FACING);
+        builder.add(OverlaySupport.SUPPORT, OverlaySupport.FACING, OverlaySupport.DROP_Y);
     }
 
     @Override

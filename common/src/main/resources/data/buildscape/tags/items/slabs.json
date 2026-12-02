@@ -560,6 +560,22 @@
     "buildscape:bone_block_slab",
     "buildscape:stacked_bone_slab",
     "buildscape:polished_bone_slab",
-    "buildscape:bone_brick_slab"
+    "buildscape:bone_brick_slab",
+    "buildscape:peppermint_cloud_slab",
+    "buildscape:peppermint_ember_slab",
+    "buildscape:peppermint_rasp_slab",
+    "buildscape:peppermint_ice_slab",
+    "buildscape:peppermint_citrine_slab",
+    "buildscape:peppermint_lime_slab",
+    "buildscape:peppermint_blush_slab",
+    "buildscape:peppermint_pearl_slab",
+    "buildscape:peppermint_silver_slab",
+    "buildscape:peppermint_glacier_slab",
+    "buildscape:peppermint_grape_slab",
+    "buildscape:peppermint_polar_slab",
+    "buildscape:peppermint_choco_slab",
+    "buildscape:peppermint_mint_slab",
+    "buildscape:peppermint_red_slab",
+    "buildscape:peppermint_cola_slab"
   ]
 }

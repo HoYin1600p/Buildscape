@@ -71,13 +71,13 @@ public class FestiveStockingBlockEntityRenderer {
                 posX = 1.0D - forwardOffset;
                 posY = 0.5D;
                 posZ = 0.5D;
-                rotationY = 90.0F;
+                rotationY = 270.0F;
                 break;
             case EAST:
                 posX = forwardOffset;
                 posY = 0.5D;
                 posZ = 0.5D;
-                rotationY = 270.0F;
+                rotationY = 90.0F;
                 break;
             case UP:
                 posX = 0.5D;

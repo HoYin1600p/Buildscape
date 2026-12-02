@@ -298,7 +298,7 @@ public class SawItem extends Item {
         if (pos2 != null) {
             tooltip.accept(ComponentHelper.literal("Pos 2: " + pos2.getX() + ", " + pos2.getY() + ", " + pos2.getZ()).withStyle(ChatFormatting.DARK_AQUA));
         }
-        tooltip.accept(ComponentHelper.literal("Right-click String Light: Cycle/Apply shape").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.accept(ComponentHelper.literal("Right-Click: Apply/Cycle Template").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.accept(ComponentHelper.literal("Shift + Right/Left-click: Set Pos 1 / Pos 2").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

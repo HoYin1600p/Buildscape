@@ -139,7 +139,7 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return Services.PLATFORM.getEntityBlockRenderShape();
     }
 
     @Override

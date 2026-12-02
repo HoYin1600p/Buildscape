@@ -442,6 +442,10 @@ public final class ClientPlatformHooks {
         return net.minecraft.client.Minecraft.getInstance() != null && net.minecraft.client.Minecraft.getInstance().gui != null && net.minecraft.client.Minecraft.getInstance().gui.screen() != null;
     }
 
+    public static boolean isKeyDown(int key) {
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(key);
+    }
+
     public static net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) {
         return camera != null ? camera.position() : net.minecraft.world.phys.Vec3.ZERO;
     }

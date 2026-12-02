@@ -7,6 +7,8 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.block.AshenKingPillarBlock;
 import com.kingodogo.buildscape.block.BigBookBlock;
 import com.kingodogo.buildscape.block.BigCandleBlock;
+import com.kingodogo.buildscape.block.StackedCakeBlock;
+import com.kingodogo.buildscape.block.StackedCandleCakeBlock;
 import com.kingodogo.buildscape.block.BigOrnamentBlock;
 import com.kingodogo.buildscape.block.BlockDefinition;
 import com.kingodogo.buildscape.block.BoneDiceBlock;
@@ -1512,6 +1514,94 @@ public class BlockFactory implements IBlockFactory {
                     return net.minecraft.world.phys.shapes.Shapes.empty();
                 }
             };
+        } else if (def.isStackedCake()) {
+            return new StackedCakeBlock(props) {
+                @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    return onUpdateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
+                @Override
+                public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+                @Override
+                public boolean propagatesSkylightDown(BlockState state, BlockGetter reader, BlockPos pos) { return true; }
+                @Override
+                public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1.0F; }
+                @Override
+                public boolean useShapeForLightOcclusion(BlockState state) { return false; }
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, hand, hit);
+                }
+                @Override
+                public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+                    return new ItemStack(Items.CAKE);
+                }
+                @Override
+                public boolean hasAnalogOutputSignal(BlockState state) { return true; }
+                @Override
+                public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+                    return getAnalogOutput(state, level, pos);
+                }
+                @Override
+                public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.pathfinder.PathComputationType type) {
+                    return false;
+                }
+                @Override
+                public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+                    onPlayerDestroy(level, pos, state, player);
+                    super.playerWillDestroy(level, pos, state, player);
+                }
+                @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) {
+                        onBlockRemoved(level, pos, state);
+                    }
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+            };
+        } else if (def.isStackedCandleCake()) {
+            props.lightLevel(state -> state.getValue(StackedCandleCakeBlock.LIT) ? StackedCandleCakeBlock.LIGHT_LEVEL : 0);
+            return new StackedCandleCakeBlock(StackedCandleCakeBlock.candleIdFromBlockId(def.getId()), props) {
+                @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    return onUpdateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
+                @Override
+                public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+                @Override
+                public boolean propagatesSkylightDown(BlockState state, BlockGetter reader, BlockPos pos) { return true; }
+                @Override
+                public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1.0F; }
+                @Override
+                public boolean useShapeForLightOcclusion(BlockState state) { return false; }
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, hand, hit);
+                }
+                @Override
+                public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+                    return new ItemStack(Items.CAKE);
+                }
+                @Override
+                public boolean hasAnalogOutputSignal(BlockState state) { return true; }
+                @Override
+                public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+                    return getAnalogOutput(state, level, pos);
+                }
+                @Override
+                public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.pathfinder.PathComputationType type) {
+                    return false;
+                }
+                @Override
+                public void animateTick(BlockState state, Level level, BlockPos pos, Random random) {
+                    onAnimateTick(state, level, pos, random::nextFloat);
+                }
+                @Override
+                public void onProjectileHit(Level level, BlockState state, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile projectile) {
+                    onProjectileLighting(level, state, hit, projectile);
+                    super.onProjectileHit(level, state, hit, projectile);
+                }
+            };
         } else if (def.isBigCandle()) {
             props.lightLevel(state -> state.getValue(BigCandleBlock.LIT) ? BigCandleBlock.LIGHT_LEVEL : 0);
             return new BigCandleBlock(props) {
@@ -2724,6 +2814,9 @@ public class BlockFactory implements IBlockFactory {
         else if (id.contains("leaves")) props.sound(SoundType.GRASS);
         else if (id.contains("ladder")) props.sound(SoundType.LADDER);
         else props.sound(mapSound(cp.getSound()));
+        if (cp.getFriction() != 0.6f) {
+            props.friction(cp.getFriction());
+        }
         return props;
     }
 
@@ -2767,6 +2860,7 @@ public class BlockFactory implements IBlockFactory {
             case "BONE" -> SoundType.BONE_BLOCK;
             case "CHAIN" -> SoundType.CHAIN;
             case "CANDLE" -> SoundType.CANDLE;
+            case "CALCITE" -> SoundType.CALCITE;
             default -> SoundType.STONE;
         };
     }

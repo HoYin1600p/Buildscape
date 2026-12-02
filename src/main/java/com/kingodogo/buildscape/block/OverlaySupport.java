@@ -46,6 +46,13 @@ public final class OverlaySupport {
 
     public static final VoxelShape SHAPE_FULL = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
     public static final VoxelShape SHAPE_SLAB = Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D);
+    private static final VoxelShape[] DROPPED_SHAPES = new VoxelShape[16];
+
+    static {
+        for (int i = 0; i < 16; i++) {
+            DROPPED_SHAPES[i] = SHAPE_FULL.move(0.0D, -i / 16.0D, 0.0D);
+        }
+    }
 
     private static final VoxelShape SHAPE_STAIRS_NORTH = Shapes.or(
             Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 8.0D),
@@ -79,7 +86,8 @@ public final class OverlaySupport {
                 default -> SHAPE_STAIRS_NORTH;
             };
         }
-        return SHAPE_FULL;
+        int dropY = state.hasProperty(DROP_Y) ? state.getValue(DROP_Y) : 0;
+        return DROPPED_SHAPES[Math.max(0, Math.min(15, dropY))];
     }
 
     public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {

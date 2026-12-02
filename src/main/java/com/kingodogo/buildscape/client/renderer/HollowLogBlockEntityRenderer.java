@@ -90,7 +90,7 @@ public class HollowLogBlockEntityRenderer {
             ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
             if (stand != null) {
                 poseStack.pushPose();
-                renderConfig.applyTransform(poseStack, axis, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                renderConfig.applyTransform(poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
                 Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
                 HollowLogDisplayClient.zeroEntityRotations(stand);
                 Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);

@@ -89,7 +89,7 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
             BlockPos placePos = context.getClickedPos();
             BlockState clickedState = context.getLevel().getBlockState(placePos);
             if (!clickedState.canBeReplaced(context)) {
-                placePos = placePos.relative(context.getClickedFace());
+                return null;
             }
             if (this.canSurvive(state, context.getLevel(), placePos)) {
                 return OverlaySupport.resolve(state, context.getLevel(), placePos);

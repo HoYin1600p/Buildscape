@@ -188,8 +188,8 @@ public class WrenchClientHandler {
         String sizeLabel;
         if (hasStand) {
             sizeLabel = scale <= 0.01F ? "1/4 (Small)"
-                    : (scale < 0.45F ? "2/4 (Medium)"
-                    : (scale < 0.65F ? "3/4 (Large)" : "4/4 (Max)"));
+                    : (scale < 0.42F ? "2/4 (Medium)"
+                    : (scale < 0.52F ? "3/4 (Large)" : "4/4 (Max)"));
         } else {
             sizeLabel = scale <= 0.01F ? "1/2 (Small)" : "2/2 (Medium)";
         }
@@ -199,8 +199,8 @@ public class WrenchClientHandler {
 
         String title = (hasStand ? "Armor Stand" : "Hollow Log Display") + " \u2022 " + sizeLabel;
         String lineRotate = "Right-Click \u21BB Rotate";
-        String lineUp = "Sneak + \u25B2  Bigger Size";
-        String lineDown = "Sneak + \u25BC  Smaller Size";
+        String lineUp = "\u25B2 Arrow Up  Bigger Size";
+        String lineDown = "\u25BC Arrow Down  Smaller Size";
 
         int textW = Math.max(font.width(title), Math.max(font.width(lineUp), font.width(lineDown)));
         textW = Math.max(textW, font.width(lineRotate));
@@ -209,25 +209,41 @@ public class WrenchClientHandler {
         int overlayW = textW + 20 + iconPad;
         int overlayH = 20 + 3 * 11 + 6;
 
-        int x = screenWidth - overlayW - 6;
-        int y = screenHeight - overlayH - 6;
+        double mcScale = mc.getWindow() != null ? mc.getWindow().getGuiScale() : 2.0;
+        float uiScale = com.kingodogo.buildscape.client.screen.GuiScaleHelper.calculateUiScale(screenWidth, screenHeight, mcScale);
+        int effW = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveWidth(screenWidth, uiScale);
+        int effH = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveHeight(screenHeight, uiScale);
 
-        PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayW, overlayH);
+        int x = effW - overlayW - 6;
+        int y = effH - overlayH - 6;
 
-        if (hasStand) {
-            Services.PLATFORM.renderGuiItem(poseStackOrGraphics,
-                    new ItemStack(net.minecraft.world.item.Items.ARMOR_STAND),
-                    x + 7, y + (overlayH - 16) / 2);
+        boolean scaled = Math.abs(uiScale - 1.0F) > 0.001F;
+        if (scaled) {
+            Services.PLATFORM.pushGuiPose(poseStackOrGraphics);
+            Services.PLATFORM.scaleGuiPose(poseStackOrGraphics, uiScale, uiScale);
         }
+        try {
+            PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayW, overlayH);
 
-        int tx = x + 10 + iconPad;
-        int ty = y + 7;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, tx, ty, theme.colorAccent);
-        ty += 14;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, tx, ty, theme.colorTextWhite);
-        ty += 11;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, tx, ty, theme.colorTextSilver);
-        ty += 11;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, tx, ty, theme.colorTextSilver);
+            if (hasStand) {
+                Services.PLATFORM.renderGuiItem(poseStackOrGraphics,
+                        new ItemStack(net.minecraft.world.item.Items.ARMOR_STAND),
+                        x + 7, y + (overlayH - 16) / 2);
+            }
+
+            int tx = x + 10 + iconPad;
+            int ty = y + 7;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, tx, ty, theme.colorAccent);
+            ty += 14;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, tx, ty, theme.colorTextWhite);
+            ty += 11;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, tx, ty, theme.colorTextSilver);
+            ty += 11;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, tx, ty, theme.colorTextSilver);
+        } finally {
+            if (scaled) {
+                Services.PLATFORM.popGuiPose(poseStackOrGraphics);
+            }
+        }
     }
 }

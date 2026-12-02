@@ -399,7 +399,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     return Services.PLATFORM.sidedSuccess(level.isClientSide());
                 }
             }
-            if (decState.getBlock() == Blocks.FARMLAND
+            if (axis == Direction.Axis.Y && decState.getBlock() == Blocks.FARMLAND
                     && hollowBe.getDisplayItem().isEmpty()
                     && held.getItem() instanceof BlockItem bi
                     && (bi.getBlock() instanceof net.minecraft.world.level.block.CropBlock

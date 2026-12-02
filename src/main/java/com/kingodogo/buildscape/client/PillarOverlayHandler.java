@@ -162,33 +162,50 @@ public class PillarOverlayHandler {
                 Math.max(idWidth, Math.max(colorCountWidth, swatchRowWidth)) + 16;
         int overlayHeight = 10 + 12 + SWATCH_SIZE + 12 + 8;
 
-        int x = screenWidth - overlayWidth - MARGIN_RIGHT;
-        int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
+        Minecraft mc = Minecraft.getInstance();
+        double mcScale = mc.getWindow() != null ? mc.getWindow().getGuiScale() : 2.0;
+        float uiScale = com.kingodogo.buildscape.client.screen.GuiScaleHelper.calculateUiScale(screenWidth, screenHeight, mcScale);
+        int effW = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveWidth(screenWidth, uiScale);
+        int effH = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveHeight(screenHeight, uiScale);
 
-        renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
+        int x = effW - overlayWidth - MARGIN_RIGHT;
+        int y = effH - overlayHeight - MARGIN_BOTTOM;
 
-        com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
-                com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
-        int textX = x + (overlayWidth - idWidth) / 2;
-        int textY = y + 6;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, id, textX, textY, theme.colorAccent);
+        boolean scaled = Math.abs(uiScale - 1.0F) > 0.001F;
+        if (scaled) {
+            Services.PLATFORM.pushGuiPose(poseStackOrGraphics);
+            Services.PLATFORM.scaleGuiPose(poseStackOrGraphics, uiScale, uiScale);
+        }
+        try {
+            renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
-        if (numColors > 0) {
-            int swatchStartX = x + (overlayWidth - swatchRowWidth) / 2;
-            int swatchY = textY + 14;
+            com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
+                    com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
+            int textX = x + (overlayWidth - idWidth) / 2;
+            int textY = y + 6;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, id, textX, textY, theme.colorAccent);
 
-            for (int i = 0; i < numColors; i++) {
-                String colorCode = colors.get(i);
-                int color = parseColorCode(colorCode);
-                int swatchX = swatchStartX + i * (SWATCH_SIZE + SWATCH_SPACING);
+            if (numColors > 0) {
+                int swatchStartX = x + (overlayWidth - swatchRowWidth) / 2;
+                int swatchY = textY + 14;
 
-                Services.PLATFORM.fill(poseStackOrGraphics, swatchX - SWATCH_BORDER, swatchY - SWATCH_BORDER, swatchX + SWATCH_SIZE + SWATCH_BORDER, swatchY + SWATCH_SIZE + SWATCH_BORDER, 0xFF000000);
-                Services.PLATFORM.fill(poseStackOrGraphics, swatchX, swatchY, swatchX + SWATCH_SIZE, swatchY + SWATCH_SIZE, 0xFF000000 | color);
+                for (int i = 0; i < numColors; i++) {
+                    String colorCode = colors.get(i);
+                    int color = parseColorCode(colorCode);
+                    int swatchX = swatchStartX + i * (SWATCH_SIZE + SWATCH_SPACING);
+
+                    Services.PLATFORM.fill(poseStackOrGraphics, swatchX - SWATCH_BORDER, swatchY - SWATCH_BORDER, swatchX + SWATCH_SIZE + SWATCH_BORDER, swatchY + SWATCH_SIZE + SWATCH_BORDER, 0xFF000000);
+                    Services.PLATFORM.fill(poseStackOrGraphics, swatchX, swatchY, swatchX + SWATCH_SIZE, swatchY + SWATCH_SIZE, 0xFF000000 | color);
+                }
+
+                int countY = swatchY + SWATCH_SIZE + 4;
+                int countX = x + (overlayWidth - colorCountWidth) / 2;
+                Services.PLATFORM.drawShadow(poseStackOrGraphics, font, colorCountText, countX, countY, theme.colorTextSilver);
             }
-
-            int countY = swatchY + SWATCH_SIZE + 4;
-            int countX = x + (overlayWidth - colorCountWidth) / 2;
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, colorCountText, countX, countY, theme.colorTextSilver);
+        } finally {
+            if (scaled) {
+                Services.PLATFORM.popGuiPose(poseStackOrGraphics);
+            }
         }
     }
 

@@ -233,12 +233,17 @@ public final class HollowLogDisplayHandler {
         return InteractionResult.PASS;
     }
 
+    public static boolean isSoilPanel(BlockState decoration, Direction.Axis axis) {
+        return axis == Direction.Axis.Y && decoration != null
+                && (decoration.getBlock() == Blocks.FARMLAND || decoration.getBlock() == Blocks.DIRT_PATH);
+    }
+
     public static float defaultScaleForBlock(BlockState decoration) {
         if (decoration == null || decoration.isAir()) return 0.55F;
         Block block = decoration.getBlock();
         if (block instanceof HollowLogBlock) return 1.0F;
-        if (HollowLogBlock.isValidFullBlockDecoration(block)
-                || block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) return 0.75F;
+        if (HollowLogBlock.isValidFullBlockDecoration(block)) return 0.75F;
+        if (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) return 0.45F;
         if (block instanceof FlowerPotBlock) return 0.65F;
         if (block instanceof CampfireBlock || block instanceof CactusBlock
                 || block instanceof SnifferEggBlock || block instanceof DragonEggBlock

@@ -79,16 +79,22 @@ public class HollowLogBlockEntityRenderer {
 
         if (hasBlockDec) {
             poseStack.pushPose();
-            float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-            float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
-            renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
+            if (HollowLogDisplayHandler.isSoilPanel(decoration, axis)) {
+                poseStack.translate(0.125D, 0.75D, 0.125D);
+                poseStack.scale(0.75F, 0.25F, 0.75F);
+            } else {
+                float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
+                renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
+            }
             renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
             poseStack.popPose();
-            if (hasDisplayItem && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
+            if (hasDisplayItem && axis == Direction.Axis.Y
+                    && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
                     && displayItem.getItem() instanceof net.minecraft.world.item.BlockItem cropItem) {
                 poseStack.pushPose();
-                poseStack.translate(0.5D, HollowLogRenderConfig.INTERIOR_MIN + 0.68D, 0.5D);
-                poseStack.scale(0.55F, 0.55F, 0.55F);
+                poseStack.translate(0.5D, 1.0D, 0.5D);
+                poseStack.scale(0.65F, 0.65F, 0.65F);
                 poseStack.translate(-0.5D, 0.0D, -0.5D);
                 renderBlockState(cropItem.getBlock().defaultBlockState(), pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
                 poseStack.popPose();

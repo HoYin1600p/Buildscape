@@ -88,21 +88,21 @@ public class HollowLogRenderConfig {
     }
 
     public float stepScaleUp() {
-        if (scale <= 0.01F) scale = 0.36F;
-        else if (scale < 0.45F) scale = 0.55F;
-        else if (scale < 0.65F) scale = 0.75F;
+        if (scale <= 0.01F) scale = 0.34F;
+        else if (scale < 0.42F) scale = 0.45F;
+        else if (scale < 0.52F) scale = 0.55F;
         return scale;
     }
 
     public float stepScaleDown() {
-        if (scale >= 0.65F) scale = 0.55F;
-        else if (scale >= 0.45F) scale = 0.36F;
+        if (scale >= 0.52F) scale = 0.45F;
+        else if (scale >= 0.42F) scale = 0.34F;
         else scale = 0.0F;
         return scale;
     }
 
     public float stepBlockScaleUp() {
-        if (scale <= 0.01F) scale = 0.58F;
+        if (scale <= 0.01F) scale = 0.72F;
         return scale;
     }
 

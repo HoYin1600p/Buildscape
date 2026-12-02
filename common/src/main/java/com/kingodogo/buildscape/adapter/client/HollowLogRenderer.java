@@ -88,7 +88,10 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             cropPose.scale(0.65F, 0.65F, 0.65F);
             cropPose.translate(-0.5D, 0.0D, -0.5D);
             state.plantedTransform.set(cropPose.last().pose());
-            extractModel(entity, cropBi.getBlock().defaultBlockState(), state.plantedCrop);
+            BlockState cropState = (cropBi.getBlock() instanceof net.minecraft.world.level.block.CropBlock cropBlock)
+                    ? cropBlock.getStateForAge(Math.min(entity.getCropAge(), cropBlock.getMaxAge()))
+                    : cropBi.getBlock().defaultBlockState();
+            extractModel(entity, cropState, state.plantedCrop);
         }
 
         state.displayEntity = null;

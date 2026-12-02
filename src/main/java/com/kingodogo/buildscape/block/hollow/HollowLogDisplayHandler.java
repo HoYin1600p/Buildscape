@@ -43,11 +43,8 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
-import net.minecraft.world.level.block.SculkCatalystBlock;
 import net.minecraft.world.level.block.SculkSensorBlock;
-import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.SeaPickleBlock;
-import net.minecraft.world.level.block.SnifferEggBlock;
 import net.minecraft.world.level.block.SpawnerBlock;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.TurtleEggBlock;
@@ -103,13 +100,10 @@ public final class HollowLogDisplayHandler {
                 || block == Blocks.DIRT_PATH
                 || block instanceof PointedDripstoneBlock
                 || block instanceof CactusBlock
-                || block instanceof SnifferEggBlock
                 || block instanceof DragonEggBlock
                 || block instanceof BaseCoralPlantTypeBlock
                 || block instanceof CoralBlock
                 || block instanceof SculkSensorBlock
-                || block instanceof SculkShriekerBlock
-                || block instanceof SculkCatalystBlock
                 || block instanceof LightningRodBlock
                 || block instanceof ConduitBlock
                 || block instanceof SpawnerBlock) {
@@ -304,9 +298,8 @@ public final class HollowLogDisplayHandler {
         if (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) return 0.45F;
         if (block instanceof FlowerPotBlock) return 0.65F;
         if (block instanceof CampfireBlock || block instanceof CactusBlock
-                || block instanceof SnifferEggBlock || block instanceof DragonEggBlock
-                || block instanceof SculkSensorBlock || block instanceof SculkShriekerBlock
-                || block instanceof SculkCatalystBlock || block instanceof ConduitBlock
+                || block instanceof DragonEggBlock
+                || block instanceof SculkSensorBlock || block instanceof ConduitBlock
                 || block instanceof SpawnerBlock) return 0.45F;
         if (block instanceof PointedDripstoneBlock || block instanceof BaseCoralPlantTypeBlock
                 || block instanceof CoralBlock) return 0.50F;
@@ -317,6 +310,9 @@ public final class HollowLogDisplayHandler {
         CommonId id = Services.PLATFORM.getBlockId(block);
         if (id != null) {
             String path = id.getPath();
+            if (path.contains("sniffer_egg") || path.contains("sculk_shrieker") || path.contains("sculk_catalyst")) {
+                return 0.45F;
+            }
             if (path.contains("chest") || path.contains("barrel") || path.contains("anvil")
                     || path.contains("enchanting_table") || path.contains("shulker_box")) {
                 return 0.38F;

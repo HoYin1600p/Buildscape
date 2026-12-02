@@ -76,16 +76,111 @@ public class ConfigBackgrounds {
             ConfigBackgrounds::drawCrimsonCreeperBackground
     );
 
+    public static final Background WARPED_CREEPER = new Background(
+            "warped_creeper", "Warped Creeper",
+            ConfigBackgrounds::drawWarpedCreeperBackground
+    );
+
+    public static final Background BLUE_CREEPER = new Background(
+            "blue_creeper", "Blue Creeper",
+            ConfigBackgrounds::drawBlueCreeperBackground
+    );
+
+    public static final Background PURPLE_CREEPER = new Background(
+            "purple_creeper", "Purple Creeper",
+            ConfigBackgrounds::drawPurpleCreeperBackground
+    );
+
+    public static final Background RED_CREEPER = new Background(
+            "red_creeper", "Red Creeper",
+            ConfigBackgrounds::drawRedCreeperBackground
+    );
+
+    public static final Background ORANGE_CREEPER = new Background(
+            "orange_creeper", "Orange Creeper",
+            ConfigBackgrounds::drawOrangeCreeperBackground
+    );
+
+    public static final Background WHITE_CREEPER = new Background(
+            "white_creeper", "White Creeper",
+            ConfigBackgrounds::drawWhiteCreeperBackground
+    );
+
+    public static final Background BLACK_CREEPER = new Background(
+            "black_creeper", "Black Creeper",
+            ConfigBackgrounds::drawBlackCreeperBackground
+    );
+
+    public static final Background YELLOW_CREEPER = new Background(
+            "yellow_creeper", "Yellow Creeper",
+            ConfigBackgrounds::drawYellowCreeperBackground
+    );
+
+    public static final Background LIME_CREEPER = new Background(
+            "lime_creeper", "Lime Creeper",
+            ConfigBackgrounds::drawLimeCreeperBackground
+    );
+
+    public static final Background CYAN_CREEPER = new Background(
+            "cyan_creeper", "Cyan Creeper",
+            ConfigBackgrounds::drawCyanCreeperBackground
+    );
+
+    public static final Background LIGHT_BLUE_CREEPER = new Background(
+            "light_blue_creeper", "Light Blue Creeper",
+            ConfigBackgrounds::drawLightBlueCreeperBackground
+    );
+
+    public static final Background PINK_CREEPER = new Background(
+            "pink_creeper", "Pink Creeper",
+            ConfigBackgrounds::drawPinkCreeperBackground
+    );
+
+    public static final Background MAGENTA_CREEPER = new Background(
+            "magenta_creeper", "Magenta Creeper",
+            ConfigBackgrounds::drawMagentaCreeperBackground
+    );
+
+    public static final Background BROWN_CREEPER = new Background(
+            "brown_creeper", "Brown Creeper",
+            ConfigBackgrounds::drawBrownCreeperBackground
+    );
+
+    public static final Background GRAY_CREEPER = new Background(
+            "gray_creeper", "Gray Creeper",
+            ConfigBackgrounds::drawGrayCreeperBackground
+    );
+
     private static final List<Background> BACKGROUNDS = new java.util.ArrayList<>(Arrays.asList(
             NONE,
             GREEN_CREEPER,
             GOLDEN_CREEPER,
             DIAMOND_CREEPER,
-            CRIMSON_CREEPER
+            CRIMSON_CREEPER,
+            WARPED_CREEPER,
+            BLUE_CREEPER,
+            PURPLE_CREEPER,
+            RED_CREEPER,
+            ORANGE_CREEPER,
+            WHITE_CREEPER,
+            BLACK_CREEPER,
+            YELLOW_CREEPER,
+            LIME_CREEPER,
+            CYAN_CREEPER,
+            LIGHT_BLUE_CREEPER,
+            PINK_CREEPER,
+            MAGENTA_CREEPER,
+            BROWN_CREEPER,
+            GRAY_CREEPER
     ));
 
     static List<String> getBuiltInBackgroundIds() {
-        return List.of(NONE.id, GREEN_CREEPER.id, GOLDEN_CREEPER.id, DIAMOND_CREEPER.id, CRIMSON_CREEPER.id);
+        return List.of(
+                NONE.id, GREEN_CREEPER.id, GOLDEN_CREEPER.id, DIAMOND_CREEPER.id, CRIMSON_CREEPER.id,
+                WARPED_CREEPER.id, BLUE_CREEPER.id, PURPLE_CREEPER.id, RED_CREEPER.id, ORANGE_CREEPER.id,
+                WHITE_CREEPER.id, BLACK_CREEPER.id, YELLOW_CREEPER.id, LIME_CREEPER.id, CYAN_CREEPER.id,
+                LIGHT_BLUE_CREEPER.id, PINK_CREEPER.id, MAGENTA_CREEPER.id, BROWN_CREEPER.id, GRAY_CREEPER.id
+        );
     }
 
     private static final Set<String> REGISTERED_BACKGROUND_IDS = new java.util.HashSet<>();
@@ -325,58 +420,54 @@ public class ConfigBackgrounds {
         Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + width, y + height, applyAlpha(washCol, alpha * washAlpha));
     }
 
-    // Render the green Creeper preset.
-    public static void drawGreenCreeperBackground(Object poseStackOrGraphics, int x, int y, int width, int height, float alpha, ConfigThemes.Theme theme) {
-        if (width <= 0 || height <= 0 || alpha <= 0.001f) return;
+    private static final int[] ROW_GREEN_TOP = {0xFF22C55E, 0xFF16A34A, 0xFF15803D, 0xFF16A34A, 0xFF15803D, 0xFF14532D, 0xFF0F3D1E, 0xFF0B2E16};
+    private static final int[] ROW_GREEN_ALT = {0xFF4ADE80, 0xFF22C55E, 0xFF16A34A, 0xFF15803D, 0xFF16A34A, 0xFF15803D, 0xFF14532D, 0xFF0F3D1E};
+    private static final int[] ROW_GOLD_TOP = {0xFFFDE047, 0xFFFBBF24, 0xFFF59E0B, 0xFFFBBF24, 0xFFF59E0B, 0xFFD97706, 0xFFB45309, 0xFF92400E};
+    private static final int[] ROW_GOLD_ALT = {0xFFFEF08A, 0xFFFDE047, 0xFFFBBF24, 0xFFF59E0B, 0xFFD97706, 0xFFB45309, 0xFF92400E, 0xFF78350F};
+    private static final int[] ROW_CRIMSON_TOP = {0xFFFB7185, 0xFFF43F5E, 0xFFE11D48, 0xFFF43F5E, 0xFFE11D48, 0xFFBE123C, 0xFF9F1239, 0xFF881337};
+    private static final int[] ROW_CRIMSON_ALT = {0xFFFDA4AF, 0xFFFB7185, 0xFFF43F5E, 0xFFE11D48, 0xFFBE123C, 0xFF9F1239, 0xFF881337, 0xFF4C0519};
+    private static final int[] ROW_WARPED_TOP = {0xFF2DD4BF, 0xFF14B8A6, 0xFF0D9488, 0xFF14B8A6, 0xFF0D9488, 0xFF0F766E, 0xFF115E59, 0xFF134E4A};
+    private static final int[] ROW_WARPED_ALT = {0xFF5EEAD4, 0xFF2DD4BF, 0xFF14B8A6, 0xFF0D9488, 0xFF0F766E, 0xFF115E59, 0xFF134E4A, 0xFF042F2E};
+    private static final int[] ROW_BLUE_TOP = {0xFF3B82F6, 0xFF2563EB, 0xFF1D4ED8, 0xFF2563EB, 0xFF1D4ED8, 0xFF1E40AF, 0xFF1E3A8A, 0xFF172554};
+    private static final int[] ROW_BLUE_ALT = {0xFF60A5FA, 0xFF3B82F6, 0xFF2563EB, 0xFF1D4ED8, 0xFF1E40AF, 0xFF1E3A8A, 0xFF172554, 0xFF0F172A};
+    private static final int[] ROW_PURPLE_TOP = {0xFFA855F7, 0xFF9333EA, 0xFF7E22CE, 0xFF9333EA, 0xFF7E22CE, 0xFF6B21A8, 0xFF581C87, 0xFF3B0764};
+    private static final int[] ROW_PURPLE_ALT = {0xFFC084FC, 0xFFA855F7, 0xFF9333EA, 0xFF7E22CE, 0xFF6B21A8, 0xFF581C87, 0xFF3B0764, 0xFF2E0854};
+    private static final int[] ROW_RED_TOP = {0xFFEF4444, 0xFFDC2626, 0xFFB91C1C, 0xFFDC2626, 0xFFB91C1C, 0xFF991B1B, 0xFF7F1D1D, 0xFF450A0A};
+    private static final int[] ROW_RED_ALT = {0xFFF87171, 0xFFEF4444, 0xFFDC2626, 0xFFB91C1C, 0xFF991B1B, 0xFF7F1D1D, 0xFF450A0A, 0xFF300606};
+    private static final int[] ROW_ORANGE_TOP = {0xFFF97316, 0xFFEA580C, 0xFFC2410C, 0xFFEA580C, 0xFFC2410C, 0xFF9A3412, 0xFF7C2D12, 0xFF431407};
+    private static final int[] ROW_ORANGE_ALT = {0xFFFB923C, 0xFFF97316, 0xFFEA580C, 0xFFC2410C, 0xFF9A3412, 0xFF7C2D12, 0xFF431407, 0xFF2E0E05};
+    private static final int[] ROW_WHITE_TOP = {0xFFF8FAFC, 0xFFF1F5F9, 0xFFE2E8F0, 0xFFF1F5F9, 0xFFE2E8F0, 0xFFCBD5E1, 0xFF94A3B8, 0xFF64748B};
+    private static final int[] ROW_WHITE_ALT = {0xFFFFFFFF, 0xFFF8FAFC, 0xFFF1F5F9, 0xFFE2E8F0, 0xFFCBD5E1, 0xFF94A3B8, 0xFF64748B, 0xFF475569};
+    private static final int[] ROW_BLACK_TOP = {0xFF334155, 0xFF1E293B, 0xFF0F172A, 0xFF1E293B, 0xFF0F172A, 0xFF0B1120, 0xFF080C17, 0xFF05070E};
+    private static final int[] ROW_BLACK_ALT = {0xFF475569, 0xFF334155, 0xFF1E293B, 0xFF0F172A, 0xFF0B1120, 0xFF080C17, 0xFF05070E, 0xFF030408};
+    private static final int[] ROW_YELLOW_TOP = {0xFFFACC15, 0xFFEAB308, 0xFFCA8A04, 0xFFEAB308, 0xFFCA8A04, 0xFFA16207, 0xFF854D0E, 0xFF713F12};
+    private static final int[] ROW_YELLOW_ALT = {0xFFFEF08A, 0xFFFDE047, 0xFFFACC15, 0xFFEAB308, 0xFFCA8A04, 0xFFA16207, 0xFF854D0E, 0xFF582D09};
+    private static final int[] ROW_LIME_TOP = {0xFF84CC16, 0xFF65A30D, 0xFF4D7C0F, 0xFF65A30D, 0xFF4D7C0F, 0xFF3F6212, 0xFF365314, 0xFF1A2E05};
+    private static final int[] ROW_LIME_ALT = {0xFFA3E635, 0xFF84CC16, 0xFF65A30D, 0xFF4D7C0F, 0xFF3F6212, 0xFF365314, 0xFF1A2E05, 0xFF101D03};
+    private static final int[] ROW_CYAN_TOP = {0xFF06B6D4, 0xFF0891B2, 0xFF0E7490, 0xFF0891B2, 0xFF0E7490, 0xFF155E75, 0xFF164E63, 0xFF083344};
+    private static final int[] ROW_CYAN_ALT = {0xFF22D3EE, 0xFF06B6D4, 0xFF0891B2, 0xFF0E7490, 0xFF155E75, 0xFF164E63, 0xFF083344, 0xFF04202C};
+    private static final int[] ROW_LIGHT_BLUE_TOP = {0xFF38BDF8, 0xFF0284C7, 0xFF0369A1, 0xFF0284C7, 0xFF0369A1, 0xFF075985, 0xFF0C4A6E, 0xFF082F49};
+    private static final int[] ROW_LIGHT_BLUE_ALT = {0xFF7DD3FC, 0xFF38BDF8, 0xFF0284C7, 0xFF0369A1, 0xFF075985, 0xFF0C4A6E, 0xFF082F49, 0xFF051E30};
+    private static final int[] ROW_PINK_TOP = {0xFFF472B6, 0xFFEC4899, 0xFFDB2777, 0xFFEC4899, 0xFFDB2777, 0xFFBE185D, 0xFF9D174D, 0xFF831843};
+    private static final int[] ROW_PINK_ALT = {0xFFF9A8D4, 0xFFF472B6, 0xFFEC4899, 0xFFDB2777, 0xFFBE185D, 0xFF9D174D, 0xFF831843, 0xFF500728};
+    private static final int[] ROW_MAGENTA_TOP = {0xFFE879F9, 0xFFD946EF, 0xFFC026D3, 0xFFD946EF, 0xFFC026D3, 0xFFA21CAF, 0xFF86198F, 0xFF701A75};
+    private static final int[] ROW_MAGENTA_ALT = {0xFFF0ABFC, 0xFFE879F9, 0xFFD946EF, 0xFFC026D3, 0xFFA21CAF, 0xFF86198F, 0xFF701A75, 0xFF4A044E};
+    private static final int[] ROW_BROWN_TOP = {0xFF8D5B4C, 0xFF784537, 0xFF63372C, 0xFF784537, 0xFF63372C, 0xFF502B22, 0xFF3E1F18, 0xFF2C1510};
+    private static final int[] ROW_BROWN_ALT = {0xFFA67161, 0xFF8D5B4C, 0xFF784537, 0xFF63372C, 0xFF502B22, 0xFF3E1F18, 0xFF2C1510, 0xFF1D0D0A};
+    private static final int[] ROW_GRAY_TOP = {0xFF64748B, 0xFF475569, 0xFF334155, 0xFF475569, 0xFF334155, 0xFF1E293B, 0xFF0F172A, 0xFF020617};
+    private static final int[] ROW_GRAY_ALT = {0xFF94A3B8, 0xFF64748B, 0xFF475569, 0xFF334155, 0xFF1E293B, 0xFF0F172A, 0xFF020617, 0xFF01030B};
 
-        boolean light = theme != null && theme.isLight();
-        float washAlpha = light ? 0.07f : 0.12f;
-        drawVerticalGradientRect(poseStackOrGraphics, x, y, width, height, 0xFF0B2914, 0xFF166534, 0xFF061A0C, alpha * washAlpha);
-
-        int maxFaceW = Math.max(32, width - 24);
-        int maxFaceH = Math.max(32, height - 32);
-        int faceSize = Math.min(maxFaceW, maxFaceH);
-        faceSize = Math.min(136, Math.max(48, (faceSize / 8) * 8));
-        int cellSize = faceSize / 8;
-
-        int faceX = x + (width - faceSize) / 2;
-        int topMargin = 26;
-        int availH = Math.max(faceSize, height - topMargin);
-        int faceY = y + topMargin + (availH - faceSize) / 2;
-
-        float headAlpha = light ? 0.16f : 0.22f;
-        float cutoutAlpha = light ? 0.32f : 0.42f;
-
-        int[] rowGreenTop = { 0xFF22C55E, 0xFF16A34A, 0xFF15803D, 0xFF16A34A, 0xFF15803D, 0xFF14532D, 0xFF0F3D1E, 0xFF0B2E16 };
-        int[] rowGreenAlt = { 0xFF4ADE80, 0xFF22C55E, 0xFF16A34A, 0xFF15803D, 0xFF16A34A, 0xFF15803D, 0xFF14532D, 0xFF0F3D1E };
-
-        for (int r = 0; r < 8; r++) {
-            for (int c = 0; c < 8; c++) {
-                int cx = faceX + c * cellSize;
-                int cy = faceY + r * cellSize;
-                boolean isCutout = CREEPER_MASK[r][c] == 1;
-
-                if (isCutout) {
-                    int darkCol = light ? 0xFF0B2010 : 0xFF030D06;
-                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(darkCol, alpha * cutoutAlpha));
-                } else {
-                    int greenCol = ((r + c) % 2 == 0) ? rowGreenTop[r] : rowGreenAlt[r];
-                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(greenCol, alpha * headAlpha));
-                }
-            }
-        }
-
-        int headBorder = light ? 0xFF15803D : 0xFF34D399;
-        drawBorder(poseStackOrGraphics, faceX - 1, faceY - 1, faceSize + 2, faceSize + 2, applyAlpha(headBorder, alpha * (light ? 0.20f : 0.28f)));
-    }
-
-    // Render the golden Creeper preset.
-    public static void drawGoldenCreeperBackground(Object poseStackOrGraphics, int x, int y, int width, int height, float alpha, ConfigThemes.Theme theme) {
+    private static void drawCreeperPreset(Object poseStackOrGraphics, int x, int y, int width, int height, float alpha,
+                                          ConfigThemes.Theme theme,
+                                          int topWash, int midWash, int botWash,
+                                          int[] rowTop, int[] rowAlt,
+                                          int borderLight, int borderDark,
+                                          int cutoutLight, int cutoutDark) {
         if (width <= 0 || height <= 0 || alpha <= 0.001f) return;
 
         boolean light = theme != null && theme.isLight();
         float washAlpha = light ? 0.08f : 0.14f;
-        drawVerticalGradientRect(poseStackOrGraphics, x, y, width, height, 0xFF2B1D04, 0xFFB45309, 0xFF1C1202, alpha * washAlpha);
+        drawVerticalGradientRect(poseStackOrGraphics, x, y, width, height, topWash, midWash, botWash, alpha * washAlpha);
 
         int maxFaceW = Math.max(32, width - 24);
         int maxFaceH = Math.max(32, height - 32);
@@ -391,28 +482,95 @@ public class ConfigBackgrounds {
 
         float headAlpha = light ? 0.18f : 0.25f;
         float cutoutAlpha = light ? 0.35f : 0.45f;
-
-        int[] rowGoldTop = { 0xFFFDE047, 0xFFFBBF24, 0xFFF59E0B, 0xFFFBBF24, 0xFFF59E0B, 0xFFD97706, 0xFFB45309, 0xFF92400E };
-        int[] rowGoldAlt = { 0xFFFEF08A, 0xFFFDE047, 0xFFFBBF24, 0xFFF59E0B, 0xFFD97706, 0xFFB45309, 0xFF92400E, 0xFF78350F };
+        int cutoutCol = applyAlpha(light ? cutoutLight : cutoutDark, alpha * cutoutAlpha);
 
         for (int r = 0; r < 8; r++) {
             for (int c = 0; c < 8; c++) {
                 int cx = faceX + c * cellSize;
                 int cy = faceY + r * cellSize;
-                boolean isCutout = CREEPER_MASK[r][c] == 1;
-
-                if (isCutout) {
-                    int darkCol = light ? 0xFF261804 : 0xFF140B02;
-                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(darkCol, alpha * cutoutAlpha));
+                if (CREEPER_MASK[r][c] == 1) {
+                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, cutoutCol);
                 } else {
-                    int goldCol = ((r + c) % 2 == 0) ? rowGoldTop[r] : rowGoldAlt[r];
-                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(goldCol, alpha * headAlpha));
+                    int col = ((r + c) % 2 == 0) ? rowTop[r] : rowAlt[r];
+                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(col, alpha * headAlpha));
                 }
             }
         }
 
-        int goldBorder = light ? 0xFFD97706 : 0xFFFDE047;
-        drawBorder(poseStackOrGraphics, faceX - 1, faceY - 1, faceSize + 2, faceSize + 2, applyAlpha(goldBorder, alpha * (light ? 0.25f : 0.32f)));
+        int borderCol = light ? borderLight : borderDark;
+        drawBorder(poseStackOrGraphics, faceX - 1, faceY - 1, faceSize + 2, faceSize + 2, applyAlpha(borderCol, alpha * (light ? 0.25f : 0.32f)));
+    }
+
+    public static void drawGreenCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF0B2914, 0xFF166534, 0xFF061A0C, ROW_GREEN_TOP, ROW_GREEN_ALT, 0xFF15803D, 0xFF34D399, 0xFF0B2010, 0xFF030D06);
+    }
+
+    public static void drawGoldenCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF2B1D04, 0xFFB45309, 0xFF1C1202, ROW_GOLD_TOP, ROW_GOLD_ALT, 0xFFD97706, 0xFFFDE047, 0xFF261804, 0xFF140B02);
+    }
+
+    public static void drawCrimsonCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF26050C, 0xFF9F1239, 0xFF140206, ROW_CRIMSON_TOP, ROW_CRIMSON_ALT, 0xFFBE123C, 0xFFFB7185, 0xFF24040A, 0xFF120205);
+    }
+
+    public static void drawWarpedCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF042022, 0xFF0D6E6E, 0xFF031415, ROW_WARPED_TOP, ROW_WARPED_ALT, 0xFF0D9488, 0xFF2DD4BF, 0xFF042224, 0xFF021314);
+    }
+
+    public static void drawBlueCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF0B192C, 0xFF1E3A8A, 0xFF060D17, ROW_BLUE_TOP, ROW_BLUE_ALT, 0xFF1D4ED8, 0xFF60A5FA, 0xFF0F172A, 0xFF050811);
+    }
+
+    public static void drawPurpleCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF190B28, 0xFF581C87, 0xFF0D0517, ROW_PURPLE_TOP, ROW_PURPLE_ALT, 0xFF7E22CE, 0xFFC084FC, 0xFF1E0A33, 0xFF0A0214);
+    }
+
+    public static void drawRedCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF260808, 0xFF7F1D1D, 0xFF140303, ROW_RED_TOP, ROW_RED_ALT, 0xFFB91C1C, 0xFFF87171, 0xFF200505, 0xFF0D0202);
+    }
+
+    public static void drawOrangeCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF251006, 0xFF7C2D12, 0xFF140803, ROW_ORANGE_TOP, ROW_ORANGE_ALT, 0xFFC2410C, 0xFFFB923C, 0xFF240D05, 0xFF0E0502);
+    }
+
+    public static void drawWhiteCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF141923, 0xFF334155, 0xFF0D1117, ROW_WHITE_TOP, ROW_WHITE_ALT, 0xFF64748B, 0xFFE2E8F0, 0xFF1E293B, 0xFF0F172A);
+    }
+
+    public static void drawBlackCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF0F1219, 0xFF1E2433, 0xFF080A0E, ROW_BLACK_TOP, ROW_BLACK_ALT, 0xFF334155, 0xFF64748B, 0xFF080B12, 0xFF020306);
+    }
+
+    public static void drawYellowCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF2A2304, 0xFF713F12, 0xFF171302, ROW_YELLOW_TOP, ROW_YELLOW_ALT, 0xFFCA8A04, 0xFFFDE047, 0xFF2B2004, 0xFF140E02);
+    }
+
+    public static void drawLimeCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF142006, 0xFF365314, 0xFF0A1003, ROW_LIME_TOP, ROW_LIME_ALT, 0xFF4D7C0F, 0xFFA3E635, 0xFF192605, 0xFF0B1202);
+    }
+
+    public static void drawCyanCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF061E28, 0xFF164E63, 0xFF030F14, ROW_CYAN_TOP, ROW_CYAN_ALT, 0xFF0E7490, 0xFF22D3EE, 0xFF08222E, 0xFF031017);
+    }
+
+    public static void drawLightBlueCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF082030, 0xFF0C4A6E, 0xFF04111A, ROW_LIGHT_BLUE_TOP, ROW_LIGHT_BLUE_ALT, 0xFF0369A1, 0xFF7DD3FC, 0xFF0A2336, 0xFF04121C);
+    }
+
+    public static void drawPinkCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF280B1B, 0xFF831843, 0xFF14050D, ROW_PINK_TOP, ROW_PINK_ALT, 0xFFDB2777, 0xFFF9A8D4, 0xFF2B0A1D, 0xFF13040D);
+    }
+
+    public static void drawMagentaCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF240726, 0xFF701A75, 0xFF120313, ROW_MAGENTA_TOP, ROW_MAGENTA_ALT, 0xFFC026D3, 0xFFF0ABFC, 0xFF29082B, 0xFF120314);
+    }
+
+    public static void drawBrownCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF1F100B, 0xFF3E1F18, 0xFF100805, ROW_BROWN_TOP, ROW_BROWN_ALT, 0xFF63372C, 0xFFA67161, 0xFF24110C, 0xFF100705);
+    }
+
+    public static void drawGrayCreeperBackground(Object g, int x, int y, int w, int h, float a, ConfigThemes.Theme t) {
+        drawCreeperPreset(g, x, y, w, h, a, t, 0xFF141923, 0xFF1E293B, 0xFF0A0D12, ROW_GRAY_TOP, ROW_GRAY_ALT, 0xFF334155, 0xFF94A3B8, 0xFF131A26, 0xFF080C14);
     }
 
     // Render the diamond Creeper preset.
@@ -458,51 +616,6 @@ public class ConfigBackgrounds {
 
         int diamondBorder = light ? 0xFF0284C7 : 0xFF38BDF8;
         drawBorder(poseStackOrGraphics, faceX - 1, faceY - 1, faceSize + 2, faceSize + 2, applyAlpha(diamondBorder, alpha * (light ? 0.25f : 0.32f)));
-    }
-
-    // Render the crimson Creeper preset.
-    public static void drawCrimsonCreeperBackground(Object poseStackOrGraphics, int x, int y, int width, int height, float alpha, ConfigThemes.Theme theme) {
-        if (width <= 0 || height <= 0 || alpha <= 0.001f) return;
-
-        boolean light = theme != null && theme.isLight();
-        float washAlpha = light ? 0.08f : 0.14f;
-        drawVerticalGradientRect(poseStackOrGraphics, x, y, width, height, 0xFF26050C, 0xFF9F1239, 0xFF140206, alpha * washAlpha);
-
-        int maxFaceW = Math.max(32, width - 24);
-        int maxFaceH = Math.max(32, height - 32);
-        int faceSize = Math.min(maxFaceW, maxFaceH);
-        faceSize = Math.min(136, Math.max(48, (faceSize / 8) * 8));
-        int cellSize = faceSize / 8;
-
-        int faceX = x + (width - faceSize) / 2;
-        int topMargin = 26;
-        int availH = Math.max(faceSize, height - topMargin);
-        int faceY = y + topMargin + (availH - faceSize) / 2;
-
-        float headAlpha = light ? 0.18f : 0.25f;
-        float cutoutAlpha = light ? 0.35f : 0.45f;
-
-        int[] rowCrimsonTop = { 0xFFFB7185, 0xFFF43F5E, 0xFFE11D48, 0xFFF43F5E, 0xFFE11D48, 0xFFBE123C, 0xFF9F1239, 0xFF881337 };
-        int[] rowCrimsonAlt = { 0xFFFDA4AF, 0xFFFB7185, 0xFFF43F5E, 0xFFE11D48, 0xFFBE123C, 0xFF9F1239, 0xFF881337, 0xFF4C0519 };
-
-        for (int r = 0; r < 8; r++) {
-            for (int c = 0; c < 8; c++) {
-                int cx = faceX + c * cellSize;
-                int cy = faceY + r * cellSize;
-                boolean isCutout = CREEPER_MASK[r][c] == 1;
-
-                if (isCutout) {
-                    int darkCol = light ? 0xFF24040A : 0xFF120205;
-                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(darkCol, alpha * cutoutAlpha));
-                } else {
-                    int crimsonCol = ((r + c) % 2 == 0) ? rowCrimsonTop[r] : rowCrimsonAlt[r];
-                    Services.PLATFORM.fill(poseStackOrGraphics, cx, cy, cx + cellSize, cy + cellSize, applyAlpha(crimsonCol, alpha * headAlpha));
-                }
-            }
-        }
-
-        int crimsonBorder = light ? 0xFFBE123C : 0xFFFB7185;
-        drawBorder(poseStackOrGraphics, faceX - 1, faceY - 1, faceSize + 2, faceSize + 2, applyAlpha(crimsonBorder, alpha * (light ? 0.25f : 0.32f)));
     }
 
     // Shared background drawing helpers.

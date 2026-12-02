@@ -1,5 +1,8 @@
 package com.kingodogo.buildscape.item;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
@@ -7,7 +10,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +20,10 @@ public final class ModCreativeTabs {
     public static final CommonId TAB_ID = CommonId.of(BuildscapeCommon.MOD_ID, "buildscape_tab");
     public static final String TAB_TRANSLATION_KEY = "itemGroup.buildscape";
     private static final List<String> ORDERED_ITEM_IDS = loadOrderedItemIds();
+
+    public static boolean shouldSkipFallback(String id) {
+        return id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"));
+    }
 
     private ModCreativeTabs() {}
     public static CreativeModeTab createTab(Map<String, Item> modItems) {
@@ -273,15 +279,15 @@ public final class ModCreativeTabs {
                 "orange_ornament", "yellow_ornament", "lime_ornament", "green_ornament", "cyan_ornament", "light_blue_ornament", "blue_ornament", "purple_ornament",
                 "magenta_ornament", "pink_ornament", "glass_ornament", "tinted_glass_ornament", "big_ornament_template", "big_white_ornament", "big_light_gray_ornament", "big_gray_ornament",
                 "big_black_ornament", "big_brown_ornament", "big_red_ornament", "big_orange_ornament", "big_yellow_ornament", "big_lime_ornament", "big_green_ornament", "big_cyan_ornament",
-                "big_light_blue_ornament", "big_blue_ornament", "big_purple_ornament", "big_magenta_ornament", "big_pink_ornament", "big_glass_ornament", "big_tinted_glass_ornament", "glow_star",
+                "big_light_blue_ornament", "big_blue_ornament", "big_purple_ornament", "big_magenta_ornament", "big_pink_ornament", "big_glass_ornament", "big_tinted_glass_ornament", "gold_ornament_trophy", "glow_star",
                 "white_star", "light_gray_star", "gray_star", "black_star", "brown_star", "red_star", "orange_star", "yellow_star",
                 "lime_star", "green_star", "cyan_star", "light_blue_star", "blue_star", "purple_star", "magenta_star", "pink_star",
-                "festive_star", "festive_star_pattern", "white_string_light", "light_gray_string_light", "gray_string_light", "black_string_light", "brown_string_light", "red_string_light",
+                "festive_star", "festive_star_pattern", "star_trophy", "white_string_light", "light_gray_string_light", "gray_string_light", "black_string_light", "brown_string_light", "red_string_light",
                 "orange_string_light", "yellow_string_light", "lime_string_light", "green_string_light", "cyan_string_light", "light_blue_string_light", "blue_string_light", "purple_string_light",
-                "magenta_string_light", "pink_string_light", "multicolor_string_light", "glow_string_light", "glow_lights", "multicolor_glow_lights", "stringlight_frame", "stringlight_frame_pattern", "glass_jar",
+                "magenta_string_light", "pink_string_light", "multicolor_string_light", "glow_string_light", "iron_saw", "diamond_saw", "netherite_saw", "cube_string_light_template", "tiny_cube_string_light_template", "pointed_string_light_template", "medium_pointed_string_light_template", "tiny_pointed_string_light_template", "string_light_trophy", "glow_lights", "multicolor_glow_lights", "firelight_trophy", "stringlight_frame", "stringlight_frame_pattern", "glass_jar",
                 "white_glass_jar", "light_gray_glass_jar", "gray_glass_jar", "black_glass_jar", "brown_glass_jar", "red_glass_jar", "orange_glass_jar", "yellow_glass_jar",
                 "lime_glass_jar", "green_glass_jar", "cyan_glass_jar", "light_blue_glass_jar", "blue_glass_jar", "purple_glass_jar", "magenta_glass_jar", "pink_glass_jar",
-                "tinted_glass_jar", "golden_jar", "golden_jar_pattern", "festive_lamp", "white_redstone_lamp", "light_gray_redstone_lamp", "gray_redstone_lamp", "black_redstone_lamp",
+                "tinted_glass_jar", "golden_jar", "golden_jar_pattern", "golden_jar_trophy", "festive_lamp", "white_redstone_lamp", "light_gray_redstone_lamp", "gray_redstone_lamp", "black_redstone_lamp",
                 "brown_redstone_lamp", "red_redstone_lamp", "orange_redstone_lamp", "yellow_redstone_lamp", "lime_redstone_lamp", "green_redstone_lamp", "cyan_redstone_lamp", "light_blue_redstone_lamp",
                 "blue_redstone_lamp", "purple_redstone_lamp", "magenta_redstone_lamp", "pink_redstone_lamp", "gleaming_froglight", "ivory_froglight", "ashen_froglight", "onyx_froglight",
                 "dusky_froglight", "scarlet_froglight", "russet_froglight", "ochre_froglight", "verdant_froglight", "veridian_froglight", "tidal_froglight", "cerulean_froglight",
@@ -292,7 +298,7 @@ public final class ModCreativeTabs {
                 "green_item_frame", "cyan_item_frame", "light_blue_item_frame", "blue_item_frame", "purple_item_frame", "magenta_item_frame", "pink_item_frame", "invisible_item_frame",
                 "festive_stocking", "white_festive_stocking", "light_gray_festive_stocking", "gray_festive_stocking", "black_festive_stocking", "brown_festive_stocking", "red_festive_stocking", "orange_festive_stocking",
                 "yellow_festive_stocking", "lime_festive_stocking", "green_festive_stocking", "cyan_festive_stocking", "light_blue_festive_stocking", "blue_festive_stocking", "purple_festive_stocking", "magenta_festive_stocking",
-                "pink_festive_stocking", "decorated_pot", "trapped_decorated_pot", "white_decorated_pot", "white_trapped_decorated_pot", "light_gray_decorated_pot", "light_gray_trapped_decorated_pot", "gray_decorated_pot",
+                "pink_festive_stocking", "emerald_stocking_trophy", "decorated_pot", "trapped_decorated_pot", "white_decorated_pot", "white_trapped_decorated_pot", "light_gray_decorated_pot", "light_gray_trapped_decorated_pot", "gray_decorated_pot",
                 "gray_trapped_decorated_pot", "black_decorated_pot", "black_trapped_decorated_pot", "brown_decorated_pot", "brown_trapped_decorated_pot", "red_decorated_pot", "red_trapped_decorated_pot", "orange_decorated_pot",
                 "orange_trapped_decorated_pot", "yellow_decorated_pot", "yellow_trapped_decorated_pot", "lime_decorated_pot", "lime_trapped_decorated_pot", "green_decorated_pot", "green_trapped_decorated_pot", "cyan_decorated_pot",
                 "cyan_trapped_decorated_pot", "light_blue_decorated_pot", "light_blue_trapped_decorated_pot", "blue_decorated_pot", "blue_trapped_decorated_pot", "purple_decorated_pot", "purple_trapped_decorated_pot", "magenta_decorated_pot",
@@ -300,8 +306,8 @@ public final class ModCreativeTabs {
                 "deepslate_pillar", "calcite_pillar", "tuff_pillar", "dripstone_pillar", "sulfur_pillar", "cinnabar_pillar", "packed_mud_pillar", "netherrack_pillar",
                 "obsidian_pillar", "blackstone_pillar", "basalt_pillar", "quartz_pillar", "blue_ice_pillar", "amethyst_pillar", "copper_pillar", "exposed_copper_pillar",
                 "weathered_copper_pillar", "oxidized_copper_pillar", "prismarine_pillar", "dark_prismarine_pillar", "sculk_pillar", "ashenking_gold_pillar", "ashenking_diamond_pillar", "ashenking_emerald_pillar",
-                "ashenking_netherite_pillar", "ancient_ashen_scroll", "wrench", "iron_hammer", "diamond_hammer", "netherite_hammer", "copper_biome_brush", "diamond_biome_brush",
-                "netherite_biome_brush", "iron_saw", "diamond_saw", "netherite_saw", "cube_string_light_template", "tiny_cube_string_light_template", "pointed_string_light_template", "medium_pointed_string_light_template", "tiny_pointed_string_light_template", "festive_glint_shard", "muff_block", "builders_workbench", "builders_pouch", "cascade_block", "cascade_block_no_mist", "bottle_of_mist",
+                "ashenking_netherite_pillar", "stone_pillar_trophy", "gold_pillar_trophy", "emerald_pillar_trophy", "diamond_pillar_trophy", "netherite_pillar_trophy", "ancient_ashen_scroll", "wrench", "iron_hammer", "diamond_hammer", "netherite_hammer", "diamond_hammer_trophy", "gold_buildscape_trophy", "emerald_buildscape_trophy", "diamond_buildscape_trophy", "netherite_buildscape_trophy", "copper_biome_brush", "diamond_biome_brush",
+                "netherite_biome_brush", "festive_glint_shard", "muff_block", "builders_workbench", "builders_pouch", "cascade_block", "cascade_block_no_mist", "bottle_of_mist",
                 "smoke_vent", "confetti", "music_disc_celebration", "music_disc_snowfall", "music_disc_builder", "experience_bucket", "wandering_homemaker_spawn_egg", "festive_wandering_homemaker_spawn_egg",
                 "bamboo_block", "bamboo_block_stairs", "bamboo_block_slab", "bamboo_block_vertical_slab", "bamboo_block_wall", "stripped_bamboo_block", "stripped_bamboo_block_stairs", "stripped_bamboo_block_slab",
                 "stripped_bamboo_block_vertical_slab", "stripped_bamboo_block_wall", "bamboo_shelf", "stripped_bamboo_shelf", "bamboo_wood", "stripped_bamboo_wood", "bamboo_block_button", "bamboo_block_pressure_plate",
@@ -449,15 +455,12 @@ public final class ModCreativeTabs {
     private static List<String> loadOrderedItemIds() {
         if (Services.isVersionCluster("minecraft1182")) return withVerticalStairs(legacyItemOrder());
         List<String> list = new ArrayList<>(3200);
-        try (InputStream in = ModCreativeTabs.class.getResourceAsStream("/data/buildscape/creative_tab_order.txt")) {
+        try (InputStream in = ModCreativeTabs.class.getResourceAsStream("/data/buildscape/creative_tab_order.json")) {
             if (in != null) {
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        String clean = line.trim();
-                        if (!clean.isEmpty() && !clean.startsWith("#")) {
-                            list.add(clean);
-                        }
+                try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                    JsonElement root = JsonParser.parseReader(reader);
+                    if (root != null && root.isJsonArray()) {
+                        flattenJsonArray(root.getAsJsonArray(), list);
                     }
                 }
             }
@@ -471,6 +474,19 @@ public final class ModCreativeTabs {
         for (String color : haze) list.add(hazeIndex++, color + "_haze_bush");
         list.add(list.indexOf("packed_icicle_block") + 1, "ice_crystal");
         return withVerticalStairs(list);
+    }
+
+    private static void flattenJsonArray(JsonArray array, List<String> out) {
+        for (JsonElement element : array) {
+            if (element.isJsonArray()) {
+                flattenJsonArray(element.getAsJsonArray(), out);
+            } else if (element.isJsonPrimitive()) {
+                String clean = element.getAsString().trim();
+                if (!clean.isEmpty()) {
+                    out.add(clean);
+                }
+            }
+        }
     }
 
     private static List<String> withVerticalStairs(List<String> source) {

@@ -73,9 +73,7 @@ public final class FlowerClusterRenderer implements BlockEntityRenderer<FlowerCl
             if (model.isEmpty()) continue;
             pose.pushPose();
             try {
-                pose.translate(OFFSETS[i][0], 0.0f, OFFSETS[i][1]);
-                pose.scale(0.5f, 0.5f, 0.5f);
-                pose.translate(-0.5f, 0.0f, -0.5f);
+                pose.translate(OFFSETS[i][0] - 0.5f, 0.0f, OFFSETS[i][1] - 0.5f);
                 model.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             } finally {
                 pose.popPose();

@@ -623,6 +623,51 @@ public interface IPlatformAdapter {
     default void updateArmorStand(net.minecraft.world.entity.Entity armorStand, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, boolean isStandItem) {
     }
 
+    default void configureHollowArmorStand(net.minecraft.world.entity.Entity entity, boolean showArms,
+                                           boolean noBasePlate, int posePreset,
+                                           net.minecraft.world.item.ItemStack[] slots) {
+        if (!(entity instanceof net.minecraft.world.entity.decoration.ArmorStand stand)) return;
+        updateArmorStand(stand, net.minecraft.world.item.ItemStack.EMPTY, null, true);
+        stand.setInvisible(false);
+        stand.setNoGravity(true);
+        stand.setShowArms(showArms);
+        stand.setNoBasePlate(noBasePlate);
+        for (net.minecraft.world.entity.EquipmentSlot eq : net.minecraft.world.entity.EquipmentSlot.values()) {
+            int idx = com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData.indexFor(eq);
+            if (idx < 0) continue;
+            net.minecraft.world.item.ItemStack item = (slots != null && idx < slots.length && slots[idx] != null)
+                    ? slots[idx].copy() : net.minecraft.world.item.ItemStack.EMPTY;
+            stand.setItemSlot(eq, item);
+        }
+        switch (posePreset) {
+            case 1 -> {
+                stand.setHeadPose(new net.minecraft.core.Rotations(-5.0F, 0.0F, 0.0F));
+                stand.setRightArmPose(new net.minecraft.core.Rotations(-110.0F, -10.0F, 10.0F));
+                stand.setLeftArmPose(new net.minecraft.core.Rotations(15.0F, 0.0F, -10.0F));
+            }
+            case 2 -> {
+                stand.setHeadPose(new net.minecraft.core.Rotations(0.0F, -10.0F, 0.0F));
+                stand.setRightArmPose(new net.minecraft.core.Rotations(-60.0F, -20.0F, 0.0F));
+                stand.setLeftArmPose(new net.minecraft.core.Rotations(-35.0F, 25.0F, 0.0F));
+            }
+            case 3 -> {
+                stand.setHeadPose(new net.minecraft.core.Rotations(-10.0F, 12.0F, 0.0F));
+                stand.setRightArmPose(new net.minecraft.core.Rotations(-140.0F, 10.0F, 20.0F));
+                stand.setLeftArmPose(new net.minecraft.core.Rotations(-15.0F, 0.0F, -10.0F));
+            }
+            case 4 -> {
+                stand.setHeadPose(new net.minecraft.core.Rotations(5.0F, 10.0F, -5.0F));
+                stand.setRightArmPose(new net.minecraft.core.Rotations(-15.0F, 0.0F, 12.0F));
+                stand.setLeftArmPose(new net.minecraft.core.Rotations(-10.0F, 0.0F, -12.0F));
+            }
+            default -> {
+                stand.setHeadPose(new net.minecraft.core.Rotations(0.0F, 0.0F, 0.0F));
+                stand.setRightArmPose(new net.minecraft.core.Rotations(-15.0F, 0.0F, 10.0F));
+                stand.setLeftArmPose(new net.minecraft.core.Rotations(-10.0F, 0.0F, -10.0F));
+            }
+        }
+    }
+
     default net.minecraft.world.entity.Entity createMobPillarEntity(net.minecraft.world.item.ItemStack spawnEggStack, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Object mobState) {
         return null;
     }

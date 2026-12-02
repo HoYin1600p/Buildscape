@@ -2,7 +2,12 @@ package com.kingodogo.buildscape.adapter.client;
 
 import com.kingodogo.buildscape.block.HollowLogBlock;
 import com.kingodogo.buildscape.block.HollowLogBlockEntity;
+import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.block.hollow.HollowLogDisplayHandler;
+import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
 import com.kingodogo.buildscape.client.renderer.HollowLogBlockEntityRenderer;
+import com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient;
+import com.kingodogo.buildscape.platform.Services;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -12,23 +17,29 @@ import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlockEntity, HollowLogRenderer.State> {
     public static final class State extends BlockEntityRenderState {
         final BlockModelRenderState decoration = new BlockModelRenderState();
         final BlockModelRenderState negativeGlass = new BlockModelRenderState();
         final BlockModelRenderState positiveGlass = new BlockModelRenderState();
+        final Matrix4f decorationTransform = new Matrix4f();
+        final Matrix4f entityTransform = new Matrix4f();
+        EntityRenderState displayEntity;
+        int decorationLight;
         Direction.Axis axis;
-        int decorationKind;
         HollowLogBlockEntityRenderer.FluidDisplay fluid;
     }
 
@@ -43,9 +54,50 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         BlockState block = entity.getBlockState();
         state.axis = block.hasProperty(HollowLogBlock.AXIS) ? block.getValue(HollowLogBlock.AXIS) : Direction.Axis.Y;
         BlockState decoration = entity.getDecorationState();
-        state.decorationKind = decoration != null && decoration.getBlock() instanceof FlowerPotBlock ? 1
-                : decoration != null && decoration.getBlock() instanceof HollowLogBlock ? 2 : 0;
+        HollowLogRenderConfig cfg = entity.getRenderConfig();
+        state.decorationLight = cfg.resolveLight(state.lightCoords);
+        state.decorationTransform.identity();
+        if (decoration != null && !decoration.isAir()) {
+            PoseStack decPose = new PoseStack();
+            cfg.applyTransform(decPose, state.axis,
+                    HollowLogDisplayHandler.defaultScaleForBlock(decoration),
+                    HollowLogDisplayHandler.defaultBaseYForBlock(decoration), true);
+            state.decorationTransform.set(decPose.last().pose());
+        }
         extractModel(entity, decoration, state.decoration);
+
+        state.displayEntity = null;
+        state.entityTransform.identity();
+        if (entity.getLevel() != null) {
+            HollowLogArmorStandData standData = entity.getArmorStandData();
+            ItemStack displayItem = entity.getDisplayItem();
+            if (standData != null && standData.isPresent()) {
+                ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(entity.getLevel(), entity.getBlockPos(), standData);
+                if (stand != null) {
+                    HollowLogDisplayClient.zeroEntityRotations(stand);
+                    PoseStack ePose = new PoseStack();
+                    cfg.applyTransform(ePose, state.axis, 0.36F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                    Services.PLATFORM.rotateY(ePose, -standData.getYaw());
+                    state.entityTransform.set(ePose.last().pose());
+                    state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(stand, partialTick);
+                    state.displayEntity.lightCoords = state.decorationLight;
+                    state.displayEntity.shadowRadius = 0.0F;
+                    state.displayEntity.shadowPieces.clear();
+                }
+            } else if (displayItem != null && !displayItem.isEmpty() && Services.PLATFORM.isSpawnEgg(displayItem)) {
+                Entity mob = HollowLogDisplayClient.getOrCreateDisplayEntity(entity.getLevel(), entity.getBlockPos(), displayItem);
+                if (mob != null) {
+                    HollowLogDisplayClient.zeroEntityRotations(mob);
+                    PoseStack ePose = new PoseStack();
+                    cfg.applyTransform(ePose, state.axis, 0.35F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                    state.entityTransform.set(ePose.last().pose());
+                    state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(mob, partialTick);
+                    state.displayEntity.lightCoords = state.decorationLight;
+                    state.displayEntity.shadowRadius = 0.0F;
+                    state.displayEntity.shadowPieces.clear();
+                }
+            }
+        }
         BlockState negative = entity.getGlassCoverNeg(), positive = entity.getGlassCoverPos();
         extractModel(entity, negative, state.negativeGlass);
         extractModel(entity, positive, state.positiveGlass);
@@ -86,15 +138,16 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         if (!state.decoration.isEmpty()) {
             pose.pushPose();
             try {
-                if (state.decorationKind == 1) {
-                    pose.translate(0.5, 0.125, 0.5);
-                    pose.scale(0.85F, 0.85F, 0.85F);
-                    pose.translate(-0.5, 0, -0.5);
-                } else if (state.decorationKind != 2) {
-                    pose.translate(0.0625, 0.0625, 0.0625);
-                    pose.scale(0.875F, 0.875F, 0.875F);
-                }
-                state.decoration.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+                pose.mulPose(state.decorationTransform);
+                state.decoration.submit(pose, collector, state.decorationLight, OverlayTexture.NO_OVERLAY, 0);
+            } finally { pose.popPose(); }
+        }
+        if (state.displayEntity != null) {
+            pose.pushPose();
+            try {
+                pose.mulPose(state.entityTransform);
+                Minecraft.getInstance().getEntityRenderDispatcher()
+                        .submit(state.displayEntity, camera, 0, 0, 0, pose, collector);
             } finally { pose.popPose(); }
         }
         submitGlass(state.negativeGlass, state, false, pose, collector);

@@ -2704,6 +2704,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override public void renderFillBox(com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, float r, float g, float b, float a) { com.kingodogo.buildscape.adapter.client.ClientWorldHooks.renderFillBox(poseStack, bufferSource, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, a); }
 
     @Override public boolean isScreenOpen() { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.isScreenOpen(); }
+    @Override public boolean isKeyDown(int key) { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.isKeyDown(key); }
 
     @Override public net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getCameraPosition(camera); }
     @Override public net.minecraft.world.phys.Vec3 getMainCameraPosition() { return net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position(); }

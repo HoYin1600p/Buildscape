@@ -1662,6 +1662,31 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
             };
+        } else if ("FlowerClusterBlock".equals(def.getBlockType())) {
+            return new com.kingodogo.buildscape.block.FlowerClusterBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    return onUpdateShape(state, direction, adjacentState, level, pos, adjacentPos);
+                }
+                @Override
+                protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, hand, hit);
+                }
+                @Override
+                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                }
+                @Override
+                public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+                    onRemove(state, level, pos, Blocks.AIR.defaultBlockState(), false);
+                    return super.playerWillDestroy(level, pos, state, player);
+                }
+                @Override
+                protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+                    onRemove(state, level, pos, Blocks.AIR.defaultBlockState(), isMoving);
+                    super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+                }
+            };
         } else if (def.isFrostRose()) {
             return new FrostRoseBlock(props) {
                 @Override

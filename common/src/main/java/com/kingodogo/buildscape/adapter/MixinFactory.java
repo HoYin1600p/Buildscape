@@ -216,22 +216,30 @@ public class MixinFactory implements IMixinFactory {
                 }
             }
 
-            Map<ItemStack, ItemStack> insertAfter = new IdentityHashMap<>();
+            Map<ItemStack, List<ItemStack>> insertAfter = new IdentityHashMap<>();
             Set<ItemStack> moved = Collections.newSetFromMap(new IdentityHashMap<>());
             for (Map.Entry<ResourceLocation, ItemStack> entry : stacksById.entrySet()) {
                 ResourceLocation id = entry.getKey();
                 String path = id.getPath();
-                if (!"buildscape".equals(id.getNamespace()) || !path.endsWith("_vertical_slab")) {
+                if (!"buildscape".equals(id.getNamespace())) continue;
+                String base;
+                String vanillaSuffix;
+                if (path.endsWith("_vertical_slab")) {
+                    base = path.substring(0, path.length() - "_vertical_slab".length());
+                    vanillaSuffix = "_slab";
+                } else if (path.endsWith("_vertical_stairs")) {
+                    base = path.substring(0, path.length() - "_vertical_stairs".length());
+                    vanillaSuffix = "_stairs";
+                } else {
                     continue;
                 }
 
-                String base = path.substring(0, path.length() - "_vertical_slab".length());
-                ItemStack anchor = stacksById.get(new ResourceLocation("minecraft", base + "_slab"));
+                ItemStack anchor = stacksById.get(new ResourceLocation("minecraft", base + vanillaSuffix));
                 if (anchor == null) {
                     anchor = stacksById.get(new ResourceLocation("minecraft", base));
                 }
                 if (anchor != null) {
-                    insertAfter.put(anchor, entry.getValue());
+                    insertAfter.computeIfAbsent(anchor, k -> new ArrayList<>()).add(entry.getValue());
                     moved.add(entry.getValue());
                 }
             }
@@ -240,9 +248,9 @@ public class MixinFactory implements IMixinFactory {
             for (ItemStack stack : items) {
                 if (!moved.contains(stack)) {
                     ordered.add(stack);
-                    ItemStack verticalSlab = insertAfter.get(stack);
-                    if (verticalSlab != null) {
-                        ordered.add(verticalSlab);
+                    List<ItemStack> following = insertAfter.get(stack);
+                    if (following != null) {
+                        ordered.addAll(following);
                     }
                 }
             }

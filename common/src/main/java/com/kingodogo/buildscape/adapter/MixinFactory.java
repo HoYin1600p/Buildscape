@@ -214,17 +214,17 @@ public class MixinFactory implements IMixinFactory {
         // Buildscape tab holds them, so they are added to the vanilla tab that holds their anchor.
         for (Item item : BuiltInRegistries.ITEM) {
             var id = BuiltInRegistries.ITEM.getKey(item);
-            if (!id.getNamespace().equals("buildscape") || !id.getPath().endsWith("_vertical_slab") || byId.containsKey(id)) continue;
+            if (!id.getNamespace().equals("buildscape") || !isVanillaVerticalVariant(id.getPath()) || byId.containsKey(id)) continue;
             if (vanillaAnchor(byId, id) != null) byId.put(id, new ItemStack(item));
         }
-        java.util.Map<ItemStack, ItemStack> insertAfter = new java.util.IdentityHashMap<>();
+        java.util.Map<ItemStack, List<ItemStack>> insertAfter = new java.util.IdentityHashMap<>();
         Set<ItemStack> moved = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (java.util.Map.Entry<net.minecraft.resources.ResourceLocation, ItemStack> entry : byId.entrySet()) {
             var id = entry.getKey();
-            if (!id.getNamespace().equals("buildscape") || !id.getPath().endsWith("_vertical_slab")) continue;
+            if (!id.getNamespace().equals("buildscape") || !isVanillaVerticalVariant(id.getPath())) continue;
             ItemStack anchor = vanillaAnchor(byId, id);
             if (anchor != null) {
-                insertAfter.put(anchor, entry.getValue());
+                insertAfter.computeIfAbsent(anchor, k -> new ArrayList<>()).add(entry.getValue());
                 moved.add(entry.getValue());
             }
         }
@@ -232,16 +232,31 @@ public class MixinFactory implements IMixinFactory {
         for (ItemStack stack : items) {
             if (moved.contains(stack)) continue;
             ordered.add(stack);
-            ItemStack following = insertAfter.get(stack);
-            if (following != null) ordered.add(following);
+            List<ItemStack> following = insertAfter.get(stack);
+            if (following != null) ordered.addAll(following);
         }
         items.clear();
         items.addAll(ordered);
     }
 
+    private static boolean isVanillaVerticalVariant(String path) {
+        return path.endsWith("_vertical_slab") || path.endsWith("_vertical_stairs");
+    }
+
     private static ItemStack vanillaAnchor(java.util.Map<net.minecraft.resources.ResourceLocation, ItemStack> byId, net.minecraft.resources.ResourceLocation id) {
-        String base = id.getPath().substring(0, id.getPath().length() - "_vertical_slab".length());
-        ItemStack anchor = byId.get(new net.minecraft.resources.ResourceLocation(base + "_slab"));
+        String path = id.getPath();
+        String base;
+        String suffix;
+        if (path.endsWith("_vertical_slab")) {
+            base = path.substring(0, path.length() - "_vertical_slab".length());
+            suffix = "_slab";
+        } else if (path.endsWith("_vertical_stairs")) {
+            base = path.substring(0, path.length() - "_vertical_stairs".length());
+            suffix = "_stairs";
+        } else {
+            return null;
+        }
+        ItemStack anchor = byId.get(new net.minecraft.resources.ResourceLocation(base + suffix));
         return anchor != null ? anchor : byId.get(new net.minecraft.resources.ResourceLocation(base));
     }
 

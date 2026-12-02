@@ -1048,6 +1048,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isStar()) {
+            props.lightLevel(state -> state.getValue(StarBlock.LIT) ? 15 : 0);
             return new StarBlock(props) {
                 @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     return onUpdateShape(super.updateShape(state, direction, neighborState, level, pos, neighborPos), direction, neighborState, level, pos, neighborPos);
@@ -1273,6 +1274,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isStringLight()) {
+            props.lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : def.getProperties().getLightLevel());
             return new StringLightBlock(props) {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {

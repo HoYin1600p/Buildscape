@@ -1009,7 +1009,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                     for (Map.Entry<String, Item> entry : items.entrySet()) {
-                        if (added.add(entry.getKey())) {
+                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey()) && added.add(entry.getKey())) {
                             output.accept(new ItemStack(entry.getValue()));
                         }
                     }

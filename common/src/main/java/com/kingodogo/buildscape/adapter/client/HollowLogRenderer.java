@@ -76,7 +76,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 if (stand != null) {
                     HollowLogDisplayClient.zeroEntityRotations(stand);
                     PoseStack ePose = new PoseStack();
-                    cfg.applyTransform(ePose, state.axis, 0.36F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                    cfg.applyTransform(ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
                     Services.PLATFORM.rotateY(ePose, -standData.getYaw());
                     state.entityTransform.set(ePose.last().pose());
                     state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(stand, partialTick);

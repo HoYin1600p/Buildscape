@@ -89,7 +89,17 @@ if (!tasks.isEmpty()) {
     }
 }
 
-def rootOnlyTasks = ['collectModJars', 'buildTarget', 'cleanTarget', 'runClient', 'runServer'] as Set
+def rootOnlyTasks = ['collectModJars', 'buildTarget', 'cleanTarget', 'runClient', 'runServer', 'listClients'] as Set
+def loaderPrefixes = ['fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge']
+targetsData.each { target ->
+    def mcDigits = target['minecraft'].toString().replace('.', '')
+    target['loaders']?.keySet()?.each { loader ->
+        def prefix = loaderPrefixes[loader]
+        if (prefix) {
+            rootOnlyTasks.add("run${prefix}${mcDigits}".toString())
+        }
+    }
+}
 if (!activeTargets.isEmpty()) {
     activeTargets.each { t ->
         ensureLoaderProject(t.loader)

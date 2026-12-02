@@ -5,21 +5,66 @@ plugins {
 ext.isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
 ext.gradlewScript = file(ext.isWindows ? 'gradlew.bat' : 'gradlew').absolutePath
 
-def configureJavaHome(Exec task, String loader = 'fabric') {
-    def localProps = new Properties()
-    def localFile = file('local.properties')
-    if (localFile.isFile()) {
-        localFile.withInputStream { localProps.load(it) }
+def loadPropertiesFile(File f) {
+    def props = new Properties()
+    if (f.isFile()) {
+        f.withInputStream { props.load(it) }
     }
-    def preferred = (loader == 'forge')
-        ? (localProps.getProperty('java.21.home') ?: System.getenv('JAVA_21_HOME') ?: localProps.getProperty('java.25.home') ?: System.getenv('JAVA_25_HOME'))
-        : (localProps.getProperty('java.25.home') ?: System.getenv('JAVA_25_HOME') ?: localProps.getProperty('java.21.home') ?: System.getenv('JAVA_21_HOME'))
-    def javaHome = preferred ?: System.getenv('JAVA_HOME') ?: System.getProperty('java.home')
-    if (javaHome) {
-        def dir = file(javaHome)
-        if (dir.isDirectory()) {
-            task.environment 'JAVA_HOME', dir.absolutePath
+    return props
+}
+
+def resolveJdkHome(String majorVersion, Properties localProps) {
+    def fromProps = localProps.getProperty("java.${majorVersion}.home")
+    if (fromProps && file(fromProps).isDirectory()) return file(fromProps).absolutePath
+    def fromEnv = System.getenv("JAVA_${majorVersion}_HOME")
+    if (fromEnv && file(fromEnv).isDirectory()) return file(fromEnv).absolutePath
+    def candidates = []
+    [
+        new File(System.getProperty('user.home'), '.jdks'),
+        new File('C:/Program Files/Eclipse Adoptium'),
+        new File('C:/Program Files/Java'),
+        new File('/usr/lib/jvm')
+    ].each { root ->
+        if (root.isDirectory()) {
+            root.listFiles()?.each { sub ->
+                if (sub.isDirectory() && !sub.name.startsWith('.') && (sub.name.contains("-${majorVersion}") || sub.name.startsWith("jdk-${majorVersion}") || sub.name.endsWith("-${majorVersion}"))) {
+                    candidates << sub
+                }
+            }
         }
+    }
+    def found = candidates.find { new File(it, isWindows ? 'bin/java.exe' : 'bin/java').isFile() }
+    return found ? found.absolutePath : null
+}
+
+def isLegacyForge6(Properties pins, String loader) {
+    if (loader != 'forge') return false
+    def fg = pins.getProperty('forge.gradle', '')
+    def plugin = pins.getProperty('forge.plugin', '')
+    return plugin != 'xyz.wagyourtail.unimined' && fg.startsWith('6.')
+}
+
+def resolveDaemonJvmVersion(Properties pins, String loader) {
+    return isLegacyForge6(pins, loader) ? '21' : '25'
+}
+
+def configureJavaHome(Exec task, String mc, String loader = 'fabric') {
+    def localProps = loadPropertiesFile(file('local.properties'))
+    def pins = loadPropertiesFile(file("shared/properties/${mc}.properties"))
+    def mcRelease = pins.getProperty('java.release') ?: '21'
+    def daemonVersion = resolveDaemonJvmVersion(pins, loader)
+    ['17', '21', '25'].each { ver ->
+        def home = resolveJdkHome(ver, localProps)
+        if (home) {
+            task.environment "JAVA_${ver}_HOME", home
+        }
+    }
+    def preferred = resolveJdkHome(daemonVersion, localProps)
+        ?: resolveJdkHome(mcRelease, localProps)
+        ?: System.getenv('JAVA_HOME')
+        ?: System.getProperty('java.home')
+    if (preferred && file(preferred).isDirectory()) {
+        task.environment 'JAVA_HOME', file(preferred).absolutePath
     }
 }
 
@@ -28,7 +73,7 @@ def prepareTargetRoot(File rootDir, String mc, String loader) {
     targetDir.mkdirs()
     new File(targetDir, 'settings.gradle').text = "rootProject.name = 'buildscape-${mc}-${loader}'\n"
     new File(targetDir, 'build.gradle').text = new File(rootDir, 'shared/build-logic/target.gradle').text
-    new File(targetDir, 'gradle.properties').text = new File(rootDir, 'gradle.properties').text
+    new File(targetDir, 'gradle.properties').text = new File(rootDir, 'gradle.properties').text + "\nmc=${mc}\nloader=${loader}\n"
     def localProps = new File(rootDir, 'local.properties')
     if (localProps.isFile()) {
         new File(targetDir, 'local.properties').text = localProps.text
@@ -50,8 +95,9 @@ def prepareTargetRoot(File rootDir, String mc, String loader) {
         new File(targetDir, 'gradlew').setExecutable(true)
     }
 
-    def gradleVer = (loader == 'forge' && !mc.startsWith('26.')) ? '8.10.2' : '9.6.0'
-    def daemonJvm = (loader == 'forge' && !mc.startsWith('26.')) ? '21' : '25'
+    def pins = loadPropertiesFile(new File(rootDir, "shared/properties/${mc}.properties"))
+    def gradleVer = isLegacyForge6(pins, loader) ? '8.10.2' : '9.6.0'
+    def daemonJvm = resolveDaemonJvmVersion(pins, loader)
     new File(wrapperDir, 'gradle-wrapper.properties').text = """distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 distributionUrl=https\\://services.gradle.org/distributions/gradle-${gradleVer}-bin.zip
@@ -76,7 +122,7 @@ def executeTarget(Project proj, String mc, String loader, String verb, List<Stri
 tasks.register('buildTarget', Exec) {
     def mc = project.findProperty('mc') ?: '1.20.1'
     def loader = project.findProperty('loader') ?: 'fabric'
-    configureJavaHome(it, loader)
+    configureJavaHome(it, mc, loader)
     doFirst {
         commandLine executeTarget(project, mc, loader, 'build')
     }
@@ -89,7 +135,7 @@ tasks.named('build') {
 tasks.register('cleanTarget', Exec) {
     def mc = project.findProperty('mc') ?: '1.20.1'
     def loader = project.findProperty('loader') ?: 'fabric'
-    configureJavaHome(it, loader)
+    configureJavaHome(it, mc, loader)
     doFirst {
         commandLine executeTarget(project, mc, loader, 'clean')
     }
@@ -104,7 +150,7 @@ tasks.register('runClient', Exec) {
     description = 'Runs the Minecraft client for the specified target (-Pmc=... -Ploader=...)'
     def mc = project.findProperty('mc') ?: '1.20.1'
     def loader = project.findProperty('loader') ?: 'fabric'
-    configureJavaHome(it, loader)
+    configureJavaHome(it, mc, loader)
     doFirst {
         commandLine executeTarget(project, mc, loader, 'runClient')
     }
@@ -115,9 +161,49 @@ tasks.register('runServer', Exec) {
     description = 'Runs the Minecraft server for the specified target (-Pmc=... -Ploader=...)'
     def mc = project.findProperty('mc') ?: '1.20.1'
     def loader = project.findProperty('loader') ?: 'fabric'
-    configureJavaHome(it, loader)
+    configureJavaHome(it, mc, loader)
     doFirst {
         commandLine executeTarget(project, mc, loader, 'runServer')
+    }
+}
+
+tasks.register('listClients') {
+    group = 'minecraft run'
+    description = 'Lists every Minecraft client run command across all versions and loaders'
+    doLast {
+        def targetsJson = new groovy.json.JsonSlurper().parse(file('targets.json'))
+        def loaderDisplay = ['fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge']
+        targetsJson['targets'].each { t ->
+            def mc = t['minecraft']
+            def mcDigits = mc.toString().replace('.', '')
+            t['loaders'].each { loader, info ->
+                def status = (info instanceof Map ? info['status'] : 'verified')
+                def shortTask = "run${loaderDisplay[loader] ?: loader.capitalize()}${mcDigits}"
+                println "${mc} | ${loader} (${status}): ./gradlew ${shortTask}   |   ./gradlew :${loader}:${mc}:runClient"
+            }
+        }
+    }
+}
+
+def loaderTaskNames = ['fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge']
+def targetsJsonFile = file('targets.json')
+if (targetsJsonFile.isFile()) {
+    def targetsJson = new groovy.json.JsonSlurper().parse(targetsJsonFile)
+    targetsJson['targets']?.each { t ->
+        def mc = t['minecraft'].toString()
+        def mcDigits = mc.replace('.', '')
+        t['loaders']?.keySet()?.each { loader ->
+            def label = loaderTaskNames[loader] ?: loader.capitalize()
+            tasks.register("run${label}${mcDigits}", Exec) {
+                group = 'minecraft run'
+                description = "Runs the ${label} ${mc} Minecraft client"
+                configureJavaHome(it, mc, loader)
+                doFirst {
+                    def extra = project.hasProperty('withJei') ? ["-PwithJei=${project.property('withJei')}".toString()] : []
+                    commandLine executeTarget(project, mc, loader, 'runClient', extra)
+                }
+            }
+        }
     }
 }
 

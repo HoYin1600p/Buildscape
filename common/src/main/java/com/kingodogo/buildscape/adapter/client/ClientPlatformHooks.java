@@ -443,7 +443,9 @@ public final class ClientPlatformHooks {
     }
 
     public static boolean isKeyDown(int key) {
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(key);
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return mc != null && mc.getWindow() != null
+                && com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key);
     }
 
     public static net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) {

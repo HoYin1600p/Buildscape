@@ -34,9 +34,7 @@ public final class FlowerClusterBlockEntityRenderer {
             }
             BlockState flowerState = bi.getBlock().defaultBlockState();
             poseStack.pushPose();
-            poseStack.translate(OFFSETS[i][0], 0.0f, OFFSETS[i][1]);
-            poseStack.scale(0.5f, 0.5f, 0.5f);
-            poseStack.translate(-0.5f, 0.0f, -0.5f);
+            poseStack.translate(OFFSETS[i][0] - 0.5f, 0.0f, OFFSETS[i][1] - 0.5f);
             Services.PLATFORM.renderBlockModelWithTint(flowerState, be.getBlockPos(), be.getLevel(),
                     poseStack, buffer, packedLight, packedOverlay);
             poseStack.popPose();

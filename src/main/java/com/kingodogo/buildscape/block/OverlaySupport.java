@@ -100,11 +100,9 @@ public final class OverlaySupport {
             return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH);
         }
 
-        if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof CushionBlock)) {
+        if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof CushionBlock)
+                && !(below.getBlock() instanceof FlowerClusterBlock)) {
             VoxelShape belowShape = below.getCollisionShape(level, belowPos);
-            if (belowShape.isEmpty()) {
-                belowShape = below.getShape(level, belowPos);
-            }
             if (!belowShape.isEmpty()) {
                 double maxY = belowShape.max(Direction.Axis.Y);
                 if (maxY > 0.01D && maxY <= 0.70D) {

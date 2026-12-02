@@ -59,10 +59,13 @@ public final class WorldTabHelper {
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Shulker Box Preview", "Preview shulker box inventory contents on hover.", shulkerPeek, mouseX, mouseY, alpha);
         curY += h + gap;
 
+        screen.renderSectionDivider(graphics, font, x, curY, w, "World Rules", alpha);
+        curY += 14;
+
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Cushion Entities", "Place cushions as seating entities on shaped surfaces.", cushionEntities, mouseX, mouseY, alpha);
         curY += h + gap;
 
-        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Flush Overlays", "Make snow and moss overlays sit flush on slabs, stairs, and flowers.", flushOverlays, mouseX, mouseY, alpha);
+        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Flush Overlays", "Make snow and moss overlays sit flush on slabs and stairs.", flushOverlays, mouseX, mouseY, alpha);
         curY += h + gap;
 
         if (com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED) {
@@ -72,9 +75,6 @@ public final class WorldTabHelper {
             screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Flower Stacking", "Stack up to 4 different flowers into block quadrants.", flowerStacking, mouseX, mouseY, alpha);
             curY += h + gap;
         }
-
-        screen.renderSectionDivider(graphics, font, x, curY, w, "World Rules", alpha);
-        curY += 14;
 
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Fast Leaf Decay", "Leaves decay rapidly when tree trunks are broken.", fastLeaves, mouseX, mouseY, alpha);
         curY += h + gap;
@@ -133,7 +133,10 @@ public final class WorldTabHelper {
         }
         curY += h + gap;
 
+        curY += 14;
+
         if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+            if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null
                     ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CUSHION_ENTITIES, ModGameRules.clientCushionEntities)
                     : CosmeticsConfig.get().getCushionEntities(playerUuid);
@@ -148,6 +151,7 @@ public final class WorldTabHelper {
         curY += h + gap;
 
         if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+            if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null
                     ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FLUSH_OVERLAYS, ModGameRules.clientFlushOverlays)
                     : ModGameRules.clientFlushOverlays;
@@ -162,6 +166,7 @@ public final class WorldTabHelper {
 
         if (com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED) {
             if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+                if (!screen.requireConfigModificationAccess()) return true;
                 boolean cur = level != null
                         ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FLOWER_STACKING, ModGameRules.clientFlowerStacking)
                         : ModGameRules.clientFlowerStacking;
@@ -174,8 +179,6 @@ public final class WorldTabHelper {
             }
             curY += h + gap;
         }
-
-        curY += 14;
 
         if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
             if (!screen.requireConfigModificationAccess()) return true;

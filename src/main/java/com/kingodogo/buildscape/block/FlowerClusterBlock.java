@@ -36,7 +36,7 @@ public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInt
 
     public static final boolean FEATURE_ENABLED = true;
 
-    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 8.0D, 16.0D);
+    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 12.0D, 16.0D);
 
     public FlowerClusterBlock(BlockBehaviour.Properties properties) {
         super(properties);

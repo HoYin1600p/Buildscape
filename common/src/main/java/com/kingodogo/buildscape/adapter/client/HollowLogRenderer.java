@@ -61,21 +61,27 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         state.decorationTransform.identity();
         if (decoration != null && !decoration.isAir()) {
             PoseStack decPose = new PoseStack();
-            cfg.applyTransform(decPose, state.axis,
-                    HollowLogDisplayHandler.defaultScaleForBlock(decoration),
-                    HollowLogDisplayHandler.defaultBaseYForBlock(decoration), true);
+            if (HollowLogDisplayHandler.isSoilPanel(decoration, state.axis)) {
+                decPose.translate(0.125D, 0.75D, 0.125D);
+                decPose.scale(0.75F, 0.25F, 0.75F);
+            } else {
+                cfg.applyTransform(decPose, state.axis,
+                        HollowLogDisplayHandler.defaultScaleForBlock(decoration),
+                        HollowLogDisplayHandler.defaultBaseYForBlock(decoration), true);
+            }
             state.decorationTransform.set(decPose.last().pose());
         }
         extractModel(entity, decoration, state.decoration);
 
         state.plantedCrop.clear();
         state.plantedTransform.identity();
-        if (decoration != null && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
+        if (state.axis == Direction.Axis.Y && decoration != null
+                && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
                 && entity.getDisplayItem() != null && !entity.getDisplayItem().isEmpty()
                 && entity.getDisplayItem().getItem() instanceof net.minecraft.world.item.BlockItem cropBi) {
             PoseStack cropPose = new PoseStack();
-            cropPose.translate(0.5D, HollowLogRenderConfig.INTERIOR_MIN + 0.68D, 0.5D);
-            cropPose.scale(0.55F, 0.55F, 0.55F);
+            cropPose.translate(0.5D, 1.0D, 0.5D);
+            cropPose.scale(0.65F, 0.65F, 0.65F);
             cropPose.translate(-0.5D, 0.0D, -0.5D);
             state.plantedTransform.set(cropPose.last().pose());
             extractModel(entity, cropBi.getBlock().defaultBlockState(), state.plantedCrop);

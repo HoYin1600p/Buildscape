@@ -104,26 +104,19 @@ public class HollowLogArmorStandData {
         if (!present || player == null) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
 
-        // Shift + empty hand removes the entire Armor Stand and its equipment.
+        // Shift + empty hand cycles the Armor Stand pose (sneak + left-click removes the stand).
         if (held.isEmpty() && player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
+            if (!level.isClientSide()) {
+                posePreset = (posePreset + 1) % POSE_COUNT;
+                Services.PLATFORM.playStonePlace(level, pos);
+            }
+            return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
         // Customization tools (work without removing the Armor Stand).
         if (held.is(Items.SHEARS)) {
             if (!level.isClientSide()) {
                 showArms = !showArms;
-                Services.PLATFORM.playStonePlace(level, pos);
-            }
-            return Services.PLATFORM.sidedSuccess(level.isClientSide());
-        }
-        if (held.is(Items.STICK)) {
-            if (!level.isClientSide()) {
-                if (player.isShiftKeyDown()) {
-                    yaw = (yaw + 45.0F) % 360.0F;
-                } else {
-                    posePreset = (posePreset + 1) % POSE_COUNT;
-                }
                 Services.PLATFORM.playStonePlace(level, pos);
             }
             return Services.PLATFORM.sidedSuccess(level.isClientSide());

@@ -130,4 +130,41 @@ public final class OverlaySupport {
     public static BlockState resolve(BlockState state, LevelReader level, BlockPos pos) {
         return resolve(state, (BlockGetter) level, pos);
     }
+
+    public static boolean tryBreakOverlayAbove(net.minecraft.world.level.Level level, BlockPos pos,
+                                               net.minecraft.world.entity.player.Player player) {
+        if (level == null || pos == null || player == null) {
+            return false;
+        }
+        BlockPos abovePos = pos.above();
+        BlockState aboveState = level.getBlockState(abovePos);
+        if (!(aboveState.getBlock() instanceof SnowOverlayBlock)
+                && !(aboveState.getBlock() instanceof MossOverlayBlock)) {
+            return false;
+        }
+        VoxelShape overlayShape = shapeFor(aboveState);
+        if (overlayShape.isEmpty()) {
+            return false;
+        }
+        net.minecraft.world.phys.Vec3 start = player.getEyePosition(1.0F);
+        net.minecraft.world.phys.Vec3 end = start.add(player.getViewVector(1.0F).scale(8.0D));
+        java.util.Optional<net.minecraft.world.phys.Vec3> overlayHit =
+                overlayShape.bounds().move(abovePos).clip(start, end);
+        if (overlayHit.isEmpty()) {
+            return false;
+        }
+        double overlayDistSq = overlayHit.get().distanceToSqr(start);
+        VoxelShape bottomShape = level.getBlockState(pos).getShape(level, pos);
+        if (!bottomShape.isEmpty()) {
+            java.util.Optional<net.minecraft.world.phys.Vec3> bottomHit =
+                    bottomShape.bounds().move(pos).clip(start, end);
+            if (bottomHit.isPresent() && bottomHit.get().distanceToSqr(start) + 1.0E-4D < overlayDistSq) {
+                return false;
+            }
+        }
+        if (!level.isClientSide()) {
+            level.destroyBlock(abovePos, !player.getAbilities().instabuild, player);
+        }
+        return true;
+    }
 }

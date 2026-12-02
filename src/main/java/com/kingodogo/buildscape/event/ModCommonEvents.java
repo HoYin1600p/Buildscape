@@ -150,6 +150,12 @@ public final class ModCommonEvents {
         if (com.kingodogo.buildscape.block.FlowerClusterBlock.tryBreakSingleQuadrant(level, pos, player)) {
             return InteractionResult.SUCCESS;
         }
+        if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         if (held.getItem() instanceof com.kingodogo.buildscape.item.SawItem saw && player.isShiftKeyDown()) {
             saw.handleLeftClickBlock(held, level, pos, player);

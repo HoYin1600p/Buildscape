@@ -80,9 +80,9 @@ public class HollowLogRenderConfig {
     public void setClampToInterior(boolean clampToInterior) { this.clampToInterior = clampToInterior; }
 
     public float cycleScalePreset() {
-        if (scale <= 0.01F) scale = 0.55F;
-        else if (scale < 0.70F) scale = 0.75F;
-        else if (scale < 0.85F) scale = 0.36F;
+        if (scale <= 0.01F) scale = 0.36F;
+        else if (scale < 0.45F) scale = 0.55F;
+        else if (scale < 0.65F) scale = 0.75F;
         else scale = 0.0F;
         return scale;
     }

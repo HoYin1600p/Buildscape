@@ -175,7 +175,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             return getPottedBlockState(item) != null
                     || Services.PLATFORM.isArmor(stack)
                     || Services.PLATFORM.isElytra(stack)
-                    || item == Items.STICK
                     || item == Items.SHEARS
                     || item == Items.COMPASS
                     || item == Items.GLOW_INK_SAC
@@ -189,6 +188,33 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     && (isPotAllowed || isValidFullBlockDecoration(block));
         }
         return false;
+    }
+
+    public static boolean tryRemoveArmorStandOnLeftClick(Level level, BlockPos pos, Player player) {
+        if (level == null || pos == null || player == null || !player.isShiftKeyDown()) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof HollowLogBlock)) {
+            return false;
+        }
+        if (!(level.getBlockEntity(pos) instanceof HollowLogBlockEntity hollowBe)
+                || !hollowBe.getArmorStandData().isPresent()) {
+            return false;
+        }
+        if (!level.isClientSide()) {
+            for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
+                popResource(level, pos, drop);
+            }
+            hollowBe.getArmorStandData().clear();
+            hollowBe.getRenderConfig().reset();
+            hollowBe.syncDecorationChange();
+            if (state.hasProperty(HAS_DECORATION) && state.getValue(HAS_DECORATION)) {
+                level.setBlock(pos, state.setValue(HAS_DECORATION, false), 3);
+            }
+            Services.PLATFORM.playGrassBreak(level, pos);
+        }
+        return true;
     }
 
     @Override

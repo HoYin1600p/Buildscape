@@ -38,6 +38,7 @@ public final class RenderFactory {
         target.register(ModBlockEntities.GLASS_JAR_TYPE, context -> new com.kingodogo.buildscape.adapter.client.GlassJarRenderer());
         target.register(ModBlockEntities.SHELF_TYPE, context -> new com.kingodogo.buildscape.adapter.client.ShelfBlockRenderer());
         target.register(ModBlockEntities.HOLLOW_LOG_TYPE, context -> new com.kingodogo.buildscape.adapter.client.HollowLogRenderer());
+        target.register(ModBlockEntities.FLOWER_CLUSTER_TYPE, context -> new com.kingodogo.buildscape.adapter.client.FlowerClusterRenderer());
     }
 
     private static EntityRegistrar registrar;

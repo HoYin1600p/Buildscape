@@ -87,47 +87,56 @@ public class WrenchClientHandler {
     public static final int GLFW_KEY_DOWN = 264;
     public static final int GLFW_KEY_UP = 265;
     public static final int GLFW_KEY_KP_2 = 322;
+    public static final int GLFW_KEY_KP_4 = 324;
+    public static final int GLFW_KEY_KP_6 = 326;
     public static final int GLFW_KEY_KP_8 = 328;
 
-    private static boolean wasScaleUpDown = false;
-    private static boolean wasScaleDownDown = false;
-    private static long lastScaleActionMs = 0L;
+    private static boolean wasUpDown = false;
+    private static boolean wasDownDown = false;
+    private static boolean wasLeftDown = false;
+    private static boolean wasRightDown = false;
+    private static long lastWrenchActionMs = 0L;
 
     public static void clientTick() {
         Minecraft mc = Minecraft.getInstance();
         if (Services.PLATFORM.isScreenOpen() || mc.player == null || mc.level == null) {
-            wasScaleUpDown = false;
-            wasScaleDownDown = false;
+            wasUpDown = false;
+            wasDownDown = false;
+            wasLeftDown = false;
+            wasRightDown = false;
             return;
         }
-        boolean upDown = Services.PLATFORM.isKeyDown(GLFW_KEY_UP)
-                || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_8);
-        boolean downDown = Services.PLATFORM.isKeyDown(GLFW_KEY_DOWN)
-                || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_2);
+        boolean upDown = Services.PLATFORM.isKeyDown(GLFW_KEY_UP) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_8);
+        boolean downDown = Services.PLATFORM.isKeyDown(GLFW_KEY_DOWN) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_2);
+        boolean leftDown = Services.PLATFORM.isKeyDown(GLFW_KEY_LEFT) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_4);
+        boolean rightDown = Services.PLATFORM.isKeyDown(GLFW_KEY_RIGHT) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_6);
 
-        if (upDown && !wasScaleUpDown) {
-            trySendHollowLogScale(mc, ArrowDirection.UP);
-        }
-        if (downDown && !wasScaleDownDown) {
-            trySendHollowLogScale(mc, ArrowDirection.DOWN);
-        }
-        wasScaleUpDown = upDown;
-        wasScaleDownDown = downDown;
+        if (upDown && !wasUpDown) sendWrenchAction(mc, ArrowDirection.UP);
+        if (downDown && !wasDownDown) sendWrenchAction(mc, ArrowDirection.DOWN);
+        if (leftDown && !wasLeftDown) sendWrenchAction(mc, ArrowDirection.LEFT);
+        if (rightDown && !wasRightDown) sendWrenchAction(mc, ArrowDirection.RIGHT);
+
+        wasUpDown = upDown;
+        wasDownDown = downDown;
+        wasLeftDown = leftDown;
+        wasRightDown = rightDown;
     }
 
-    private static boolean trySendHollowLogScale(Minecraft mc, ArrowDirection dir) {
+    private static boolean sendWrenchAction(Minecraft mc, ArrowDirection dir) {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || !hasWrench(player)) return false;
         HitResult hit = mc.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
-        if (!(mc.level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe)
-                || !hollowBe.hasAnyDecoration()) {
-            return false;
-        }
+
+        boolean isHollowScale = (dir == ArrowDirection.UP || dir == ArrowDirection.DOWN)
+                && mc.level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe
+                && hollowBe.hasAnyDecoration();
+        if (!isHollowScale && !player.isCrouching()) return false;
+
         long now = System.currentTimeMillis();
-        if (now - lastScaleActionMs < 80L) return true;
-        lastScaleActionMs = now;
+        if (now - lastWrenchActionMs < 80L) return true;
+        lastWrenchActionMs = now;
         PacketFactory.sendToServer(new RotateBlockPacket(pos, dir, player.getDirection()));
         return true;
     }
@@ -138,33 +147,15 @@ public class WrenchClientHandler {
         Minecraft mc = Minecraft.getInstance();
         if (Services.PLATFORM.isScreenOpen() || mc.player == null || mc.level == null) return false;
 
-        LocalPlayer player = mc.player;
-        if (!hasWrench(player)) return false;
-
-        HitResult hit = mc.hitResult;
-        if (hit == null || hit.getType() != HitResult.Type.BLOCK) return false;
-
-        BlockHitResult blockHit = (BlockHitResult) hit;
-        BlockPos pos = blockHit.getBlockPos();
-
         ArrowDirection arrowDir = switch (key) {
             case GLFW_KEY_UP, GLFW_KEY_KP_8 -> ArrowDirection.UP;
             case GLFW_KEY_DOWN, GLFW_KEY_KP_2 -> ArrowDirection.DOWN;
-            case GLFW_KEY_LEFT -> ArrowDirection.LEFT;
-            case GLFW_KEY_RIGHT -> ArrowDirection.RIGHT;
+            case GLFW_KEY_LEFT, GLFW_KEY_KP_4 -> ArrowDirection.LEFT;
+            case GLFW_KEY_RIGHT, GLFW_KEY_KP_6 -> ArrowDirection.RIGHT;
             default -> null;
         };
 
-        if (arrowDir != null) {
-            if ((arrowDir == ArrowDirection.UP || arrowDir == ArrowDirection.DOWN)
-                    && trySendHollowLogScale(mc, arrowDir)) {
-                return true;
-            }
-            if (!player.isCrouching()) return false;
-            PacketFactory.sendToServer(new RotateBlockPacket(pos, arrowDir, player.getDirection()));
-            return true;
-        }
-        return false;
+        return arrowDir != null && sendWrenchAction(mc, arrowDir);
     }
 
     public static void renderOverlay(Object poseStackOrGraphics) {
@@ -197,25 +188,25 @@ public class WrenchClientHandler {
         com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
                 com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
 
-        String title = (hasStand ? "Armor Stand" : "Hollow Log Display") + " \u2022 " + sizeLabel;
-        String lineRotate = "Right-Click \u21BB Rotate";
-        String lineUp = "\u25B2 Arrow Up  Bigger Size";
-        String lineDown = "\u25BC Arrow Down  Smaller Size";
+        String title = (hasStand ? "Armor Stand" : "Hollow Log") + " \u2022 " + sizeLabel;
+        String lineRotate = "Right-Click \u2192 Rotate";
+        String lineUp = "\u25B2 Arrow Up \u2192 Bigger";
+        String lineDown = "\u25BC Arrow Down \u2192 Smaller";
 
         int textW = Math.max(font.width(title), Math.max(font.width(lineUp), font.width(lineDown)));
         textW = Math.max(textW, font.width(lineRotate));
 
         int iconPad = hasStand ? 22 : 0;
-        int overlayW = textW + 20 + iconPad;
-        int overlayH = 20 + 3 * 11 + 6;
+        int overlayW = textW + 22 + iconPad;
+        int overlayH = 22 + 3 * 11 + 6;
 
         double mcScale = mc.getWindow() != null ? mc.getWindow().getGuiScale() : 2.0;
         float uiScale = com.kingodogo.buildscape.client.screen.GuiScaleHelper.calculateUiScale(screenWidth, screenHeight, mcScale);
         int effW = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveWidth(screenWidth, uiScale);
         int effH = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveHeight(screenHeight, uiScale);
 
-        int x = effW - overlayW - 6;
-        int y = effH - overlayH - 6;
+        int x = effW - overlayW - 8;
+        int y = effH - overlayH - 8;
 
         boolean scaled = Math.abs(uiScale - 1.0F) > 0.001F;
         if (scaled) {
@@ -228,18 +219,18 @@ public class WrenchClientHandler {
             if (hasStand) {
                 Services.PLATFORM.renderGuiItem(poseStackOrGraphics,
                         new ItemStack(net.minecraft.world.item.Items.ARMOR_STAND),
-                        x + 7, y + (overlayH - 16) / 2);
+                        x + 8, y + (overlayH - 16) / 2);
             }
 
-            int tx = x + 10 + iconPad;
-            int ty = y + 7;
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, tx, ty, theme.colorAccent);
+            int contentCenterX = x + 6 + iconPad + (overlayW - 12 - iconPad) / 2;
+            int ty = y + 8;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, contentCenterX - font.width(title) / 2, ty, theme.colorAccent);
             ty += 14;
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, tx, ty, theme.colorTextWhite);
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, contentCenterX - font.width(lineRotate) / 2, ty, theme.colorTextWhite);
             ty += 11;
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, tx, ty, theme.colorTextSilver);
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, contentCenterX - font.width(lineUp) / 2, ty, theme.colorTextSilver);
             ty += 11;
-            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, tx, ty, theme.colorTextSilver);
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineDown, contentCenterX - font.width(lineDown) / 2, ty, theme.colorTextSilver);
         } finally {
             if (scaled) {
                 Services.PLATFORM.popGuiPose(poseStackOrGraphics);

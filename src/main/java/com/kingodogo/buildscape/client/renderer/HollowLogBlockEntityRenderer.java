@@ -100,7 +100,10 @@ public class HollowLogBlockEntityRenderer {
                 poseStack.translate(0.5D, 1.0D, 0.5D);
                 poseStack.scale(0.65F, 0.65F, 0.65F);
                 poseStack.translate(-0.5D, 0.0D, -0.5D);
-                renderBlockState(cropItem.getBlock().defaultBlockState(), pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
+                BlockState cropState = (cropItem.getBlock() instanceof net.minecraft.world.level.block.CropBlock cropBlock)
+                        ? cropBlock.getStateForAge(Math.min(blockEntity.getCropAge(), cropBlock.getMaxAge()))
+                        : cropItem.getBlock().defaultBlockState();
+                renderBlockState(cropState, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
                 poseStack.popPose();
             }
         }

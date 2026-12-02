@@ -77,41 +77,57 @@ public class SawOverlayHandler {
         int overlayWidth = halfWidth * 2;
         int overlayHeight = 8 + 11 + ICON_SIZE + 11 + 6;
 
-        int x = screenWidth - overlayWidth - MARGIN_RIGHT;
-        int y = screenHeight - overlayHeight - MARGIN_BOTTOM;
+        double mcScale = mc.getWindow() != null ? mc.getWindow().getGuiScale() : 2.0;
+        float uiScale = com.kingodogo.buildscape.client.screen.GuiScaleHelper.calculateUiScale(screenWidth, screenHeight, mcScale);
+        int effW = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveWidth(screenWidth, uiScale);
+        int effH = com.kingodogo.buildscape.client.screen.GuiScaleHelper.getEffectiveHeight(screenHeight, uiScale);
+
+        int x = effW - overlayWidth - MARGIN_RIGHT;
+        int y = effH - overlayHeight - MARGIN_BOTTOM;
         int centerX = x + overlayWidth / 2;
 
-        PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
+        boolean scaled = Math.abs(uiScale - 1.0F) > 0.001F;
+        if (scaled) {
+            Services.PLATFORM.pushGuiPose(poseStackOrGraphics);
+            Services.PLATFORM.scaleGuiPose(poseStackOrGraphics, uiScale, uiScale);
+        }
+        try {
+            PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayWidth, overlayHeight);
 
-        com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
-                com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
-        int titleX = centerX - titleWidth / 2;
-        int titleY = y + 5;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, theme.colorAccent);
+            com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
+                    com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
+            int titleX = centerX - titleWidth / 2;
+            int titleY = y + 5;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, titleX, titleY, theme.colorAccent);
 
-        int iconY = titleY + 12;
-        int arrowX = centerX - ARROW_WIDTH / 2;
-        int arrowY = iconY + 5;
-        int leftIconX = arrowX - 12 - ICON_SIZE;
-        int rightIconX = arrowX + ARROW_WIDTH + 12;
+            int iconY = titleY + 12;
+            int arrowX = centerX - ARROW_WIDTH / 2;
+            int arrowY = iconY + 5;
+            int leftIconX = arrowX - 12 - ICON_SIZE;
+            int rightIconX = arrowX + ARROW_WIDTH + 12;
 
-        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, leftIconX, iconY);
-        drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
+            Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, leftIconX, iconY);
+            drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
 
-        int sawX = arrowX + 2;
-        int sawY = arrowY - 5;
-        Services.PLATFORM.renderHudScaledItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
+            int sawX = arrowX + 2;
+            int sawY = arrowY - 5;
+            Services.PLATFORM.renderHudScaledItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
 
-        Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY);
+            Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY);
 
-        int labelY = iconY + ICON_SIZE + 3;
-        int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
-        int midArrowX = centerX - midArrowWidth / 2;
-        int leftTextX = midArrowX - 5 - leftTextWidth;
-        int rightTextX = midArrowX + midArrowWidth + 5;
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, leftText, leftTextX, labelY, labelColor);
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, midArrow, midArrowX, labelY, 0xFF55FFFF);
-        Services.PLATFORM.drawShadow(poseStackOrGraphics, font, rightText, rightTextX, labelY, labelColor);
+            int labelY = iconY + ICON_SIZE + 3;
+            int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
+            int midArrowX = centerX - midArrowWidth / 2;
+            int leftTextX = midArrowX - 5 - leftTextWidth;
+            int rightTextX = midArrowX + midArrowWidth + 5;
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, leftText, leftTextX, labelY, labelColor);
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, midArrow, midArrowX, labelY, 0xFF55FFFF);
+            Services.PLATFORM.drawShadow(poseStackOrGraphics, font, rightText, rightTextX, labelY, labelColor);
+        } finally {
+            if (scaled) {
+                Services.PLATFORM.popGuiPose(poseStackOrGraphics);
+            }
+        }
     }
 
     private static void drawPixelArrow(Object graphics, int x, int y, int color) {

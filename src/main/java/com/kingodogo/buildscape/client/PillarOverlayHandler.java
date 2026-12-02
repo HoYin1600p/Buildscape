@@ -223,9 +223,13 @@ public class PillarOverlayHandler {
         Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + overlayWidth, y + overlayHeight, frameColor);
         // 2. Chassis body
         Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + overlayWidth - 1, y + overlayHeight - 1, chassisColor);
-        // 3. Outer bevel (top/left highlight, bottom/right shadow)
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + overlayWidth - 1, y + 2, bevelHighlight);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + 2, y + overlayHeight - 1, bevelHighlight);
+        // 3. Outer bevel (white/highlight gradient top & left, shadow bottom & right)
+        com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawHorizontalGradientLine(
+                poseStackOrGraphics, x + 1, y + 1, overlayWidth - 2,
+                0xFFFFFFFF, theme.colorBorderShadow, 0.85F);
+        com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawVerticalGradientLine(
+                poseStackOrGraphics, x + 1, y + 1, overlayHeight - 2,
+                0xFFFFFFFF, theme.colorBorderShadow, 0.85F);
         Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + overlayHeight - 2, x + overlayWidth - 1, y + overlayHeight - 1, bevelShadow);
         Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - 2, y + 1, x + overlayWidth - 1, y + overlayHeight - 1, bevelShadow);
         // 4. Inner bevel (recessed: top/left shadow, bottom/right highlight)
@@ -236,7 +240,9 @@ public class PillarOverlayHandler {
         Services.PLATFORM.fill(poseStackOrGraphics, ix, iy, ix + iw, iy + ih, innerColor);
         Services.PLATFORM.fill(poseStackOrGraphics, ix, iy, ix + iw, iy + 1, bevelShadow);
         Services.PLATFORM.fill(poseStackOrGraphics, ix, iy, ix + 1, iy + ih, bevelShadow);
-        Services.PLATFORM.fill(poseStackOrGraphics, ix, iy + ih - 1, ix + iw, iy + ih, bevelHighlight);
+        com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawHorizontalGradientLine(
+                poseStackOrGraphics, ix, iy + ih - 1, iw,
+                bevelHighlight, 0xFFFFFFFF, 0.70F);
         Services.PLATFORM.fill(poseStackOrGraphics, ix + iw - 1, iy, ix + iw, iy + ih, bevelHighlight);
         // 5. Left accent indicator inside middle section
         Services.PLATFORM.fill(poseStackOrGraphics, ix + 1, iy + 1, ix + 3, iy + ih - 1, accentColor);

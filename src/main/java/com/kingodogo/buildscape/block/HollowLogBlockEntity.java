@@ -31,6 +31,7 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
     private BlockState decorationState = Blocks.AIR.defaultBlockState();
     private final HollowLogArmorStandData armorStandData = new HollowLogArmorStandData();
     private ItemStack displayItem = ItemStack.EMPTY;
+    private int cropAge = 0;
     private final HollowLogRenderConfig renderConfig = new HollowLogRenderConfig();
     private BlockState glassCoverNeg = Blocks.AIR.defaultBlockState();
     private BlockState glassCoverPos = Blocks.AIR.defaultBlockState();
@@ -138,10 +139,20 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         return !decorationState.isAir() || armorStandData.isPresent() || !displayItem.isEmpty();
     }
 
+    public int getCropAge() {
+        return cropAge;
+    }
+
+    public void setCropAge(int cropAge) {
+        this.cropAge = Math.max(0, cropAge);
+        setChanged();
+    }
+
     public void clearAllDecorations() {
         decorationState = Blocks.AIR.defaultBlockState();
         armorStandData.clear();
         displayItem = ItemStack.EMPTY;
+        cropAge = 0;
         renderConfig.reset();
         setChanged();
         syncToClient();
@@ -280,6 +291,9 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (!displayItem.isEmpty()) {
             data.putItem("DisplayItem", displayItem);
         }
+        if (cropAge > 0) {
+            data.putInt("CropAge", cropAge);
+        }
         if (!renderConfig.isDefault()) {
             IBlockEntityWriteData cfgChild = data.createChild();
             renderConfig.writeData(cfgChild);
@@ -312,6 +326,7 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         decorationState = data.getBlockStateOrAir("DecorationState");
         data.getSubData("ArmorStandData").ifPresentOrElse(armorStandData::readData, armorStandData::clear);
         displayItem = data.getItemOrEmpty("DisplayItem");
+        cropAge = data.getIntOr("CropAge", 0);
         data.getSubData("RenderConfig").ifPresentOrElse(renderConfig::readData, renderConfig::reset);
         glassCoverNeg = data.getBlockStateOrAir("GlassCoverNeg");
         glassCoverPos = data.getBlockStateOrAir("GlassCoverPos");

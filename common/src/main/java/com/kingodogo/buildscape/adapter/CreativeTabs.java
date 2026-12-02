@@ -44,12 +44,6 @@ public final class CreativeTabs {
                         com.kingodogo.buildscape.firework.CustomFireworkShapeRegistry.populateCreativeFireworks(raw::add);
                         added.add(InfinitePhoenixFireworkStarItem.createDefaultStack().getItem());
                     }
-                    if (id.equals("festive_wandering_homemaker_spawn_egg")) {
-                        for (var trophy : Trophies.getAll()) {
-                            Item trophyItem = trophy.getItem();
-                            if (trophyItem != null && added.add(trophyItem)) raw.add(new ItemStack(trophyItem));
-                        }
-                    }
                 }
             }
             // Main appends items omitted from its hardcoded order in registry order.

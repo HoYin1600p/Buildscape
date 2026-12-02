@@ -1,8 +1,10 @@
 package com.kingodogo.buildscape.network;
 
+import com.kingodogo.buildscape.config.BuildscapeClientConfig;
 import com.kingodogo.buildscape.config.ConfigSetting;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
+import com.kingodogo.buildscape.world.ModGameRules;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -13,15 +15,28 @@ public class UpdateGameRulePacket implements CommonPacket {
 
     private final String ruleName;
     private final boolean value;
+    private final boolean isInt;
+    private final int intValue;
 
     public UpdateGameRulePacket(String ruleName, boolean value) {
         this.ruleName = ruleName;
         this.value = value;
+        this.isInt = false;
+        this.intValue = 0;
+    }
+
+    public UpdateGameRulePacket(String ruleName, int intValue) {
+        this.ruleName = ruleName;
+        this.value = false;
+        this.isInt = true;
+        this.intValue = intValue;
     }
 
     public UpdateGameRulePacket(FriendlyByteBuf buffer) {
         this.ruleName = NetworkPacketLimits.readUtf(buffer, NetworkPacketLimits.MAX_RULE_NAME_LENGTH, "game rule name");
         this.value = buffer.readBoolean();
+        this.isInt = buffer.isReadable() && buffer.readBoolean();
+        this.intValue = (this.isInt && buffer.isReadable()) ? buffer.readVarInt() : 0;
     }
 
     public static UpdateGameRulePacket decode(FriendlyByteBuf buffer) {
@@ -42,11 +57,29 @@ public class UpdateGameRulePacket implements CommonPacket {
     public void write(FriendlyByteBuf buffer) {
         NetworkPacketLimits.writeUtf(buffer, ruleName, NetworkPacketLimits.MAX_RULE_NAME_LENGTH, "game rule name");
         buffer.writeBoolean(value);
+        buffer.writeBoolean(isInt);
+        if (isInt) {
+            buffer.writeVarInt(intValue);
+        }
     }
 
     @Override
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer) || !EditGuard.require(serverPlayer, ConfigSetting.WORLD_RULES)) return;
+        if (isInt) {
+            if ("pipeNetworkLimit".equals(ruleName)) {
+                int clamped = Math.max(16, Math.min(8192, intValue));
+                ModGameRules.setPipeNetworkLimit(clamped);
+                BuildscapeClientConfig.get().setMaxPipeNetworkSize(clamped);
+                PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
+            } else if ("homemakerCooldownMinutes".equals(ruleName)) {
+                int clamped = Math.max(0, Math.min(240, intValue));
+                ModGameRules.setHomemakerCooldownMinutes(clamped);
+                BuildscapeClientConfig.get().setHomemakerCooldownMinutes(clamped);
+                PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
+            }
+            return;
+        }
         Services.PLATFORM.updateGameRule(serverPlayer, this.ruleName, this.value);
     }
 

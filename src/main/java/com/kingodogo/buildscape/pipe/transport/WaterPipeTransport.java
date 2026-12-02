@@ -46,7 +46,7 @@ public class WaterPipeTransport extends PipeFluidTransport {
         queue.add(startPos);
         visited.add(startPos);
 
-        int maxNetworkLimit = MAX_NETWORK_SIZE;
+        int maxNetworkLimit = com.kingodogo.buildscape.world.ModGameRules.getPipeNetworkLimit();
 
         while (!queue.isEmpty() && visited.size() < maxNetworkLimit) {
             BlockPos curr = queue.poll();

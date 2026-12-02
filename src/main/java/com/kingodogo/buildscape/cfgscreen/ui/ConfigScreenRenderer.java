@@ -272,7 +272,7 @@ public final class ConfigScreenRenderer {
         }
         int count = switch (tabId) {
             case "particles" -> 12;
-            case "world" -> 11;
+            case "world" -> 16;
             case "system" -> 0;
             case "links" -> LinksTabHelper.LINKS.size();
             default -> 0;

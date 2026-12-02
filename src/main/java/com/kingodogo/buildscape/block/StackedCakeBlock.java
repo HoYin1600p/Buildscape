@@ -183,7 +183,8 @@ public class StackedCakeBlock extends Block
             return InteractionResult.PASS;
         }
 
-        if (part == Part.DOUBLE && bites == 0 && !player.isSecondaryUseActive() && held.is(Items.CAKE)) {
+        if (part == Part.DOUBLE && bites == 0 && !player.isSecondaryUseActive() && held.is(Items.CAKE)
+                && com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
             BlockPos above = pos.above();
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
                 return InteractionResult.PASS;
@@ -320,7 +321,8 @@ public class StackedCakeBlock extends Block
             BlockState state,
             Player player,
             InteractionHand hand) {
-        if (player == null || level == null || !state.is(Blocks.CAKE) || player.isSecondaryUseActive()) {
+        if (player == null || level == null || !state.is(Blocks.CAKE) || player.isSecondaryUseActive()
+                || !com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
             return InteractionResult.PASS;
         }
         ItemStack held = player.getItemInHand(hand);

@@ -79,6 +79,10 @@ public final class WanderingHomemakerSpawningLogic {
             return;
         }
 
+        if (!com.kingodogo.buildscape.world.ModGameRules.isHomemakerSpawningEnabled()) {
+            return;
+        }
+
         BlockCategory category = getCategory(state.getBlock());
         if (category == BlockCategory.NONE) {
             return;
@@ -143,7 +147,8 @@ public final class WanderingHomemakerSpawningLogic {
                 serverLevel.sendParticles(ParticleTypes.CLOUD, px, py, pz, 1, 0.0D, 0.0D, 0.0D, 0.0D);
             }
 
-            long cooldownEnd = currentTime + 1800000L;
+            long cooldownMinutes = com.kingodogo.buildscape.world.ModGameRules.getHomemakerCooldownMinutes();
+            long cooldownEnd = cooldownMinutes > 0 ? (currentTime + cooldownMinutes * 60000L) : 0L;
             data.putLong("WanderingHomemakerCooldownRealTime", cooldownEnd);
             if (player instanceof ServerPlayer serverPlayer) {
                 com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(serverPlayer,

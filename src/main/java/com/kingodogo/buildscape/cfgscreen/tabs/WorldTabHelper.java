@@ -1,6 +1,8 @@
 package com.kingodogo.buildscape.cfgscreen.tabs;
 
+import com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenRowWidgets;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
+import com.kingodogo.buildscape.config.BuildscapeClientConfig;
 import com.kingodogo.buildscape.config.CosmeticsConfig;
 import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.network.UpdateGameRulePacket;
@@ -40,6 +42,11 @@ public final class WorldTabHelper {
         boolean ghastGrief = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_GHAST_GRIEFING, ModGameRules.clientDisableGhastGriefing) : ModGameRules.clientDisableGhastGriefing;
         boolean cakeStack = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_CAKE_STACK, ModGameRules.clientCakeStacking) : ModGameRules.clientCakeStacking;
         boolean waterStack = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_WATER_BOTTLE_STACK, ModGameRules.clientWaterBottleStacking) : ModGameRules.clientWaterBottleStacking;
+        boolean stackedCakes = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.STACKED_CAKES, ModGameRules.clientStackedCakes) : ModGameRules.clientStackedCakes;
+        boolean chainClimbing = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CHAIN_CLIMBING, ModGameRules.clientChainClimbing) : ModGameRules.clientChainClimbing;
+        boolean homemakerSpawning = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.HOMEMAKER_SPAWNING, ModGameRules.clientHomemakerSpawning) : ModGameRules.clientHomemakerSpawning;
+        int homemakerCooldown = ModGameRules.getHomemakerCooldownMinutes();
+        int pipeLimit = ModGameRules.getPipeNetworkLimit();
 
         int curY = startY;
 
@@ -84,7 +91,26 @@ public final class WorldTabHelper {
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Cake Stacking", "Allow cakes to stack up to 64 in player inventories.", cakeStack, mouseX, mouseY, alpha);
         curY += h + gap;
 
+        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Placed Cake Stacking", "Allow cakes to stack up to 3 tiers when placed in the world.", stackedCakes, mouseX, mouseY, alpha);
+        curY += h + gap;
+
         screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Water Bottle Stacking", "Allow water bottles to stack up to 16 in player inventories.", waterStack, mouseX, mouseY, alpha);
+        curY += h + gap;
+
+        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Chain Climbing", "Allow players to climb vertical vanilla and Buildscape chains.", chainClimbing, mouseX, mouseY, alpha);
+        curY += h + gap;
+
+        screen.renderConfigRowToggle(graphics, font, x, curY, w, h, clipY, clipH, "Homemaker Spawning", "Allow Wandering Homemakers to spawn from flower pot squares.", homemakerSpawning, mouseX, mouseY, alpha);
+        curY += h + gap;
+
+        ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
+                "Homemaker Cooldown", "Cooldown in minutes between Wandering Homemaker summons.",
+                homemakerCooldown + "m", mouseX, mouseY, alpha);
+        curY += h + gap;
+
+        ConfigScreenRowWidgets.renderConfigRowCounter(graphics, font, x, curY, w, h, clipY, clipH,
+                "Pipe Network Limit", "Maximum connected pipes per fluid network (default 512).",
+                String.valueOf(pipeLimit), mouseX, mouseY, alpha);
     }
 
     public static boolean handleClick(BuildScapeConfigScreen screen, double mouseX, double mouseY,
@@ -198,9 +224,62 @@ public final class WorldTabHelper {
 
         if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
             if (!screen.requireConfigModificationAccess()) return true;
+            boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.STACKED_CAKES, ModGameRules.clientStackedCakes) : ModGameRules.clientStackedCakes;
+            ModGameRules.clientStackedCakes = !cur;
+            PacketFactory.sendToServer(new UpdateGameRulePacket("stackedCakes", !cur));
+            return true;
+        }
+        curY += h + gap;
+
+        if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+            if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_WATER_BOTTLE_STACK, ModGameRules.clientWaterBottleStacking) : ModGameRules.clientWaterBottleStacking;
             ModGameRules.clientWaterBottleStacking = !cur;
             PacketFactory.sendToServer(new UpdateGameRulePacket("isWaterbottleStack", !cur));
+            return true;
+        }
+        curY += h + gap;
+
+        if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+            if (!screen.requireConfigModificationAccess()) return true;
+            boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CHAIN_CLIMBING, ModGameRules.clientChainClimbing) : ModGameRules.clientChainClimbing;
+            ModGameRules.clientChainClimbing = !cur;
+            PacketFactory.sendToServer(new UpdateGameRulePacket("chainClimbing", !cur));
+            return true;
+        }
+        curY += h + gap;
+
+        if (checkToggleClick(mouseX, mouseY, x, curY, w, h, clipY, clipH)) {
+            if (!screen.requireConfigModificationAccess()) return true;
+            boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.HOMEMAKER_SPAWNING, ModGameRules.clientHomemakerSpawning) : ModGameRules.clientHomemakerSpawning;
+            ModGameRules.clientHomemakerSpawning = !cur;
+            PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerSpawning", !cur));
+            return true;
+        }
+        curY += h + gap;
+
+        int cooldownStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
+        if (cooldownStep != 0) {
+            if (!screen.requireConfigModificationAccess()) return true;
+            int next = Math.max(0, Math.min(240, ModGameRules.getHomemakerCooldownMinutes() + cooldownStep * 5));
+            ModGameRules.setHomemakerCooldownMinutes(next);
+            BuildscapeClientConfig.get().setHomemakerCooldownMinutes(next);
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerCooldownMinutes", next));
+            }
+            return true;
+        }
+        curY += h + gap;
+
+        int pipeStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
+        if (pipeStep != 0) {
+            if (!screen.requireConfigModificationAccess()) return true;
+            int next = Math.max(64, Math.min(8192, ModGameRules.getPipeNetworkLimit() + pipeStep * 64));
+            ModGameRules.setPipeNetworkLimit(next);
+            BuildscapeClientConfig.get().setMaxPipeNetworkSize(next);
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("pipeNetworkLimit", next));
+            }
             return true;
         }
         return false;

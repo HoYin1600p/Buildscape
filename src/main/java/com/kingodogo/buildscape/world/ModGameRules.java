@@ -26,11 +26,14 @@ public final class ModGameRules {
                 new Definition("isWaterbottleStack", "is_waterbottle_stack", "MISC", waterBottleStacking),
                 new Definition("cushionEntities", "cushion_entities", "MISC", true),
                 new Definition("flushOverlays", "flush_overlays", "MISC", true),
-                new Definition("flowerStacking", "flower_stacking", "MISC", false));
+                new Definition("flowerStacking", "flower_stacking", "MISC", false),
+                new Definition("stackedCakes", "stacked_cakes", "MISC", true),
+                new Definition("chainClimbing", "chain_climbing", "MISC", true),
+                new Definition("homemakerSpawning", "homemaker_spawning", "MISC", true));
     }
 
     private static final StartupOnce REGISTRATION = new StartupOnce();
-    private static final Map<Level, List<Boolean>> LAST_SENT = new WeakHashMap<>();
+    private static final Map<Level, List<Object>> LAST_SENT_STATE = new WeakHashMap<>();
 
     public static void register() {
         REGISTRATION.run(() -> {
@@ -47,11 +50,21 @@ public final class ModGameRules {
                 CUSHION_ENTITIES = access.registerBooleanRule(definitions.get(6));
                 FLUSH_OVERLAYS = access.registerBooleanRule(definitions.get(7));
                 FLOWER_STACKING = access.registerBooleanRule(definitions.get(8));
+                STACKED_CAKES = access.registerBooleanRule(definitions.get(9));
+                CHAIN_CLIMBING = access.registerBooleanRule(definitions.get(10));
+                HOMEMAKER_SPAWNING = access.registerBooleanRule(definitions.get(11));
                 clientCakeStacking = definitions.get(4).defaultValue();
                 clientWaterBottleStacking = definitions.get(5).defaultValue();
                 clientCushionEntities = definitions.get(6).defaultValue();
                 clientFlushOverlays = definitions.get(7).defaultValue();
                 clientFlowerStacking = definitions.get(8).defaultValue();
+                clientStackedCakes = definitions.get(9).defaultValue();
+                clientChainClimbing = definitions.get(10).defaultValue();
+                clientHomemakerSpawning = definitions.get(11).defaultValue();
+                serverPipeNetworkLimit = config.getMaxPipeNetworkSize();
+                clientPipeNetworkLimit = serverPipeNetworkLimit;
+                serverHomemakerCooldownMinutes = config.getHomemakerCooldownMinutes();
+                clientHomemakerCooldownMinutes = serverHomemakerCooldownMinutes;
             } catch (RuntimeException exception) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to register Buildscape game rules", exception);
                 throw exception;
@@ -68,6 +81,13 @@ public final class ModGameRules {
     public static volatile boolean clientCushionEntities = true;
     public static volatile boolean clientFlushOverlays = true;
     public static volatile boolean clientFlowerStacking = false;
+    public static volatile boolean clientStackedCakes = true;
+    public static volatile boolean clientChainClimbing = true;
+    public static volatile boolean clientHomemakerSpawning = true;
+    public static volatile int serverPipeNetworkLimit = BuildscapeClientConfig.DEFAULT_MAX_PIPE_NETWORK_SIZE;
+    public static volatile int clientPipeNetworkLimit = BuildscapeClientConfig.DEFAULT_MAX_PIPE_NETWORK_SIZE;
+    public static volatile int serverHomemakerCooldownMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_COOLDOWN_MINUTES;
+    public static volatile int clientHomemakerCooldownMinutes = BuildscapeClientConfig.DEFAULT_HOMEMAKER_COOLDOWN_MINUTES;
 
     public static Object FAST_LEAF_DECAY;
     public static Object DISABLE_ENDERMAN_GRIEFING;
@@ -78,6 +98,43 @@ public final class ModGameRules {
     public static Object CUSHION_ENTITIES;
     public static Object FLUSH_OVERLAYS;
     public static Object FLOWER_STACKING;
+    public static Object STACKED_CAKES;
+    public static Object CHAIN_CLIMBING;
+    public static Object HOMEMAKER_SPAWNING;
+
+    public static boolean isPlacedCakeStackingEnabled() {
+        return currentValue(STACKED_CAKES, clientStackedCakes);
+    }
+
+    public static boolean isChainClimbingEnabled() {
+        return currentValue(CHAIN_CLIMBING, clientChainClimbing);
+    }
+
+    public static boolean isHomemakerSpawningEnabled() {
+        return currentValue(HOMEMAKER_SPAWNING, clientHomemakerSpawning);
+    }
+
+    public static int getPipeNetworkLimit() {
+        Level level = ((GameRuleAccess) Services.PLATFORM).currentServerRuleLevel();
+        return level == null ? clientPipeNetworkLimit : serverPipeNetworkLimit;
+    }
+
+    public static void setPipeNetworkLimit(int limit) {
+        int clamped = Math.max(16, Math.min(8192, limit));
+        serverPipeNetworkLimit = clamped;
+        clientPipeNetworkLimit = clamped;
+    }
+
+    public static int getHomemakerCooldownMinutes() {
+        Level level = ((GameRuleAccess) Services.PLATFORM).currentServerRuleLevel();
+        return level == null ? clientHomemakerCooldownMinutes : serverHomemakerCooldownMinutes;
+    }
+
+    public static void setHomemakerCooldownMinutes(int minutes) {
+        int clamped = Math.max(0, Math.min(240, minutes));
+        serverHomemakerCooldownMinutes = clamped;
+        clientHomemakerCooldownMinutes = clamped;
+    }
 
     public static boolean isFlowerStackingEnabled() {
         return com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED
@@ -133,6 +190,9 @@ public final class ModGameRules {
             case "cushionEntities", "buildscape:cushion_entities" -> CUSHION_ENTITIES;
             case "flushOverlays", "buildscape:flush_overlays" -> FLUSH_OVERLAYS;
             case "flowerStacking", "buildscape:flower_stacking" -> FLOWER_STACKING;
+            case "stackedCakes", "buildscape:stacked_cakes" -> STACKED_CAKES;
+            case "chainClimbing", "buildscape:chain_climbing" -> CHAIN_CLIMBING;
+            case "homemakerSpawning", "buildscape:homemaker_spawning" -> HOMEMAKER_SPAWNING;
             default -> null;
         };
     }
@@ -147,7 +207,12 @@ public final class ModGameRules {
                 Services.PLATFORM.getGameRuleBoolean(level, IS_WATER_BOTTLE_STACK, clientWaterBottleStacking),
                 Services.PLATFORM.getGameRuleBoolean(level, CUSHION_ENTITIES, clientCushionEntities),
                 Services.PLATFORM.getGameRuleBoolean(level, FLUSH_OVERLAYS, clientFlushOverlays),
-                Services.PLATFORM.getGameRuleBoolean(level, FLOWER_STACKING, clientFlowerStacking));
+                Services.PLATFORM.getGameRuleBoolean(level, FLOWER_STACKING, clientFlowerStacking),
+                Services.PLATFORM.getGameRuleBoolean(level, STACKED_CAKES, clientStackedCakes),
+                Services.PLATFORM.getGameRuleBoolean(level, CHAIN_CLIMBING, clientChainClimbing),
+                Services.PLATFORM.getGameRuleBoolean(level, HOMEMAKER_SPAWNING, clientHomemakerSpawning),
+                serverPipeNetworkLimit,
+                serverHomemakerCooldownMinutes);
     }
 
     /** Also corrects legacy join callers that construct a packet from client caches. */
@@ -160,9 +225,11 @@ public final class ModGameRules {
     public static void syncIfChanged(Level level) {
         if (level == null) return;
         SyncGameRulesPacket packet = snapshot(level);
-        List<Boolean> values = List.of(packet.fastLeafDecay, packet.disableEndermanGriefing,
-                packet.disableCreeperGriefing, packet.disableGhastGriefing, packet.cakeStacking, packet.waterBottleStacking, packet.cushionEntities, packet.flushOverlays, packet.flowerStacking);
-        if (!values.equals(LAST_SENT.put(level, values))) PacketFactory.sendToAll(packet);
+        List<Object> values = List.of(packet.fastLeafDecay, packet.disableEndermanGriefing,
+                packet.disableCreeperGriefing, packet.disableGhastGriefing, packet.cakeStacking, packet.waterBottleStacking,
+                packet.cushionEntities, packet.flushOverlays, packet.flowerStacking, packet.stackedCakes,
+                packet.chainClimbing, packet.homemakerSpawning, packet.pipeNetworkLimit, packet.homemakerCooldownMinutes);
+        if (!values.equals(LAST_SENT_STATE.put(level, values))) PacketFactory.sendToAll(packet);
     }
 
     private ModGameRules() {}

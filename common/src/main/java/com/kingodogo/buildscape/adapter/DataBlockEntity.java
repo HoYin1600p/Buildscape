@@ -17,6 +17,10 @@ public abstract class DataBlockEntity extends BlockEntity implements IDataSerial
         return syncCustomData() ? saveCustomOnly(lookup) : super.getUpdateTag(lookup);
     }
 
+    @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return syncCustomData() ? net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this) : super.getUpdatePacket();
+    }
+
     @Override protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         readData(new ValueInputData(input));

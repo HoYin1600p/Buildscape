@@ -615,11 +615,11 @@ public final class ClientPlatformHooks {
             cachedModelManager = modelManager;
             cachedModelResolver = new net.minecraft.client.renderer.block.BlockModelResolver(modelManager);
         }
-        var model = CACHED_BLOCK_MODEL_STATE;
+        var model = new net.minecraft.client.renderer.block.BlockModelRenderState();
         cachedModelResolver.update(model, state, net.minecraft.client.renderer.block.model.BlockDisplayContext.create());
         var tints = model.tintLayers();
         tints.clear();
-        var view = CACHED_MOVING_STATE;
+        var view = new net.minecraft.client.renderer.block.MovingBlockRenderState();
         if (level != null && pos != null) {
             view.blockState = state;
             view.blockPos = pos;

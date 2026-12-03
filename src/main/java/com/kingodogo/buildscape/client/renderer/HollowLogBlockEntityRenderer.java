@@ -171,7 +171,7 @@ public class HollowLogBlockEntityRenderer {
                         pipe ? state.getValue(HollowPipeBlock.DOWN) : axis == Direction.Axis.Y, flow)
                 : new PipeWaterSurface.Heights(HollowPipeBlock.WATER_SOURCE_VISUAL_HEIGHT, HollowPipeBlock.WATER_SOURCE_VISUAL_HEIGHT);
         boolean flowing = network && !outlets.isEmpty();
-        if (pipe && fluid == Fluids.WATER) {
+        if (fluid == Fluids.WATER) {
             boolean stationarySource = flow != null && flow.isSource() && inlet == null && outlets.size() != 1;
             flowing = flow != null && flow.hasWater() && !outlets.isEmpty() && !stationarySource;
         }
@@ -778,13 +778,13 @@ public class HollowLogBlockEntityRenderer {
                     || (inDir == null && outDirs.contains(Direction.SOUTH) && !outDirs.contains(Direction.NORTH));
             boolean northbound = inDir == Direction.SOUTH
                     || (inDir == null && outDirs.contains(Direction.NORTH) && !outDirs.contains(Direction.SOUTH));
-            float yNorth = southbound ? surface.inlet() : northbound ? surface.outlet() : surface.center();
-            float ySouth = southbound ? surface.outlet() : northbound ? surface.inlet() : surface.center();
+            float yNorth = southbound ? surface.inlet() : northbound ? surface.outlet() : surface.inlet();
+            float ySouth = southbound ? surface.outlet() : northbound ? surface.inlet() : surface.inlet();
 
             float uX1 = getSpriteU(sprite, x1);
             float uX2 = getSpriteU(sprite, x2);
-            float vZ1 = getSpriteV(sprite, z1);
-            float vZ2 = getSpriteV(sprite, z2);
+            float vZ1 = getSpriteV(sprite, northbound ? (1.0F - z1) : z1);
+            float vZ2 = getSpriteV(sprite, northbound ? (1.0F - z2) : z2);
 
             renderQuad(poseStack, buffer,
                     x1, yNorth, z1,
@@ -797,6 +797,18 @@ public class HollowLogBlockEntityRenderer {
                     uX2, vZ2,
                     uX2, vZ1,
                     light, overlay, 0, 1, 0);
+
+            renderQuad(poseStack, buffer,
+                    x1, y1, z1,
+                    x2, y1, z1,
+                    x2, y1, z2,
+                    x1, y1, z2,
+                    r, g, b, a,
+                    uX1, vZ1,
+                    uX2, vZ1,
+                    uX2, vZ2,
+                    uX1, vZ2,
+                    light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.NORTH)) {
                 float vY1 = getSpriteV(sprite, y1);
@@ -818,13 +830,13 @@ public class HollowLogBlockEntityRenderer {
                     || (inDir == null && outDirs.contains(Direction.EAST) && !outDirs.contains(Direction.WEST));
             boolean westbound = inDir == Direction.EAST
                     || (inDir == null && outDirs.contains(Direction.WEST) && !outDirs.contains(Direction.EAST));
-            float yWest = eastbound ? surface.inlet() : westbound ? surface.outlet() : surface.center();
-            float yEast = eastbound ? surface.outlet() : westbound ? surface.inlet() : surface.center();
+            float yWest = eastbound ? surface.inlet() : westbound ? surface.outlet() : surface.inlet();
+            float yEast = eastbound ? surface.outlet() : westbound ? surface.inlet() : surface.inlet();
 
             float uZ1 = getSpriteU(sprite, z1);
             float uZ2 = getSpriteU(sprite, z2);
-            float vX1 = getSpriteV(sprite, x1);
-            float vX2 = getSpriteV(sprite, x2);
+            float vX1 = getSpriteV(sprite, westbound ? (1.0F - x1) : x1);
+            float vX2 = getSpriteV(sprite, westbound ? (1.0F - x2) : x2);
 
             renderQuad(poseStack, buffer,
                     x1, yWest, z1,
@@ -837,6 +849,18 @@ public class HollowLogBlockEntityRenderer {
                     uZ2, vX2,
                     uZ1, vX2,
                     light, overlay, 0, 1, 0);
+
+            renderQuad(poseStack, buffer,
+                    x1, y1, z1,
+                    x2, y1, z1,
+                    x2, y1, z2,
+                    x1, y1, z2,
+                    r, g, b, a,
+                    uZ1, vX1,
+                    uZ2, vX1,
+                    uZ2, vX2,
+                    uZ1, vX2,
+                    light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.WEST)) {
                 float vY1 = getSpriteV(sprite, y1);

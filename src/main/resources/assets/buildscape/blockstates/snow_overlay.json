@@ -1,28 +1,248 @@
 {
   "multipart": [
     {
-      "when": { "support": "full" },
-      "apply": { "model": "buildscape:block/snow_overlay" }
+      "when": {
+        "support": "full"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_top"
+      }
     },
     {
-      "when": { "support": "slab" },
-      "apply": { "model": "buildscape:block/snow_overlay_slab" }
+      "when": {
+        "support": "full",
+        "north": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_side_north"
+      }
     },
     {
-      "when": { "support": "stairs", "facing": "north" },
-      "apply": { "model": "buildscape:block/snow_overlay_stairs" }
+      "when": {
+        "support": "full",
+        "east": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_side_east"
+      }
     },
     {
-      "when": { "support": "stairs", "facing": "east" },
-      "apply": { "model": "buildscape:block/snow_overlay_stairs", "y": 90 }
+      "when": {
+        "support": "full",
+        "south": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_side_south"
+      }
     },
     {
-      "when": { "support": "stairs", "facing": "south" },
-      "apply": { "model": "buildscape:block/snow_overlay_stairs", "y": 180 }
+      "when": {
+        "support": "full",
+        "west": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_side_west"
+      }
     },
     {
-      "when": { "support": "stairs", "facing": "west" },
-      "apply": { "model": "buildscape:block/snow_overlay_stairs", "y": 270 }
+      "when": {
+        "support": "slab"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_slab_top"
+      }
+    },
+    {
+      "when": {
+        "support": "slab",
+        "north": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_slab_side_north"
+      }
+    },
+    {
+      "when": {
+        "support": "slab",
+        "east": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_slab_side_east"
+      }
+    },
+    {
+      "when": {
+        "support": "slab",
+        "south": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_slab_side_south"
+      }
+    },
+    {
+      "when": {
+        "support": "slab",
+        "west": "true"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_slab_side_west"
+      }
+    },
+    {
+      "when": {
+        "support": "stairs",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs"
+      }
+    },
+    {
+      "when": {
+        "support": "stairs",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "stairs",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "support": "stairs",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_inner",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_inner"
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_inner",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_inner",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_inner",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_outer"
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "support": "stairs_outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_stairs_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "vertical_stairs",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_vertical_stairs"
+      }
+    },
+    {
+      "when": {
+        "support": "vertical_stairs",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_vertical_stairs",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "vertical_stairs",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_vertical_stairs",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "support": "vertical_stairs",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "buildscape:block/snow_overlay_vertical_stairs",
+        "y": 270
+      }
     }
   ]
 }

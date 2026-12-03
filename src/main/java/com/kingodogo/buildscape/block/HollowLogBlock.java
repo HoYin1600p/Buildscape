@@ -185,9 +185,8 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
         if (item instanceof BlockItem blockItem) {
             Block block = blockItem.getBlock();
-            boolean isSoilPanel = (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) && axis == Direction.Axis.Y;
             return HollowLogDisplayHandler.isCompatibleDecorationBlock(block)
-                    && (isPotAllowed || isValidFullBlockDecoration(block) || isSoilPanel);
+                    && (isPotAllowed || isValidFullBlockDecoration(block));
         }
         return false;
     }
@@ -401,36 +400,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     return Services.PLATFORM.sidedSuccess(level.isClientSide());
                 }
             }
-            if (axis == Direction.Axis.Y && decState.getBlock() == Blocks.FARMLAND
-                    && hollowBe.getDisplayItem().isEmpty()
-                    && held.getItem() instanceof BlockItem bi
-                    && (bi.getBlock() instanceof net.minecraft.world.level.block.CropBlock
-                    || bi.getBlock() instanceof net.minecraft.world.level.block.BushBlock)) {
-                if (!level.isClientSide()) {
-                    hollowBe.setCropAge(0);
-                    hollowBe.setDisplayItem(held);
-                    if (!player.getAbilities().instabuild) held.shrink(1);
-                    Services.PLATFORM.playGrassPlace(level, pos);
-                }
-                return Services.PLATFORM.sidedSuccess(level.isClientSide());
-            }
-            if (axis == Direction.Axis.Y && decState.getBlock() == Blocks.FARMLAND
-                    && held.is(Items.BONE_MEAL)
-                    && !hollowBe.getDisplayItem().isEmpty()
-                    && hollowBe.getDisplayItem().getItem() instanceof BlockItem cropBi
-                    && cropBi.getBlock() instanceof net.minecraft.world.level.block.CropBlock cropBlock) {
-                int currentAge = hollowBe.getCropAge();
-                int maxAge = cropBlock.getMaxAge();
-                if (currentAge < maxAge) {
-                    if (!level.isClientSide()) {
-                        hollowBe.setCropAge(currentAge + 1);
-                        hollowBe.syncDecorationChange();
-                        if (!player.getAbilities().instabuild) held.shrink(1);
-                        level.levelEvent(1505, pos, 0);
-                    }
-                    return Services.PLATFORM.sidedSuccess(level.isClientSide());
-                }
-            }
         }
 
         if (hasDecoration && hollowBe != null && hollowBe.hasAnyDecoration() && !player.isShiftKeyDown()) {
@@ -497,9 +466,8 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             if (held.getItem() instanceof BlockItem blockItem) {
                 Block block = blockItem.getBlock();
                 boolean isFullBlock = isValidFullBlockDecoration(block);
-                boolean isSoilPanel = (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) && axis == Direction.Axis.Y;
                 boolean isCompatible = HollowLogDisplayHandler.isCompatibleDecorationBlock(block)
-                        && (isPotAllowed || isFullBlock || isSoilPanel);
+                        && (isPotAllowed || isFullBlock);
 
                 if (isCompatible) {
                     if (!level.isClientSide()) {

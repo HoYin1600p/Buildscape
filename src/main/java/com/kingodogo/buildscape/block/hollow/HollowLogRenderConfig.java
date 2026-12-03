@@ -88,26 +88,28 @@ public class HollowLogRenderConfig {
     }
 
     public float stepScaleUp() {
-        if (scale <= 0.01F) scale = 0.34F;
-        else if (scale < 0.42F) scale = 0.45F;
-        else if (scale < 0.52F) scale = 0.55F;
+        if (scale <= 0.01F) scale = 0.26F;
+        else if (scale < 0.29F) scale = 0.31F;
+        else if (scale < 0.34F) scale = 0.36F;
         return scale;
     }
 
     public float stepScaleDown() {
-        if (scale >= 0.52F) scale = 0.45F;
-        else if (scale >= 0.42F) scale = 0.34F;
+        if (scale >= 0.34F) scale = 0.31F;
+        else if (scale >= 0.29F) scale = 0.26F;
         else scale = 0.0F;
         return scale;
     }
 
     public float stepBlockScaleUp() {
-        if (scale <= 0.01F) scale = 0.72F;
+        if (scale > 0.01F && scale < 0.30F) scale = 0.0F;
+        else if (scale <= 0.01F) scale = 0.72F;
         return scale;
     }
 
     public float stepBlockScaleDown() {
-        scale = 0.0F;
+        if (scale >= 0.30F) scale = 0.0F;
+        else scale = 0.25F;
         return scale;
     }
 
@@ -149,9 +151,17 @@ public class HollowLogRenderConfig {
      */
     public void applyTransform(PoseStack poseStack, Direction.Axis axis,
                                float defaultScale, float defaultBaseY, boolean isBlockCentered) {
+        applyTransform(poseStack, axis, defaultScale, defaultBaseY, isBlockCentered, -1.0F);
+    }
+
+    public void applyTransform(PoseStack poseStack, Direction.Axis axis,
+                               float defaultScale, float defaultBaseY, boolean isBlockCentered,
+                               float maxScaleOverride) {
         float effectiveScale = scale > 0.0F ? scale : defaultScale;
         if (clampToInterior) {
-            float maxSafeScale = isBlockCentered ? INTERIOR_SPAN : Math.max(defaultScale, 0.55F);
+            float maxSafeScale = maxScaleOverride > 0.0F
+                    ? maxScaleOverride
+                    : (isBlockCentered ? INTERIOR_SPAN : Math.max(defaultScale, 0.36F));
             effectiveScale = Math.min(effectiveScale, maxSafeScale);
         }
 

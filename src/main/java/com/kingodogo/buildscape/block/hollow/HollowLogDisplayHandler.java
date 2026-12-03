@@ -96,8 +96,6 @@ public final class HollowLogDisplayHandler {
                 || block instanceof CloverBlock
                 || block instanceof PetalBlock
                 || block instanceof PottedHazeBushBlock
-                || block == Blocks.FARMLAND
-                || block == Blocks.DIRT_PATH
                 || block instanceof PointedDripstoneBlock
                 || block instanceof CactusBlock
                 || block instanceof DragonEggBlock
@@ -118,9 +116,6 @@ public final class HollowLogDisplayHandler {
                     || path.contains("barrel")
                     || path.contains("anvil")
                     || path.contains("shulker_box")
-                    || path.contains("farmland")
-                    || path.contains("dirt_path")
-                    || path.contains("grass_path")
                     || path.contains("dripstone")
                     || path.contains("cactus")
                     || path.contains("egg")
@@ -245,11 +240,11 @@ public final class HollowLogDisplayHandler {
                 } else if (!dec.isAir() && dec.hasProperty(BlockStateProperties.FACING)) {
                     Direction next = cycleAllDirections(dec.getValue(BlockStateProperties.FACING));
                     hollowBe.setDecorationState(dec.setValue(BlockStateProperties.FACING, next));
-                } else if (!dec.isAir() && dec.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-                    Direction next = dec.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
-                    hollowBe.setDecorationState(dec.setValue(BlockStateProperties.HORIZONTAL_FACING, next));
                 } else if (!dec.isAir() && HollowLogBlock.isValidFullBlockDecoration(dec.getBlock())) {
-                    if (dec.hasProperty(BlockStateProperties.AXIS)) {
+                    if (dec.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+                        Direction next = dec.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
+                        hollowBe.setDecorationState(dec.setValue(BlockStateProperties.HORIZONTAL_FACING, next));
+                    } else if (dec.hasProperty(BlockStateProperties.AXIS)) {
                         Direction.Axis cur = dec.getValue(BlockStateProperties.AXIS);
                         Direction.Axis next = switch (cur) {
                             case Y -> Direction.Axis.X;
@@ -285,17 +280,11 @@ public final class HollowLogDisplayHandler {
         return InteractionResult.PASS;
     }
 
-    public static boolean isSoilPanel(BlockState decoration, Direction.Axis axis) {
-        return axis == Direction.Axis.Y && decoration != null
-                && (decoration.getBlock() == Blocks.FARMLAND || decoration.getBlock() == Blocks.DIRT_PATH);
-    }
-
     public static float defaultScaleForBlock(BlockState decoration) {
         if (decoration == null || decoration.isAir()) return 0.55F;
         Block block = decoration.getBlock();
         if (block instanceof HollowLogBlock) return 1.0F;
         if (HollowLogBlock.isValidFullBlockDecoration(block)) return 0.75F;
-        if (block == Blocks.FARMLAND || block == Blocks.DIRT_PATH) return 0.45F;
         if (block instanceof FlowerPotBlock) return 0.65F;
         if (block instanceof CampfireBlock || block instanceof CactusBlock
                 || block instanceof DragonEggBlock
@@ -324,11 +313,23 @@ public final class HollowLogDisplayHandler {
         return 0.55F;
     }
 
+    public static float maxScaleForEntity(net.minecraft.world.entity.Entity entity) {
+        if (entity == null) return 0.36F;
+        float w = Math.max(entity.getBbWidth(), 0.25F);
+        float h = Math.max(entity.getBbHeight(), 0.25F);
+        return Math.min(0.45F, Math.min(0.66F / w, 0.70F / h));
+    }
+
     public static float defaultScaleForEntity(net.minecraft.world.entity.Entity entity) {
         if (entity == null) return 0.35F;
         float maxDim = Math.max(entity.getBbWidth(), entity.getBbHeight());
         if (maxDim <= 0.01F) return 0.35F;
-        return Math.min(0.45F, 0.58F / maxDim);
+        return Math.min(maxScaleForEntity(entity), 0.58F / maxDim);
+    }
+
+    public static float clampEntityScale(net.minecraft.world.entity.Entity entity, float requestedScale) {
+        float effective = requestedScale > 0.0F ? requestedScale : defaultScaleForEntity(entity);
+        return Math.min(effective, maxScaleForEntity(entity));
     }
 
     public static float defaultBaseYForBlock(BlockState decoration) {

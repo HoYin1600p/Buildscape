@@ -128,7 +128,8 @@ public class WrenchClientHandler {
 
         boolean isHollowScale = (dir == ArrowDirection.UP || dir == ArrowDirection.DOWN)
                 && mc.level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe
-                && hollowBe.hasAnyDecoration();
+                && hollowBe.hasAnyDecoration()
+                && !com.kingodogo.buildscape.block.HollowLogBlock.isValidFullBlockDecoration(hollowBe.getDecorationState().getBlock());
         if (!isHollowScale && !player.isCrouching()) return false;
 
         long now = System.currentTimeMillis();
@@ -165,6 +166,7 @@ public class WrenchClientHandler {
         if (!(mc.level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe)) return;
         boolean hasStand = hollowBe.getArmorStandData().isPresent();
         if (!hasStand && !hollowBe.hasAnyDecoration()) return;
+        if (com.kingodogo.buildscape.block.HollowLogBlock.isValidFullBlockDecoration(hollowBe.getDecorationState().getBlock())) return;
 
         var font = mc.font;
         int screenWidth = mc.getWindow().getGuiScaledWidth();
@@ -174,10 +176,11 @@ public class WrenchClientHandler {
         String sizeLabel;
         if (hasStand) {
             sizeLabel = scale <= 0.01F ? "1/4 (Small)"
-                    : (scale < 0.42F ? "2/4 (Medium)"
-                    : (scale < 0.52F ? "3/4 (Large)" : "4/4 (Max)"));
+                    : (scale < 0.29F ? "2/4 (Medium)"
+                    : (scale < 0.34F ? "3/4 (Large)" : "4/4 (Max)"));
         } else {
-            sizeLabel = scale <= 0.01F ? "1/2 (Small)" : "2/2 (Medium)";
+            sizeLabel = (scale > 0.01F && scale < 0.30F) ? "1/3 (Tiny)"
+                    : (scale <= 0.01F ? "2/3 (Medium)" : "3/3 (Large)");
         }
 
         com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =

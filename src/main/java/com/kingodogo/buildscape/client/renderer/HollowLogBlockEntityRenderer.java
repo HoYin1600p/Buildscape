@@ -79,10 +79,7 @@ public class HollowLogBlockEntityRenderer {
 
         if (hasBlockDec) {
             poseStack.pushPose();
-            if (HollowLogDisplayHandler.isSoilPanel(decoration, axis)) {
-                poseStack.translate(0.125D, 0.75D, 0.125D);
-                poseStack.scale(0.75F, 0.25F, 0.75F);
-            } else if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+            if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
                 float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
                 HollowLogDisplayHandler.applyAmethystTransform(poseStack,
                         decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
@@ -93,19 +90,6 @@ public class HollowLogBlockEntityRenderer {
             }
             renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
             poseStack.popPose();
-            if (hasDisplayItem && axis == Direction.Axis.Y
-                    && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
-                    && displayItem.getItem() instanceof net.minecraft.world.item.BlockItem cropItem) {
-                poseStack.pushPose();
-                poseStack.translate(0.5D, 1.0D, 0.5D);
-                poseStack.scale(0.65F, 0.65F, 0.65F);
-                poseStack.translate(-0.5D, 0.0D, -0.5D);
-                BlockState cropState = (cropItem.getBlock() instanceof net.minecraft.world.level.block.CropBlock cropBlock)
-                        ? cropBlock.getStateForAge(Math.min(blockEntity.getCropAge(), cropBlock.getMaxAge()))
-                        : cropItem.getBlock().defaultBlockState();
-                renderBlockState(cropState, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
-                poseStack.popPose();
-            }
         }
 
         if (hasArmorStand && level != null) {
@@ -124,7 +108,10 @@ public class HollowLogBlockEntityRenderer {
             Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
             if (entity != null) {
                 poseStack.pushPose();
-                renderConfig.applyTransform(poseStack, axis, HollowLogDisplayHandler.defaultScaleForEntity(entity), HollowLogRenderConfig.INTERIOR_MIN, false);
+                renderConfig.applyTransform(poseStack, axis,
+                        HollowLogDisplayHandler.defaultScaleForEntity(entity),
+                        HollowLogRenderConfig.INTERIOR_MIN, false,
+                        HollowLogDisplayHandler.maxScaleForEntity(entity));
                 HollowLogDisplayClient.zeroEntityRotations(entity);
                 Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                 poseStack.popPose();

@@ -92,7 +92,8 @@ public class RotateBlockPacket implements CommonPacket {
         if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
                 && (direction == ArrowDirection.UP || direction == ArrowDirection.DOWN)
                 && level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe
-                && hollowBe.hasAnyDecoration()) {
+                && hollowBe.hasAnyDecoration()
+                && !com.kingodogo.buildscape.block.HollowLogBlock.isValidFullBlockDecoration(hollowBe.getDecorationState().getBlock())) {
             if (hollowBe.getArmorStandData().isPresent()) {
                 if (direction == ArrowDirection.UP) {
                     hollowBe.getRenderConfig().stepScaleUp();

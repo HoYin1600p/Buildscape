@@ -5,6 +5,7 @@ import com.kingodogo.buildscape.network.RotateBlockPacket;
 import com.kingodogo.buildscape.network.RotateBlockPacket.ArrowDirection;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -82,14 +83,10 @@ public class WrenchClientHandler {
     }
 
     public static final int GLFW_PRESS = 1;
-    public static final int GLFW_KEY_RIGHT = 262;
-    public static final int GLFW_KEY_LEFT = 263;
-    public static final int GLFW_KEY_DOWN = 264;
-    public static final int GLFW_KEY_UP = 265;
-    public static final int GLFW_KEY_KP_2 = 322;
-    public static final int GLFW_KEY_KP_4 = 324;
-    public static final int GLFW_KEY_KP_6 = 326;
-    public static final int GLFW_KEY_KP_8 = 328;
+    public static final int KEY_RIGHT = InputConstants.KEY_RIGHT;
+    public static final int KEY_LEFT = InputConstants.KEY_LEFT;
+    public static final int KEY_DOWN = InputConstants.KEY_DOWN;
+    public static final int KEY_UP = InputConstants.KEY_UP;
 
     private static boolean wasUpDown = false;
     private static boolean wasDownDown = false;
@@ -106,10 +103,10 @@ public class WrenchClientHandler {
             wasRightDown = false;
             return;
         }
-        boolean upDown = Services.PLATFORM.isKeyDown(GLFW_KEY_UP) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_8);
-        boolean downDown = Services.PLATFORM.isKeyDown(GLFW_KEY_DOWN) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_2);
-        boolean leftDown = Services.PLATFORM.isKeyDown(GLFW_KEY_LEFT) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_4);
-        boolean rightDown = Services.PLATFORM.isKeyDown(GLFW_KEY_RIGHT) || Services.PLATFORM.isKeyDown(GLFW_KEY_KP_6);
+        boolean upDown = Services.PLATFORM.isKeyDown(KEY_UP);
+        boolean downDown = Services.PLATFORM.isKeyDown(KEY_DOWN);
+        boolean leftDown = Services.PLATFORM.isKeyDown(KEY_LEFT);
+        boolean rightDown = Services.PLATFORM.isKeyDown(KEY_RIGHT);
 
         if (upDown && !wasUpDown) sendWrenchAction(mc, ArrowDirection.UP);
         if (downDown && !wasDownDown) sendWrenchAction(mc, ArrowDirection.DOWN);
@@ -147,13 +144,11 @@ public class WrenchClientHandler {
         Minecraft mc = Minecraft.getInstance();
         if (Services.PLATFORM.isScreenOpen() || mc.player == null || mc.level == null) return false;
 
-        ArrowDirection arrowDir = switch (key) {
-            case GLFW_KEY_UP, GLFW_KEY_KP_8 -> ArrowDirection.UP;
-            case GLFW_KEY_DOWN, GLFW_KEY_KP_2 -> ArrowDirection.DOWN;
-            case GLFW_KEY_LEFT, GLFW_KEY_KP_4 -> ArrowDirection.LEFT;
-            case GLFW_KEY_RIGHT, GLFW_KEY_KP_6 -> ArrowDirection.RIGHT;
-            default -> null;
-        };
+        ArrowDirection arrowDir = null;
+        if (key == KEY_UP) arrowDir = ArrowDirection.UP;
+        else if (key == KEY_DOWN) arrowDir = ArrowDirection.DOWN;
+        else if (key == KEY_LEFT) arrowDir = ArrowDirection.LEFT;
+        else if (key == KEY_RIGHT) arrowDir = ArrowDirection.RIGHT;
 
         return arrowDir != null && sendWrenchAction(mc, arrowDir);
     }

@@ -149,6 +149,11 @@ public class HollowLogRenderConfig {
      * @param isBlockCentered true if the rendered model spans [0..1] (e.g. BlockState),
      *                        false if its origin is centered horizontally on (0,0) (e.g. Entity).
      */
+    public void applyTransformWithScale(PoseStack poseStack, Direction.Axis axis,
+                                        float forcedScale, float defaultBaseY, boolean isBlockCentered) {
+        applyTransformInternal(poseStack, axis, forcedScale, defaultBaseY, isBlockCentered, -1.0F, true);
+    }
+
     public void applyTransform(PoseStack poseStack, Direction.Axis axis,
                                float defaultScale, float defaultBaseY, boolean isBlockCentered) {
         applyTransform(poseStack, axis, defaultScale, defaultBaseY, isBlockCentered, -1.0F);
@@ -157,8 +162,14 @@ public class HollowLogRenderConfig {
     public void applyTransform(PoseStack poseStack, Direction.Axis axis,
                                float defaultScale, float defaultBaseY, boolean isBlockCentered,
                                float maxScaleOverride) {
-        float effectiveScale = scale > 0.0F ? scale : defaultScale;
-        if (clampToInterior) {
+        applyTransformInternal(poseStack, axis, defaultScale, defaultBaseY, isBlockCentered, maxScaleOverride, false);
+    }
+
+    private void applyTransformInternal(PoseStack poseStack, Direction.Axis axis,
+                                        float defaultScale, float defaultBaseY, boolean isBlockCentered,
+                                        float maxScaleOverride, boolean forceDefaultScale) {
+        float effectiveScale = (!forceDefaultScale && scale > 0.0F) ? scale : defaultScale;
+        if (clampToInterior && !forceDefaultScale) {
             float maxSafeScale = maxScaleOverride > 0.0F
                     ? maxScaleOverride
                     : (isBlockCentered ? INTERIOR_SPAN : Math.max(defaultScale, 0.36F));

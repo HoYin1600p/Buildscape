@@ -327,6 +327,13 @@ public final class HollowLogDisplayHandler {
         return Math.min(maxScaleForEntity(entity), 0.58F / maxDim);
     }
 
+    public static float resolveEntityScale(net.minecraft.world.entity.Entity entity, float cfgScale) {
+        float max = maxScaleForEntity(entity);
+        if (cfgScale > 0.01F && cfgScale < 0.30F) return max * 0.55F;
+        if (cfgScale <= 0.01F) return max * 0.78F;
+        return max;
+    }
+
     public static float clampEntityScale(net.minecraft.world.entity.Entity entity, float requestedScale) {
         float effective = requestedScale > 0.0F ? requestedScale : defaultScaleForEntity(entity);
         return Math.min(effective, maxScaleForEntity(entity));

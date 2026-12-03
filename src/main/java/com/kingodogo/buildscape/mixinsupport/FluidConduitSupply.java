@@ -36,6 +36,17 @@ public final class FluidConduitSupply {
             if (direction == Direction.DOWN) continue;
             BlockPos pipePos = pos.relative(direction);
             BlockState pipe = level.getBlockState(pipePos);
+            if (pipe.getBlock() instanceof HollowLogBlock) {
+                Direction exit = direction.getOpposite();
+                if (exit == Direction.UP || !HollowLogBlock.isOpenEnd(pipe, exit)) continue;
+                Fluid suppliedFluid = HollowPipeBlock.getContainedFluid(pipe, level.getBlockEntity(pipePos));
+                if (suppliedFluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+                if (!flowingFluid.isSame(suppliedFluid) && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(flowingFluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(suppliedFluid))) continue;
+                if (!wallPasser.canPass(direction, pos, state, pipePos, pipe)) continue;
+                if (direction == Direction.UP) return flowingFluid.getFlowing(8, true);
+                amount = Math.max(amount, 7);
+                continue;
+            }
             if (!(pipe.getBlock() instanceof HollowPipeBlock)
                     || !(level.getBlockEntity(pipePos) instanceof HollowLogBlockEntity entity)) continue;
             var flow = entity.getPipeFlowState();

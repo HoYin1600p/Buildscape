@@ -106,8 +106,35 @@ if (targetPins.getProperty('neoforge.plugin') == 'net.neoforged.moddev') {
     }
 }
 
+def fieldNotesDir = new File('E:/Git Repos/Agy Workspaces/Buildscape-Field-Notes')
+tasks.register('syncFieldNotesMod') {
+    onlyIf { targetMinecraft == '26.3' && new File(fieldNotesDir, 'gradlew.bat').isFile() }
+    doLast {
+        def proc = new ProcessBuilder('cmd', '/c', 'gradlew.bat', 'jar', '--no-daemon')
+                .directory(fieldNotesDir)
+                .inheritIO()
+                .start()
+        if (proc.waitFor() != 0) {
+            throw new GradleException('Failed to build Buildscape-Field-Notes jar')
+        }
+        def modsDir = new File(templateRoot, "run/${targetMinecraft}/neoforge/client/mods")
+        modsDir.mkdirs()
+        def libsDir = new File(fieldNotesDir, 'build/libs')
+        libsDir.listFiles({ f -> f.name.endsWith('.jar') } as FileFilter)?.each { jarFile ->
+            java.nio.file.Files.copy(
+                    jarFile.toPath(),
+                    new File(modsDir, jarFile.name).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        }
+    }
+}
+
 gradle.projectsEvaluated {
     tasks.matching { it.name.startsWith('run') }.configureEach {
+        if (it.name == 'runClient' && targetMinecraft == '26.3') {
+            dependsOn 'syncFieldNotesMod'
+        }
         doFirst {
             new File(templateRoot, "run/${targetMinecraft}/neoforge/client").mkdirs()
             new File(templateRoot, "run/${targetMinecraft}/neoforge/server").mkdirs()

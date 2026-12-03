@@ -1339,19 +1339,6 @@ public class BlockFactory implements IBlockFactory {
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
             };
-        } else if ("FlowerClusterBlock".equals(def.getBlockType())) {
-            return new com.kingodogo.buildscape.block.FlowerClusterBlock(props) {
-                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState adjacentState, LevelAccessor level, BlockPos pos, BlockPos adjacentPos) {
-                    return onUpdateShape(state, direction, adjacentState, level, pos, adjacentPos);
-                }
-                @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-                    super.onRemove(state, level, pos, newState, isMoving);
-                    if (!state.is(newState.getBlock())) level.removeBlockEntity(pos);
-                }
-            };
         } else if (def.isFrostRose()) {
             return new FrostRoseBlock(props) {
                 @Override public BlockState updateShape(BlockState state, Direction direction, BlockState adjacentState, LevelAccessor level, BlockPos pos, BlockPos adjacentPos) {

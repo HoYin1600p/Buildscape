@@ -52,6 +52,16 @@ public final class ItemFactory {
         if (block instanceof com.kingodogo.buildscape.block.StringLightBlock) {
             return Services.PLATFORM.createStringLightBlockItem(block, p);
         }
+        if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
+            return new BlockItem(block, p) {
+                @Override
+                public net.minecraft.world.item.context.BlockPlaceContext updatePlacementContext(
+                        net.minecraft.world.item.context.BlockPlaceContext context) {
+                    return com.kingodogo.buildscape.block.OverlaySupport.adjustPlacementContext(context);
+                }
+            };
+        }
         return new BlockItem(block, p);
     }
 

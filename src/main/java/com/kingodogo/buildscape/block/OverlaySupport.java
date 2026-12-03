@@ -52,6 +52,7 @@ public final class OverlaySupport {
     public static final BooleanProperty EAST = BlockStateProperties.EAST;
     public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
     public static final BooleanProperty WEST = BlockStateProperties.WEST;
+    public static final BooleanProperty FLUSH = BooleanProperty.create("flush");
 
     public static final VoxelShape SHAPE_FULL = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
     public static final VoxelShape SHAPE_SLAB = Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D);
@@ -221,8 +222,42 @@ public final class OverlaySupport {
                 .setValue(WEST, isSideOpen(level, pos, support, dropY, Direction.WEST));
     }
 
+    public static boolean hasHorizontalSupport(LevelReader level, BlockPos pos) {
+        if (level == null || pos == null) return false;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos adjPos = pos.relative(dir);
+            BlockState adj = level.getBlockState(adjPos);
+            if (!adj.isAir() && !adj.is(net.minecraft.world.level.block.Blocks.BARRIER)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static net.minecraft.world.item.context.BlockPlaceContext adjustPlacementContext(
+            net.minecraft.world.item.context.BlockPlaceContext context) {
+        if (context == null || !context.getClickedFace().getAxis().isHorizontal()) {
+            return context;
+        }
+        Direction face = context.getClickedFace();
+        BlockPos hitBlockPos = context.replacingClickedOnBlock()
+                ? context.getClickedPos()
+                : context.getClickedPos().relative(face.getOpposite());
+        double localY = context.getClickLocation().y - hitBlockPos.getY();
+        if (localY > 0.5D) {
+            BlockPos abovePos = context.getClickedPos().above();
+            net.minecraft.world.item.context.BlockPlaceContext aboveContext =
+                    net.minecraft.world.item.context.BlockPlaceContext.at(context, abovePos, face);
+            if (aboveContext.canPlace()) {
+                return aboveContext;
+            }
+        }
+        return context;
+    }
+
     public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {
-        if (level == null || pos == null || !com.kingodogo.buildscape.world.ModGameRules.isFlushOverlaysEnabled()) {
+        boolean flush = !state.hasProperty(FLUSH) || state.getValue(FLUSH);
+        if (!flush || level == null || pos == null || !com.kingodogo.buildscape.world.ModGameRules.isFlushOverlaysEnabled()) {
             return withSides(state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0), level, pos, SupportType.FULL, 0);
         }
         BlockPos belowPos = pos.below();

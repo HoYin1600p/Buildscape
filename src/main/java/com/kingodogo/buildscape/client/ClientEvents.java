@@ -125,10 +125,14 @@ public class ClientEvents {
         }
         net.minecraft.world.item.context.BlockPlaceContext placeContext =
                 new net.minecraft.world.item.context.BlockPlaceContext(mc.player, hand, held, blockHit);
+        net.minecraft.world.level.block.Block block = ((net.minecraft.world.item.BlockItem) held.getItem()).getBlock();
+        if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
+            placeContext = com.kingodogo.buildscape.block.OverlaySupport.adjustPlacementContext(placeContext);
+        }
         if (!placeContext.canPlace()) {
             return;
         }
-        net.minecraft.world.level.block.Block block = ((net.minecraft.world.item.BlockItem) held.getItem()).getBlock();
         BlockPos placePos = placeContext.getClickedPos();
         BlockState previewState;
         if (block instanceof com.kingodogo.buildscape.block.VerticalStairBlock stairBlock) {
@@ -142,6 +146,10 @@ public class ClientEvents {
             if (previewState.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
                 previewState = previewState.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false);
             }
+        } else if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
+            previewState = block.getStateForPlacement(placeContext);
+            if (previewState == null) return;
         } else {
             return;
         }
@@ -185,7 +193,9 @@ public class ClientEvents {
         }
         net.minecraft.world.level.block.Block b = blockItem.getBlock();
         return b instanceof com.kingodogo.buildscape.block.VerticalStairBlock
-                || b instanceof com.kingodogo.buildscape.block.VerticalSlabBlock;
+                || b instanceof com.kingodogo.buildscape.block.VerticalSlabBlock
+                || b instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || b instanceof com.kingodogo.buildscape.block.SnowOverlayBlock;
     }
 
     public static boolean onKeyInput(int key, int action) {

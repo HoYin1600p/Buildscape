@@ -124,29 +124,52 @@ tasks.register('syncFieldNotesMod') {
     def dir = resolveFieldNotesDir()
     onlyIf { targetMinecraft == '26.3' && dir != null && new File(dir, 'gradlew.bat').isFile() }
     doLast {
-        def proc = new ProcessBuilder('cmd', '/c', 'gradlew.bat', 'jar', '--no-daemon')
-                .directory(dir)
-                .inheritIO()
-                .start()
-        if (proc.waitFor() != 0) {
-            throw new GradleException('Failed to build Buildscape-Field-Notes jar')
+        def libsDir = new File(dir, 'build/libs')
+        def existingJars = libsDir.listFiles({ f -> f.name.endsWith('.jar') } as FileFilter)
+        def newestSrc = 0L
+        [new File(dir, 'src'), new File(dir, 'shared'), new File(dir, 'build.gradle')].each { root ->
+            if (root.isFile()) {
+                newestSrc = Math.max(newestSrc, root.lastModified())
+            } else if (root.isDirectory()) {
+                root.eachFileRecurse { f ->
+                    if (f.isFile()) newestSrc = Math.max(newestSrc, f.lastModified())
+                }
+            }
+        }
+        def newestJar = existingJars ? existingJars.collect { it.lastModified() }.max() : 0L
+        if (!existingJars || existingJars.length == 0 || newestSrc > newestJar) {
+            def proc = new ProcessBuilder('cmd', '/c', 'gradlew.bat', 'jar', '--no-daemon')
+                    .directory(dir)
+                    .inheritIO()
+                    .start()
+            if (proc.waitFor() != 0) {
+                throw new GradleException('Failed to build Buildscape-Field-Notes jar')
+            }
+            existingJars = libsDir.listFiles({ f -> f.name.endsWith('.jar') } as FileFilter)
         }
         def modsDir = new File(templateRoot, "run/${targetMinecraft}/neoforge/client/mods")
         modsDir.mkdirs()
-        def libsDir = new File(dir, 'build/libs')
-        libsDir.listFiles({ f -> f.name.endsWith('.jar') } as FileFilter)?.each { jarFile ->
-            java.nio.file.Files.copy(
-                    jarFile.toPath(),
-                    new File(modsDir, jarFile.name).toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
-            )
+        existingJars?.each { jarFile ->
+            def dest = new File(modsDir, jarFile.name)
+            if (dest.isFile() && dest.length() == jarFile.length() && dest.lastModified() >= jarFile.lastModified()) {
+                return
+            }
+            try {
+                java.nio.file.Files.copy(
+                        jarFile.toPath(),
+                        dest.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (java.nio.file.FileSystemException e) {
+                logger.warn("Skipping locked Field Notes jar {}: {}", dest, e.message)
+            }
         }
     }
 }
 
 gradle.projectsEvaluated {
     if (targetMinecraft == '26.3') {
-        tasks.matching { it.name in ['runClient', 'prepareClientRun', 'prepareRunClient'] }.configureEach {
+        tasks.matching { it.name in ['classes', 'runClient', 'prepareClientRun', 'prepareRunClient'] }.configureEach {
             dependsOn 'syncFieldNotesMod'
         }
     }

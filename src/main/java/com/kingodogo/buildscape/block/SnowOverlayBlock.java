@@ -28,13 +28,15 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
                 .setValue(OverlaySupport.NORTH, true)
                 .setValue(OverlaySupport.EAST, true)
                 .setValue(OverlaySupport.SOUTH, true)
-                .setValue(OverlaySupport.WEST, true));
+                .setValue(OverlaySupport.WEST, true)
+                .setValue(OverlaySupport.FLUSH, true));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(OverlaySupport.SUPPORT, OverlaySupport.FACING, OverlaySupport.DROP_Y,
-                OverlaySupport.NORTH, OverlaySupport.EAST, OverlaySupport.SOUTH, OverlaySupport.WEST);
+                OverlaySupport.NORTH, OverlaySupport.EAST, OverlaySupport.SOUTH, OverlaySupport.WEST,
+                OverlaySupport.FLUSH);
     }
 
     @Override
@@ -70,7 +72,11 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState blockState = level.getBlockState(pos.below());
-        return !blockState.isAir() && !blockState.is(Blocks.BARRIER);
+        if (!blockState.isAir() && !blockState.is(Blocks.BARRIER)) {
+            return true;
+        }
+        return state.hasProperty(OverlaySupport.FLUSH) && !state.getValue(OverlaySupport.FLUSH)
+                && OverlaySupport.hasHorizontalSupport(level, pos);
     }
 
     @Override
@@ -96,6 +102,8 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
             if (!clickedState.canBeReplaced(context)) {
                 return null;
             }
+            boolean flush = !context.getClickedFace().getAxis().isHorizontal();
+            state = state.setValue(OverlaySupport.FLUSH, flush);
             if (this.canSurvive(state, context.getLevel(), placePos)) {
                 return OverlaySupport.resolve(state, context.getLevel(), placePos);
             }

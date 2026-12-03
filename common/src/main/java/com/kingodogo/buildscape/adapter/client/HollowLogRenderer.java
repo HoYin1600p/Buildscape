@@ -95,10 +95,9 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 if (mob != null) {
                     HollowLogDisplayClient.zeroEntityRotations(mob);
                     PoseStack ePose = new PoseStack();
-                    cfg.applyTransform(ePose, state.axis,
-                            HollowLogDisplayHandler.defaultScaleForEntity(mob),
-                            HollowLogRenderConfig.INTERIOR_MIN, false,
-                            HollowLogDisplayHandler.maxScaleForEntity(mob));
+                    cfg.applyTransformWithScale(ePose, state.axis,
+                            HollowLogDisplayHandler.resolveEntityScale(mob, cfg.getScale()),
+                            HollowLogRenderConfig.INTERIOR_MIN, false);
                     state.entityTransform.set(ePose.last().pose());
                     state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(mob, partialTick);
                     state.displayEntity.lightCoords = state.decorationLight;

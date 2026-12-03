@@ -33,11 +33,9 @@ import org.joml.Matrix4f;
 public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlockEntity, HollowLogRenderer.State> {
     public static final class State extends BlockEntityRenderState {
         final BlockModelRenderState decoration = new BlockModelRenderState();
-        final BlockModelRenderState plantedCrop = new BlockModelRenderState();
         final BlockModelRenderState negativeGlass = new BlockModelRenderState();
         final BlockModelRenderState positiveGlass = new BlockModelRenderState();
         final Matrix4f decorationTransform = new Matrix4f();
-        final Matrix4f plantedTransform = new Matrix4f();
         final Matrix4f entityTransform = new Matrix4f();
         EntityRenderState displayEntity;
         int decorationLight;
@@ -61,10 +59,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         state.decorationTransform.identity();
         if (decoration != null && !decoration.isAir()) {
             PoseStack decPose = new PoseStack();
-            if (HollowLogDisplayHandler.isSoilPanel(decoration, state.axis)) {
-                decPose.translate(0.125D, 0.75D, 0.125D);
-                decPose.scale(0.75F, 0.25F, 0.75F);
-            } else if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+            if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
                 float s = cfg.getScale() > 0.0F ? cfg.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
                 HollowLogDisplayHandler.applyAmethystTransform(decPose,
                         decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
@@ -76,23 +71,6 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             state.decorationTransform.set(decPose.last().pose());
         }
         extractModel(entity, decoration, state.decoration);
-
-        state.plantedCrop.clear();
-        state.plantedTransform.identity();
-        if (state.axis == Direction.Axis.Y && decoration != null
-                && decoration.getBlock() == net.minecraft.world.level.block.Blocks.FARMLAND
-                && entity.getDisplayItem() != null && !entity.getDisplayItem().isEmpty()
-                && entity.getDisplayItem().getItem() instanceof net.minecraft.world.item.BlockItem cropBi) {
-            PoseStack cropPose = new PoseStack();
-            cropPose.translate(0.5D, 1.0D, 0.5D);
-            cropPose.scale(0.65F, 0.65F, 0.65F);
-            cropPose.translate(-0.5D, 0.0D, -0.5D);
-            state.plantedTransform.set(cropPose.last().pose());
-            BlockState cropState = (cropBi.getBlock() instanceof net.minecraft.world.level.block.CropBlock cropBlock)
-                    ? cropBlock.getStateForAge(Math.min(entity.getCropAge(), cropBlock.getMaxAge()))
-                    : cropBi.getBlock().defaultBlockState();
-            extractModel(entity, cropState, state.plantedCrop);
-        }
 
         state.displayEntity = null;
         state.entityTransform.identity();
@@ -117,7 +95,10 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 if (mob != null) {
                     HollowLogDisplayClient.zeroEntityRotations(mob);
                     PoseStack ePose = new PoseStack();
-                    cfg.applyTransform(ePose, state.axis, HollowLogDisplayHandler.defaultScaleForEntity(mob), HollowLogRenderConfig.INTERIOR_MIN, false);
+                    cfg.applyTransform(ePose, state.axis,
+                            HollowLogDisplayHandler.defaultScaleForEntity(mob),
+                            HollowLogRenderConfig.INTERIOR_MIN, false,
+                            HollowLogDisplayHandler.maxScaleForEntity(mob));
                     state.entityTransform.set(ePose.last().pose());
                     state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(mob, partialTick);
                     state.displayEntity.lightCoords = state.decorationLight;
@@ -168,13 +149,6 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             try {
                 pose.mulPose(state.decorationTransform);
                 state.decoration.submit(pose, collector, state.decorationLight, OverlayTexture.NO_OVERLAY, 0);
-            } finally { pose.popPose(); }
-        }
-        if (!state.plantedCrop.isEmpty()) {
-            pose.pushPose();
-            try {
-                pose.mulPose(state.plantedTransform);
-                state.plantedCrop.submit(pose, collector, state.decorationLight, OverlayTexture.NO_OVERLAY, 0);
             } finally { pose.popPose(); }
         }
         if (state.displayEntity != null) {

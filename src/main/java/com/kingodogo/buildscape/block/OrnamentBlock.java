@@ -80,7 +80,8 @@ public class OrnamentBlock extends Block implements SimpleWaterloggedBlock, ICom
         LIGHT_GRAY("light_gray", 0xB1B8C5, "Light Gray"), CYAN("cyan", 0x00FFFF, "Cyan"),
         PURPLE("purple", 0xAB87FF, "Purple"), BLUE("blue", 0x1919EA, "Blue"),
         BROWN("brown", 0x411900, "Brown"), GREEN("green", 0x39FF14, "Green"),
-        RED("red", 0xFF0000, "Red"), BLACK("black", 0x07010C, "Black");
+        RED("red", 0xFF0000, "Red"), BLACK("black", 0x07010C, "Black"),
+        DEFAULT("default", 0x060606, "Default");
 
         private final String name;
         private final int color;

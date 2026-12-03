@@ -220,7 +220,8 @@ public class WrenchClientHandler {
             int contentCenterX = x + 6 + iconPad + (overlayW - 12 - iconPad) / 2;
             int ty = y + 8;
             Services.PLATFORM.drawShadow(poseStackOrGraphics, font, title, contentCenterX - font.width(title) / 2, ty, theme.colorAccent);
-            ty += 14;
+            PillarOverlayHandler.renderTitleDivider(poseStackOrGraphics, x + 10, ty + 11, overlayW - 20);
+            ty += 15;
             Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineRotate, contentCenterX - font.width(lineRotate) / 2, ty, theme.colorTextWhite);
             ty += 11;
             Services.PLATFORM.drawShadow(poseStackOrGraphics, font, lineUp, contentCenterX - font.width(lineUp) / 2, ty, theme.colorTextSilver);

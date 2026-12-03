@@ -182,8 +182,9 @@ public class PillarOverlayHandler {
             com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
                     com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
             int textX = x + (overlayWidth - idWidth) / 2;
-            int textY = y + 6;
+            int textY = y + 7;
             Services.PLATFORM.drawShadow(poseStackOrGraphics, font, id, textX, textY, theme.colorAccent);
+            renderTitleDivider(poseStackOrGraphics, x + 8, textY + 10, overlayWidth - 16);
 
             if (numColors > 0) {
                 int swatchStartX = x + (overlayWidth - swatchRowWidth) / 2;
@@ -209,6 +210,15 @@ public class PillarOverlayHandler {
         }
     }
 
+    static void renderTitleDivider(Object poseStackOrGraphics, int x, int y, int width) {
+        if (width <= 2) return;
+        int half = width / 2;
+        com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawHorizontalGradientLine(
+                poseStackOrGraphics, x, y, half, 0x00FFFFFF, 0xCCFFFFFF, 1.0F);
+        com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawHorizontalGradientLine(
+                poseStackOrGraphics, x + half, y, width - half, 0xCCFFFFFF, 0x00FFFFFF, 1.0F);
+    }
+
     static void renderPanelBackground(Object poseStackOrGraphics, int x, int y, int overlayWidth, int overlayHeight) {
         com.kingodogo.buildscape.client.screen.ConfigThemes.Theme theme =
                 com.kingodogo.buildscape.client.screen.ConfigThemes.getCurrentTheme();
@@ -217,22 +227,21 @@ public class PillarOverlayHandler {
         int innerColor = (theme.colorInnerDark & 0x00FFFFFF) | 0xEB000000;
         int bevelHighlight = theme.colorBevelHighlight;
         int bevelShadow = theme.colorBevelShadow;
-        int accentColor = theme.colorAccent;
 
-        // 1. Outer black frame
+        // 1. Outer black frame (1px)
         Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + overlayWidth, y + overlayHeight, frameColor);
-        // 2. Chassis body
+        // 2. Chassis body (inset 1px)
         Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + 1, x + overlayWidth - 1, y + overlayHeight - 1, chassisColor);
-        // 3. Outer bevel (white/highlight gradient top & left, shadow bottom & right)
+        // 3. Outer bevel (uniform 1px on all 4 sides: white gradient top & left, shadow bottom & right)
         com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawHorizontalGradientLine(
                 poseStackOrGraphics, x + 1, y + 1, overlayWidth - 2,
-                0xFFFFFFFF, theme.colorBorderShadow, 0.85F);
+                0xD0FFFFFF, theme.colorBorderShadow, 1.0F);
         com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawVerticalGradientLine(
                 poseStackOrGraphics, x + 1, y + 1, overlayHeight - 2,
-                0xFFFFFFFF, theme.colorBorderShadow, 0.85F);
+                0xD0FFFFFF, theme.colorBorderShadow, 1.0F);
         Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + overlayHeight - 2, x + overlayWidth - 1, y + overlayHeight - 1, bevelShadow);
         Services.PLATFORM.fill(poseStackOrGraphics, x + overlayWidth - 2, y + 1, x + overlayWidth - 1, y + overlayHeight - 1, bevelShadow);
-        // 4. Inner bevel (recessed: top/left shadow, bottom/right highlight)
+        // 4. Inner bevel (uniform 1px on all 4 sides: recessed shadow top/left, highlight bottom/right)
         int ix = x + 4;
         int iy = y + 4;
         int iw = overlayWidth - 8;
@@ -240,12 +249,8 @@ public class PillarOverlayHandler {
         Services.PLATFORM.fill(poseStackOrGraphics, ix, iy, ix + iw, iy + ih, innerColor);
         Services.PLATFORM.fill(poseStackOrGraphics, ix, iy, ix + iw, iy + 1, bevelShadow);
         Services.PLATFORM.fill(poseStackOrGraphics, ix, iy, ix + 1, iy + ih, bevelShadow);
-        com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.drawHorizontalGradientLine(
-                poseStackOrGraphics, ix, iy + ih - 1, iw,
-                bevelHighlight, 0xFFFFFFFF, 0.70F);
+        Services.PLATFORM.fill(poseStackOrGraphics, ix, iy + ih - 1, ix + iw, iy + ih, bevelHighlight);
         Services.PLATFORM.fill(poseStackOrGraphics, ix + iw - 1, iy, ix + iw, iy + ih, bevelHighlight);
-        // 5. Left accent indicator inside middle section
-        Services.PLATFORM.fill(poseStackOrGraphics, ix + 1, iy + 1, ix + 3, iy + ih - 1, accentColor);
     }
 
     private static void drawRoundedBorder(

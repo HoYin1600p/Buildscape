@@ -145,10 +145,12 @@ tasks.register('syncFieldNotesMod') {
 }
 
 gradle.projectsEvaluated {
-    tasks.matching { it.name.startsWith('run') }.configureEach {
-        if (it.name == 'runClient' && targetMinecraft == '26.3') {
+    if (targetMinecraft == '26.3') {
+        tasks.matching { it.name in ['runClient', 'prepareClientRun', 'prepareRunClient'] }.configureEach {
             dependsOn 'syncFieldNotesMod'
         }
+    }
+    tasks.matching { it.name.startsWith('run') }.configureEach {
         doFirst {
             new File(templateRoot, "run/${targetMinecraft}/neoforge/client").mkdirs()
             new File(templateRoot, "run/${targetMinecraft}/neoforge/server").mkdirs()

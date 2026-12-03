@@ -798,20 +798,16 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         }
     }
 
-    public void onBlockTick(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state) {
+    public void tickFluidOutflow(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state) {
         BlockEntity be = level.getBlockEntity(pos);
         Fluid fluid = HollowPipeBlock.getContainedFluid(state, be);
         if (fluid == Fluids.EMPTY) return;
-        boolean spread = false;
+        int delay = Math.max(1, fluid.getTickDelay(level));
+        if (level.getGameTime() % delay != 0) return;
         for (Direction dir : Direction.values()) {
             if (dir == Direction.UP || !isOpenEnd(state, dir)) continue;
             int amount = (dir == Direction.DOWN) ? 8 : 7;
-            if (HollowPipeBlock.spreadToWorldBlock(level, pos.relative(dir), fluid, amount, dir == Direction.DOWN)) {
-                spread = true;
-            }
-        }
-        if (spread) {
-            level.scheduleTick(pos, this, fluid.getTickDelay(level));
+            HollowPipeBlock.spreadToWorldBlock(level, pos.relative(dir), fluid, amount, dir == Direction.DOWN);
         }
     }
 

@@ -223,6 +223,10 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
 
         HollowPipeTransportManager.tickLevel(level);
 
+        if (level instanceof ServerLevel serverLevel && state.getBlock() instanceof HollowLogBlock hollowLog) {
+            hollowLog.tickFluidOutflow(serverLevel, pos, state);
+        }
+
         if (blockEntity.pendingTargetState != null) {
             blockEntity.flowDelayTicks--;
             if (blockEntity.flowDelayTicks <= 0) {

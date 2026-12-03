@@ -40,7 +40,7 @@ import java.util.Optional;
  */
 public class FlowerClusterBlock extends Block implements EntityBlock, ICommonInteractable, ICommonShapeUpdate, ICommonRemoval {
 
-    public static final boolean FEATURE_ENABLED = true;
+    public static final boolean FEATURE_ENABLED = false;
 
     private static final VoxelShape DEFAULT_FLOWER_SHAPE = Block.box(5.0D, 0.0D, 5.0D, 11.0D, 10.0D, 11.0D);
     private static final double[][] QUAD_OFFSETS = {

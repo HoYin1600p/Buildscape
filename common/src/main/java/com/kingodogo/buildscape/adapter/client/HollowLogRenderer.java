@@ -55,7 +55,8 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         state.axis = block.hasProperty(HollowLogBlock.AXIS) ? block.getValue(HollowLogBlock.AXIS) : Direction.Axis.Y;
         BlockState decoration = entity.getDecorationState();
         HollowLogRenderConfig cfg = entity.getRenderConfig();
-        state.decorationLight = cfg.resolveLight(state.lightCoords);
+        state.decorationLight = cfg.resolveLight(
+                HollowLogDisplayHandler.resolveInteriorLight(entity.getLevel(), entity.getBlockPos(), block, state.lightCoords));
         state.decorationTransform.identity();
         if (decoration != null && !decoration.isAir()) {
             PoseStack decPose = new PoseStack();

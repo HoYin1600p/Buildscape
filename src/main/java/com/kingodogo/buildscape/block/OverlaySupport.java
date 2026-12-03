@@ -222,18 +222,6 @@ public final class OverlaySupport {
                 .setValue(WEST, isSideOpen(level, pos, support, dropY, Direction.WEST));
     }
 
-    public static boolean hasHorizontalSupport(LevelReader level, BlockPos pos) {
-        if (level == null || pos == null) return false;
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos adjPos = pos.relative(dir);
-            BlockState adj = level.getBlockState(adjPos);
-            if (!adj.isAir() && !adj.is(net.minecraft.world.level.block.Blocks.BARRIER)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public static net.minecraft.world.item.context.BlockPlaceContext adjustPlacementContext(
             net.minecraft.world.item.context.BlockPlaceContext context) {
         if (context == null || !context.getClickedFace().getAxis().isHorizontal()) {
@@ -246,10 +234,15 @@ public final class OverlaySupport {
         double localY = context.getClickLocation().y - hitBlockPos.getY();
         if (localY > 0.5D) {
             BlockPos abovePos = context.getClickedPos().above();
-            net.minecraft.world.item.context.BlockPlaceContext aboveContext =
-                    net.minecraft.world.item.context.BlockPlaceContext.at(context, abovePos, face);
-            if (aboveContext.canPlace()) {
-                return aboveContext;
+            BlockState aboveBelow = context.getLevel().getBlockState(abovePos.below());
+            if (!aboveBelow.isAir() && !aboveBelow.is(net.minecraft.world.level.block.Blocks.BARRIER)
+                    && !(aboveBelow.getBlock() instanceof MossOverlayBlock)
+                    && !(aboveBelow.getBlock() instanceof SnowOverlayBlock)) {
+                net.minecraft.world.item.context.BlockPlaceContext aboveContext =
+                        net.minecraft.world.item.context.BlockPlaceContext.at(context, abovePos, face);
+                if (aboveContext.canPlace()) {
+                    return aboveContext;
+                }
             }
         }
         return context;

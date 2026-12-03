@@ -72,11 +72,9 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState blockState = level.getBlockState(pos.below());
-        if (!blockState.isAir() && !blockState.is(Blocks.BARRIER)) {
-            return true;
-        }
-        return state.hasProperty(OverlaySupport.FLUSH) && !state.getValue(OverlaySupport.FLUSH)
-                && OverlaySupport.hasHorizontalSupport(level, pos);
+        return !blockState.isAir() && !blockState.is(Blocks.BARRIER)
+                && !(blockState.getBlock() instanceof MossOverlayBlock)
+                && !(blockState.getBlock() instanceof SnowOverlayBlock);
     }
 
     @Override

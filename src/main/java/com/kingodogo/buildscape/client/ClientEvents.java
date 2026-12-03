@@ -149,17 +149,21 @@ public class ClientEvents {
         } else if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
                 || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
             previewState = block.getStateForPlacement(placeContext);
-            if (previewState == null) return;
+            if (previewState == null || !previewState.canSurvive(mc.level, placePos)) return;
         } else {
             return;
         }
 
+        boolean isOverlay = block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock;
         net.minecraft.world.phys.Vec3 cameraPos = com.kingodogo.buildscape.platform.Services.PLATFORM.getCameraPosition(camera);
         poseStack.pushPose();
         poseStack.translate(placePos.getX() - cameraPos.x, placePos.getY() - cameraPos.y, placePos.getZ() - cameraPos.z);
-        poseStack.translate(0.5, 0.5, 0.5);
-        poseStack.scale(0.96875f, 0.96875f, 0.96875f);
-        poseStack.translate(-0.5, -0.5, -0.5);
+        if (!isOverlay) {
+            poseStack.translate(0.5, 0.5, 0.5);
+            poseStack.scale(0.96875f, 0.96875f, 0.96875f);
+            poseStack.translate(-0.5, -0.5, -0.5);
+        }
         activePreviewAlpha = computePreviewAlpha(opacityPct);
         try {
             com.kingodogo.buildscape.platform.Services.PLATFORM.renderFallingIcicleBlock(

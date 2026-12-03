@@ -75,7 +75,8 @@ public class HollowLogBlockEntityRenderer {
         }
 
         Direction.Axis axis = blockState.hasProperty(HollowLogBlock.AXIS) ? blockState.getValue(HollowLogBlock.AXIS) : Direction.Axis.Y;
-        int displayLight = renderConfig.resolveLight(light);
+        int interiorLight = HollowLogDisplayHandler.resolveInteriorLight(level, pos, blockState, light);
+        int displayLight = renderConfig.resolveLight(interiorLight);
 
         if (hasBlockDec) {
             poseStack.pushPose();

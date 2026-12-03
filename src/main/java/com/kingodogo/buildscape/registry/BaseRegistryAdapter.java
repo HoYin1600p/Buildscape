@@ -246,7 +246,6 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
         modBlockEntities.put("shelf", ModBlockEntities.SHELF_TYPE);
         modBlockEntities.put("trophy_block_entity", ModBlockEntities.TROPHY_TYPE);
         modBlockEntities.put("hollow_log", ModBlockEntities.HOLLOW_LOG_TYPE);
-        modBlockEntities.put("flower_cluster", ModBlockEntities.FLOWER_CLUSTER_TYPE);
         for (Map.Entry<String, RegistrySupplier<?>> entry : blockEntities.entrySet()) {
             Object obj = entry.getValue().get();
             if (obj instanceof BlockEntityType<?> beType) {

@@ -2119,7 +2119,6 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> PALE_OAK_VERTICAL_SLAB;
     public static RegistrySupplier<BlockDefinition> BAMBOO_VERTICAL_SLAB;
     public static RegistrySupplier<BlockDefinition> BAMBOO_MOSAIC_VERTICAL_SLAB;
-    public static RegistrySupplier<BlockDefinition> FLOWER_CLUSTER;
     public static RegistrySupplier<BlockDefinition> PALE_OAK_LOG_SLAB;
     public static RegistrySupplier<BlockDefinition> PALE_OAK_LOG_VERTICAL_SLAB;
     public static RegistrySupplier<BlockDefinition> STRIPPED_PALE_OAK_LOG_SLAB;
@@ -4137,7 +4136,6 @@ public class ModBlocks {
         YELLOW_FESTIVE_STOCKING = reg("yellow_festive_stocking", "FestiveStockingBlock", 0.1f, 0.1f, "WOOL", "DECORATION", null, false, true, true, 0, null, null);
         FESTIVE_LAMP = reg("festive_lamp", "FestiveLampBlock", 0.3f, 0.3f, "GLASS", "BUILDABLE_GLASS", "COLOR_RED", false, false, false, 0, null, null);
         FROST_ROSE = reg("frost_rose", "FrostRoseBlock", 1.5f, 1.5f, "GRASS", "PLANT", "COLOR_LIGHT_BLUE", false, true, false, 0, null, null);
-        FLOWER_CLUSTER = reg("flower_cluster", "FlowerClusterBlock", 0.0f, 0.0f, "GRASS", "PLANT", "PLANT", false, true, true, 0, null, null);
         STEEL_BLOCK = reg("steel_block", "Block", 5.0f, 6.0f, "COPPER", "METAL", "STONE", true, false, false, 0, null, null);
         STEEL_PIPE = reg("steel_pipe", "PipeBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "STEEL_BLOCK.get(", "STEEL_BLOCK");
         HOLLOW_STEEL_PIPE = reg("hollow_steel_pipe", "HollowPipeBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "STEEL_BLOCK.get(", "STEEL_BLOCK");

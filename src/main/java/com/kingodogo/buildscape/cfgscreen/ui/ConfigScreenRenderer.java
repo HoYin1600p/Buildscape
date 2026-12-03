@@ -271,7 +271,7 @@ public final class ConfigScreenRenderer {
             }
         }
         if ("world".equals(tabId)) {
-            int rows = com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED ? 15 : 14;
+            int rows = 14;
             return 28 + rows * (rowH + gap) + 6;
         }
         int count = switch (tabId) {

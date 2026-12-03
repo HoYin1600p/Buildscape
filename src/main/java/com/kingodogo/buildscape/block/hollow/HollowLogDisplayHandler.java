@@ -1,7 +1,6 @@
 package com.kingodogo.buildscape.block.hollow;
 
 import com.kingodogo.buildscape.block.CloverBlock;
-import com.kingodogo.buildscape.block.FlowerClusterBlock;
 import com.kingodogo.buildscape.block.HollowLogBlock;
 import com.kingodogo.buildscape.block.HollowLogBlockEntity;
 import com.kingodogo.buildscape.block.HollowPipeBlock;
@@ -92,7 +91,6 @@ public final class HollowLogDisplayHandler {
                 || block instanceof AmethystClusterBlock
                 || block instanceof SeaPickleBlock
                 || block instanceof TurtleEggBlock
-                || block instanceof FlowerClusterBlock
                 || block instanceof CloverBlock
                 || block instanceof PetalBlock
                 || block instanceof PottedHazeBushBlock
@@ -337,6 +335,20 @@ public final class HollowLogDisplayHandler {
     public static float clampEntityScale(net.minecraft.world.entity.Entity entity, float requestedScale) {
         float effective = requestedScale > 0.0F ? requestedScale : defaultScaleForEntity(entity);
         return Math.min(effective, maxScaleForEntity(entity));
+    }
+
+    public static int resolveInteriorLight(Level level, BlockPos pos, BlockState logState, int fallbackLight) {
+        if (level == null || pos == null) return fallbackLight;
+        int base = Services.PLATFORM.getLightColor(level, pos);
+        int bestBlock = (base >> 4) & 0xF;
+        int bestSky = (base >> 20) & 0xF;
+        for (Direction dir : Direction.values()) {
+            if (!HollowLogBlock.isOpenEnd(logState, dir)) continue;
+            int nLight = Services.PLATFORM.getLightColor(level, pos.relative(dir));
+            bestBlock = Math.max(bestBlock, (nLight >> 4) & 0xF);
+            bestSky = Math.max(bestSky, (nLight >> 20) & 0xF);
+        }
+        return (bestSky << 20) | (bestBlock << 4);
     }
 
     public static float defaultBaseYForBlock(BlockState decoration) {

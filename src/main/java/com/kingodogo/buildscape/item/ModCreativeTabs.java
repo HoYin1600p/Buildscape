@@ -22,7 +22,7 @@ public final class ModCreativeTabs {
     private static final List<String> ORDERED_ITEM_IDS = loadOrderedItemIds();
 
     public static boolean shouldSkipFallback(String id) {
-        return id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs") || id.equals("flower_cluster"));
+        return id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"));
     }
 
     private ModCreativeTabs() {}

@@ -112,7 +112,7 @@ public final class OverlaySupport {
             return state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0);
         }
 
-        if (!(below.getBlock() instanceof StairBlock) && !(below.getBlock() instanceof FlowerClusterBlock)) {
+        if (!(below.getBlock() instanceof StairBlock)) {
             VoxelShape belowShape = below.getShape(level, belowPos);
             if (belowShape.isEmpty()) {
                 belowShape = below.getCollisionShape(level, belowPos);

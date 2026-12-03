@@ -65,9 +65,6 @@ public final class ModCommonEvents {
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;
-        InteractionResult flowerResult = com.kingodogo.buildscape.block.FlowerClusterBlock.tryStackFlower(
-                level, pos, level.getBlockState(pos), player, hand, face);
-        if (flowerResult != InteractionResult.PASS) return flowerResult;
         ItemStack potHeld = player.getItemInHand(hand);
         if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.FLOWER_POT)
                 && !player.isSecondaryUseActive()
@@ -147,9 +144,6 @@ public final class ModCommonEvents {
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
         if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
-        if (com.kingodogo.buildscape.block.FlowerClusterBlock.tryBreakSingleQuadrant(level, pos, player)) {
-            return InteractionResult.SUCCESS;
-        }
         if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
             return InteractionResult.SUCCESS;
         }

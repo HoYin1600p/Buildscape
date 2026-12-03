@@ -143,8 +143,7 @@ public final class ModGameRules {
     }
 
     public static boolean isFlowerStackingEnabled() {
-        return com.kingodogo.buildscape.block.FlowerClusterBlock.FEATURE_ENABLED
-                && currentValue(FLOWER_STACKING, clientFlowerStacking);
+        return false;
     }
 
     public static boolean isFlushOverlaysEnabled() {

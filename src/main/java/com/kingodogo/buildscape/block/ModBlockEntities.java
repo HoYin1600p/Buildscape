@@ -64,10 +64,6 @@ public class ModBlockEntities {
     public static final RegistrySupplier<BlockEntityDefinition> SHELF = register("shelf");
     public static final RegistrySupplier<BlockEntityDefinition> TROPHY_BLOCK_ENTITY = register("trophy_block_entity");
     public static final RegistrySupplier<BlockEntityDefinition> HOLLOW_LOG_BLOCK_ENTITY = register("hollow_log");
-    public static final RegistrySupplier<BlockEntityDefinition> FLOWER_CLUSTER_BLOCK_ENTITY = register("flower_cluster");
-
-    public static final BlockEntityType<FlowerClusterBlockEntity> FLOWER_CLUSTER_TYPE =
-            Services.PLATFORM.createBlockEntityType(FlowerClusterBlockEntity::new, state -> state.getBlock() instanceof FlowerClusterBlock);
 
     public static RegistrySupplier<BlockEntityDefinition> register(String name) {
         return Services.REGISTRY.registerBlockEntity(name, () -> new BlockEntityDefinition(name));

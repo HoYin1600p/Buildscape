@@ -106,12 +106,26 @@ if (targetPins.getProperty('neoforge.plugin') == 'net.neoforged.moddev') {
     }
 }
 
-def fieldNotesDir = new File('E:/Git Repos/Agy Workspaces/Buildscape-Field-Notes')
+def resolveFieldNotesDir = {
+    def localPropsFile = new File(templateRoot, 'local.properties')
+    def configured = null
+    if (localPropsFile.isFile()) {
+        def p = new Properties()
+        localPropsFile.withInputStream { p.load(it) }
+        configured = p.getProperty('fieldNotesDir')
+    }
+    if (!configured) {
+        configured = System.getenv('BUILDSCAPE_FIELD_NOTES_DIR')
+    }
+    return configured ? new File(configured) : null
+}
+
 tasks.register('syncFieldNotesMod') {
-    onlyIf { targetMinecraft == '26.3' && new File(fieldNotesDir, 'gradlew.bat').isFile() }
+    def dir = resolveFieldNotesDir()
+    onlyIf { targetMinecraft == '26.3' && dir != null && new File(dir, 'gradlew.bat').isFile() }
     doLast {
         def proc = new ProcessBuilder('cmd', '/c', 'gradlew.bat', 'jar', '--no-daemon')
-                .directory(fieldNotesDir)
+                .directory(dir)
                 .inheritIO()
                 .start()
         if (proc.waitFor() != 0) {
@@ -119,7 +133,7 @@ tasks.register('syncFieldNotesMod') {
         }
         def modsDir = new File(templateRoot, "run/${targetMinecraft}/neoforge/client/mods")
         modsDir.mkdirs()
-        def libsDir = new File(fieldNotesDir, 'build/libs')
+        def libsDir = new File(dir, 'build/libs')
         libsDir.listFiles({ f -> f.name.endsWith('.jar') } as FileFilter)?.each { jarFile ->
             java.nio.file.Files.copy(
                     jarFile.toPath(),

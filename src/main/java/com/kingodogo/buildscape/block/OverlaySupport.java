@@ -222,6 +222,16 @@ public final class OverlaySupport {
                 .setValue(WEST, isSideOpen(level, pos, support, dropY, Direction.WEST));
     }
 
+    public static double getVisualOffsetY(BlockState state) {
+        if (state == null || !state.hasProperty(DROP_Y)) return 0.0D;
+        int dropY = state.getValue(DROP_Y);
+        if (dropY <= 0) return 0.0D;
+        SupportType support = state.getValue(SUPPORT);
+        if (support == SupportType.FULL) return -dropY / 16.0D;
+        if (support == SupportType.SLAB) return (dropY - 8) / 16.0D;
+        return 0.0D;
+    }
+
     public static net.minecraft.world.item.context.BlockPlaceContext adjustPlacementContext(
             net.minecraft.world.item.context.BlockPlaceContext context) {
         if (context == null || !context.getClickedFace().getAxis().isHorizontal()) {

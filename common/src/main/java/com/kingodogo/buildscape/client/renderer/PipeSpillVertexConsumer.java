@@ -52,65 +52,9 @@ public final class PipeSpillVertexConsumer implements VertexConsumer {
     }
 
     public static List<Outlet> findOutlets(BlockAndTintGetter level, BlockPos pos, BlockState state, FluidState fluid) {
-        if (!(state.getBlock() instanceof LiquidBlock) || !WorldPipeTopologyAccess.isTransportFluid(fluid.getType())
-                || fluid.isSource()) {
-            return List.of();
-        }
-        BlockPos above = pos.above();
-        BlockState pipeAbove = level.getBlockState(above);
-        if (fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING)
-                && PipeFluidTransport.isHollowPipe(pipeAbove)
-                && level.getBlockEntity(above) instanceof HollowLogBlockEntity entity
-                && entity.getPipeFlowState().hasFluid()
-                && WorldPipeTopologyAccess.fluidById(entity.getPipeFlowState().getFluidId()).isSame(fluid.getType())
-                && PipeFluidTransport.isOpenEndpoint(pipeAbove, Direction.DOWN)
-                && entity.getPipeFlowState().hasFlowDirection(Direction.DOWN)) {
-            return List.of(new Outlet(Direction.UP, 1.0));
-        }
-        if (level.getFluidState(pos.above()).getType().isSame(fluid.getType())) {
-            return List.of();
-        }
-        List<Outlet> outlets = null;
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            BlockPos pipePos = pos.relative(direction);
-            BlockState pipe = level.getBlockState(pipePos);
-            Direction exit = direction.getOpposite();
-
-            if (pipe.getBlock() instanceof HollowPipeBlock) {
-                if (!HollowPipeBlock.isOpenEndpoint(pipe, exit)
-                        || !(level.getBlockEntity(pipePos) instanceof HollowLogBlockEntity entity)) {
-                    continue;
-                }
-                PipeFlowState flow = entity.getPipeFlowState();
-                Fluid containedFluid = flow != null && flow.hasFluid() ? WorldPipeTopologyAccess.fluidById(flow.getFluidId()) : Fluids.EMPTY;
-                boolean fluidMatches = containedFluid.isSame(fluid.getType())
-                        || (com.kingodogo.buildscape.fluid.ModFluids.isExperience(containedFluid)
-                            && com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid.getType()));
-                if (flow == null || !flow.hasFluid()
-                        || !fluidMatches
-                        || !flow.hasFlowDirection(exit) || flow.getDistance() >= 7
-                        || flow.getInflowDirection() == Direction.UP
-                        || (flow.hasFlowDirection(Direction.UP) && flow.getBubbleColumn() == BubbleColumnState.UP)) {
-                    continue;
-                }
-                PipeWaterSurface.Heights heights = PipeWaterSurface.flowing(pipe, flow);
-                Direction.Axis axis = pipe.getValue(HollowPipeBlock.AXIS);
-                boolean straightX = (axis == Direction.Axis.X || pipe.getValue(HollowPipeBlock.WEST)
-                        || pipe.getValue(HollowPipeBlock.EAST))
-                        && !pipe.getValue(HollowPipeBlock.NORTH) && !pipe.getValue(HollowPipeBlock.SOUTH);
-                boolean straightZ = (axis == Direction.Axis.Z || pipe.getValue(HollowPipeBlock.NORTH)
-                        || pipe.getValue(HollowPipeBlock.SOUTH))
-                        && !pipe.getValue(HollowPipeBlock.WEST) && !pipe.getValue(HollowPipeBlock.EAST);
-                double height = straightX || straightZ ? heights.outlet() : heights.center();
-                if (straightX && exit == Direction.WEST && flow.getInflowDirection() == Direction.WEST) height = heights.inlet();
-                if (straightX && exit == Direction.EAST && flow.getInflowDirection() == Direction.EAST) height = heights.inlet();
-                if (straightZ && exit == Direction.NORTH && flow.getInflowDirection() == Direction.NORTH) height = heights.inlet();
-                if (straightZ && exit == Direction.SOUTH && flow.getInflowDirection() == Direction.SOUTH) height = heights.inlet();
-                if (outlets == null) outlets = new ArrayList<>(2);
-                outlets.add(new Outlet(direction, height));
-            }
-        }
-        return outlets == null ? List.of() : outlets;
+        return PipeWaterSurface.findSpillOutlets(level, pos, state, fluid,
+                fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING))
+                .stream().map(o -> new Outlet(o.direction(), o.height())).toList();
     }
 
     @Override public VertexConsumer vertex(double x, double y, double z) {

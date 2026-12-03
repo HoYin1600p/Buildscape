@@ -33,8 +33,6 @@ public final class LoaderRenderers {
                 (be, pt, ps, bs, cl, co) -> pillarRenderer.render((com.kingodogo.buildscape.block.PillarBlockEntity) be, pt, ps, bs, cl, co));
         BlockEntityRenderers.register(ModBlockEntities.HOLLOW_LOG_TYPE, (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) context ->
                 (be, pt, ps, bs, cl, co) -> HollowLogBlockEntityRenderer.render((com.kingodogo.buildscape.block.HollowLogBlockEntity) be, pt, ps, bs, cl, co));
-        BlockEntityRenderers.register(ModBlockEntities.FLOWER_CLUSTER_TYPE, (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) context ->
-                (be, pt, ps, bs, cl, co) -> com.kingodogo.buildscape.client.renderer.FlowerClusterBlockEntityRenderer.render((com.kingodogo.buildscape.block.FlowerClusterBlockEntity) be, pt, ps, bs, cl, co));
         BlockEntityRenderers.register(ModBlockEntities.SHELF_TYPE, (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) context ->
                 (be, pt, ps, bs, cl, co) -> ShelfRenderer.render((com.kingodogo.buildscape.block.ShelfBlockEntity) be, pt, ps, bs, cl, co));
         BlockEntityRenderers.register(ModBlockEntities.FESTIVE_STOCKING_TYPE, (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) context ->

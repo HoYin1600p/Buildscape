@@ -450,15 +450,25 @@ public final class RecipeFactory {
         try {
             if (s.startsWith("[") && s.length() > 1 && s.charAt(1) != '"' && s.charAt(1) != '{' && s.charAt(1) != ']') {
                 // Compiler alternative list such as [BS:a,BS:b,#F:tag]: not JSON, so resolve each entry here.
+                String[] parts = s.substring(1, s.length() - 1).split(",");
+                if (parts.length == 1) {
+                    String resolved = ALIASES.resolveString(parts[0].trim());
+                    if (resolved.startsWith("#")) {
+                        Identifier tagId = Identifier.tryParse(resolved.substring(1));
+                        if (tagId != null) {
+                            return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
+                        }
+                    }
+                }
                 java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new ArrayList<>();
-                for (String part : s.substring(1, s.length() - 1).split(",")) {
+                for (String part : parts) {
                     String resolved = ALIASES.resolveString(part.trim());
                     boolean tag = resolved.startsWith("#");
                     Identifier partId = Identifier.tryParse(tag ? resolved.substring(1) : resolved);
                     if (partId == null) continue;
                     if (tag) {
                         for (net.minecraft.core.Holder<net.minecraft.world.item.Item> holder
-                                : BuiltInRegistries.ITEM.getTagOrEmpty(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, partId))) {
+                                : BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, partId))) {
                             holders.add(holder);
                         }
                     } else {
@@ -469,13 +479,19 @@ public final class RecipeFactory {
                 return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
             }
             if (s.startsWith("{") || s.startsWith("[")) {
+                com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(s);
+                Identifier singleTagId = extractSingleTagId(parsed);
+                if (singleTagId != null) {
+                    return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(Registries.ITEM, singleTagId)));
+                }
                 java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new ArrayList<>();
-                collectIngredientHolders(com.google.gson.JsonParser.parseString(s), holders);
+                collectIngredientHolders(parsed, holders);
                 return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
             } else if (s.startsWith("#")) {
-                java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new ArrayList<>();
-                collectIngredientHolders(new com.google.gson.JsonPrimitive(s), holders);
-                return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
+                Identifier tagId = Identifier.tryParse(s.substring(1));
+                if (tagId != null) {
+                    return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
+                }
             } else if (s.contains(":")) {
                 net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(s));
                 if (item != null && item != net.minecraft.world.item.Items.AIR) {
@@ -484,6 +500,25 @@ public final class RecipeFactory {
             }
         } catch (Throwable exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to parse recipe ingredient {}", s, exception);
+        }
+        return null;
+    }
+
+    private static Identifier extractSingleTagId(com.google.gson.JsonElement json) {
+        if (json.isJsonArray()) {
+            var arr = json.getAsJsonArray();
+            return arr.size() == 1 ? extractSingleTagId(arr.get(0)) : null;
+        }
+        if (json.isJsonObject()) {
+            var obj = json.getAsJsonObject();
+            if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) {
+                return Identifier.tryParse(obj.get("tag").getAsString());
+            }
+            return null;
+        }
+        if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
+            String val = json.getAsString();
+            if (val.startsWith("#")) return Identifier.tryParse(val.substring(1));
         }
         return null;
     }
@@ -507,7 +542,7 @@ public final class RecipeFactory {
         Identifier id = Identifier.tryParse(tag ? value.substring(1) : value);
         if (id == null) return;
         if (tag) {
-            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(
+            for (var holder : BuiltInRegistries.ITEM.getOrThrow(
                     net.minecraft.tags.TagKey.create(Registries.ITEM, id))) holders.add(holder);
         } else {
             var item = BuiltInRegistries.ITEM.getValue(id);

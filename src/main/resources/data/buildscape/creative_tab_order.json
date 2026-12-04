@@ -1184,14 +1184,8 @@
   ["dirt_stairs", "dirt_slab", "dirt_vertical_slab"],
   ["podzol_stairs", "podzol_slab", "podzol_vertical_slab"],
   ["mycelium_stairs", "mycelium_slab", "mycelium_vertical_slab"],
-  ["moss_block_slab", "moss_block_vertical_slab", "moss_block_stairs"],
-  ["moss_layers"],
-  ["moss_overlay"],
-  ["red_moss_block"],
-  ["red_moss_block_slab", "red_moss_block_vertical_slab", "red_moss_block_stairs"],
-  ["red_moss_layers", "red_moss_carpet", "red_moss_overlay", "orange_moss_block"],
-  ["orange_moss_block_slab", "orange_moss_block_vertical_slab", "orange_moss_block_stairs"],
-  ["orange_moss_layers", "orange_moss_carpet", "orange_moss_overlay", "yellow_moss_block"],
-  ["yellow_moss_block_slab", "yellow_moss_block_vertical_slab", "yellow_moss_block_stairs"],
-  ["yellow_moss_layers", "yellow_moss_carpet", "yellow_moss_overlay"]
+  ["moss_block_slab", "moss_block_vertical_slab", "moss_block_stairs", "moss_layers", "moss_overlay"],
+  ["red_moss_block", "red_moss_block_slab", "red_moss_block_vertical_slab", "red_moss_block_stairs", "red_moss_layers", "red_moss_carpet", "red_moss_overlay"],
+  ["orange_moss_block", "orange_moss_block_slab", "orange_moss_block_vertical_slab", "orange_moss_block_stairs", "orange_moss_layers", "orange_moss_carpet", "orange_moss_overlay"],
+  ["yellow_moss_block","yellow_moss_block_slab", "yellow_moss_block_vertical_slab", "yellow_moss_block_stairs", "yellow_moss_layers", "yellow_moss_carpet", "yellow_moss_overlay"]
 ]

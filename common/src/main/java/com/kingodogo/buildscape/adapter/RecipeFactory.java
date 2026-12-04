@@ -428,6 +428,8 @@ public final class RecipeFactory {
                 com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(s);
                 resolveIngredientItems(json);
                 return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).result().orElse(null);
+            } else if (s.startsWith("#")) {
+                return Services.PLATFORM.createTagIngredient(com.kingodogo.buildscape.util.CommonId.parse(s.substring(1)));
             } else if (s.contains(":")) {
                 net.minecraft.world.item.Item item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(s));
                 if (item != null && item != net.minecraft.world.item.Items.AIR) {

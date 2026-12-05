@@ -43,7 +43,7 @@ public final class PreviewParticleMotion {
                 int lt = BuildscapePreviewEffects.SPARK_LIFETIME_MIN + r.nextInt(BuildscapePreviewEffects.SPARK_LIFETIME_RANGE);
                 yield new State(x, y, z, vx, vy, vz, 0.0F, 0.0F, 0.14F, 1.0F, 0, lt, 0);
             }
-            default -> new State(x, y, z, vx, vy, vz, 0.0F, 0.0F, 0.2F, 1.0F, 0, 32, 0);
+            default -> new State(x, y, z, vx, vy, vz, 0.0F, 0.0F, 0.2F, 1.0F, 0, 100, 0);
         };
     }
 

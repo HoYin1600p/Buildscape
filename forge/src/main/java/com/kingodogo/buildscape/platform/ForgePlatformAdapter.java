@@ -13,6 +13,10 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 public final class ForgePlatformAdapter extends PlatformAdapterBase implements com.kingodogo.buildscape.world.GameRuleAccess {
+    @Override
+    public boolean isAxeItem(net.minecraft.world.item.ItemStack stack) {
+        return super.isAxeItem(stack) || (stack != null && !stack.isEmpty() && stack.canPerformAction(net.minecraftforge.common.ToolActions.AXE_STRIP));
+    }
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = player.getLevel();
         boolean canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,

@@ -1264,7 +1264,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public boolean isAxeItem(ItemStack stack) {
-        return stack.getItem() instanceof net.minecraft.world.item.AxeItem;
+        if (stack == null || stack.isEmpty()) return false;
+        return stack.getItem() instanceof net.minecraft.world.item.AxeItem
+                || stack.is(createItemTagKey(new CommonId("minecraft", "axes")))
+                || stack.is(createItemTagKey(new CommonId("forge", "tools/axes")))
+                || stack.is(createItemTagKey(new CommonId("c", "tools/axe")))
+                || stack.is(createItemTagKey(new CommonId("c", "tools/axes")));
     }
 
     @Override

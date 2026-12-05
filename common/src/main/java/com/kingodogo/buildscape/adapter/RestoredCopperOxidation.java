@@ -266,7 +266,7 @@ public final class RestoredCopperOxidation {
             }
         }
 
-        if (held.getItem() instanceof AxeItem) {
+        if (Services.PLATFORM.isAxeItem(held)) {
             if (block instanceof EyeblossomBlock) {
                 if (state.getValue(EyeblossomBlock.WAXED)) {
                     if (!level.isClientSide) {

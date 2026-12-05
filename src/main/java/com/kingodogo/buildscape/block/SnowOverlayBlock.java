@@ -97,7 +97,9 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
         if (state != null) {
             BlockPos placePos = context.getClickedPos();
             BlockState clickedState = context.getLevel().getBlockState(placePos);
-            if (!clickedState.canBeReplaced(context)) {
+            if (!clickedState.canBeReplaced(context)
+                    || clickedState.getBlock() instanceof MossOverlayBlock
+                    || clickedState.getBlock() instanceof SnowOverlayBlock) {
                 return null;
             }
             boolean flush = !context.getClickedFace().getAxis().isHorizontal();
@@ -111,6 +113,10 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
 
     @Override
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+        if (context != null && context.getItemInHand().getItem() instanceof net.minecraft.world.item.BlockItem bi
+                && (bi.getBlock() instanceof MossOverlayBlock || bi.getBlock() instanceof SnowOverlayBlock)) {
+            return false;
+        }
         return true;
     }
 

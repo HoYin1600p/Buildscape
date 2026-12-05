@@ -95,7 +95,9 @@ public class MossOverlayBlock extends Block implements ICommonShapeUpdate {
         if (state != null) {
             BlockPos placePos = context.getClickedPos();
             BlockState clickedState = context.getLevel().getBlockState(placePos);
-            if (!clickedState.canBeReplaced(context)) {
+            if (!clickedState.canBeReplaced(context)
+                    || clickedState.getBlock() instanceof MossOverlayBlock
+                    || clickedState.getBlock() instanceof SnowOverlayBlock) {
                 return null;
             }
             boolean flush = !context.getClickedFace().getAxis().isHorizontal();

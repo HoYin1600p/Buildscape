@@ -229,6 +229,34 @@ public class BuildersWorkbenchScreen {
         sendSolvedResults(solveSignature(lastInputSignature));
     }
 
+    public static void renderStaticPreview(Object poseStackOrGraphics, int activeTab, int x, int y) {
+        int w = activeTab == 0 ? COLOR_WIDTH : GRADIENT_WIDTH;
+        int fx = activeTab == 0 ? COLOR_FILTER_X : GRADIENT_FILTER_X;
+        Services.PLATFORM.beginGuiOverlayRender();
+        WbRenderer.drawBuilderBG(poseStackOrGraphics,
+                activeTab == 0 ? WbRenderer.BG_COLOR_BUILDER : WbRenderer.BG_GRADIENT_BUILDER,
+                x, y, w, GUI_HEIGHT);
+        WbRenderer.drawTabButton(poseStackOrGraphics, x + TAB_COLOR_X, y + TAB_Y, activeTab == 0, false,
+                WbRenderer.TAB_COLOR, WbRenderer.TAB_COLOR_HOVER, WbRenderer.TAB_COLOR_SEL);
+        WbRenderer.drawTabButton(poseStackOrGraphics, x + TAB_GRADIENT_X, y + TAB_Y, activeTab == 1, false,
+                WbRenderer.TAB_GRADIENT, WbRenderer.TAB_GRADIENT_HOVER, WbRenderer.TAB_GRADIENT_SEL);
+        WbRenderer.drawTitleImage(poseStackOrGraphics,
+                activeTab == 0 ? WbRenderer.TITLE_COLOR : WbRenderer.TITLE_GRADIENT,
+                activeTab == 0 ? WbRenderer.TITLE_INK_COLOR : WbRenderer.TITLE_INK_GRADIENT,
+                x + TITLE_X, y + TITLE_Y, TITLE_W, TITLE_H);
+        for (int i = 0; i < 3; i++) {
+            WbRenderer.drawFilterButton(poseStackOrGraphics, x + fx, y + FILTER_Y + i * FILTER_SPACING, i, 0, false);
+        }
+        WbRenderer.drawModifierButton(poseStackOrGraphics, x + SINGLE_TEXTURE_X, y + MODIFIER_Y,
+                false, false, WbRenderer.BTN_SINGLE_TEXTURE, WbRenderer.BTN_SINGLE_TEXTURE_HOVER,
+                WbRenderer.BTN_SINGLE_TEXTURE_SEL);
+        WbRenderer.drawModifierButton(poseStackOrGraphics, x + MATCH_SHAPE_X, y + MODIFIER_Y,
+                false, false, WbRenderer.BTN_MATCH_SHAPE, WbRenderer.BTN_MATCH_SHAPE_HOVER,
+                WbRenderer.BTN_MATCH_SHAPE_SEL);
+        WbRenderer.drawCopyArrow(poseStackOrGraphics, x + ARROW_X, y + ARROW_Y, 0.0f, false);
+        Services.PLATFORM.endGuiOverlayRender();
+    }
+
     public void renderBg(Object poseStackOrGraphics, float partialTick, int mouseX, int mouseY, int leftPos, int topPos) {
         this.leftPos = leftPos;
         this.topPos = topPos;

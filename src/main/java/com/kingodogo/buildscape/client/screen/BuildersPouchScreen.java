@@ -46,11 +46,15 @@ public class BuildersPouchScreen {
         return title;
     }
 
-    public void renderBg(Object poseStackOrGraphics, float partialTick, int mouseX, int mouseY, int leftPos, int topPos) {
+    public static void renderStaticPreview(Object poseStackOrGraphics, int leftPos, int topPos) {
         Services.PLATFORM.resetShaderColor();
         Services.PLATFORM.blit(poseStackOrGraphics, BACKGROUND, leftPos, topPos, 0f, 0f, GUI_WIDTH, GUI_HEIGHT, SHEET_SIZE, SHEET_SIZE);
 
         WbRenderer.drawTitleImage(poseStackOrGraphics, TITLE, WbRenderer.TITLE_INK_POUCH,
                 leftPos + TITLE_X, topPos + TITLE_Y, TITLE_W, TITLE_H);
+    }
+
+    public void renderBg(Object poseStackOrGraphics, float partialTick, int mouseX, int mouseY, int leftPos, int topPos) {
+        renderStaticPreview(poseStackOrGraphics, leftPos, topPos);
     }
 }

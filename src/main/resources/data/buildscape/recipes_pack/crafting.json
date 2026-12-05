@@ -3645,5 +3645,8 @@
     ["BS:waxed_oxidized_cut_copper_vertical_stairs",["MC:waxed_oxidized_cut_copper_stairs"],1],
     ["MC:waxed_oxidized_cut_copper_stairs",["BS:waxed_oxidized_cut_copper_vertical_stairs"],1],
     {"type":"buildscape:saw_template_attach"}
+  ],
+  "shapeless_durability": [
+    ["BS:festive_stocking",["MC:shears","MC:leather_boots"],1]
   ]
 }

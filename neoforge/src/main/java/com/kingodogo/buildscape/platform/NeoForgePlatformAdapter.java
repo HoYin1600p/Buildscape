@@ -12,6 +12,10 @@ import net.minecraft.world.level.levelgen.feature.foliageplacers.*;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.*;
 
 public final class NeoForgePlatformAdapter extends PlatformAdapterBase implements com.kingodogo.buildscape.world.GameRuleAccess {
+    @Override
+    public boolean isAxeItem(net.minecraft.world.item.ItemStack stack) {
+        return super.isAxeItem(stack) || (stack != null && !stack.isEmpty() && stack.canPerformAction(net.neoforged.neoforge.common.ToolActions.AXE_STRIP));
+    }
     @Override public int beforeHammerReplacement(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState replacement) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);

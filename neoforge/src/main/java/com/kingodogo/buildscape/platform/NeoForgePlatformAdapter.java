@@ -3,6 +3,10 @@ package com.kingodogo.buildscape.platform;
 import com.kingodogo.buildscape.adapter.PlatformAdapterBase;
 
 public class NeoForgePlatformAdapter extends PlatformAdapterBase {
+    @Override
+    public boolean isAxeItem(net.minecraft.world.item.ItemStack stack) {
+        return super.isAxeItem(stack) || (stack != null && !stack.isEmpty() && stack.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.AXE_STRIP));
+    }
     @Override public int beforeHammerReplacement(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState replacement) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);

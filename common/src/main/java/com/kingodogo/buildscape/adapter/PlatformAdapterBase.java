@@ -1167,7 +1167,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public boolean isAxeItem(net.minecraft.world.item.ItemStack stack) {
-        return stack.getItem() instanceof net.minecraft.world.item.AxeItem;
+        if (stack == null || stack.isEmpty()) return false;
+        return stack.getItem() instanceof net.minecraft.world.item.AxeItem
+                || stack.is(createItemTagKey(new CommonId("minecraft", "axes")))
+                || stack.is(createItemTagKey(new CommonId("forge", "tools/axes")))
+                || stack.is(createItemTagKey(new CommonId("c", "tools/axe")))
+                || stack.is(createItemTagKey(new CommonId("c", "tools/axes")));
     }
 
     @Override

@@ -287,6 +287,17 @@ public class PillarBlockEntity extends DataBlockEntity {
 
         return new ParticleSpawnData(sx, sy, sz, vx, vy, vz, size);
     }
+
+    public static double[] previewPatternParticle(String pattern, double speed, double spread, double intensity,
+                                                  long time, int i, int count, Random rand) {
+        String pat = (pattern == null || pattern.isBlank()) ? "default" : pattern;
+        boolean usePattern = !"default".equals(pat);
+        ParticleSettings settings = new ParticleSettings(pat, usePattern, speed, spread, intensity);
+        ParticleSpawnData d = calculateParticleData(
+                settings, null, time, i, Math.max(1, count), rand);
+        return new double[]{d.sx(), d.sy(), d.sz(), d.vx(), d.vy(), d.vz(), d.size()};
+    }
+
     public void cycleParticlePattern() {
         String current = getParticlePattern();
         if (current == null) {

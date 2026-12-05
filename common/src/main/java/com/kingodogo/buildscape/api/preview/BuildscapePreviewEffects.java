@@ -24,6 +24,15 @@ public final class BuildscapePreviewEffects {
         void spawn(double px, double py, double pz, double vx, double vy, double vz);
     }
 
+    @FunctionalInterface
+    public interface PatternSink {
+        void spawn(double px, double py, double pz, double vx, double vy, double vz, float size);
+    }
+
+    public static final String[] PILLAR_PATTERNS = {
+            "default", "beam", "spiral", "fountain", "pulse", "ring", "burst", "snowflake"
+    };
+
     // Matches ConfettiParticle constants
     public static final double CONFETTI_FRICTION_XZ = 0.98D;
     public static final float CONFETTI_GRAVITY_MIN = 0.05F;
@@ -146,6 +155,18 @@ public final class BuildscapePreviewEffects {
             double pz = (random.nextDouble() - 0.5D) * 0.4D;
 
             sink.spawn(px, py, pz, vx, vy, vz);
+        }
+    }
+
+    public static void pillarPattern(String pattern, double speed, double spread, double intensity,
+                                     long time, int count, long seed, PatternSink sink) {
+        if (sink == null || "none".equals(pattern)) return;
+        int n = Math.max(1, count);
+        Random rand = new Random(seed);
+        for (int i = 0; i < n; i++) {
+            double[] d = com.kingodogo.buildscape.block.PillarBlockEntity.previewPatternParticle(
+                    pattern, speed, spread, intensity, time, i, n, rand);
+            sink.spawn(d[0], d[1], d[2], d[3], d[4], d[5], (float) d[6]);
         }
     }
 }

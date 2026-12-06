@@ -90,20 +90,33 @@ jobs:
           submodules: false
 
       - name: Initialize Target Submodules
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [ -n "${GH_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           if [ -f .gitmodules ]; then
             git submodule sync --recursive
-            git submodule update --init --depth 1 shared "versions/${{ matrix.minecraft }}" || {
-              for mod in shared "versions/${{ matrix.minecraft }}"; do
-                rm -rf "$mod"
-                branch=$(git config -f .gitmodules "submodule.${mod}.branch")
-                sha=$(git ls-tree HEAD "$mod" | awk '{print $3}')
-                url=$(git config -f .gitmodules "submodule.${mod}.url")
-                git clone --depth 1 --branch "$branch" "$url" "$mod"
-                git -C "$mod" fetch --depth 1 origin "$sha" || git -C "$mod" fetch --unshallow || true
-                git -C "$mod" checkout "$sha"
-              done
-            }
+            for attempt in 1 2 3 4; do
+              if git submodule update --init --depth 1 shared "versions/${{ matrix.minecraft }}"; then
+                break
+              fi
+              echo "Submodule update attempt $attempt failed; retrying..."
+              if [ "$attempt" -eq 4 ]; then
+                for mod in shared "versions/${{ matrix.minecraft }}"; do
+                  rm -rf "$mod"
+                  branch=$(git config -f .gitmodules "submodule.${mod}.branch")
+                  sha=$(git ls-tree HEAD "$mod" | awk '{print $3}')
+                  url=$(git config -f .gitmodules "submodule.${mod}.url")
+                  git clone --depth 1 --branch "$branch" "$url" "$mod"
+                  git -C "$mod" fetch --depth 1 origin "$sha" || git -C "$mod" fetch --depth 25 origin "$sha" || git -C "$mod" fetch --unshallow || true
+                  git -C "$mod" checkout "$sha"
+                done
+              else
+                sleep $((attempt * 5))
+              fi
+            done
           fi
 
       - name: Set up Java ${{ matrix.java }}
@@ -167,16 +180,27 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [ -n "${GH_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           git submodule sync --recursive
-          git submodule update --init --depth 1 shared || {
-            rm -rf shared
-            branch=$(git config -f .gitmodules "submodule.shared.branch")
-            sha=$(git ls-tree HEAD shared | awk '{print $3}')
-            url=$(git config -f .gitmodules "submodule.shared.url")
-            git clone --depth 1 --branch "$branch" "$url" shared
-            git -C shared fetch --depth 1 origin "$sha" || git -C shared fetch --unshallow || true
-            git -C shared checkout "$sha"
-          }
+          for attempt in 1 2 3 4; do
+            if git submodule update --init --depth 1 shared; then
+              break
+            fi
+            echo "Shared submodule update attempt $attempt failed; retrying..."
+            if [ "$attempt" -eq 4 ]; then
+              rm -rf shared
+              branch=$(git config -f .gitmodules "submodule.shared.branch")
+              sha=$(git ls-tree HEAD shared | awk '{print $3}')
+              url=$(git config -f .gitmodules "submodule.shared.url")
+              git clone --depth 1 --branch "$branch" "$url" shared
+              git -C shared fetch --depth 1 origin "$sha" || git -C shared fetch --depth 25 origin "$sha" || git -C shared fetch --unshallow || true
+              git -C shared checkout "$sha"
+            else
+              sleep $((attempt * 5))
+            fi
+          done
           MOD_VER=$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d '\r\n[:space:]')
           EFFECTIVE_VER="${MOD_VER}-dev.${{ github.run_number }}"
           TAG_NAME="v${EFFECTIVE_VER}"

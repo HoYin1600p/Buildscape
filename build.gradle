@@ -1,5 +1,24 @@
 plugins {
     id 'base'
+    id 'idea'
+}
+
+idea {
+    module {
+        ['.gradle', 'build', 'run', 'imports', 'scratch', '.superpowers'].each { name ->
+            excludeDirs += file(name)
+        }
+        def versionsDir = file('versions')
+        if (versionsDir.isDirectory()) {
+            versionsDir.listFiles()?.each { vDir ->
+                if (vDir.isDirectory()) {
+                    ['shared', '.gradle', 'build', 'run'].each { sub ->
+                        excludeDirs += new File(vDir, sub)
+                    }
+                }
+            }
+        }
+    }
 }
 
 ext.isWindows = System.getProperty('os.name').toLowerCase().contains('windows')

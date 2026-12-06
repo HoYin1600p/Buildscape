@@ -422,6 +422,9 @@ public interface IPlatformAdapter {
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.entity.BlockEntity blockEntity) { }
     default boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) { return true; }
     default boolean isKeyDown(int key) { return false; }
+    default boolean isSameFluid(net.minecraft.world.level.material.Fluid a, net.minecraft.world.level.material.Fluid b) {
+        return a == b || (a != null && b != null && a.isSame(b));
+    }
     default int beforeHammerReplacement(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState replacement) { return 0; }
     default void afterHammerReplacement(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState oldState, net.minecraft.world.item.ItemStack hammer,

@@ -8,6 +8,7 @@ import com.kingodogo.buildscape.pipe.transport.BubbleColumnState;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
 import com.kingodogo.buildscape.pipe.transport.PipeFluidTransport;
 import com.kingodogo.buildscape.pipe.transport.WorldPipeTopologyAccess;
+import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -78,7 +79,7 @@ public final class PipeWaterSurface {
                 }
             }
         }
-        if (level.getFluidState(above).getType().isSame(fluid.getType())) {
+        if (Services.PLATFORM.isSameFluid(level.getFluidState(above).getType(), fluid.getType())) {
             return List.of();
         }
         List<SpillOutlet> outlets = null;
@@ -152,6 +153,6 @@ public final class PipeWaterSurface {
 
     private static boolean isMatchingFluid(Fluid a, Fluid b) {
         if (a == Fluids.EMPTY || b == Fluids.EMPTY) return false;
-        return a.isSame(b) || (ModFluids.isExperience(a) && ModFluids.isExperience(b));
+        return Services.PLATFORM.isSameFluid(a, b) || (ModFluids.isExperience(a) && ModFluids.isExperience(b));
     }
 }

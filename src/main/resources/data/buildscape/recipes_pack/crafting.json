@@ -46,7 +46,7 @@
     }
   ],
   "crafting_shaped": [
-    ["BS:festive_stocking",[" #","##"],[["#","MC:leather"]],2],
+    ["BS:festive_stocking",["# ","##"],[["#","MC:leather"]],2],
     ["BS:ashenking_diamond_pillar",[" I ","ISI"," I "],[["S","BS:ancient_ashen_scroll"],["I","MC:diamond_block"]],1],
     ["BS:ashenking_emerald_pillar",[" I ","ISI"," I "],[["S","BS:ancient_ashen_scroll"],["I","MC:emerald_block"]],1],
     ["BS:ashenking_gold_pillar",[" I ","ISI"," I "],[["S","BS:ancient_ashen_scroll"],["I","MC:gold_block"]],1],

@@ -1527,7 +1527,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public net.minecraft.world.item.crafting.Ingredient createTagIngredient(CommonId id) {
-        return net.minecraft.world.item.crafting.Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath()))));
+        var tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath()));
+        var holderSet = BuiltInRegistries.ITEM.get(tagKey)
+                .<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>>map(h -> h)
+                .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(BuiltInRegistries.ITEM, tagKey));
+        return net.minecraft.world.item.crafting.Ingredient.of(holderSet);
     }
 
     @Override

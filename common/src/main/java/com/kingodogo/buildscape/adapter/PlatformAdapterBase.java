@@ -1419,8 +1419,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public net.minecraft.world.item.crafting.Ingredient createTagIngredient(CommonId id) {
-        return net.minecraft.world.item.crafting.Ingredient.of(
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow(createItemTagKey(id)));
+        var tagKey = createItemTagKey(id);
+        var holderSet = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(tagKey)
+                .<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>>map(h -> h)
+                .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(net.minecraft.core.registries.BuiltInRegistries.ITEM, tagKey));
+        return net.minecraft.world.item.crafting.Ingredient.of(holderSet);
     }
 
     @Override

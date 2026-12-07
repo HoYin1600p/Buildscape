@@ -444,6 +444,42 @@ public final class RecipeFactory {
 
     private static final com.kingodogo.buildscape.recipe.framework.compiler.AliasResolver ALIASES =
             new com.kingodogo.buildscape.recipe.framework.compiler.AliasResolver();
+    private static final ThreadLocal<net.minecraft.core.HolderLookup.RegistryLookup<net.minecraft.world.item.Item>> ACTIVE_ITEM_LOOKUP =
+            new ThreadLocal<>();
+    private static volatile java.lang.reflect.Field recipeManagerRegistriesField;
+
+    private static net.minecraft.core.HolderSet<net.minecraft.world.item.Item> resolveItemTag(
+            net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
+        var lookup = ACTIVE_ITEM_LOOKUP.get();
+        if (lookup != null) {
+            var found = lookup.get(tagKey);
+            if (found.isPresent()) return found.get();
+        }
+        return BuiltInRegistries.ITEM.get(tagKey)
+                .<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>>map(h -> h)
+                .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(BuiltInRegistries.ITEM, tagKey));
+    }
+
+    private static void bindItemLookup(net.minecraft.world.item.crafting.RecipeManager recipeManager) {
+        if (recipeManager == null) return;
+        try {
+            java.lang.reflect.Field field = recipeManagerRegistriesField;
+            if (field == null) {
+                for (java.lang.reflect.Field f : net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredFields()) {
+                    if (net.minecraft.core.HolderLookup.Provider.class.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        field = f;
+                        recipeManagerRegistriesField = f;
+                        break;
+                    }
+                }
+            }
+            if (field != null && field.get(recipeManager) instanceof net.minecraft.core.HolderLookup.Provider provider) {
+                provider.lookup(Registries.ITEM).ifPresent(ACTIVE_ITEM_LOOKUP::set);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     private static Ingredient parseIngredient(String s) {
         if (s == null || s.isEmpty() || "{}".equals(s)) return null;
@@ -456,7 +492,7 @@ public final class RecipeFactory {
                     if (resolved.startsWith("#")) {
                         Identifier tagId = Identifier.tryParse(resolved.substring(1));
                         if (tagId != null) {
-                            return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
+                            return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
                         }
                     }
                 }
@@ -468,7 +504,7 @@ public final class RecipeFactory {
                     if (partId == null) continue;
                     if (tag) {
                         for (net.minecraft.core.Holder<net.minecraft.world.item.Item> holder
-                                : BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, partId))) {
+                                : resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, partId))) {
                             holders.add(holder);
                         }
                     } else {
@@ -482,7 +518,7 @@ public final class RecipeFactory {
                 com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(s);
                 Identifier singleTagId = extractSingleTagId(parsed);
                 if (singleTagId != null) {
-                    return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(Registries.ITEM, singleTagId)));
+                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, singleTagId)));
                 }
                 java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new ArrayList<>();
                 collectIngredientHolders(parsed, holders);
@@ -490,7 +526,7 @@ public final class RecipeFactory {
             } else if (s.startsWith("#")) {
                 Identifier tagId = Identifier.tryParse(s.substring(1));
                 if (tagId != null) {
-                    return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
+                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
                 }
             } else if (s.contains(":")) {
                 net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(s));
@@ -542,7 +578,7 @@ public final class RecipeFactory {
         Identifier id = Identifier.tryParse(tag ? value.substring(1) : value);
         if (id == null) return;
         if (tag) {
-            for (var holder : BuiltInRegistries.ITEM.getOrThrow(
+            for (var holder : resolveItemTag(
                     net.minecraft.tags.TagKey.create(Registries.ITEM, id))) holders.add(holder);
         } else {
             var item = BuiltInRegistries.ITEM.getValue(id);
@@ -685,9 +721,14 @@ public final class RecipeFactory {
                                      java.util.List<com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe> recipes) {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
         java.util.List<RecipeHolder<?>> nativeRecipes = new ArrayList<>();
-        for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
-            RecipeHolder<?> holder = createRecipe(cr);
-            if (holder != null) nativeRecipes.add(holder);
+        bindItemLookup(recipeManager);
+        try {
+            for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
+                RecipeHolder<?> holder = createRecipe(cr);
+                if (holder != null) nativeRecipes.add(holder);
+            }
+        } finally {
+            ACTIVE_ITEM_LOOKUP.remove();
         }
         var merged = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
                 .mergeById(recipeManager.getRecipes(), nativeRecipes, holder -> holder.id());

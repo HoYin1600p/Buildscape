@@ -47,6 +47,8 @@ public class BuildscapeNeoForge {
         modBus.addListener(BuildscapeNeoForge::registerAttributes);
         modBus.addListener(BuildscapeNeoForge::registerCauldronInteractions);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::addReloadListeners);
+        NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStarting);
+        NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::datapackSync);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStarted);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStopped);
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
@@ -69,6 +71,19 @@ public class BuildscapeNeoForge {
         event.addListener(Identifier.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "dynamic_recipes"),
                 Services.PLATFORM.createRecipeReloadListener(
                         BuildScapeRecipeLoader.forReload(event.getServerResources().getRecipeManager())));
+    }
+    private static void serverStarting(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
+        useRecipeManager(event.getServer());
+    }
+    private static void datapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) {
+            useRecipeManager(event.getPlayerList().getServer());
+        }
+    }
+    private static void useRecipeManager(net.minecraft.server.MinecraftServer server) {
+        var manager = server.getRecipeManager();
+        BuildScapeRecipeLoader.bindResourceManager(server.getResourceManager(), manager);
+        manager.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
     }
     private static void serverStarted(ServerStartedEvent event) {
         com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer());

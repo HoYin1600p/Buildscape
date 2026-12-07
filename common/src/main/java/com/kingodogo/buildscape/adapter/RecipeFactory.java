@@ -448,16 +448,24 @@ public final class RecipeFactory {
             new ThreadLocal<>();
     private static volatile java.lang.reflect.Field recipeManagerRegistriesField;
 
-    private static net.minecraft.core.HolderSet<net.minecraft.world.item.Item> resolveItemTag(
+    private static java.util.Optional<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> resolveItemTagOptional(
             net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
         var lookup = ACTIVE_ITEM_LOOKUP.get();
         if (lookup != null) {
             var found = lookup.get(tagKey);
-            if (found.isPresent()) return found.get();
+            if (found.isPresent()) return java.util.Optional.of(found.get());
         }
-        return BuiltInRegistries.ITEM.get(tagKey)
-                .<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>>map(h -> h)
+        return BuiltInRegistries.ITEM.get(tagKey).map(h -> (net.minecraft.core.HolderSet<net.minecraft.world.item.Item>) h);
+    }
+
+    private static net.minecraft.core.HolderSet<net.minecraft.world.item.Item> resolveItemTag(
+            net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
+        return resolveItemTagOptional(tagKey)
                 .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(BuiltInRegistries.ITEM, tagKey));
+    }
+
+    private static boolean areTagsBound() {
+        return resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.withDefaultNamespace("planks"))).isPresent();
     }
 
     private static void bindItemLookup(net.minecraft.world.item.crafting.RecipeManager recipeManager) {
@@ -503,9 +511,11 @@ public final class RecipeFactory {
                     Identifier partId = Identifier.tryParse(tag ? resolved.substring(1) : resolved);
                     if (partId == null) continue;
                     if (tag) {
-                        for (net.minecraft.core.Holder<net.minecraft.world.item.Item> holder
-                                : resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, partId))) {
-                            holders.add(holder);
+                        var resolvedTag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, partId));
+                        if (resolvedTag.isPresent()) {
+                            for (net.minecraft.core.Holder<net.minecraft.world.item.Item> holder : resolvedTag.get()) {
+                                holders.add(holder);
+                            }
                         }
                     } else {
                         net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(partId);
@@ -578,8 +588,10 @@ public final class RecipeFactory {
         Identifier id = Identifier.tryParse(tag ? value.substring(1) : value);
         if (id == null) return;
         if (tag) {
-            for (var holder : resolveItemTag(
-                    net.minecraft.tags.TagKey.create(Registries.ITEM, id))) holders.add(holder);
+            var resolvedTag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, id));
+            if (resolvedTag.isPresent()) {
+                for (var holder : resolvedTag.get()) holders.add(holder);
+            }
         } else {
             var item = BuiltInRegistries.ITEM.getValue(id);
             if (item != null && item != net.minecraft.world.item.Items.AIR) holders.add(BuiltInRegistries.ITEM.wrapAsHolder(item));
@@ -636,7 +648,7 @@ public final class RecipeFactory {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     Ingredient ing = parseIngredient(cr.ingredients().get(i));
-                    ings.add(ing != null && !ing.isEmpty() ? Optional.of(ing) : Optional.empty());
+                    ings.add(Optional.ofNullable(ing));
                 }
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 return new RecipeHolder<>(key, new ShapedRecipe(common, book, pattern, result));
@@ -645,7 +657,7 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null && !ing.isEmpty()) ings.add(ing);
+                    if (ing != null) ings.add(ing);
                 }
                 return new RecipeHolder<>(key, new HazeBushDyeRecipe(common, book, result, ings));
             }
@@ -653,7 +665,7 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null && !ing.isEmpty()) ings.add(ing);
+                    if (ing != null) ings.add(ing);
                 }
                 return new RecipeHolder<>(key, new ShapelessRecipe(common, book, result, ings));
             }
@@ -661,7 +673,7 @@ public final class RecipeFactory {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     Ingredient ing = parseIngredient(cr.ingredients().get(i));
-                    ings.add(ing != null && !ing.isEmpty() ? Optional.of(ing) : Optional.empty());
+                    ings.add(Optional.ofNullable(ing));
                 }
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
@@ -671,7 +683,7 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null && !ing.isEmpty()) ings.add(ing);
+                    if (ing != null) ings.add(ing);
                 }
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new RecipeHolder<>(key, new ShapelessDurabilityRecipe(common, book, result, ings, dmg));
@@ -723,6 +735,9 @@ public final class RecipeFactory {
         java.util.List<RecipeHolder<?>> nativeRecipes = new ArrayList<>();
         bindItemLookup(recipeManager);
         try {
+            if (!areTagsBound()) {
+                return;
+            }
             for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
                 RecipeHolder<?> holder = createRecipe(cr);
                 if (holder != null) nativeRecipes.add(holder);

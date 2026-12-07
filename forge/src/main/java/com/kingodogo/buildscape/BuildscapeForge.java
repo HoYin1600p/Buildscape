@@ -31,6 +31,8 @@ public final class BuildscapeForge {
         FMLCommonSetupEvent.getBus(group).addListener(BuildscapeForge::commonSetup);
         EntityAttributeCreationEvent.BUS.addListener(event -> Services.PLATFORM.registerEntityAttributes(event::put));
         AddReloadListenerEvent.BUS.addListener(BuildscapeForge::addReloadListeners);
+        net.minecraftforge.event.server.ServerStartingEvent.BUS.addListener(BuildscapeForge::serverStarting);
+        net.minecraftforge.event.OnDatapackSyncEvent.BUS.addListener(BuildscapeForge::datapackSync);
         ServerStartedEvent.BUS.addListener(BuildscapeForge::serverStarted);
         ServerStoppedEvent.BUS.addListener(BuildscapeForge::serverStopped);
         ForgeGameplayEvents.register();
@@ -49,6 +51,19 @@ public final class BuildscapeForge {
     private static void addReloadListeners(AddReloadListenerEvent event) {
         event.addListener(Services.PLATFORM.createRecipeReloadListener(
                 BuildScapeRecipeLoader.forReload(event.getServerResources().getRecipeManager())));
+    }
+    private static void serverStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
+        useRecipeManager(event.getServer());
+    }
+    private static void datapackSync(net.minecraftforge.event.OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) {
+            useRecipeManager(event.getPlayerList().getServer());
+        }
+    }
+    private static void useRecipeManager(net.minecraft.server.MinecraftServer server) {
+        var manager = server.getRecipeManager();
+        BuildScapeRecipeLoader.bindResourceManager(server.getResourceManager(), manager);
+        manager.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
     }
     private static void serverStarted(ServerStartedEvent event) {
         com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer());

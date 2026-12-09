@@ -68,6 +68,12 @@ public final class BuildscapePreviewEffects {
                 CompoundTag exp = root.getCompound("Explosion").orElse(null);
                 if (exp == null || exp.isEmpty()) {
                     ListTag list = root.getList("Explosions").orElse(null);
+                    if (list == null || list.isEmpty()) {
+                        CompoundTag fwTag = root.getCompound("Fireworks").orElse(null);
+                        if (fwTag != null && !fwTag.isEmpty()) {
+                            list = fwTag.getList("Explosions").orElse(null);
+                        }
+                    }
                     if (list != null && !list.isEmpty()) {
                         exp = list.getCompound(0).orElse(null);
                     }

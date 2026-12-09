@@ -49,8 +49,7 @@ public final class BuildscapeForge {
                                 net.minecraft.core.cauldron.CauldronInteractions.EMPTY)::buildscape$put);
     }
     private static void addReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(Services.PLATFORM.createRecipeReloadListener(
-                BuildScapeRecipeLoader.forReload(event.getServerResources().getRecipeManager())));
+        event.addListener(Services.PLATFORM.createRecipeReloadListener());
     }
     private static void serverStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
         useRecipeManager(event.getServer());

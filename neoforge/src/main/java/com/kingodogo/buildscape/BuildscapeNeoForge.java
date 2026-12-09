@@ -69,8 +69,7 @@ public class BuildscapeNeoForge {
     }
     private static void addReloadListeners(AddServerReloadListenersEvent event) {
         event.addListener(Identifier.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "dynamic_recipes"),
-                Services.PLATFORM.createRecipeReloadListener(
-                        BuildScapeRecipeLoader.forReload(event.getServerResources().getRecipeManager())));
+                Services.PLATFORM.createRecipeReloadListener());
     }
     private static void serverStarting(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
         useRecipeManager(event.getServer());

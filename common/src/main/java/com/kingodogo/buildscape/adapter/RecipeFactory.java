@@ -500,7 +500,7 @@ public final class RecipeFactory {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
+                    if (ing != null) ings.add(ing);
                 }
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new HazeBushDyeRecipe(group, CraftingBookCategory.MISC, result, ings));
             }
@@ -508,7 +508,7 @@ public final class RecipeFactory {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
+                    if (ing != null) ings.add(ing);
                 }
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ShapelessRecipe(group, CraftingBookCategory.MISC, result, ings));
             }
@@ -525,7 +525,7 @@ public final class RecipeFactory {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
+                    if (ing != null) ings.add(ing);
                 }
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ShapelessDurabilityRecipe(group, CraftingBookCategory.MISC, result, ings, dmg));

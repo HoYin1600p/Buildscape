@@ -25,7 +25,7 @@ public class MulticolorGlowLightsBlock extends GlowLightsBlock {
         // Waterlogging follows the fluid in the block being placed.
         BlockPos fluidPos = context.getClickedPos();
         boolean water = context.getLevel().getFluidState(fluidPos).getType() == Fluids.WATER;
-        return state.setValue(LIT, true).setValue(WATERLOGGED, water);
+        return state.setValue(WATERLOGGED, water);
     }
 
     /** Main's attachment check: a face also holds on any non-replaceable neighbour, not only on full faces. */
@@ -49,17 +49,5 @@ public class MulticolorGlowLightsBlock extends GlowLightsBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return null;
-    }
-
-    @Override
-    public net.minecraft.world.InteractionResult onInteract(net.minecraft.world.level.Level level, BlockPos pos,
-            BlockState state, net.minecraft.world.entity.player.Player player,
-            net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
-        if (level.isClientSide()) return net.minecraft.world.InteractionResult.SUCCESS;
-        if (!player.getItemInHand(hand).isEmpty()) return net.minecraft.world.InteractionResult.PASS;
-        boolean lit = !state.getValue(LIT);
-        level.setBlock(pos, state.setValue(LIT, lit), 3);
-        Services.PLATFORM.playStoneButtonClick(level, pos, lit);
-        return net.minecraft.world.InteractionResult.SUCCESS;
     }
 }

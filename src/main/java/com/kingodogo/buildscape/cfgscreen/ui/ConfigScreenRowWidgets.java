@@ -38,9 +38,9 @@ public final class ConfigScreenRowWidgets {
         drawBeveledButton(graphics, x, y, 44, 16, COLOR_SLOT_BG, hover, false, alpha);
         int knobX = x + 2 + Math.round(screen.themeTogglePosition * 28);
         drawBeveledButton(graphics, knobX, y + 2, 12, 12, hover ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hover, false, alpha);
-        Services.PLATFORM.blitTinted(graphics, uiIcon("icon_moon"), x + 3, y + 3, 10, 10, 16, 16,
+        Services.PLATFORM.blitTinted(graphics, uiIcon("icon_moon"), x + 3, y + 3, 10, 10, 8, 8,
                 applyAlpha(COLOR_TEXT_WHITE, alpha * (screen.themeTogglePosition > 0.5f ? 0.45f : 1)));
-        Services.PLATFORM.blitTinted(graphics, uiIcon("icon_sun"), x + 31, y + 3, 10, 10, 16, 16,
+        Services.PLATFORM.blitTinted(graphics, uiIcon("icon_sun"), x + 31, y + 3, 10, 10, 8, 8,
                 applyAlpha(COLOR_TEXT_WHITE, alpha * (screen.themeTogglePosition < 0.5f ? 0.45f : 1)));
         if (hover) {
             screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal(currentTheme.isLight()

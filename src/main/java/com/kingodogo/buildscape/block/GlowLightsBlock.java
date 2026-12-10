@@ -30,9 +30,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWaterloggedBlock, ICommonInteractable {
-
-    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final BooleanProperty DOWN = BlockStateProperties.DOWN;
 
@@ -52,14 +50,13 @@ public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWat
                 .setValue(WEST, false)
                 .setValue(UP, false)
                 .setValue(DOWN, false)
-                .setValue(WATERLOGGED, false)
-                .setValue(LIT, true));
+                .setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(DOWN, WATERLOGGED, LIT);
+        builder.add(DOWN, WATERLOGGED);
     }
 
     @Override
@@ -146,7 +143,7 @@ public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWat
         if (existing.getBlock() instanceof GlowLightsBlock) {
             state = existing;
         } else {
-            state = this.defaultBlockState().setValue(WATERLOGGED, fluid.getType() == Fluids.WATER).setValue(LIT, true);
+            state = this.defaultBlockState().setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
         }
 
         BooleanProperty prop = attachDir == Direction.DOWN ? DOWN : (attachDir == Direction.UP ? UP : getPropertyForFace(attachDir));
@@ -169,43 +166,5 @@ public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWat
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new GlowLightsBlockEntity(pos, state);
-    }
-
-    @Override
-    public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack heldItem = player.getItemInHand(hand);
-        if (!heldItem.isEmpty()) {
-            net.minecraft.world.item.DyeColor dyeColor = com.kingodogo.buildscape.platform.Services.PLATFORM.getDyeColor(heldItem);
-            if (dyeColor != null) {
-                BlockEntity be = level.getBlockEntity(pos);
-                if (be instanceof GlowLightsBlockEntity glowBE) {
-                    int color = com.kingodogo.buildscape.platform.Services.PLATFORM.getDyeColorValue(dyeColor);
-                    String hex = String.format("#%06X", (0xFFFFFF & color));
-                    if (glowBE.addDyeColor(hex)) {
-                        if (!player.getAbilities().instabuild) {
-                            heldItem.shrink(1);
-                        }
-                        Services.PLATFORM.playDyeUse(level, pos);
-                        return InteractionResult.SUCCESS;
-                    }
-                }
-            }
-        }
-
-        if (heldItem.is(Items.SHEARS)) {
-            boolean lit = !state.getValue(LIT);
-            level.setBlock(pos, state.setValue(LIT, lit), 3);
-            Services.PLATFORM.playShear(level, pos);
-            return InteractionResult.SUCCESS;
-        }
-
-        if (heldItem.isEmpty()) {
-            boolean lit = !state.getValue(LIT);
-            level.setBlock(pos, state.setValue(LIT, lit), 3);
-            Services.PLATFORM.playStoneButtonClick(level, pos, lit);
-            return InteractionResult.SUCCESS;
-        }
-
-        return InteractionResult.PASS;
     }
 }

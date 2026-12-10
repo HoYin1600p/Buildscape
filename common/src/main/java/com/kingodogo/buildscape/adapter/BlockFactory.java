@@ -1566,7 +1566,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isMulticolorGlowLights()) {
-            props.lightLevel(state -> state.getValue(GlowLightsBlock.LIT) ? 15 : 0);
+            props.lightLevel(state -> 15);
             return new MulticolorGlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -1576,21 +1576,13 @@ public class BlockFactory implements IBlockFactory {
                     return MulticolorGlowLightsBlock.updateMulticolorShape(state, direction, neighborState, level, neighborPos);
                 }
                 @Override
-                protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return toItemInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                @Override
-                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
-                @Override
                 @SuppressWarnings("unchecked")
                 public MapCodec<VineBlock> codec() {
                     return null;
                 }
             };
         } else if (def.isGlowLights()) {
-            props.lightLevel(state -> state.getValue(GlowLightsBlock.LIT) ? 15 : 0);
+            props.lightLevel(state -> 15);
             return new GlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -1598,14 +1590,6 @@ public class BlockFactory implements IBlockFactory {
                         level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
                     }
                     return GlowLightsBlock.updateGlowLightShape(state, direction, neighborState, level, neighborPos);
-                }
-                @Override
-                protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return toItemInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                @Override
-                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 @SuppressWarnings("unchecked")

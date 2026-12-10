@@ -1625,7 +1625,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isMulticolorGlowLights()) {
-            props.lightLevel(state -> state.getValue(GlowLightsBlock.LIT) ? 15 : 0);
+            props.lightLevel(state -> 15);
             return new MulticolorGlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTicks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -1634,17 +1634,9 @@ public class BlockFactory implements IBlockFactory {
                     }
                     return MulticolorGlowLightsBlock.updateMulticolorShape(state, direction, neighborState, level, neighborPos);
                 }
-                @Override
-                protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, hand, hit);
-                }
-                @Override
-                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
             };
         } else if (def.isGlowLights()) {
-            props.lightLevel(state -> state.getValue(GlowLightsBlock.LIT) ? 15 : 0);
+            props.lightLevel(state -> 15);
             return new GlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTicks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -1652,14 +1644,6 @@ public class BlockFactory implements IBlockFactory {
                         scheduledTicks.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
                     }
                     return GlowLightsBlock.updateGlowLightShape(state, direction, neighborState, level, neighborPos);
-                }
-                @Override
-                protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, hand, hit);
-                }
-                @Override
-                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
             };
         } else if (def.isFrostRose()) {

@@ -897,8 +897,8 @@ final class ReferenceBlockProperties {
             case "snowy_fern" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .noCollission() .instabreak() .sound(net.minecraft.world.level.block.SoundType.GRASS);
             case "snowy_large_fern" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .noCollission() .instabreak() .sound(net.minecraft.world.level.block.SoundType.GRASS);
             case "snowy_bush" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .noCollission() .instabreak() .sound(net.minecraft.world.level.block.SoundType.GRASS);
-            case "glow_lights" -> BlockBehaviour.Properties.of().mapColor(MapColor.PLANT) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SLIME_BLOCK) .lightLevel(state -> state.getValue(GlowLightsBlock.LIT) ? 15 : 0) .noOcclusion() .noCollission() .instabreak();
-            case "multicolor_glow_lights" -> BlockBehaviour.Properties.of().mapColor(MapColor.PLANT) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SLIME_BLOCK) .lightLevel(state -> state.getValue( MulticolorGlowLightsBlock.LIT) ? 15 : 0) .noOcclusion() .noCollission() .instabreak();
+            case "glow_lights" -> BlockBehaviour.Properties.of().mapColor(MapColor.PLANT) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SLIME_BLOCK) .lightLevel(state -> 15) .noOcclusion() .noCollission() .instabreak();
+            case "multicolor_glow_lights" -> BlockBehaviour.Properties.of().mapColor(MapColor.PLANT) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SLIME_BLOCK) .lightLevel(state -> 15) .noOcclusion() .noCollission() .instabreak();
             case "snow_bricks" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SNOW);
             case "snow_bricks_stairs" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SNOW);
             case "snow_bricks_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .strength(0.2f) .sound(net.minecraft.world.level.block.SoundType.SNOW);

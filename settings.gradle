@@ -89,7 +89,17 @@ if (!tasks.isEmpty()) {
     }
 }
 
-def rootOnlyTasks = ['collectModJars', 'buildTarget', 'cleanTarget', 'runClient', 'runServer'] as Set
+def rootOnlyTasks = ['collectModJars', 'buildTarget', 'cleanTarget', 'runClient', 'runServer', 'listClients'] as Set
+def loaderPrefixes = ['fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge']
+targetsData.each { target ->
+    def mcDigits = target['minecraft'].toString().replace('.', '')
+    target['loaders']?.keySet()?.each { loader ->
+        def prefix = loaderPrefixes[loader]
+        if (prefix) {
+            rootOnlyTasks.add("run${prefix}${mcDigits}".toString())
+        }
+    }
+}
 if (!activeTargets.isEmpty()) {
     activeTargets.each { t ->
         ensureLoaderProject(t.loader)
@@ -99,10 +109,25 @@ if (!activeTargets.isEmpty()) {
         project(projPath).projectDir = targetDir
     }
 } else if (tasks.isEmpty() || !tasks.every { it in rootOnlyTasks || it.startsWith('-') }) {
+    def ideFilter = null
+    if (System.getProperty('idea.sync.active') == 'true') {
+        def localPropsFile = file('local.properties')
+        if (localPropsFile.isFile()) {
+            def lp = new Properties()
+            localPropsFile.withInputStream { lp.load(it) }
+            def raw = lp.getProperty('ide.targets', '').trim()
+            if (raw && raw != 'all') {
+                ideFilter = raw.split(',').collect { it.trim() }.findAll { it } as Set
+            }
+        }
+    }
     targetsData.each { target ->
         def mc = target['minecraft']
         target['loaders'].each { loader, info ->
             if (info instanceof Map && info['status'] == 'upcoming') {
+                return
+            }
+            if (ideFilter != null && !("${mc}:${loader}" in ideFilter) && !("${loader}:${mc}" in ideFilter) && !("${mc}" in ideFilter)) {
                 return
             }
             ensureLoaderProject(loader)

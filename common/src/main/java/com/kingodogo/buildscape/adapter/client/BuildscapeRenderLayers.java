@@ -46,6 +46,7 @@ public final class BuildscapeRenderLayers {
                 path.endsWith("_bars") ||
                 path.endsWith("_mesh") ||
                 path.endsWith("_ladder") ||
+                path.endsWith("_glow_lights") ||
                 path.endsWith("copper_grate") ||
                 path.endsWith("copper_lantern") ||
                 path.endsWith("copper_rod") ||

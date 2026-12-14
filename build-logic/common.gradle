@@ -45,6 +45,7 @@ repositories {
             excludeGroupByRegex 'net\\.minecraftforge.*'
             excludeGroupByRegex 'org\\.spongepowered.*'
             excludeGroupByRegex 'mezz\\.jei.*'
+            excludeGroupByRegex 'net\\.mezzdev.*'
             excludeGroupByRegex 'curse\\.maven.*'
             excludeGroupByRegex 'maven\\.modrinth.*'
         }
@@ -57,6 +58,7 @@ repositories {
             excludeGroupByRegex 'net\\.minecraftforge.*'
             excludeGroupByRegex 'org\\.spongepowered.*'
             excludeGroupByRegex 'mezz\\.jei.*'
+            excludeGroupByRegex 'net\\.mezzdev.*'
             excludeGroupByRegex 'curse\\.maven.*'
             excludeGroupByRegex 'maven\\.modrinth.*'
         }

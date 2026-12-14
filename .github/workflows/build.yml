@@ -49,6 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
         include:
           - minecraft: '1.18.2'
@@ -134,8 +135,17 @@ jobs:
 
       - name: Build Targets
         run: |
-          ./gradlew ${{ matrix.tasks }} --parallel --no-daemon --console=plain || \
-          (sleep 10 && ./gradlew ${{ matrix.tasks }} --parallel --no-daemon --console=plain --refresh-dependencies)
+          for attempt in 1 2 3; do
+            if ./gradlew ${{ matrix.tasks }} --parallel --no-daemon --console=plain; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20 + 5))
+              echo "Gradle build attempt $attempt failed; retrying in ${delay}s..."
+              sleep "$delay"
+            fi
+          done
+          exit 1
 
       - name: Upload Target Artifacts
         uses: actions/upload-artifact@v4

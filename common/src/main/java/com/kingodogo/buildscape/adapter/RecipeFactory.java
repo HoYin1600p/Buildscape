@@ -190,12 +190,32 @@ public final class RecipeFactory {
             if (pair == null) return ItemStack.EMPTY;
             ItemStack out = pair[0].copy();
             out.setCount(1);
-            com.kingodogo.buildscape.item.SawItem.setAttachedTemplate(out,
-                    ((com.kingodogo.buildscape.item.SawShapeTemplateItem) pair[1].getItem()).getShape());
+            if (pair[1].isEmpty()) {
+                com.kingodogo.buildscape.item.SawItem.setAttachedTemplate(out, null);
+            } else {
+                com.kingodogo.buildscape.item.SawShapeTemplateItem tmplItem = (com.kingodogo.buildscape.item.SawShapeTemplateItem) pair[1].getItem();
+                if (tmplItem.getStarShape() != null) {
+                    com.kingodogo.buildscape.item.SawItem.setAttachedStarTemplate(out, tmplItem.getStarShape());
+                } else {
+                    com.kingodogo.buildscape.item.SawItem.setAttachedTemplate(out, tmplItem.getShape());
+                }
+            }
             return out;
         }
-        @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+        @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 1; }
         @Override public RecipeSerializer<?> getSerializer() { return SAW_TEMPLATE_ATTACH.get(); }
+        @Override public NonNullList<ItemStack> getRemainingItems(net.minecraft.world.inventory.CraftingContainer input) {
+            NonNullList<ItemStack> remaining = NonNullList.withSize(input.getContainerSize(), ItemStack.EMPTY);
+            for (int i = 0; i < input.getContainerSize(); i++) {
+                ItemStack s = input.getItem(i);
+                if (s.getItem() instanceof com.kingodogo.buildscape.item.SawItem
+                        && com.kingodogo.buildscape.item.SawItem.getAttachedTemplateItemId(s) != null) {
+                    remaining.set(i, com.kingodogo.buildscape.item.SawItem.createAttachedTemplateStack(s));
+                    break;
+                }
+            }
+            return remaining;
+        }
         private static ItemStack[] findPair(net.minecraft.world.inventory.CraftingContainer input) {
             ItemStack saw = ItemStack.EMPTY, tmpl = ItemStack.EMPTY;
             for (int i = 0; i < input.getContainerSize(); i++) {
@@ -205,7 +225,16 @@ public final class RecipeFactory {
                 else if (s.getItem() instanceof com.kingodogo.buildscape.item.SawShapeTemplateItem && tmpl.isEmpty()) tmpl = s;
                 else return null;
             }
-            return (!saw.isEmpty() && !tmpl.isEmpty()) ? new ItemStack[]{saw, tmpl} : null;
+            if (saw.isEmpty()) return null;
+            if (!tmpl.isEmpty()) {
+                if (com.kingodogo.buildscape.item.SawItem.isSameTemplate(saw, (com.kingodogo.buildscape.item.SawShapeTemplateItem) tmpl.getItem())) {
+                    return null;
+                }
+                return new ItemStack[]{saw, tmpl};
+            }
+            return com.kingodogo.buildscape.item.SawItem.getAttachedTemplateItemId(saw) != null
+                    ? new ItemStack[]{saw, ItemStack.EMPTY}
+                    : null;
         }
     }
 
@@ -286,7 +315,16 @@ public final class RecipeFactory {
     public static final class ConfettiConfigureRecipe extends CustomRecipe {
         public ConfettiConfigureRecipe(ResourceLocation id, CraftingBookCategory category) { super(id, category); }
 
+        private static java.util.List<ItemStack> collectInputs(net.minecraft.world.inventory.CraftingContainer input) {
+            java.util.List<ItemStack> list = new java.util.ArrayList<>(input.getContainerSize());
+            for (int i = 0; i < input.getContainerSize(); i++) {
+                ItemStack s = input.getItem(i);
+                if (!s.isEmpty()) list.add(s);
+            }
+            return list;
+        }
         @Override public boolean matches(CraftingContainer input, Level level) {
+            if (com.kingodogo.buildscape.item.CustomizableConfettiItem.matchesCustomizeRecipe(collectInputs(input))) return true;
             int confetti = 0, gunpowder = 0;
             for (int i = 0; i < input.getContainerSize(); i++) {
                 ItemStack stack = input.getItem(i);
@@ -299,6 +337,10 @@ public final class RecipeFactory {
         }
 
         @Override public ItemStack assemble(CraftingContainer input, RegistryAccess registries) {
+            java.util.List<ItemStack> customInputs = collectInputs(input);
+            if (com.kingodogo.buildscape.item.CustomizableConfettiItem.matchesCustomizeRecipe(customInputs)) {
+                return com.kingodogo.buildscape.item.CustomizableConfettiItem.assembleCustomizeRecipe(customInputs);
+            }
             ItemStack confetti = ItemStack.EMPTY;
             int gunpowder = 0;
             for (int i = 0; i < input.getContainerSize(); i++) {

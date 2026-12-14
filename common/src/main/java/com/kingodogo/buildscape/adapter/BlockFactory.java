@@ -100,6 +100,7 @@ import com.kingodogo.buildscape.block.SnowyShortGrassBlock;
 import com.kingodogo.buildscape.block.SnowyTallGrassBlock;
 import com.kingodogo.buildscape.block.SoftFabricBlock;
 import com.kingodogo.buildscape.block.SpoolBlock;
+import com.kingodogo.buildscape.block.AuroriteCrystalBlock;
 import com.kingodogo.buildscape.block.StarBlock;
 import com.kingodogo.buildscape.block.SteelBoltBlock;
 import com.kingodogo.buildscape.block.StrawBedBlock;
@@ -265,6 +266,27 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
                     com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.animate(state, level, pos);
+                }
+            };
+        }
+        if ("AuroriteCrystalBlock".equals(def.getBlockType())) {
+            return new AuroriteCrystalBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) {
+                        tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    }
+                    return AuroriteCrystalBlock.handleUpdateShape(state, direction, level, pos);
+                }
+                @Override
+                protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, net.minecraft.world.level.redstone.Orientation orientation, boolean movedByPiston) {
+                    AuroriteCrystalBlock.handleNeighborChanged(state, level, pos);
+                }
+                @Override
+                public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+                    if (random.nextInt(180) == 0) {
+                        AuroriteCrystalBlock.playAmbientChime(state, level, pos, random.nextFloat());
+                    }
                 }
             };
         }

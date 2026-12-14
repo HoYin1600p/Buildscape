@@ -62,7 +62,7 @@ public final class ParticleFactory {
                 private final float rotationSpeed;
                 {
                     pickSprite(sprites);
-                    int rgb = CONFETTI_COLORS[this.random.nextInt(CONFETTI_COLORS.length)];
+                    int pendingRgb = com.kingodogo.buildscape.client.ConfettiBurstClient.consumePendingColor(); int rgb = pendingRgb >= 0 ? pendingRgb : CONFETTI_COLORS[this.random.nextInt(CONFETTI_COLORS.length)];
                     setColor(((rgb >> 16) & 255) / 255.0F, ((rgb >> 8) & 255) / 255.0F, (rgb & 255) / 255.0F);
                     this.gravity = 0.05F + this.random.nextFloat() * 0.04F;
                     this.lifetime = 70 + this.random.nextInt(40);

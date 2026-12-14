@@ -11,9 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -80,30 +78,22 @@ public class CustomizableConfettiItem extends ConfettiItem {
         ConfettiItem.appendConfettiTooltip(stack, tooltip);
         int[] colors = getColors(stack);
         if (colors.length == 0) {
-            tooltip.accept(ComponentHelper.literal("Empty (White)").withStyle(ChatFormatting.GRAY));
+            MutableComponent emptyLine = ComponentHelper.literal("Colors (0/" + MAX_COLORS + "): ")
+                    .withStyle(ChatFormatting.GRAY)
+                    .append(ComponentHelper.literal("\u25A0").withStyle(style -> style.withColor(DEFAULT_EMPTY_COLOR)));
+            tooltip.accept(emptyLine);
             tooltip.accept(ComponentHelper.literal("Craft with dyes or metallic nuggets to customize").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
 
-        Map<Integer, Integer> counts = new LinkedHashMap<>();
-        for (int c : colors) {
-            counts.merge(c & 0xFFFFFF, 1, Integer::sum);
-        }
-
         MutableComponent line = ComponentHelper.literal("Colors (" + colors.length + "/" + MAX_COLORS + "): ")
                 .withStyle(ChatFormatting.GRAY);
-        int idx = 0;
-        for (Map.Entry<Integer, Integer> entry : counts.entrySet()) {
-            if (idx++ > 0) {
-                line.append(ComponentHelper.literal(", ").withStyle(ChatFormatting.GRAY));
+        for (int i = 0; i < colors.length; i++) {
+            if (i > 0) {
+                line.append(ComponentHelper.literal(" "));
             }
-            int rgb = entry.getKey();
-            int count = entry.getValue();
-            String label = ConfettiColorRegistry.getDisplayName(rgb);
-            if (count > 1) {
-                label += " \u00d7" + count;
-            }
-            line.append(ComponentHelper.literal(label).withStyle(style -> style.withColor(rgb)));
+            int rgb = colors[i] & 0xFFFFFF;
+            line.append(ComponentHelper.literal("\u25A0").withStyle(style -> style.withColor(rgb)));
         }
         tooltip.accept(line);
     }

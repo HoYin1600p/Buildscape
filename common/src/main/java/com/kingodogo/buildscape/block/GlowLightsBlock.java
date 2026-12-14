@@ -109,7 +109,7 @@ public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWat
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         ItemStack heldItem = context.getItemInHand();
         if (heldItem.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
-            if (blockItem.getBlock() instanceof GlowLightsBlock) {
+            if (blockItem.getBlock() == this) {
                 if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
                     return false;
                 }
@@ -140,7 +140,7 @@ public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWat
 
         BlockState existing = context.getLevel().getBlockState(clickedPos);
         BlockState state;
-        if (existing.getBlock() instanceof GlowLightsBlock) {
+        if (existing.is(this)) {
             state = existing;
         } else {
             state = this.defaultBlockState().setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);

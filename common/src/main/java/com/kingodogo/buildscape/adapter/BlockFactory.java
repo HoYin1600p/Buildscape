@@ -1626,6 +1626,7 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isMulticolorGlowLights()) {
             props.lightLevel(state -> 15);
+            props.instabreak();
             return new MulticolorGlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTicks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -1637,6 +1638,7 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isGlowLights()) {
             props.lightLevel(state -> 15);
+            props.instabreak();
             return new GlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTicks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -2454,7 +2456,7 @@ public class BlockFactory implements IBlockFactory {
             case "SNOW" -> BlockSoundSets.SNOW;
             case "LADDER" -> BlockSoundSets.LADDER;
             case "ANVIL" -> BlockSoundSets.ANVIL;
-            case "SLIME" -> BlockSoundSets.SLIME_BLOCK;
+            case "SLIME", "SLIME_BLOCK" -> BlockSoundSets.SLIME_BLOCK;
             case "HONEY" -> BlockSoundSets.HONEY_BLOCK;
             case "COPPER" -> BlockSoundSets.COPPER;
             case "BAMBOO" -> BlockSoundSets.BAMBOO;

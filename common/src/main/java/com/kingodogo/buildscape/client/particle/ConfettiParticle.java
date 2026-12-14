@@ -20,7 +20,8 @@ public final class ConfettiParticle extends SingleQuadParticle {
     private ConfettiParticle(ClientLevel level, double x, double y, double z,
                              double dx, double dy, double dz, SpriteSet sprites, RandomSource spawnRandom) {
         super(level, x, y, z, dx, dy, dz, pickSprite(sprites, spawnRandom));
-        int rgb = pickColor(spawnRandom);
+        int pendingRgb = com.kingodogo.buildscape.client.ConfettiBurstClient.consumePendingColor();
+        int rgb = pendingRgb >= 0 ? pendingRgb : pickColor(spawnRandom);
         setColor(((rgb >> 16) & 255) / 255.0F, ((rgb >> 8) & 255) / 255.0F, (rgb & 255) / 255.0F);
         this.gravity = 0.05F + spawnRandom.nextFloat() * 0.04F;
         this.lifetime = 70 + spawnRandom.nextInt(40);

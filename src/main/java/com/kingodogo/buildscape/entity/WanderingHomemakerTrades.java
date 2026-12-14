@@ -62,6 +62,7 @@ public final class WanderingHomemakerTrades {
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.PURPLE_SPORE_BLOSSOM, 2, 6, 0.05f);
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.ORANGE_SPORE_BLOSSOM, 2, 6, 0.05f);
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.ICICLE, 32, 8, 0.05f);
+        addDef(list, new ItemStack(Items.EMERALD, 4), ModItems.AURORITE_CRYSTAL, 2, 5, 0.05f);
         addId(list, new ItemStack(Items.EMERALD, 1), "minecraft:sulfur_spike", "buildscape:sulfur_spike", 32, 8, 0.05f);
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.PACKED_ICICLE_BLOCK, 4, 8, 0.05f);
         addId(list, new ItemStack(Items.EMERALD, 1), "minecraft:sulfur", "buildscape:sulfur", 4, 8, 0.05f);

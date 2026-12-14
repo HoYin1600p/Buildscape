@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "buildscape:block/blue_ice_bricks",
+    "top": "buildscape:block/blue_ice_bricks",
+    "side": "buildscape:block/blue_ice_bricks",
+    "particle": "#side"
+  }
+}

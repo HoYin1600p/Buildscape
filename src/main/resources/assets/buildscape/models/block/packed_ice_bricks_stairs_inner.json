@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "buildscape:block/packed_ice_bricks",
+    "top": "buildscape:block/packed_ice_bricks",
+    "side": "buildscape:block/packed_ice_bricks",
+    "particle": "#side"
+  }
+}

@@ -84,6 +84,12 @@ public final class ModVerticalStairs {
     public static final RegistrySupplier<BlockDefinition> BAMBOO_BLOCK_VERTICAL_STAIRS = ModBlocks.reg("bamboo_block_vertical_stairs", "VerticalStairBlock", 2.0f, 2.0f, "BAMBOO", "WOOD", "COLOR_YELLOW", false, false, false, 0, null, "minecraft:bamboo_block");
     public static final RegistrySupplier<BlockDefinition> STRIPPED_BAMBOO_BLOCK_VERTICAL_STAIRS = ModBlocks.reg("stripped_bamboo_block_vertical_stairs", "VerticalStairBlock", 2.0f, 2.0f, "BAMBOO", "WOOD", "PLANT", false, false, false, 0, null, "minecraft:stripped_bamboo_block");
     public static final RegistrySupplier<BlockDefinition> SCULK_VERTICAL_STAIRS = ModBlocks.reg("sculk_vertical_stairs", "VerticalStairBlock", 0.2f, 0.2f, "SCULK", "SCULK", "COLOR_BLACK", false, false, false, 0, null, null);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE_VERTICAL_STAIRS = ModBlocks.reg("polished_packed_ice_vertical_stairs", "VerticalStairBlock", 0.5f, 0.5f, "GLASS", "ICE", null, false, false, false, 0, null, "POLISHED_PACKED_ICE", 0.98f);
+    public static final RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS_VERTICAL_STAIRS = ModBlocks.reg("packed_ice_bricks_vertical_stairs", "VerticalStairBlock", 0.5f, 0.5f, "GLASS", "ICE", null, false, false, false, 0, null, "PACKED_ICE_BRICKS", 0.98f);
+    public static final RegistrySupplier<BlockDefinition> PACKED_ICE_TILES_VERTICAL_STAIRS = ModBlocks.reg("packed_ice_tiles_vertical_stairs", "VerticalStairBlock", 0.5f, 0.5f, "GLASS", "ICE", null, false, false, false, 0, null, "PACKED_ICE_TILES", 0.98f);
+    public static final RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE_VERTICAL_STAIRS = ModBlocks.reg("polished_blue_ice_vertical_stairs", "VerticalStairBlock", 2.8f, 2.8f, "GLASS", "ICE", null, false, false, false, 0, null, "POLISHED_BLUE_ICE", 0.989f);
+    public static final RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS_VERTICAL_STAIRS = ModBlocks.reg("blue_ice_bricks_vertical_stairs", "VerticalStairBlock", 2.8f, 2.8f, "GLASS", "ICE", null, false, false, false, 0, null, "BLUE_ICE_BRICKS", 0.989f);
+    public static final RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_VERTICAL_STAIRS = ModBlocks.reg("blue_ice_tiles_vertical_stairs", "VerticalStairBlock", 2.8f, 2.8f, "GLASS", "ICE", null, false, false, false, 0, null, "BLUE_ICE_TILES", 0.989f);
     public static final RegistrySupplier<BlockDefinition> ASHPEN_WHITE_VERTICAL_STAIRS = ModBlocks.reg("ashpen_white_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "SNOW", false, false, false, 0, null, "ASHPEN_WHITE_PLANKS");
     public static final RegistrySupplier<BlockDefinition> BLACK_ASHPEN_VERTICAL_STAIRS = ModBlocks.reg("ashpen_black_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_BLACK", false, false, false, 0, null, "BLACK_ASHPEN_PLANKS");
     public static final RegistrySupplier<BlockDefinition> BLUE_ASHPEN_VERTICAL_STAIRS = ModBlocks.reg("ashpen_blue_vertical_stairs", "VerticalStairBlock", 2.0f, 3.0f, "WOOD", "WOOD", "COLOR_BLUE", false, false, false, 0, null, "BLUE_ASHPEN_PLANKS");
@@ -1004,6 +1010,12 @@ public final class ModVerticalStairs {
         "waxed_weathered_cut_copper_vertical_stairs",
         "waxed_oxidized_cut_copper_vertical_stairs",
         "sculk_vertical_stairs",
+        "polished_packed_ice_vertical_stairs",
+        "packed_ice_bricks_vertical_stairs",
+        "packed_ice_tiles_vertical_stairs",
+        "polished_blue_ice_vertical_stairs",
+        "blue_ice_bricks_vertical_stairs",
+        "blue_ice_tiles_vertical_stairs",
     };
 
     public static void init() {}

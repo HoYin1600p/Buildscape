@@ -691,6 +691,18 @@
     "buildscape:peppermint_choco_slab",
     "buildscape:peppermint_mint_slab",
     "buildscape:peppermint_red_slab",
-    "buildscape:peppermint_cola_slab"
+    "buildscape:peppermint_cola_slab",
+    "buildscape:polished_packed_ice_slab",
+    "buildscape:packed_ice_bricks_slab",
+    "buildscape:packed_ice_tiles_slab",
+    "buildscape:polished_blue_ice_slab",
+    "buildscape:blue_ice_bricks_slab",
+    "buildscape:blue_ice_tiles_slab",
+    "buildscape:polished_packed_ice_vertical_slab",
+    "buildscape:packed_ice_bricks_vertical_slab",
+    "buildscape:packed_ice_tiles_vertical_slab",
+    "buildscape:polished_blue_ice_vertical_slab",
+    "buildscape:blue_ice_bricks_vertical_slab",
+    "buildscape:blue_ice_tiles_vertical_slab"
   ]
 }

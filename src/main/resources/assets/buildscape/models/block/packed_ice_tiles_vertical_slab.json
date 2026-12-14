@@ -1,0 +1,9 @@
+{
+  "parent": "buildscape:block/template_vertical_slab",
+  "textures": {
+    "bottom": "buildscape:block/packed_ice_tiles",
+    "top": "buildscape:block/packed_ice_tiles",
+    "side": "buildscape:block/packed_ice_tiles",
+    "particle": "#side"
+  }
+}

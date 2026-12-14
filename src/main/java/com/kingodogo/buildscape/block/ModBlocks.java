@@ -40,6 +40,7 @@ public class ModBlocks {
     public static final RegistrySupplier<BlockDefinition> POTTED_RED_HAZE_BUSH = registerHazeBush(net.minecraft.world.item.DyeColor.RED, true);
     public static final RegistrySupplier<BlockDefinition> POTTED_BLACK_HAZE_BUSH = registerHazeBush(net.minecraft.world.item.DyeColor.BLACK, true);
     public static final RegistrySupplier<BlockDefinition> ICE_CRYSTAL = reg("ice_crystal", "IceCrystalBlock", 1.5f, 1.5f, "AMETHYST_CLUSTER", "AMETHYST", "COLOR_LIGHT_BLUE", false, false, true, 3, null, null);
+    public static final RegistrySupplier<BlockDefinition> AURORITE_CRYSTAL = reg("aurorite_crystal", "AuroriteCrystalBlock", 0.8f, 0.8f, "AMETHYST_CLUSTER", "AMETHYST", "COLOR_CYAN", false, true, true, 15, null, null);
 
     private static RegistrySupplier<BlockDefinition> registerHazeBush(net.minecraft.world.item.DyeColor color, boolean potted) {
         String name = (potted ? "potted_" : "") + color.getName() + "_haze_bush";
@@ -3207,14 +3208,39 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> PALE_OAK_SHELF;
 
     public static RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE;
+    public static RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE_SLAB;
+    public static RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE_STAIRS;
+    public static RegistrySupplier<BlockDefinition> POLISHED_PACKED_ICE_WALL;
     public static RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS_SLAB;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_BRICKS_WALL;
     public static RegistrySupplier<BlockDefinition> PACKED_ICE_TILES;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_TILES_SLAB;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_TILES_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_TILES_STAIRS;
+    public static RegistrySupplier<BlockDefinition> PACKED_ICE_TILES_WALL;
     public static RegistrySupplier<BlockDefinition> CHISELED_PACKED_ICE;
     public static RegistrySupplier<BlockDefinition> CHISELED_PACKED_ICE_BRICKS;
     public static RegistrySupplier<BlockDefinition> PACKED_ICE_PILLAR;
     public static RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE;
+    public static RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE_SLAB;
+    public static RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE_STAIRS;
+    public static RegistrySupplier<BlockDefinition> POLISHED_BLUE_ICE_WALL;
     public static RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS_SLAB;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS_STAIRS;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_BRICKS_WALL;
     public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_SLAB;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_VERTICAL_SLAB;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_STAIRS;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_WALL;
+    public static RegistrySupplier<BlockDefinition> CHISELED_BLUE_ICE;
 
     public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD;
     public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD_SLAB;
@@ -6473,15 +6499,46 @@ public class ModBlocks {
 
     private static void initPart7() {
         POLISHED_PACKED_ICE = regIce("polished_packed_ice", "ModBlock", 0.5f, 0.98f);
+        POLISHED_PACKED_ICE_SLAB = regIce("polished_packed_ice_slab", "SlabBlock", 0.5f, 0.98f, "POLISHED_PACKED_ICE");
+        POLISHED_PACKED_ICE_VERTICAL_SLAB = regIce("polished_packed_ice_vertical_slab", "VerticalSlabBlock", 0.5f, 0.98f, "POLISHED_PACKED_ICE");
+        POLISHED_PACKED_ICE_STAIRS = regIce("polished_packed_ice_stairs", "ModStairBlock", 0.5f, 0.98f, "POLISHED_PACKED_ICE");
+        POLISHED_PACKED_ICE_WALL = regIce("polished_packed_ice_wall", "WallBlock", 0.5f, 0.98f, "POLISHED_PACKED_ICE");
+
         PACKED_ICE_BRICKS = regIce("packed_ice_bricks", "ModBlock", 0.5f, 0.98f);
+        PACKED_ICE_BRICKS_SLAB = regIce("packed_ice_bricks_slab", "SlabBlock", 0.5f, 0.98f, "PACKED_ICE_BRICKS");
+        PACKED_ICE_BRICKS_VERTICAL_SLAB = regIce("packed_ice_bricks_vertical_slab", "VerticalSlabBlock", 0.5f, 0.98f, "PACKED_ICE_BRICKS");
+        PACKED_ICE_BRICKS_STAIRS = regIce("packed_ice_bricks_stairs", "ModStairBlock", 0.5f, 0.98f, "PACKED_ICE_BRICKS");
+        PACKED_ICE_BRICKS_WALL = regIce("packed_ice_bricks_wall", "WallBlock", 0.5f, 0.98f, "PACKED_ICE_BRICKS");
+
         PACKED_ICE_TILES = regIce("packed_ice_tiles", "ModBlock", 0.5f, 0.98f);
+        PACKED_ICE_TILES_SLAB = regIce("packed_ice_tiles_slab", "SlabBlock", 0.5f, 0.98f, "PACKED_ICE_TILES");
+        PACKED_ICE_TILES_VERTICAL_SLAB = regIce("packed_ice_tiles_vertical_slab", "VerticalSlabBlock", 0.5f, 0.98f, "PACKED_ICE_TILES");
+        PACKED_ICE_TILES_STAIRS = regIce("packed_ice_tiles_stairs", "ModStairBlock", 0.5f, 0.98f, "PACKED_ICE_TILES");
+        PACKED_ICE_TILES_WALL = regIce("packed_ice_tiles_wall", "WallBlock", 0.5f, 0.98f, "PACKED_ICE_TILES");
+
         CHISELED_PACKED_ICE = regIce("chiseled_packed_ice", "ModBlock", 0.5f, 0.98f);
         CHISELED_PACKED_ICE_BRICKS = regIce("chiseled_packed_ice_bricks", "ModBlock", 0.5f, 0.98f);
         PACKED_ICE_PILLAR = regIce("packed_ice_pillar", "RotatedPillarBlock", 0.5f, 0.98f);
 
         POLISHED_BLUE_ICE = regIce("polished_blue_ice", "ModBlock", 2.8f, 0.989f);
+        POLISHED_BLUE_ICE_SLAB = regIce("polished_blue_ice_slab", "SlabBlock", 2.8f, 0.989f, "POLISHED_BLUE_ICE");
+        POLISHED_BLUE_ICE_VERTICAL_SLAB = regIce("polished_blue_ice_vertical_slab", "VerticalSlabBlock", 2.8f, 0.989f, "POLISHED_BLUE_ICE");
+        POLISHED_BLUE_ICE_STAIRS = regIce("polished_blue_ice_stairs", "ModStairBlock", 2.8f, 0.989f, "POLISHED_BLUE_ICE");
+        POLISHED_BLUE_ICE_WALL = regIce("polished_blue_ice_wall", "WallBlock", 2.8f, 0.989f, "POLISHED_BLUE_ICE");
+
         BLUE_ICE_BRICKS = regIce("blue_ice_bricks", "ModBlock", 2.8f, 0.989f);
+        BLUE_ICE_BRICKS_SLAB = regIce("blue_ice_bricks_slab", "SlabBlock", 2.8f, 0.989f, "BLUE_ICE_BRICKS");
+        BLUE_ICE_BRICKS_VERTICAL_SLAB = regIce("blue_ice_bricks_vertical_slab", "VerticalSlabBlock", 2.8f, 0.989f, "BLUE_ICE_BRICKS");
+        BLUE_ICE_BRICKS_STAIRS = regIce("blue_ice_bricks_stairs", "ModStairBlock", 2.8f, 0.989f, "BLUE_ICE_BRICKS");
+        BLUE_ICE_BRICKS_WALL = regIce("blue_ice_bricks_wall", "WallBlock", 2.8f, 0.989f, "BLUE_ICE_BRICKS");
+
         BLUE_ICE_TILES = regIce("blue_ice_tiles", "ModBlock", 2.8f, 0.989f);
+        BLUE_ICE_TILES_SLAB = regIce("blue_ice_tiles_slab", "SlabBlock", 2.8f, 0.989f, "BLUE_ICE_TILES");
+        BLUE_ICE_TILES_VERTICAL_SLAB = regIce("blue_ice_tiles_vertical_slab", "VerticalSlabBlock", 2.8f, 0.989f, "BLUE_ICE_TILES");
+        BLUE_ICE_TILES_STAIRS = regIce("blue_ice_tiles_stairs", "ModStairBlock", 2.8f, 0.989f, "BLUE_ICE_TILES");
+        BLUE_ICE_TILES_WALL = regIce("blue_ice_tiles_wall", "WallBlock", 2.8f, 0.989f, "BLUE_ICE_TILES");
+
+        CHISELED_BLUE_ICE = regIce("chiseled_blue_ice", "ModBlock", 2.8f, 0.989f);
 
         regPeppermintSet("cloud", "SNOW", b -> PEPPERMINT_CLOUD = b, s -> PEPPERMINT_CLOUD_SLAB = s, st -> PEPPERMINT_CLOUD_STAIRS = st, w -> PEPPERMINT_CLOUD_WALL = w);
         regPeppermintSet("ember", "COLOR_ORANGE", b -> PEPPERMINT_EMBER = b, s -> PEPPERMINT_EMBER_SLAB = s, st -> PEPPERMINT_EMBER_STAIRS = st, w -> PEPPERMINT_EMBER_WALL = w);
@@ -6520,7 +6577,11 @@ public class ModBlocks {
     }
 
     private static RegistrySupplier<BlockDefinition> regIce(String id, String type, float hardness, float friction) {
-        return reg(id, type, hardness, hardness, "GLASS", "ICE", null, false, false, false, 0, null, null, friction);
+        return regIce(id, type, hardness, friction, null);
+    }
+
+    private static RegistrySupplier<BlockDefinition> regIce(String id, String type, float hardness, float friction, String parent) {
+        return reg(id, type, hardness, hardness, "GLASS", "ICE", null, false, false, false, 0, null, parent, friction);
     }
 
     private static void regPeppermintSet(

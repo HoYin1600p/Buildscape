@@ -424,9 +424,15 @@ public final class ModCreativeTabs {
                 "end_stone_wall", "end_stone_brick_vertical_slab", "purpur_vertical_slab", "obsidian_stairs", "obsidian_slab", "obsidian_vertical_slab", "crying_obsidian_stairs", "crying_obsidian_slab",
                 "crying_obsidian_vertical_slab", "bedrock_stairs", "bedrock_slab", "bedrock_wall", "bedrock_pane", "snow_stairs", "snow_slab", "snow_vertical_slab",
                 "snow_overlay", "snowy_grass_block", "snowy_grass_block_stairs", "snowy_grass_block_slab", "snowy_grass_block_vertical_slab", "snow_bricks", "snow_bricks_stairs", "snow_bricks_slab",
-                "snow_bricks_vertical_slab", "snow_bricks_wall", "icicle", "icicle_block", "packed_icicle_block", "ice_crystal",
-                "polished_packed_ice", "packed_ice_bricks", "packed_ice_tiles", "chiseled_packed_ice", "chiseled_packed_ice_bricks", "packed_ice_pillar",
-                "polished_blue_ice", "blue_ice_bricks", "blue_ice_tiles",
+                "snow_bricks_vertical_slab", "snow_bricks_wall", "icicle", "icicle_block", "packed_icicle_block", "ice_crystal", "aurorite_crystal",
+                "polished_packed_ice", "polished_packed_ice_stairs", "polished_packed_ice_slab", "polished_packed_ice_vertical_slab", "polished_packed_ice_wall",
+                "packed_ice_bricks", "packed_ice_bricks_stairs", "packed_ice_bricks_slab", "packed_ice_bricks_vertical_slab", "packed_ice_bricks_wall",
+                "packed_ice_tiles", "packed_ice_tiles_stairs", "packed_ice_tiles_slab", "packed_ice_tiles_vertical_slab", "packed_ice_tiles_wall",
+                "chiseled_packed_ice", "chiseled_packed_ice_bricks", "packed_ice_pillar",
+                "polished_blue_ice", "polished_blue_ice_stairs", "polished_blue_ice_slab", "polished_blue_ice_vertical_slab", "polished_blue_ice_wall",
+                "blue_ice_bricks", "blue_ice_bricks_stairs", "blue_ice_bricks_slab", "blue_ice_bricks_vertical_slab", "blue_ice_bricks_wall",
+                "blue_ice_tiles", "blue_ice_tiles_stairs", "blue_ice_tiles_slab", "blue_ice_tiles_vertical_slab", "blue_ice_tiles_wall",
+                "chiseled_blue_ice",
                 "peppermint_cloud", "peppermint_cloud_stairs", "peppermint_cloud_slab", "peppermint_cloud_wall",
                 "peppermint_ember", "peppermint_ember_stairs", "peppermint_ember_slab", "peppermint_ember_wall",
                 "peppermint_rasp", "peppermint_rasp_stairs", "peppermint_rasp_slab", "peppermint_rasp_wall",
@@ -469,10 +475,12 @@ public final class ModCreativeTabs {
         }
         List<String> haze = List.of("white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow",
                 "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink");
-        list.removeIf(id -> id.endsWith("_haze_bush") || id.equals("ice_crystal"));
+        list.removeIf(id -> id.endsWith("_haze_bush") || id.equals("ice_crystal") || id.equals("aurorite_crystal"));
         int hazeIndex = list.indexOf("yellow_monets") + 1;
         for (String color : haze) list.add(hazeIndex++, color + "_haze_bush");
-        list.add(list.indexOf("packed_icicle_block") + 1, "ice_crystal");
+        int crystalIndex = list.indexOf("packed_icicle_block") + 1;
+        list.add(crystalIndex++, "ice_crystal");
+        list.add(crystalIndex, "aurorite_crystal");
         return withVerticalStairs(list);
     }
 

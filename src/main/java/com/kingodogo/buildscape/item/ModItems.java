@@ -6,6 +6,7 @@ import com.kingodogo.buildscape.registry.RegistrySupplier;
 public class ModItems {
 
     public static final RegistrySupplier<ItemDefinition> ICE_CRYSTAL = register("ice_crystal");
+    public static final RegistrySupplier<ItemDefinition> AURORITE_CRYSTAL = register("aurorite_crystal");
     public static final RegistrySupplier<ItemDefinition> WHITE_HAZE_BUSH = register("white_haze_bush");
     public static final RegistrySupplier<ItemDefinition> ORANGE_HAZE_BUSH = register("orange_haze_bush");
     public static final RegistrySupplier<ItemDefinition> MAGENTA_HAZE_BUSH = register("magenta_haze_bush");
@@ -844,14 +845,39 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> PACKED_ICICLE_BLOCK = register("packed_icicle_block");
 
     public static final RegistrySupplier<ItemDefinition> POLISHED_PACKED_ICE = register("polished_packed_ice");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_PACKED_ICE_SLAB = register("polished_packed_ice_slab");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_PACKED_ICE_VERTICAL_SLAB = register("polished_packed_ice_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_PACKED_ICE_STAIRS = register("polished_packed_ice_stairs");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_PACKED_ICE_WALL = register("polished_packed_ice_wall");
     public static final RegistrySupplier<ItemDefinition> PACKED_ICE_BRICKS = register("packed_ice_bricks");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_BRICKS_SLAB = register("packed_ice_bricks_slab");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_BRICKS_VERTICAL_SLAB = register("packed_ice_bricks_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_BRICKS_STAIRS = register("packed_ice_bricks_stairs");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_BRICKS_WALL = register("packed_ice_bricks_wall");
     public static final RegistrySupplier<ItemDefinition> PACKED_ICE_TILES = register("packed_ice_tiles");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_TILES_SLAB = register("packed_ice_tiles_slab");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_TILES_VERTICAL_SLAB = register("packed_ice_tiles_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_TILES_STAIRS = register("packed_ice_tiles_stairs");
+    public static final RegistrySupplier<ItemDefinition> PACKED_ICE_TILES_WALL = register("packed_ice_tiles_wall");
     public static final RegistrySupplier<ItemDefinition> CHISELED_PACKED_ICE = register("chiseled_packed_ice");
     public static final RegistrySupplier<ItemDefinition> CHISELED_PACKED_ICE_BRICKS = register("chiseled_packed_ice_bricks");
     public static final RegistrySupplier<ItemDefinition> PACKED_ICE_PILLAR = register("packed_ice_pillar");
     public static final RegistrySupplier<ItemDefinition> POLISHED_BLUE_ICE = register("polished_blue_ice");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_BLUE_ICE_SLAB = register("polished_blue_ice_slab");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_BLUE_ICE_VERTICAL_SLAB = register("polished_blue_ice_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_BLUE_ICE_STAIRS = register("polished_blue_ice_stairs");
+    public static final RegistrySupplier<ItemDefinition> POLISHED_BLUE_ICE_WALL = register("polished_blue_ice_wall");
     public static final RegistrySupplier<ItemDefinition> BLUE_ICE_BRICKS = register("blue_ice_bricks");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_BRICKS_SLAB = register("blue_ice_bricks_slab");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_BRICKS_VERTICAL_SLAB = register("blue_ice_bricks_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_BRICKS_STAIRS = register("blue_ice_bricks_stairs");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_BRICKS_WALL = register("blue_ice_bricks_wall");
     public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES = register("blue_ice_tiles");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_SLAB = register("blue_ice_tiles_slab");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_VERTICAL_SLAB = register("blue_ice_tiles_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_STAIRS = register("blue_ice_tiles_stairs");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_WALL = register("blue_ice_tiles_wall");
+    public static final RegistrySupplier<ItemDefinition> CHISELED_BLUE_ICE = register("chiseled_blue_ice");
 
     public static final RegistrySupplier<ItemDefinition> PEPPERMINT_CLOUD = register("peppermint_cloud");
     public static final RegistrySupplier<ItemDefinition> PEPPERMINT_CLOUD_SLAB = register("peppermint_cloud_slab");

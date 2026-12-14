@@ -1796,11 +1796,23 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 appendSawTooltip(stack, tooltip::add);
                 super.appendHoverText(stack, context, tooltip, flag);
             }
+
         };
     }
 
     @Override
     public Item createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape shape, Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.SawShapeTemplateItem(shape, properties) {
+            @Override
+            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                appendTemplateTooltip(tooltip::add);
+                super.appendHoverText(stack, context, tooltip, flag);
+            }
+        };
+    }
+
+    @Override
+    public Item createStarSawTemplateItem(com.kingodogo.buildscape.block.StarShape shape, Item.Properties properties) {
         return new com.kingodogo.buildscape.item.SawShapeTemplateItem(shape, properties) {
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
@@ -1863,6 +1875,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public int[] getTagIntArray(CompoundTag tag, String key) {
+        return tag != null && tag.contains(key) ? tag.getIntArray(key) : new int[0];
+    }
+
+    @Override
     public boolean hasTagUUID(CompoundTag tag, String key) {
         return tag != null && tag.hasUUID(key);
     }
@@ -1911,6 +1928,35 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
                 com.kingodogo.buildscape.item.ConfettiItem.appendConfettiTooltip(stack, tooltip::add);
+                super.appendHoverText(stack, context, tooltip, flag);
+            }
+        };
+    }
+
+    @Override
+    public Item createCustomizableConfettiItem(Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.CustomizableConfettiItem(properties) {
+            private static final int USE_COOLDOWN_TICKS = 10;
+
+            @Override
+            public InteractionResult use(Level level, Player player, InteractionHand hand) {
+                ItemStack itemstack = player.getItemInHand(hand);
+                if (!level.isClientSide()) {
+                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.8F, 1.4F);
+                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.PLAYERS, 0.6F, 1.6F);
+                    if (!player.getAbilities().instabuild) {
+                        itemstack.shrink(1);
+                    }
+                    player.getCooldowns().addCooldown(itemstack, USE_COOLDOWN_TICKS);
+                }
+                return InteractionResult.SUCCESS;
+            }
+
+            @Override
+            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                com.kingodogo.buildscape.item.CustomizableConfettiItem.appendCustomizableConfettiTooltip(stack, tooltip::add);
                 super.appendHoverText(stack, context, tooltip, flag);
             }
         };
@@ -4202,13 +4248,18 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void setSawTemplateModelData(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StringLightShape shape) {
+        setSawTemplateModelDataId(stack, (shape == null || shape == com.kingodogo.buildscape.block.StringLightShape.DEFAULT) ? null : shape.getId());
+    }
+
+    @Override
+    public void setSawTemplateModelDataId(net.minecraft.world.item.ItemStack stack, String templateId) {
         if (stack == null || stack.isEmpty()) return;
-        if (shape == null || shape == com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
+        if (templateId == null || templateId.isEmpty()) {
             stack.remove(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
         } else {
             stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
                     new net.minecraft.world.item.component.CustomModelData(
-                            java.util.List.of(), java.util.List.of(), java.util.List.of(shape.getId()), java.util.List.of()));
+                            java.util.List.of(), java.util.List.of(), java.util.List.of(templateId), java.util.List.of()));
         }
     }
 

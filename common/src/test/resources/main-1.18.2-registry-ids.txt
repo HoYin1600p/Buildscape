@@ -359,6 +359,7 @@ block buildscape:black_glazed_glass_pane
 block buildscape:black_glazed_glass_slab
 block buildscape:black_glazed_glass_stairs
 block buildscape:black_glazed_glass_vertical_slab
+block buildscape:black_glow_lights
 block buildscape:black_haze_bush
 block buildscape:black_layered_wool
 block buildscape:black_layered_wool_carpet
@@ -466,6 +467,7 @@ block buildscape:blue_glazed_glass_pane
 block buildscape:blue_glazed_glass_slab
 block buildscape:blue_glazed_glass_stairs
 block buildscape:blue_glazed_glass_vertical_slab
+block buildscape:blue_glow_lights
 block buildscape:blue_haze_bush
 block buildscape:blue_ice_pillar
 block buildscape:blue_layered_wool
@@ -588,6 +590,7 @@ block buildscape:brown_glazed_glass_pane
 block buildscape:brown_glazed_glass_slab
 block buildscape:brown_glazed_glass_stairs
 block buildscape:brown_glazed_glass_vertical_slab
+block buildscape:brown_glow_lights
 block buildscape:brown_haze_bush
 block buildscape:brown_layered_wool
 block buildscape:brown_layered_wool_carpet
@@ -865,6 +868,7 @@ block buildscape:cyan_glazed_glass_pane
 block buildscape:cyan_glazed_glass_slab
 block buildscape:cyan_glazed_glass_stairs
 block buildscape:cyan_glazed_glass_vertical_slab
+block buildscape:cyan_glow_lights
 block buildscape:cyan_haze_bush
 block buildscape:cyan_layered_wool
 block buildscape:cyan_layered_wool_carpet
@@ -1169,6 +1173,7 @@ block buildscape:gray_glazed_glass_pane
 block buildscape:gray_glazed_glass_slab
 block buildscape:gray_glazed_glass_stairs
 block buildscape:gray_glazed_glass_vertical_slab
+block buildscape:gray_glow_lights
 block buildscape:gray_haze_bush
 block buildscape:gray_layered_wool
 block buildscape:gray_layered_wool_carpet
@@ -1262,6 +1267,7 @@ block buildscape:green_glazed_glass_pane
 block buildscape:green_glazed_glass_slab
 block buildscape:green_glazed_glass_stairs
 block buildscape:green_glazed_glass_vertical_slab
+block buildscape:green_glow_lights
 block buildscape:green_haze_bush
 block buildscape:green_layered_wool
 block buildscape:green_layered_wool_carpet
@@ -1408,6 +1414,7 @@ block buildscape:light_blue_glazed_glass_pane
 block buildscape:light_blue_glazed_glass_slab
 block buildscape:light_blue_glazed_glass_stairs
 block buildscape:light_blue_glazed_glass_vertical_slab
+block buildscape:light_blue_glow_lights
 block buildscape:light_blue_haze_bush
 block buildscape:light_blue_layered_wool
 block buildscape:light_blue_layered_wool_carpet
@@ -1502,6 +1509,7 @@ block buildscape:light_gray_glazed_glass_pane
 block buildscape:light_gray_glazed_glass_slab
 block buildscape:light_gray_glazed_glass_stairs
 block buildscape:light_gray_glazed_glass_vertical_slab
+block buildscape:light_gray_glow_lights
 block buildscape:light_gray_haze_bush
 block buildscape:light_gray_layered_wool
 block buildscape:light_gray_layered_wool_carpet
@@ -1595,6 +1603,7 @@ block buildscape:lime_glazed_glass_pane
 block buildscape:lime_glazed_glass_slab
 block buildscape:lime_glazed_glass_stairs
 block buildscape:lime_glazed_glass_vertical_slab
+block buildscape:lime_glow_lights
 block buildscape:lime_haze_bush
 block buildscape:lime_layered_wool
 block buildscape:lime_layered_wool_carpet
@@ -1683,6 +1692,7 @@ block buildscape:magenta_glazed_glass_pane
 block buildscape:magenta_glazed_glass_slab
 block buildscape:magenta_glazed_glass_stairs
 block buildscape:magenta_glazed_glass_vertical_slab
+block buildscape:magenta_glow_lights
 block buildscape:magenta_haze_bush
 block buildscape:magenta_layered_wool
 block buildscape:magenta_layered_wool_carpet
@@ -1830,6 +1840,7 @@ block buildscape:orange_glazed_glass_pane
 block buildscape:orange_glazed_glass_slab
 block buildscape:orange_glazed_glass_stairs
 block buildscape:orange_glazed_glass_vertical_slab
+block buildscape:orange_glow_lights
 block buildscape:orange_haze_bush
 block buildscape:orange_layered_wool
 block buildscape:orange_layered_wool_carpet
@@ -2000,6 +2011,7 @@ block buildscape:pink_glazed_glass_pane
 block buildscape:pink_glazed_glass_slab
 block buildscape:pink_glazed_glass_stairs
 block buildscape:pink_glazed_glass_vertical_slab
+block buildscape:pink_glow_lights
 block buildscape:pink_haze_bush
 block buildscape:pink_layered_wool
 block buildscape:pink_layered_wool_carpet
@@ -2300,6 +2312,7 @@ block buildscape:purple_glazed_glass_pane
 block buildscape:purple_glazed_glass_slab
 block buildscape:purple_glazed_glass_stairs
 block buildscape:purple_glazed_glass_vertical_slab
+block buildscape:purple_glow_lights
 block buildscape:purple_haze_bush
 block buildscape:purple_layered_wool
 block buildscape:purple_layered_wool_carpet
@@ -2409,6 +2422,7 @@ block buildscape:red_glazed_glass_pane
 block buildscape:red_glazed_glass_slab
 block buildscape:red_glazed_glass_stairs
 block buildscape:red_glazed_glass_vertical_slab
+block buildscape:red_glow_lights
 block buildscape:red_haze_bush
 block buildscape:red_layered_wool
 block buildscape:red_layered_wool_carpet
@@ -3008,6 +3022,7 @@ block buildscape:white_glazed_glass_pane
 block buildscape:white_glazed_glass_slab
 block buildscape:white_glazed_glass_stairs
 block buildscape:white_glazed_glass_vertical_slab
+block buildscape:white_glow_lights
 block buildscape:white_haze_bush
 block buildscape:white_layered_wool
 block buildscape:white_layered_wool_carpet
@@ -3114,6 +3129,7 @@ block buildscape:yellow_glazed_glass_pane
 block buildscape:yellow_glazed_glass_slab
 block buildscape:yellow_glazed_glass_stairs
 block buildscape:yellow_glazed_glass_vertical_slab
+block buildscape:yellow_glow_lights
 block buildscape:yellow_haze_bush
 block buildscape:yellow_layered_wool
 block buildscape:yellow_layered_wool_carpet
@@ -3545,6 +3561,7 @@ item buildscape:black_glazed_glass_pane
 item buildscape:black_glazed_glass_slab
 item buildscape:black_glazed_glass_stairs
 item buildscape:black_glazed_glass_vertical_slab
+item buildscape:black_glow_lights
 item buildscape:black_haze_bush
 item buildscape:black_item_frame
 item buildscape:black_layered_wool
@@ -3653,6 +3670,7 @@ item buildscape:blue_glazed_glass_pane
 item buildscape:blue_glazed_glass_slab
 item buildscape:blue_glazed_glass_stairs
 item buildscape:blue_glazed_glass_vertical_slab
+item buildscape:blue_glow_lights
 item buildscape:blue_haze_bush
 item buildscape:blue_ice_pillar
 item buildscape:blue_item_frame
@@ -3777,6 +3795,7 @@ item buildscape:brown_glazed_glass_pane
 item buildscape:brown_glazed_glass_slab
 item buildscape:brown_glazed_glass_stairs
 item buildscape:brown_glazed_glass_vertical_slab
+item buildscape:brown_glow_lights
 item buildscape:brown_haze_bush
 item buildscape:brown_item_frame
 item buildscape:brown_layered_wool
@@ -3969,6 +3988,7 @@ item buildscape:cinnabar_slab
 item buildscape:cinnabar_stairs
 item buildscape:cinnabar_vertical_slab
 item buildscape:cinnabar_wall
+item buildscape:classic_star_template
 item buildscape:closed_eyeblossom
 item buildscape:clover
 item buildscape:cobbled_deepslate_vertical_slab
@@ -4008,6 +4028,7 @@ item buildscape:crossed_steel_panels_vertical_slab
 item buildscape:crying_obsidian_slab
 item buildscape:crying_obsidian_stairs
 item buildscape:crying_obsidian_vertical_slab
+item buildscape:customizable_confetti
 item buildscape:cut_copper_vertical_slab
 item buildscape:cut_red_sandstone_stairs
 item buildscape:cut_red_sandstone_vertical_slab
@@ -4058,6 +4079,7 @@ item buildscape:cyan_glazed_glass_pane
 item buildscape:cyan_glazed_glass_slab
 item buildscape:cyan_glazed_glass_stairs
 item buildscape:cyan_glazed_glass_vertical_slab
+item buildscape:cyan_glow_lights
 item buildscape:cyan_haze_bush
 item buildscape:cyan_item_frame
 item buildscape:cyan_layered_wool
@@ -4370,6 +4392,7 @@ item buildscape:gray_glazed_glass_pane
 item buildscape:gray_glazed_glass_slab
 item buildscape:gray_glazed_glass_stairs
 item buildscape:gray_glazed_glass_vertical_slab
+item buildscape:gray_glow_lights
 item buildscape:gray_haze_bush
 item buildscape:gray_item_frame
 item buildscape:gray_layered_wool
@@ -4464,6 +4487,7 @@ item buildscape:green_glazed_glass_pane
 item buildscape:green_glazed_glass_slab
 item buildscape:green_glazed_glass_stairs
 item buildscape:green_glazed_glass_vertical_slab
+item buildscape:green_glow_lights
 item buildscape:green_haze_bush
 item buildscape:green_item_frame
 item buildscape:green_layered_wool
@@ -4613,6 +4637,7 @@ item buildscape:light_blue_glazed_glass_pane
 item buildscape:light_blue_glazed_glass_slab
 item buildscape:light_blue_glazed_glass_stairs
 item buildscape:light_blue_glazed_glass_vertical_slab
+item buildscape:light_blue_glow_lights
 item buildscape:light_blue_haze_bush
 item buildscape:light_blue_item_frame
 item buildscape:light_blue_layered_wool
@@ -4708,6 +4733,7 @@ item buildscape:light_gray_glazed_glass_pane
 item buildscape:light_gray_glazed_glass_slab
 item buildscape:light_gray_glazed_glass_stairs
 item buildscape:light_gray_glazed_glass_vertical_slab
+item buildscape:light_gray_glow_lights
 item buildscape:light_gray_haze_bush
 item buildscape:light_gray_item_frame
 item buildscape:light_gray_layered_wool
@@ -4802,6 +4828,7 @@ item buildscape:lime_glazed_glass_pane
 item buildscape:lime_glazed_glass_slab
 item buildscape:lime_glazed_glass_stairs
 item buildscape:lime_glazed_glass_vertical_slab
+item buildscape:lime_glow_lights
 item buildscape:lime_haze_bush
 item buildscape:lime_item_frame
 item buildscape:lime_layered_wool
@@ -4891,6 +4918,7 @@ item buildscape:magenta_glazed_glass_pane
 item buildscape:magenta_glazed_glass_slab
 item buildscape:magenta_glazed_glass_stairs
 item buildscape:magenta_glazed_glass_vertical_slab
+item buildscape:magenta_glow_lights
 item buildscape:magenta_haze_bush
 item buildscape:magenta_item_frame
 item buildscape:magenta_layered_wool
@@ -5044,6 +5072,7 @@ item buildscape:orange_glazed_glass_pane
 item buildscape:orange_glazed_glass_slab
 item buildscape:orange_glazed_glass_stairs
 item buildscape:orange_glazed_glass_vertical_slab
+item buildscape:orange_glow_lights
 item buildscape:orange_haze_bush
 item buildscape:orange_item_frame
 item buildscape:orange_layered_wool
@@ -5215,6 +5244,7 @@ item buildscape:pink_glazed_glass_pane
 item buildscape:pink_glazed_glass_slab
 item buildscape:pink_glazed_glass_stairs
 item buildscape:pink_glazed_glass_vertical_slab
+item buildscape:pink_glow_lights
 item buildscape:pink_haze_bush
 item buildscape:pink_item_frame
 item buildscape:pink_layered_wool
@@ -5473,6 +5503,7 @@ item buildscape:purple_glazed_glass_pane
 item buildscape:purple_glazed_glass_slab
 item buildscape:purple_glazed_glass_stairs
 item buildscape:purple_glazed_glass_vertical_slab
+item buildscape:purple_glow_lights
 item buildscape:purple_haze_bush
 item buildscape:purple_item_frame
 item buildscape:purple_layered_wool
@@ -5583,6 +5614,7 @@ item buildscape:red_glazed_glass_pane
 item buildscape:red_glazed_glass_slab
 item buildscape:red_glazed_glass_stairs
 item buildscape:red_glazed_glass_vertical_slab
+item buildscape:red_glow_lights
 item buildscape:red_haze_bush
 item buildscape:red_item_frame
 item buildscape:red_layered_wool
@@ -5791,6 +5823,7 @@ item buildscape:stacked_steel
 item buildscape:stacked_steel_slab
 item buildscape:stacked_steel_stairs
 item buildscape:stacked_steel_vertical_slab
+item buildscape:star_no_base_template
 item buildscape:star_trophy
 item buildscape:steel_bars
 item buildscape:steel_block
@@ -6188,6 +6221,7 @@ item buildscape:white_glazed_glass_pane
 item buildscape:white_glazed_glass_slab
 item buildscape:white_glazed_glass_stairs
 item buildscape:white_glazed_glass_vertical_slab
+item buildscape:white_glow_lights
 item buildscape:white_haze_bush
 item buildscape:white_item_frame
 item buildscape:white_layered_wool
@@ -6296,6 +6330,7 @@ item buildscape:yellow_glazed_glass_pane
 item buildscape:yellow_glazed_glass_slab
 item buildscape:yellow_glazed_glass_stairs
 item buildscape:yellow_glazed_glass_vertical_slab
+item buildscape:yellow_glow_lights
 item buildscape:yellow_haze_bush
 item buildscape:yellow_item_frame
 item buildscape:yellow_layered_wool

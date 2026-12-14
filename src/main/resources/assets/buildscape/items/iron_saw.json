@@ -38,6 +38,20 @@
           "type": "minecraft:model",
           "model": "buildscape:item/iron_saw_tiny_pointed"
         }
+      },
+      {
+        "when": "classic_star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/iron_saw_classic_star"
+        }
+      },
+      {
+        "when": "star_no_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/iron_saw_star_no_base"
+        }
       }
     ],
     "fallback": {

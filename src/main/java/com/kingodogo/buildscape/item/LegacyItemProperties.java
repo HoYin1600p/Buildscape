@@ -13,6 +13,7 @@ final class LegacyItemProperties {
             case "bamboo_sign" -> properties.stacksTo(16);
             case "mangrove_boat" -> properties.stacksTo(1);
             case "confetti" -> properties.stacksTo(64);
+            case "customizable_confetti" -> properties.stacksTo(64);
             case "infinite_phoenix_firework_star" -> properties.stacksTo(1);
             case "bottle_of_mist" -> properties.stacksTo(64);
             case "ancient_ashen_scroll" -> properties.durability(28);

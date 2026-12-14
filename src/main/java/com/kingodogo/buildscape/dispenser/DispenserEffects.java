@@ -39,16 +39,25 @@ public final class DispenserEffects {
         dz /= length;
         var data = Services.PLATFORM.getCustomData(stack, false);
         int burst = data == null ? 1 : Math.max(1, Math.min(5, Services.PLATFORM.getTagInt(data, "BurstLevel", 1)));
-        int count = (65 + level.getRandom().nextInt(36)) * burst;
-        for (int i = 0; i < count; i++) {
-            double speed = (.08 + level.getRandom().nextDouble() * .12) * (1 + (burst - 1) * .2);
-            double spread = (.04 + level.getRandom().nextDouble() * .06) * (1 + (burst - 1) * .1);
-            level.sendParticles(ModParticles.CONFETTI.get(), pos.getX() + .5 + (level.getRandom().nextDouble() - .5) * .15,
-                    pos.getY() + .5 + (level.getRandom().nextDouble() - .5) * .15,
-                    pos.getZ() + .5 + (level.getRandom().nextDouble() - .5) * .15, 0,
-                    dx * speed + (level.getRandom().nextDouble() - .5) * spread,
-                    dy * speed + (level.getRandom().nextDouble() - .5) * spread + (facing.getAxis().isHorizontal() ? .05 : 0),
-                    dz * speed + (level.getRandom().nextDouble() - .5) * spread, 1);
+        if (stack.getItem() instanceof com.kingodogo.buildscape.item.CustomizableConfettiItem) {
+            int[] colors = com.kingodogo.buildscape.item.CustomizableConfettiItem.getColors(stack);
+            com.kingodogo.buildscape.network.PacketFactory.sendToTracking(level, pos,
+                    new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
+                            (float) dx, (float) dy, (float) dz,
+                            burst, level.getRandom().nextLong(), true, colors));
+        } else {
+            int count = (65 + level.getRandom().nextInt(36)) * burst;
+            for (int i = 0; i < count; i++) {
+                double speed = (.08 + level.getRandom().nextDouble() * .12) * (1 + (burst - 1) * .2);
+                double spread = (.04 + level.getRandom().nextDouble() * .06) * (1 + (burst - 1) * .1);
+                level.sendParticles(ModParticles.CONFETTI.get(), pos.getX() + .5 + (level.getRandom().nextDouble() - .5) * .15,
+                        pos.getY() + .5 + (level.getRandom().nextDouble() - .5) * .15,
+                        pos.getZ() + .5 + (level.getRandom().nextDouble() - .5) * .15, 0,
+                        dx * speed + (level.getRandom().nextDouble() - .5) * spread,
+                        dy * speed + (level.getRandom().nextDouble() - .5) * spread + (facing.getAxis().isHorizontal() ? .05 : 0),
+                        dz * speed + (level.getRandom().nextDouble() - .5) * spread, 1);
+            }
         }
         level.playSound(null, pos, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.BLOCKS, .8F, 1.4F);
         level.playSound(null, pos, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.BLOCKS, .6F, 1.6F);

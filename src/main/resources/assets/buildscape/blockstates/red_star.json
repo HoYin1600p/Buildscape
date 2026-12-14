@@ -1,31 +1,59 @@
 {
   "variants": {
-    "lit=false,vertical_direction=up,waterlogged=false": {
+    "lit=false,shape=classic,vertical_direction=up,waterlogged=false": {
       "model": "buildscape:block/red_star"
     },
-    "lit=false,vertical_direction=up,waterlogged=true": {
+    "lit=false,shape=classic,vertical_direction=up,waterlogged=true": {
       "model": "buildscape:block/red_star"
     },
-    "lit=false,vertical_direction=down,waterlogged=false": {
+    "lit=false,shape=classic,vertical_direction=down,waterlogged=false": {
       "model": "buildscape:block/red_star",
       "x": 180
     },
-    "lit=false,vertical_direction=down,waterlogged=true": {
+    "lit=false,shape=classic,vertical_direction=down,waterlogged=true": {
       "model": "buildscape:block/red_star",
       "x": 180
     },
-    "lit=true,vertical_direction=up,waterlogged=false": {
+    "lit=false,shape=no_base,vertical_direction=up,waterlogged=false": {
+      "model": "buildscape:block/red_star_no_base"
+    },
+    "lit=false,shape=no_base,vertical_direction=up,waterlogged=true": {
+      "model": "buildscape:block/red_star_no_base"
+    },
+    "lit=false,shape=no_base,vertical_direction=down,waterlogged=false": {
+      "model": "buildscape:block/red_star_no_base",
+      "x": 180
+    },
+    "lit=false,shape=no_base,vertical_direction=down,waterlogged=true": {
+      "model": "buildscape:block/red_star_no_base",
+      "x": 180
+    },
+    "lit=true,shape=classic,vertical_direction=up,waterlogged=false": {
       "model": "buildscape:block/red_star"
     },
-    "lit=true,vertical_direction=up,waterlogged=true": {
+    "lit=true,shape=classic,vertical_direction=up,waterlogged=true": {
       "model": "buildscape:block/red_star"
     },
-    "lit=true,vertical_direction=down,waterlogged=false": {
+    "lit=true,shape=classic,vertical_direction=down,waterlogged=false": {
       "model": "buildscape:block/red_star",
       "x": 180
     },
-    "lit=true,vertical_direction=down,waterlogged=true": {
+    "lit=true,shape=classic,vertical_direction=down,waterlogged=true": {
       "model": "buildscape:block/red_star",
+      "x": 180
+    },
+    "lit=true,shape=no_base,vertical_direction=up,waterlogged=false": {
+      "model": "buildscape:block/red_star_no_base"
+    },
+    "lit=true,shape=no_base,vertical_direction=up,waterlogged=true": {
+      "model": "buildscape:block/red_star_no_base"
+    },
+    "lit=true,shape=no_base,vertical_direction=down,waterlogged=false": {
+      "model": "buildscape:block/red_star_no_base",
+      "x": 180
+    },
+    "lit=true,shape=no_base,vertical_direction=down,waterlogged=true": {
+      "model": "buildscape:block/red_star_no_base",
       "x": 180
     }
   }

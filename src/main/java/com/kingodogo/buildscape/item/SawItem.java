@@ -1,8 +1,13 @@
 package com.kingodogo.buildscape.item;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
+import com.kingodogo.buildscape.block.ModBlocks;
+import com.kingodogo.buildscape.block.StarBlock;
+import com.kingodogo.buildscape.block.StarShape;
 import com.kingodogo.buildscape.block.StringLightBlock;
 import com.kingodogo.buildscape.block.StringLightShape;
 import com.kingodogo.buildscape.platform.Services;
+import com.kingodogo.buildscape.util.CommonId;
 import com.kingodogo.buildscape.util.ComponentHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -82,24 +87,92 @@ public class SawItem extends Item {
         return Services.PLATFORM.supportsSawEnchantment(stack, enchantment);
     }
 
-    public static StringLightShape getAttachedTemplate(ItemStack stack) {
+    public static String getAttachedTemplateId(ItemStack stack) {
         CompoundTag tag = Services.PLATFORM.getCustomData(stack, false);
         if (tag == null || !tag.contains(KEY_TEMPLATE)) {
             return null;
         }
         String raw = Services.PLATFORM.getTagString(tag, KEY_TEMPLATE, null);
+        return (raw == null || raw.isEmpty()) ? null : raw;
+    }
+
+    public static StringLightShape getAttachedTemplate(ItemStack stack) {
+        String raw = getAttachedTemplateId(stack);
+        if (raw == null) {
+            return null;
+        }
         StringLightShape shape = StringLightShape.fromId(raw);
         return (shape != null && shape != StringLightShape.DEFAULT) ? shape : null;
+    }
+
+    public static StarShape getAttachedStarTemplate(ItemStack stack) {
+        return StarShape.fromTemplateKey(getAttachedTemplateId(stack));
     }
 
     public static void setAttachedTemplate(ItemStack stack, StringLightShape shape) {
         if (shape == null || shape == StringLightShape.DEFAULT) {
             Services.PLATFORM.updateCustomData(stack, tag -> tag.remove(KEY_TEMPLATE));
             Services.PLATFORM.setSawTemplateModelData(stack, null);
+            Services.PLATFORM.setSawTemplateModelDataId(stack, null);
         } else {
             Services.PLATFORM.updateCustomData(stack, tag -> tag.putString(KEY_TEMPLATE, shape.getId()));
             Services.PLATFORM.setSawTemplateModelData(stack, shape);
+            Services.PLATFORM.setSawTemplateModelDataId(stack, shape.getId());
         }
+    }
+
+    public static void setAttachedStarTemplate(ItemStack stack, StarShape shape) {
+        if (shape == null) {
+            setAttachedTemplate(stack, null);
+        } else {
+            Services.PLATFORM.updateCustomData(stack, tag -> tag.putString(KEY_TEMPLATE, shape.getTemplateKey()));
+            Services.PLATFORM.setSawTemplateModelDataId(stack, shape.getTemplateKey());
+        }
+    }
+
+    public static String getAttachedTemplateDisplayName(ItemStack stack) {
+        StringLightShape stringShape = getAttachedTemplate(stack);
+        if (stringShape != null) {
+            return stringShape.getDisplayName();
+        }
+        StarShape starShape = getAttachedStarTemplate(stack);
+        return starShape != null ? starShape.getDisplayName() : null;
+    }
+
+    public static String getAttachedTemplateItemId(ItemStack stack) {
+        StringLightShape stringShape = getAttachedTemplate(stack);
+        if (stringShape != null) {
+            return stringShape.getTemplateItemId();
+        }
+        StarShape starShape = getAttachedStarTemplate(stack);
+        return starShape != null ? starShape.getTemplateItemId() : null;
+    }
+
+    public static boolean isConfigurableStar(BlockState state) {
+        return state.getBlock() instanceof StarBlock
+                && state.getBlock() != ModBlocks.get(ModBlocks.FESTIVE_STAR);
+    }
+
+    public static ItemStack createAttachedTemplateStack(ItemStack saw) {
+        String templateItemId = getAttachedTemplateItemId(saw);
+        if (templateItemId == null) {
+            return ItemStack.EMPTY;
+        }
+        Item templateItem = Services.PLATFORM.getItem(CommonId.of(BuildscapeCommon.MOD_ID, templateItemId));
+        if (templateItem == null || templateItem == Items.AIR) {
+            return ItemStack.EMPTY;
+        }
+        return new ItemStack(templateItem);
+    }
+
+    public static boolean isSameTemplate(ItemStack saw, SawShapeTemplateItem tmplItem) {
+        if (saw == null || saw.isEmpty() || tmplItem == null) {
+            return false;
+        }
+        if (tmplItem.getStarShape() != null) {
+            return getAttachedStarTemplate(saw) == tmplItem.getStarShape();
+        }
+        return tmplItem.getShape() != null && getAttachedTemplate(saw) == tmplItem.getShape();
     }
 
     public static BlockPos getPos(ItemStack stack, String key, String dimKey, String currentDim) {
@@ -162,10 +235,10 @@ public class SawItem extends Item {
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide()) {
                 setPos1(stack, clickedPos, getDimensionId(level));
-                StringLightShape template = getAttachedTemplate(stack);
+                String templateName = getAttachedTemplateDisplayName(stack);
                 String msg = "Saw Position 1 set: " + clickedPos.getX() + ", " + clickedPos.getY() + ", " + clickedPos.getZ();
-                if (template != null) {
-                    msg += " [Template: " + template.getDisplayName() + "]";
+                if (templateName != null) {
+                    msg += " [Template: " + templateName + "]";
                 }
                 Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(msg).withStyle(ChatFormatting.AQUA));
                 Services.PLATFORM.playStoneButtonClick(level, clickedPos, true);
@@ -178,6 +251,7 @@ public class SawItem extends Item {
         BlockPos pos2 = getPos(stack, KEY_POS2, KEY_POS2_DIM, dimId);
         BlockState clickedState = level.getBlockState(clickedPos);
         boolean isStringLight = clickedState.getBlock() instanceof StringLightBlock;
+        boolean isStar = isConfigurableStar(clickedState);
 
         if (pos1 != null && pos2 != null) {
             if (!level.isClientSide()) {
@@ -186,28 +260,59 @@ public class SawItem extends Item {
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
-        if (!isStringLight) {
+        if (!isStringLight && !isStar) {
             return InteractionResult.PASS;
         }
 
         if (!level.isClientSide()) {
-            StringLightShape template = getAttachedTemplate(stack);
-            StringLightShape current = clickedState.getValue(StringLightBlock.SHAPE);
-            StringLightShape target = (template != null) ? template : current.nextSawShape();
+            StringLightShape stringTemplate = getAttachedTemplate(stack);
+            StarShape starTemplate = getAttachedStarTemplate(stack);
 
-            if (current == target) {
-                Services.PLATFORM.sendActionBarMessage(player,
-                        ComponentHelper.literal("String Light already " + target.getDisplayName()).withStyle(ChatFormatting.YELLOW));
-            } else {
-                level.setBlock(clickedPos, clickedState.setValue(StringLightBlock.SHAPE, target), 3);
-                if (!player.getAbilities().instabuild) {
-                    Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
+            if (isStar) {
+                if (stringTemplate != null) {
+                    Services.PLATFORM.sendActionBarMessage(player,
+                            ComponentHelper.literal("String Light template cannot be applied to Stars").withStyle(ChatFormatting.YELLOW));
+                } else {
+                    StarShape current = clickedState.getValue(StarBlock.SHAPE);
+                    StarShape target = (starTemplate != null) ? starTemplate : current.nextShape();
+                    if (current == target) {
+                        Services.PLATFORM.sendActionBarMessage(player,
+                                ComponentHelper.literal("Star already " + target.getDisplayName()).withStyle(ChatFormatting.YELLOW));
+                    } else {
+                        level.setBlock(clickedPos, clickedState.setValue(StarBlock.SHAPE, target), 3);
+                        if (!player.getAbilities().instabuild) {
+                            Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
+                        }
+                        level.playSound(null, clickedPos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8f, 1.2f);
+                        String msg = (starTemplate != null)
+                                ? "Applied Template [" + target.getDisplayName() + "]"
+                                : "Star Shape: " + target.getDisplayName();
+                        Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(msg).withStyle(ChatFormatting.GREEN));
+                    }
                 }
-                level.playSound(null, clickedPos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8f, 1.2f);
-                String msg = (template != null)
-                        ? "Applied Template [" + target.getDisplayName() + "]"
-                        : "String Light Shape: " + target.getDisplayName();
-                Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(msg).withStyle(ChatFormatting.GREEN));
+            } else {
+                if (starTemplate != null) {
+                    Services.PLATFORM.sendActionBarMessage(player,
+                            ComponentHelper.literal("Star template cannot be applied to String Lights").withStyle(ChatFormatting.YELLOW));
+                } else {
+                    StringLightShape current = clickedState.getValue(StringLightBlock.SHAPE);
+                    StringLightShape target = (stringTemplate != null) ? stringTemplate : current.nextSawShape();
+
+                    if (current == target) {
+                        Services.PLATFORM.sendActionBarMessage(player,
+                                ComponentHelper.literal("String Light already " + target.getDisplayName()).withStyle(ChatFormatting.YELLOW));
+                    } else {
+                        level.setBlock(clickedPos, clickedState.setValue(StringLightBlock.SHAPE, target), 3);
+                        if (!player.getAbilities().instabuild) {
+                            Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
+                        }
+                        level.playSound(null, clickedPos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8f, 1.2f);
+                        String msg = (stringTemplate != null)
+                                ? "Applied Template [" + target.getDisplayName() + "]"
+                                : "String Light Shape: " + target.getDisplayName();
+                        Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(msg).withStyle(ChatFormatting.GREEN));
+                    }
+                }
             }
         }
         return Services.PLATFORM.sidedSuccess(level.isClientSide());
@@ -218,10 +323,10 @@ public class SawItem extends Item {
             return;
         }
         setPos2(stack, pos, getDimensionId(level));
-        StringLightShape template = getAttachedTemplate(stack);
+        String templateName = getAttachedTemplateDisplayName(stack);
         String msg = "Saw Position 2 set: " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
-        if (template != null) {
-            msg += " [Template: " + template.getDisplayName() + "]";
+        if (templateName != null) {
+            msg += " [Template: " + templateName + "]";
         }
         Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(msg).withStyle(ChatFormatting.AQUA));
         Services.PLATFORM.playStoneButtonClick(level, pos, false);
@@ -244,18 +349,50 @@ public class SawItem extends Item {
             return;
         }
 
-        StringLightShape template = getAttachedTemplate(stack);
+        StringLightShape stringTemplate = getAttachedTemplate(stack);
+        StarShape starTemplate = getAttachedStarTemplate(stack);
+        boolean creative = player.getAbilities().instabuild;
+        int updated = 0;
+
+        if (starTemplate != null || (stringTemplate == null && isConfigurableStar(clickedState))) {
+            StarShape target = (starTemplate != null)
+                    ? starTemplate
+                    : (isConfigurableStar(clickedState) ? clickedState.getValue(StarBlock.SHAPE).nextShape() : StarShape.NO_BASE);
+            for (BlockPos p : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
+                if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
+                    break;
+                }
+                BlockState st = level.getBlockState(p);
+                if (isConfigurableStar(st) && st.getValue(StarBlock.SHAPE) != target) {
+                    level.setBlock(p, st.setValue(StarBlock.SHAPE, target), 3);
+                    updated++;
+                    if (!creative) {
+                        Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
+                    }
+                }
+            }
+            clearSelection(stack);
+            if (updated > 0) {
+                level.playSound(null, player.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.9f, 1.15f);
+                Services.PLATFORM.sendActionBarMessage(player,
+                        ComponentHelper.literal("Applied " + target.getDisplayName() + " to " + updated + " Star(s)")
+                                .withStyle(ChatFormatting.GREEN));
+            } else {
+                Services.PLATFORM.sendActionBarMessage(player,
+                        ComponentHelper.literal("No Stars updated in selection").withStyle(ChatFormatting.YELLOW));
+            }
+            return;
+        }
+
         StringLightShape target;
-        if (template != null) {
-            target = template;
+        if (stringTemplate != null) {
+            target = stringTemplate;
         } else if (clickedState.getBlock() instanceof StringLightBlock) {
             target = clickedState.getValue(StringLightBlock.SHAPE).nextSawShape();
         } else {
             target = StringLightShape.CUBE;
         }
 
-        int updated = 0;
-        boolean creative = player.getAbilities().instabuild;
         for (BlockPos p : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
             if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                 break;
@@ -283,9 +420,10 @@ public class SawItem extends Item {
     }
 
     public void appendSawTooltip(ItemStack stack, Consumer<Component> tooltip) {
-        StringLightShape template = getAttachedTemplate(stack);
-        if (template != null) {
-            tooltip.accept(ComponentHelper.literal("Template: " + template.getDisplayName()).withStyle(ChatFormatting.AQUA));
+        String templateName = getAttachedTemplateDisplayName(stack);
+        if (templateName != null) {
+            tooltip.accept(ComponentHelper.literal("Template: " + templateName).withStyle(ChatFormatting.AQUA));
+            tooltip.accept(ComponentHelper.literal("Place in crafting grid to remove or swap template").withStyle(ChatFormatting.DARK_GRAY));
         } else {
             tooltip.accept(ComponentHelper.literal("Template: None (Cycles shapes)").withStyle(ChatFormatting.GRAY));
         }

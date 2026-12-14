@@ -1,5 +1,7 @@
 package com.kingodogo.buildscape.client;
 
+import com.kingodogo.buildscape.block.StarBlock;
+import com.kingodogo.buildscape.block.StarShape;
 import com.kingodogo.buildscape.block.StringLightBlock;
 import com.kingodogo.buildscape.block.StringLightShape;
 import com.kingodogo.buildscape.item.SawItem;
@@ -46,25 +48,51 @@ public class SawOverlayHandler {
         BlockHitResult blockHit = (BlockHitResult) hitResult;
         BlockPos pos = blockHit.getBlockPos();
         BlockState state = mc.level.getBlockState(pos);
-        if (!(state.getBlock() instanceof StringLightBlock)) {
+        boolean isStringLight = state.getBlock() instanceof StringLightBlock;
+        boolean isStar = SawItem.isConfigurableStar(state);
+        if (!isStringLight && !isStar) {
             return;
         }
 
-        StringLightShape current = state.getValue(StringLightBlock.SHAPE);
-        StringLightShape template = SawItem.getAttachedTemplate(sawStack);
-        StringLightShape next = (template != null) ? template : current.nextSawShape();
+        StringLightShape stringTemplate = SawItem.getAttachedTemplate(sawStack);
+        StarShape starTemplate = SawItem.getAttachedStarTemplate(sawStack);
+        if (isStar && stringTemplate != null) {
+            return;
+        }
+        if (isStringLight && starTemplate != null) {
+            return;
+        }
 
-        ItemStack currentPreview = Services.PLATFORM.createStringLightPreviewStack(state, current);
-        ItemStack nextPreview = Services.PLATFORM.createStringLightPreviewStack(state, next);
+        ItemStack currentPreview;
+        ItemStack nextPreview;
+        String leftText;
+        String rightText;
+        boolean sameTarget;
+
+        if (isStar) {
+            StarShape current = state.getValue(StarBlock.SHAPE);
+            StarShape next = (starTemplate != null) ? starTemplate : current.nextShape();
+            currentPreview = new ItemStack(state.getBlock());
+            nextPreview = new ItemStack(state.getBlock());
+            leftText = shortStarShapeName(current);
+            rightText = shortStarShapeName(next);
+            sameTarget = (starTemplate != null && current == next);
+        } else {
+            StringLightShape current = state.getValue(StringLightBlock.SHAPE);
+            StringLightShape next = (stringTemplate != null) ? stringTemplate : current.nextSawShape();
+            currentPreview = Services.PLATFORM.createStringLightPreviewStack(state, current);
+            nextPreview = Services.PLATFORM.createStringLightPreviewStack(state, next);
+            leftText = shortShapeName(current);
+            rightText = shortShapeName(next);
+            sameTarget = (stringTemplate != null && current == next);
+        }
 
         Font font = mc.font;
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
         String title = state.getBlock().getName().getString();
-        String leftText = shortShapeName(current);
         String midArrow = "\u2192";
-        String rightText = shortShapeName(next);
 
         int titleWidth = font.width(title);
         int midArrowWidth = font.width(midArrow);
@@ -117,7 +145,7 @@ public class SawOverlayHandler {
             Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY);
 
             int labelY = iconY + ICON_SIZE + 3;
-            int labelColor = (template != null && current == next) ? 0xFFFFD700 : 0xFFE0E0E0;
+            int labelColor = sameTarget ? 0xFFFFD700 : 0xFFE0E0E0;
             int midArrowX = centerX - midArrowWidth / 2;
             int leftTextX = midArrowX - 5 - leftTextWidth;
             int rightTextX = midArrowX + midArrowWidth + 5;
@@ -153,6 +181,13 @@ public class SawOverlayHandler {
             case POINTED -> "Pointed";
             case MEDIUM_POINTED -> "Med Pointed";
             case TINY_POINTED -> "Tiny Pointed";
+        };
+    }
+
+    private static String shortStarShapeName(StarShape shape) {
+        return switch (shape) {
+            case CLASSIC -> "Classic";
+            case NO_BASE -> "No Base";
         };
     }
 }

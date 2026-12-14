@@ -23,6 +23,15 @@ public final class WanderingHomemakerTrades {
         addId(list, new ItemStack(Items.EMERALD, 1), "minecraft:sculk_catalyst", "buildscape:sculk_catalyst", 2, 3, 0.05f);
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.MUFF_BLOCK, 2, 4, 0.05f);
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.CONFETTI_ITEM, 32, 6, 0.05f);
+        add(list, new ItemStack(Items.EMERALD, 1),
+                com.kingodogo.buildscape.item.CustomizableConfettiItem.createPreset("Christmas Confetti", 16, 0xFF0000, 0xBFFE00, 0xFFFF00),
+                6, 1, 0.05f);
+        add(list, new ItemStack(Items.EMERALD, 1),
+                com.kingodogo.buildscape.item.CustomizableConfettiItem.createPreset("Halloween Confetti", 16, 0xAB87FF, 0xFF5C00),
+                6, 1, 0.05f);
+        add(list, new ItemStack(Items.EMERALD, 1),
+                com.kingodogo.buildscape.item.CustomizableConfettiItem.createPreset("New Year's Confetti", 16, 0xFFD700, 0xC0C0C0),
+                6, 1, 0.05f);
         addId(list, new ItemStack(Items.EMERALD, 1), "minecraft:resin_clump", "buildscape:resin_clump", 16, 8, 0.05f);
         addId(list, new ItemStack(Items.EMERALD, 1), "minecraft:resin_block", "buildscape:resin_block", 16, 8, 0.05f);
         addId(list, new ItemStack(Items.EMERALD, 1), "minecraft:creaking_heart", "buildscape:creaking_heart", 2, 2, 0.05f);
@@ -132,7 +141,13 @@ public final class WanderingHomemakerTrades {
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.PACKED_ICICLE_BLOCK, 8, 8, 0.05f);
 
         addRandomDef(list, random, new ItemStack(Items.EMERALD, 1), List.of(
-                ModItems.GLOW_LIGHTS, ModItems.MULTICOLOR_GLOW_LIGHTS
+                ModItems.GLOW_LIGHTS, ModItems.MULTICOLOR_GLOW_LIGHTS,
+                ModItems.WHITE_GLOW_LIGHTS, ModItems.LIGHT_GRAY_GLOW_LIGHTS, ModItems.GRAY_GLOW_LIGHTS,
+                ModItems.BLACK_GLOW_LIGHTS, ModItems.BROWN_GLOW_LIGHTS, ModItems.RED_GLOW_LIGHTS,
+                ModItems.ORANGE_GLOW_LIGHTS, ModItems.YELLOW_GLOW_LIGHTS, ModItems.LIME_GLOW_LIGHTS,
+                ModItems.GREEN_GLOW_LIGHTS, ModItems.CYAN_GLOW_LIGHTS, ModItems.LIGHT_BLUE_GLOW_LIGHTS,
+                ModItems.BLUE_GLOW_LIGHTS, ModItems.PURPLE_GLOW_LIGHTS, ModItems.MAGENTA_GLOW_LIGHTS,
+                ModItems.PINK_GLOW_LIGHTS
         ), 8, 8, 0.05f);
         addDef(list, new ItemStack(Items.EMERALD, 1), ModItems.FESTIVE_LAMP, 8, 8, 0.05f);
         return list;

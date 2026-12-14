@@ -95,7 +95,10 @@ public final class ItemFactory {
             case "pointed_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.POINTED, props);
             case "medium_pointed_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.MEDIUM_POINTED, props);
             case "tiny_pointed_string_light_template" -> Services.PLATFORM.createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape.TINY_POINTED, props);
+            case "classic_star_template" -> Services.PLATFORM.createStarSawTemplateItem(com.kingodogo.buildscape.block.StarShape.CLASSIC, props);
+            case "star_no_base_template" -> Services.PLATFORM.createStarSawTemplateItem(com.kingodogo.buildscape.block.StarShape.NO_BASE, props);
             case "confetti" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createConfettiItem(props);
+            case "customizable_confetti" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createCustomizableConfettiItem(props);
             case "bottle_of_mist" -> com.kingodogo.buildscape.platform.Services.PLATFORM.createBottleOfMistItem(props);
             case "festive_glint_shard" -> Services.PLATFORM.createFestiveGlintShardItem(props);
             case "big_ornament_template" -> Services.PLATFORM.createBigOrnamentTemplateItem(props);

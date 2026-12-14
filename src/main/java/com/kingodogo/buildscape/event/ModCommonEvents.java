@@ -284,8 +284,14 @@ public final class ModCommonEvents {
                 var start = player.getEyePosition().add(look.scale(.9D));
                 var data = Services.PLATFORM.getCustomData(held, false);
                 int burst = data == null ? 1 : Math.max(1, Math.min(5, Services.PLATFORM.getTagInt(data, "BurstLevel", 1)));
-                PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
-                        start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong()));
+                if (held.getItem() instanceof com.kingodogo.buildscape.item.CustomizableConfettiItem) {
+                    int[] colors = com.kingodogo.buildscape.item.CustomizableConfettiItem.getColors(held);
+                    PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong(), true, colors));
+                } else {
+                    PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong()));
+                }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST,
                         SoundSource.PLAYERS, .8F, 1.4F);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_TWINKLE,

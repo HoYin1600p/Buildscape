@@ -265,6 +265,9 @@ public interface IPlatformAdapter {
     Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties);
     boolean supportsSawEnchantment(net.minecraft.world.item.ItemStack stack, Object enchantment);
     Item createSawTemplateItem(com.kingodogo.buildscape.block.StringLightShape shape, Item.Properties properties);
+    default Item createStarSawTemplateItem(com.kingodogo.buildscape.block.StarShape shape, Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.SawShapeTemplateItem(shape, properties);
+    }
     net.minecraft.world.item.BlockItem createTrophyBlockItem(com.kingodogo.buildscape.trophy.TrophyBlock block, com.kingodogo.buildscape.trophy.TrophyDefinition definition, Item.Properties properties);
     com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition);
 
@@ -385,12 +388,16 @@ public interface IPlatformAdapter {
     int getTagInt(net.minecraft.nbt.CompoundTag tag, String key, int defaultValue);
     boolean getTagBoolean(net.minecraft.nbt.CompoundTag tag, String key, boolean defaultValue);
     long getTagLong(net.minecraft.nbt.CompoundTag tag, String key, long defaultValue);
+    default int[] getTagIntArray(net.minecraft.nbt.CompoundTag tag, String key) { return new int[0]; }
     boolean hasTagUUID(net.minecraft.nbt.CompoundTag tag, String key);
     java.util.UUID getTagUUID(net.minecraft.nbt.CompoundTag tag, String key);
     void putTagUUID(net.minecraft.nbt.CompoundTag tag, String key, java.util.UUID uuid);
     int getMaxBuildHeight(net.minecraft.world.level.Level level);
     net.minecraft.core.BlockPos getSharedSpawnPos(net.minecraft.world.level.Level level);
     net.minecraft.world.item.Item createConfettiItem(net.minecraft.world.item.Item.Properties properties);
+    default net.minecraft.world.item.Item createCustomizableConfettiItem(net.minecraft.world.item.Item.Properties properties) {
+        return new com.kingodogo.buildscape.item.CustomizableConfettiItem(properties);
+    }
     net.minecraft.world.item.Item createBottleOfMistItem(net.minecraft.world.item.Item.Properties properties);
     net.minecraft.world.item.Item createWrenchItem(net.minecraft.world.item.Item.Properties properties);
     net.minecraft.world.item.Item createFestiveGlintShardItem(net.minecraft.world.item.Item.Properties properties);
@@ -689,6 +696,7 @@ public interface IPlatformAdapter {
     void renderGuiItemDecorations(Object poseStackOrGraphics, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y);
 
     default void setSawTemplateModelData(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StringLightShape shape) {}
+    default void setSawTemplateModelDataId(net.minecraft.world.item.ItemStack stack, String templateId) {}
 
     default net.minecraft.world.item.ItemStack createStringLightPreviewStack(net.minecraft.world.level.block.state.BlockState state, com.kingodogo.buildscape.block.StringLightShape shape) {
         return new net.minecraft.world.item.ItemStack(state.getBlock());

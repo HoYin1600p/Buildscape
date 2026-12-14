@@ -40,6 +40,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final EnumProperty<Direction> VERTICAL_DIRECTION = BlockStateProperties.VERTICAL_DIRECTION;
+    public static final EnumProperty<StarShape> SHAPE = EnumProperty.create("shape", StarShape.class);
 
     protected static final VoxelShape SHAPE_UP = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 13.0D, 14.0D);
     protected static final VoxelShape SHAPE_DOWN = Block.box(2.0D, 3.0D, 2.0D, 14.0D, 16.0D, 14.0D);
@@ -50,12 +51,13 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
                 .setValue(LIT, false)
                 .setValue(WATERLOGGED, false)
                 .setValue(VERTICAL_DIRECTION, Direction.UP)
-                .setValue(ON_FARMLAND, false));
+                .setValue(ON_FARMLAND, false)
+                .setValue(SHAPE, StarShape.CLASSIC));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIT, WATERLOGGED, VERTICAL_DIRECTION, ON_FARMLAND);
+        builder.add(LIT, WATERLOGGED, VERTICAL_DIRECTION, ON_FARMLAND, SHAPE);
     }
 
     @Override

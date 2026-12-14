@@ -2868,6 +2868,8 @@
     ["BS:peppermint_silver_stairs","BS:peppermint_silver",1],
     ["BS:peppermint_silver_wall","BS:peppermint_silver",1],
     ["BS:polished_blue_ice","MC:blue_ice",1],
-    ["BS:polished_packed_ice","MC:packed_ice",1]
+    ["BS:polished_packed_ice","MC:packed_ice",1],
+    ["BS:steel_pipe","BS:steel_block",2],
+    ["BS:hollow_steel_pipe","BS:steel_block",1]
   ]
 }

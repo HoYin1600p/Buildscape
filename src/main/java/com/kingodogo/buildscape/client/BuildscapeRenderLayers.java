@@ -51,6 +51,7 @@ public final class BuildscapeRenderLayers {
                 || path.endsWith("_bars")
                 || path.endsWith("_mesh")
                 || path.endsWith("_ladder")
+                || path.endsWith("_glow_lights")
                 || isBackportCutout(path)
                 || isCutoutExact(path)) {
             return Layer.CUTOUT;

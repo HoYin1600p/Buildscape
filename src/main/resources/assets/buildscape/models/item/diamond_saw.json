@@ -33,6 +33,18 @@
         "custom_model_data": 5
       },
       "model": "buildscape:item/diamond_saw_tiny_pointed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "buildscape:item/diamond_saw_classic_star"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "buildscape:item/diamond_saw_star_no_base"
     }
   ]
 }

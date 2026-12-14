@@ -99,6 +99,7 @@ import com.kingodogo.buildscape.block.SnowyShortGrassBlock;
 import com.kingodogo.buildscape.block.SnowyTallGrassBlock;
 import com.kingodogo.buildscape.block.SoftFabricBlock;
 import com.kingodogo.buildscape.block.SpoolBlock;
+import com.kingodogo.buildscape.block.AuroriteCrystalBlock;
 import com.kingodogo.buildscape.block.StarBlock;
 import com.kingodogo.buildscape.block.SteelBoltBlock;
 import com.kingodogo.buildscape.block.StrawBedBlock;
@@ -202,6 +203,31 @@ public class BlockFactory implements IBlockFactory {
         }
         if (def.getBlockType().equals("CarpetBlock")) return new net.minecraft.world.level.block.CarpetBlock(props);
         if (def.getId().equals("snowy_grass_block_slab")) return new SlabBlock(props);
+        if ("AuroriteCrystalBlock".equals(def.getBlockType())) {
+            return new AuroriteCrystalBlock(props) {
+                @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    if (state.getValue(WATERLOGGED)) {
+                        level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    }
+                    return AuroriteCrystalBlock.handleUpdateShape(state, direction, level, pos);
+                }
+                @Override
+                public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+                    AuroriteCrystalBlock.handleNeighborChanged(state, level, pos);
+                }
+                @Override
+                public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+                    if (random.nextInt(180) == 0) {
+                        AuroriteCrystalBlock.playAmbientChime(state, level, pos, random.nextFloat());
+                    }
+                }
+                @Override
+                public MapCodec<Block> codec() {
+                    return MapCodec.unit(this);
+                }
+            };
+        }
         if (def.getBlockType().equals("IceCrystalBlock")) return new net.minecraft.world.level.block.AmethystClusterBlock(7, 3, props);
         if (def.getId().endsWith("_redstone_lamp")) return new net.minecraft.world.level.block.RedstoneLampBlock(props);
         Block restored = RestoredBlockFactory.create(def, props);

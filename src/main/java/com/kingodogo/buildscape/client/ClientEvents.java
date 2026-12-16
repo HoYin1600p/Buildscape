@@ -240,6 +240,7 @@ public class ClientEvents {
             }
         });
         com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
+        com.kingodogo.buildscape.block.AuroriteCrystalBlock.setClientListener(AuroraSkyManager::onCrystalChanged);
     }
 
     public static void onClientTick() {
@@ -259,6 +260,7 @@ public class ClientEvents {
 
         TreeChopHandler.clientTick();
         SmokeVentParticleHandler.clientTick();
+        AuroraSkyManager.tick(mc);
         ItemFrameParticleHandler.clientTick(mc.level, mc.player, mc.level.getGameTime());
         BiomeBrushClientHandler.tickClient(mc.player);
 
@@ -319,6 +321,7 @@ public class ClientEvents {
         com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.clearClientState();
         MuffBlockManager.clear();
+        AuroraSkyManager.clear();
     }
 
     public static void onClientWorldUnload() {
@@ -334,6 +337,7 @@ public class ClientEvents {
             com.kingodogo.buildscape.particle.TintedParticleColorTracker.clear();
             com.kingodogo.buildscape.event.ItemFrameParticleHandler.clearCaches();
             MuffBlockManager.clear();
+            AuroraSkyManager.clear();
         } catch (Exception e) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Error clearing client caches on world unload", e);
         }

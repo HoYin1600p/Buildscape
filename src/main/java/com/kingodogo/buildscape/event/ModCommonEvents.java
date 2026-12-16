@@ -41,6 +41,16 @@ public final class ModCommonEvents {
     }
 
     private static void onBlockPlacedUnchecked(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
+        if (!level.isClientSide()
+                && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())
+                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canPlaceDevBlock(player, state.getBlock())) {
+            level.removeBlock(pos, false);
+            if (player instanceof ServerPlayer serverPlayer) {
+                stripUnauthorizedDevItems(serverPlayer);
+            }
+            return;
+        }
+
         MudToClayHandler.onBlockPlace(level, pos, state);
 
         if (player != null) {
@@ -62,6 +72,18 @@ public final class ModCommonEvents {
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
+        if (!level.isClientSide()) {
+            ItemStack held = player.getItemInHand(hand);
+            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(held)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    stripUnauthorizedDevItems(serverPlayer);
+                } else {
+                    player.setItemInHand(hand, ItemStack.EMPTY);
+                }
+                return InteractionResult.FAIL;
+            }
+        }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;
@@ -328,6 +350,10 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(player);
         if (level.isClientSide()) return;
 
+        if (player instanceof ServerPlayer serverPlayer) {
+            stripUnauthorizedDevItems(serverPlayer);
+        }
+
         WanderingHomemakerSpawningLogic.tickAutoRespawn(player);
 
         CompoundTag playerData = Services.PLATFORM.getEntityData(player);
@@ -346,9 +372,41 @@ public final class ModCommonEvents {
         }
     }
 
+    private static void stripUnauthorizedDevItems(ServerPlayer player) {
+        if (player == null) return;
+        boolean stripped = false;
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (!stack.isEmpty()
+                    && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(stack)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, stack)) {
+                inv.setItem(i, ItemStack.EMPTY);
+                stripped = true;
+            }
+        }
+        if (player.containerMenu != null) {
+            ItemStack carried = player.containerMenu.getCarried();
+            if (!carried.isEmpty()
+                    && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(carried)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, carried)) {
+                player.containerMenu.setCarried(ItemStack.EMPTY);
+                stripped = true;
+            }
+        }
+        if (stripped) {
+            inv.setChanged();
+            com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(player,
+                    new com.kingodogo.buildscape.network.ActionBarMessagePacket(
+                            com.kingodogo.buildscape.util.ComponentHelper.literal(
+                                    "\u00a7c[Buildscape] DEV-only items cannot be held or placed by unauthorized accounts.")));
+        }
+    }
+
     public static void onPlayerJoin(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.add(player.getUUID());
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.refreshServerPlayerAsync(player);
         AdvancementEvents.checkFullCubeAdvancement(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
         if (server != null) {

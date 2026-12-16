@@ -8,6 +8,7 @@
   "smithing": [
     ["BS:netherite_biome_brush","BS:diamond_biome_brush",["MC:netherite_ingot"],1],
     ["BS:netherite_hammer","BS:diamond_hammer",["MC:netherite_ingot"],1],
+    ["BS:netherite_saw","BS:diamond_saw",["MC:netherite_ingot"],1],
     ["BS:big_white_ornament","BS:white_ornament",["BS:big_ornament_template"],1],
     ["BS:big_orange_ornament","BS:orange_ornament",["BS:big_ornament_template"],1],
     ["BS:big_magenta_ornament","BS:magenta_ornament",["BS:big_ornament_template"],1],

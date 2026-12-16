@@ -6,6 +6,7 @@ import com.kingodogo.buildscape.cfgscreen.tabs.ItemsAndTagsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ParticlesTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.PillarsTabHelper;
+import com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.SystemTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.WorldTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
@@ -183,6 +184,11 @@ public final class ConfigScreenInputHandler {
                     }
                     case "system" -> {
                         if (SystemTabHelper.handleClick(s, mouseX, mouseY, rowX, startY, rowW, gap, viewY, viewH)) {
+                            return true;
+                        }
+                    }
+                    case "rewards" -> {
+                        if (RewardsTabHelper.handleClick(s, mouseX, mouseY, rowX, startY, rowW, viewY, viewH)) {
                             return true;
                         }
                     }
@@ -372,6 +378,39 @@ public final class ConfigScreenInputHandler {
                 return true;
             }
         }
+        if (s.rewardCodeFocused) {
+            if ((modifiers & 2) != 0 && keyCode == 65) {
+                s.rewardCodeSelected = true;
+                return true;
+            }
+            if ((modifiers & 2) != 0 && keyCode == 86) {
+                String clipboard = Services.PLATFORM.getClipboardText();
+                String paste = clipboard == null ? "" : clipboard.replaceAll("[\\r\\n]+", "").trim();
+                String base = s.rewardCodeSelected ? "" : (s.rewardCodeInput == null ? "" : s.rewardCodeInput);
+                String combined = base + paste;
+                s.rewardCodeInput = combined.length() > 64 ? combined.substring(0, 64) : combined;
+                s.rewardCodeSelected = false;
+                return true;
+            }
+            if (keyCode == 259) {
+                if (s.rewardCodeSelected) {
+                    s.rewardCodeInput = "";
+                    s.rewardCodeSelected = false;
+                } else if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
+                    s.rewardCodeInput = s.rewardCodeInput.substring(0, s.rewardCodeInput.length() - 1);
+                }
+                return true;
+            }
+            if (keyCode == 257 || keyCode == 335) {
+                RewardsTabHelper.submitClaim(s);
+                return true;
+            }
+            if (keyCode == 256) {
+                s.rewardCodeFocused = false;
+                s.rewardCodeSelected = false;
+                return true;
+            }
+        }
         if (s.presetNameFocused) {
             if ((modifiers & 2) != 0 && keyCode == 65) {
                 s.presetNameSelected = true;
@@ -477,6 +516,14 @@ public final class ConfigScreenInputHandler {
                 if (parseHexColor(s.hexColorInput) >= 0) {
                     ColorPickerModalHelper.applyHexColorInput(s);
                 }
+            }
+            return true;
+        }
+        if (s.rewardCodeFocused && !Character.isISOControl(codePoint)) {
+            String next = s.rewardCodeSelected ? "" : (s.rewardCodeInput == null ? "" : s.rewardCodeInput);
+            if (next.length() < 64) {
+                s.rewardCodeInput = next + codePoint;
+                s.rewardCodeSelected = false;
             }
             return true;
         }

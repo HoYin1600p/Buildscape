@@ -28,5 +28,8 @@ public final class ModPackets {
         PacketFactory.register(ConfettiBurstPacket.ID, PacketDirection.SERVER_TO_CLIENT, ConfettiBurstPacket::decode);
         PacketFactory.register(ResetPillarsPacket.ID, PacketDirection.CLIENT_TO_SERVER, ResetPillarsPacket::decode);
         PacketFactory.register(EditRefusedPacket.ID, PacketDirection.SERVER_TO_CLIENT, EditRefusedPacket::decode);
+        PacketFactory.register(SyncPlayerUnlocksPacket.ID, PacketDirection.SERVER_TO_CLIENT, SyncPlayerUnlocksPacket::decode);
+        PacketFactory.register(RequestUnlocksRefreshPacket.ID, PacketDirection.CLIENT_TO_SERVER, RequestUnlocksRefreshPacket::decode);
+        PacketFactory.register(ClaimCodeCommandPacket.ID, PacketDirection.SERVER_TO_CLIENT, ClaimCodeCommandPacket::decode);
     }
 }

@@ -7,6 +7,9 @@ public class ModItems {
 
     public static final RegistrySupplier<ItemDefinition> ICE_CRYSTAL = register("ice_crystal");
     public static final RegistrySupplier<ItemDefinition> AURORITE_CRYSTAL = register("aurorite_crystal");
+    public static final RegistrySupplier<ItemDefinition> DECOR_TEST_1 = register("decor_test_1");
+    public static final RegistrySupplier<ItemDefinition> DECOR_TEST_2 = register("decor_test_2");
+    public static final RegistrySupplier<ItemDefinition> DECOR_TEST_3 = register("decor_test_3");
     public static final RegistrySupplier<ItemDefinition> WHITE_HAZE_BUSH = register("white_haze_bush");
     public static final RegistrySupplier<ItemDefinition> ORANGE_HAZE_BUSH = register("orange_haze_bush");
     public static final RegistrySupplier<ItemDefinition> MAGENTA_HAZE_BUSH = register("magenta_haze_bush");
@@ -878,6 +881,7 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_STAIRS = register("blue_ice_tiles_stairs");
     public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_WALL = register("blue_ice_tiles_wall");
     public static final RegistrySupplier<ItemDefinition> CHISELED_BLUE_ICE = register("chiseled_blue_ice");
+    public static final RegistrySupplier<ItemDefinition> CHISELED_BLUE_ICE_BRICKS = register("chiseled_blue_ice_bricks");
 
     public static final RegistrySupplier<ItemDefinition> PEPPERMINT_CLOUD = register("peppermint_cloud");
     public static final RegistrySupplier<ItemDefinition> PEPPERMINT_CLOUD_SLAB = register("peppermint_cloud_slab");

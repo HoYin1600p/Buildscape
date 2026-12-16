@@ -1,12 +1,16 @@
 package com.kingodogo.buildscape.command;
 
 import com.kingodogo.buildscape.config.PillarIdManager;
+import com.kingodogo.buildscape.network.ClaimCodeCommandPacket;
+import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.platform.Services;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 public class BuildscapeCommands {
 
@@ -58,6 +62,22 @@ public class BuildscapeCommands {
                                 .requires(source -> Services.PLATFORM.hasCommandPermission(source, 2))
                                 .executes(context -> {
                                     Services.PLATFORM.sendCommandSuccess(context.getSource(), "All cosmetics unlocked for development!", true);
+                                    return 1;
+                                })))
+                .then(Commands.literal("code")
+                        .then(Commands.argument("code", StringArgumentType.greedyString())
+                                .executes(context -> {
+                                    CommandSourceStack source = context.getSource();
+                                    if (!(source.getEntity() instanceof ServerPlayer player)) {
+                                        Services.PLATFORM.sendCommandFailure(source, "Only players can redeem DGA codes.");
+                                        return 0;
+                                    }
+                                    String code = StringArgumentType.getString(context, "code").trim();
+                                    if (code.isEmpty()) {
+                                        Services.PLATFORM.sendCommandFailure(source, "Please provide a code.");
+                                        return 0;
+                                    }
+                                    PacketFactory.sendToPlayer(player, new ClaimCodeCommandPacket(code));
                                     return 1;
                                 })));
 

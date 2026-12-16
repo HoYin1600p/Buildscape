@@ -32,8 +32,12 @@ public class ModParticles {
     public static final RegistrySupplier<ParticleType<GeyserParticleOptions>> GEYSER_PLUME =
             Services.REGISTRY.registerParticle("geyser_plume", GeyserParticleTypes::geyser);
     public static final RegistrySupplier<SimpleParticleType> XP_PARTICLE = registerSimple("xp_particle");
+    public static final RegistrySupplier<SimpleParticleType> AURORA = registerSimple("aurora", true);
     private static RegistrySupplier<SimpleParticleType> registerSimple(String name) {
-        return Services.REGISTRY.registerParticle(name, () -> new SimpleParticleType(false) {});
+        return registerSimple(name, false);
+    }
+    private static RegistrySupplier<SimpleParticleType> registerSimple(String name, boolean overrideLimiter) {
+        return Services.REGISTRY.registerParticle(name, () -> new SimpleParticleType(overrideLimiter) {});
     }
     public static void init() {
     }

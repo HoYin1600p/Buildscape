@@ -6860,6 +6860,8 @@
   "item.buildscape.aurorite_crystal": "Aurorite Crystal",
   "block.buildscape.chiseled_blue_ice": "Chiseled Blue Ice",
   "item.buildscape.chiseled_blue_ice": "Chiseled Blue Ice",
+  "block.buildscape.chiseled_blue_ice_bricks": "Chiseled Blue Ice Bricks",
+  "item.buildscape.chiseled_blue_ice_bricks": "Chiseled Blue Ice Bricks",
   "block.buildscape.polished_packed_ice_slab": "Polished Packed Ice Slab",
   "item.buildscape.polished_packed_ice_slab": "Polished Packed Ice Slab",
   "block.buildscape.polished_packed_ice_vertical_slab": "Polished Packed Ice Vertical Slab",
@@ -6919,5 +6921,11 @@
   "block.buildscape.blue_ice_tiles_vertical_stairs": "Blue Ice Tiles Vertical Stairs",
   "item.buildscape.blue_ice_tiles_vertical_stairs": "Blue Ice Tiles Vertical Stairs",
   "block.buildscape.blue_ice_tiles_wall": "Blue Ice Tiles Wall",
-  "item.buildscape.blue_ice_tiles_wall": "Blue Ice Tiles Wall"
+  "item.buildscape.blue_ice_tiles_wall": "Blue Ice Tiles Wall",
+  "block.buildscape.decor_test_1": "Decor Test 1",
+  "item.buildscape.decor_test_1": "Decor Test 1",
+  "block.buildscape.decor_test_2": "Decor Test 2",
+  "item.buildscape.decor_test_2": "Decor Test 2",
+  "block.buildscape.decor_test_3": "Decor Test 3 (DEV)",
+  "item.buildscape.decor_test_3": "Decor Test 3 (DEV)"
 }

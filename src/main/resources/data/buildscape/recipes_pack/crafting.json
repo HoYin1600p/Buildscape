@@ -643,7 +643,7 @@
     ["BS:diamond_biome_brush",["FFF"," D "," S "],[["F","MC:feather"],["D","MC:diamond"],["S","MC:stick"]],1],
     ["BS:diamond_chain",["N","I","N"],[["I","MC:diamond"],["N","MC:iron_nugget"]],1],
     ["BS:diamond_hammer",["DSD","DSD"," S "],[["D","MC:diamond"],["S","MC:stick"]],1],
-    ["BS:diamond_saw",["DDD"," S "," S "],[["D","MC:diamond"],["S","MC:stick"]],1],
+    ["BS:diamond_saw",["  M"," MM","PM "],[["P","#MC:planks"],["M","MC:diamond"]],1],
     ["BS:diorite_pillar",[" R "," R "," R "],[["R","MC:diorite"]],1],
     ["BS:dirt_slab",["BBB"],[["B","MC:dirt"]],6],
     ["BS:dirt_stairs",["B  ","BB ","BBB"],[["B","MC:dirt"]],4],
@@ -936,7 +936,7 @@
     ["BS:icicle_block",["II","II"],[["I","BS:icicle"]],1],
     ["BS:iron_hammer",["ISI","ISI"," S "],[["I","MC:iron_ingot"],["S","MC:stick"]],1],
     ["BS:iron_mesh",["NNN","NNN"],[["N","MC:iron_nugget"]],16],
-    ["BS:iron_saw",["III"," S "," S "],[["I","MC:iron_ingot"],["S","MC:stick"]],1],
+    ["BS:iron_saw",["  M"," MM","PM "],[["P","#MC:planks"],["M","MC:iron_ingot"]],1],
     ["BS:jungle_ladder",["S S","SPS","S S"],[["S","MC:stick"],["P","MC:jungle_planks"]],3],
     ["BS:jungle_leaf_hedge",["   ","BBB","BBB"],[["B","MC:jungle_leaves"]],6],
     ["BS:jungle_leaf_layers",["###"],[["#","MC:jungle_leaves"]],8],
@@ -1303,7 +1303,6 @@
     ["BS:mycelium_slab",["BBB"],[["B","MC:mycelium"]],6],
     ["BS:mycelium_stairs",["B  ","BB ","BBB"],[["B","MC:mycelium"]],4],
     ["BS:netherite_chain",["N","I","N"],[["I","MC:netherite_scrap"],["N","MC:iron_nugget"]],1],
-    ["BS:netherite_saw",["NNN"," S "," S "],[["N","MC:netherite_ingot"],["S","MC:stick"]],1],
     ["BS:netherrack_pillar",[" R "," R "," R "],[["R","MC:netherrack"]],1],
     ["BS:oak_ladder",["S S","SPS","S S"],[["S","MC:stick"],["P","MC:oak_planks"]],3],
     ["BS:oak_leaf_hedge",["   ","BBB","BBB"],[["B","MC:oak_leaves"]],6],
@@ -2261,6 +2260,7 @@
     ["BS:yellow_wool_wall",["   ","BBB","BBB"],[["B","MC:yellow_wool"]],6],
     ["BS:aurorite_crystal",[" S ","SCS"," S "],[["S","MC:amethyst_shard"],["C","BS:aurorite_crystal"]],2],
     ["BS:chiseled_blue_ice",["S","S"],[["S","BS:polished_blue_ice_slab"]],1],
+    ["BS:chiseled_blue_ice_bricks",["#","#"],[["#","BS:blue_ice_bricks_slab"]],1],
     ["BS:polished_packed_ice_slab",["###"],[["#","BS:polished_packed_ice"]],6],
     ["BS:polished_packed_ice_stairs",["#  ","## ","###"],[["#","BS:polished_packed_ice"]],4],
     ["BS:polished_packed_ice_wall",["###","###"],[["#","BS:polished_packed_ice"]],6],
@@ -4664,6 +4664,9 @@
     ["BS:waxed_copper_mesh",["BS:copper_mesh","MC:honeycomb"],1],
     ["BS:waxed_exposed_copper_mesh",["BS:exposed_copper_mesh","MC:honeycomb"],1],
     ["BS:waxed_weathered_copper_mesh",["BS:weathered_copper_mesh","MC:honeycomb"],1],
-    ["BS:waxed_oxidized_copper_mesh",["BS:oxidized_copper_mesh","MC:honeycomb"],1]
+    ["BS:waxed_oxidized_copper_mesh",["BS:oxidized_copper_mesh","MC:honeycomb"],1],
+    ["BS:decor_test_1",["III","ICI","III"],[["I","MC:iron_ingot"],["C","MC:cyan_dye"]],1],
+    ["BS:decor_test_2",["III","ICI","III"],[["I","MC:iron_ingot"],["C","MC:orange_dye"]],1],
+    ["BS:decor_test_3",["GGG","GDG","GGG"],[["G","MC:gold_ingot"],["D","MC:diamond"]],1]
   ]
 }

@@ -22,7 +22,11 @@ public final class ModCreativeTabs {
     private static final List<String> ORDERED_ITEM_IDS = loadOrderedItemIds();
 
     public static boolean shouldSkipFallback(String id) {
-        return id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"));
+        if (id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"))) {
+            return true;
+        }
+        return com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItemId(id)
+                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientHasDevAccess();
     }
 
     private ModCreativeTabs() {}
@@ -432,7 +436,7 @@ public final class ModCreativeTabs {
                 "polished_blue_ice", "polished_blue_ice_stairs", "polished_blue_ice_slab", "polished_blue_ice_vertical_slab", "polished_blue_ice_wall",
                 "blue_ice_bricks", "blue_ice_bricks_stairs", "blue_ice_bricks_slab", "blue_ice_bricks_vertical_slab", "blue_ice_bricks_wall",
                 "blue_ice_tiles", "blue_ice_tiles_stairs", "blue_ice_tiles_slab", "blue_ice_tiles_vertical_slab", "blue_ice_tiles_wall",
-                "chiseled_blue_ice",
+                "chiseled_blue_ice", "chiseled_blue_ice_bricks",
                 "peppermint_cloud", "peppermint_cloud_stairs", "peppermint_cloud_slab", "peppermint_cloud_wall",
                 "peppermint_ember", "peppermint_ember_stairs", "peppermint_ember_slab", "peppermint_ember_wall",
                 "peppermint_rasp", "peppermint_rasp_stairs", "peppermint_rasp_slab", "peppermint_rasp_wall",
@@ -481,6 +485,9 @@ public final class ModCreativeTabs {
         int crystalIndex = list.indexOf("packed_icicle_block") + 1;
         list.add(crystalIndex++, "ice_crystal");
         list.add(crystalIndex, "aurorite_crystal");
+        list.add("decor_test_1");
+        list.add("decor_test_2");
+        list.add("decor_test_3");
         return withVerticalStairs(list);
     }
 

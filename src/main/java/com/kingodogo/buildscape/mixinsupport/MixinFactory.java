@@ -101,6 +101,9 @@ public final class MixinFactory {
 
     public static void arrangeCreativeTabs(CreativeModeTab tab, NonNullList<ItemStack> items) {
         get().arrangeCreativeTabs(tab, items);
+        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientHasDevAccess()) {
+            items.removeIf(com.kingodogo.buildscape.rewards.RewardRegistry::isDevOnlyItem);
+        }
     }
 
     public static VertexConsumer getFestiveFoilBufferDirect(Object bufferSource, Object renderType, boolean noEntity) {

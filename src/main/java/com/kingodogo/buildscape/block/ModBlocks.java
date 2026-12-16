@@ -41,6 +41,9 @@ public class ModBlocks {
     public static final RegistrySupplier<BlockDefinition> POTTED_BLACK_HAZE_BUSH = registerHazeBush(net.minecraft.world.item.DyeColor.BLACK, true);
     public static final RegistrySupplier<BlockDefinition> ICE_CRYSTAL = reg("ice_crystal", "IceCrystalBlock", 1.5f, 1.5f, "AMETHYST_CLUSTER", "AMETHYST", "COLOR_LIGHT_BLUE", false, false, true, 3, null, null);
     public static final RegistrySupplier<BlockDefinition> AURORITE_CRYSTAL = reg("aurorite_crystal", "AuroriteCrystalBlock", 0.8f, 0.8f, "AMETHYST_CLUSTER", "AMETHYST", "COLOR_CYAN", false, true, true, 15, null, null);
+    public static final RegistrySupplier<BlockDefinition> DECOR_TEST_1 = reg("decor_test_1", "ModBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_CYAN", true, false, false, 4, null, null);
+    public static final RegistrySupplier<BlockDefinition> DECOR_TEST_2 = reg("decor_test_2", "ModBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_ORANGE", true, false, false, 4, null, null);
+    public static final RegistrySupplier<BlockDefinition> DECOR_TEST_3 = reg("decor_test_3", "ModBlock", 2.0f, 6.0f, "NETHERITE_BLOCK", "METAL", "COLOR_PURPLE", true, false, false, 8, null, null);
 
     private static RegistrySupplier<BlockDefinition> registerHazeBush(net.minecraft.world.item.DyeColor color, boolean potted) {
         String name = (potted ? "potted_" : "") + color.getName() + "_haze_bush";
@@ -3241,6 +3244,7 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_STAIRS;
     public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_WALL;
     public static RegistrySupplier<BlockDefinition> CHISELED_BLUE_ICE;
+    public static RegistrySupplier<BlockDefinition> CHISELED_BLUE_ICE_BRICKS;
 
     public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD;
     public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD_SLAB;
@@ -6539,6 +6543,7 @@ public class ModBlocks {
         BLUE_ICE_TILES_WALL = regIce("blue_ice_tiles_wall", "WallBlock", 2.8f, 0.989f, "BLUE_ICE_TILES");
 
         CHISELED_BLUE_ICE = regIce("chiseled_blue_ice", "ModBlock", 2.8f, 0.989f);
+        CHISELED_BLUE_ICE_BRICKS = regIce("chiseled_blue_ice_bricks", "ModBlock", 2.8f, 0.989f);
 
         regPeppermintSet("cloud", "SNOW", b -> PEPPERMINT_CLOUD = b, s -> PEPPERMINT_CLOUD_SLAB = s, st -> PEPPERMINT_CLOUD_STAIRS = st, w -> PEPPERMINT_CLOUD_WALL = w);
         regPeppermintSet("ember", "COLOR_ORANGE", b -> PEPPERMINT_EMBER = b, s -> PEPPERMINT_EMBER_SLAB = s, st -> PEPPERMINT_EMBER_STAIRS = st, w -> PEPPERMINT_EMBER_WALL = w);

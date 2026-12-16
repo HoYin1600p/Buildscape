@@ -135,6 +135,7 @@ public final class ForgeClientEvents {
     public static void chunkLoad(ChunkEvent.Load event) {
         if (event.getWorld() != null && event.getWorld().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
             HazeBushParticleHandler.onChunkLoad(chunk);
+            com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
         }
     }
 
@@ -142,6 +143,7 @@ public final class ForgeClientEvents {
     public static void chunkUnload(ChunkEvent.Unload event) {
         if (event.getWorld() != null && event.getWorld().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
             HazeBushParticleHandler.onChunkUnload(chunk);
+            com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos());
         }
     }
 }

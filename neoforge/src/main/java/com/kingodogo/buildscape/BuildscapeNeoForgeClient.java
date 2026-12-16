@@ -191,12 +191,16 @@ public final class BuildscapeNeoForgeClient {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> {
-            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)
+            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
                 com.kingodogo.buildscape.adapter.client.HazeBushParticleHandler.onChunkLoad(chunk);
+                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
+            }
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> {
-            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)
+            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
                 com.kingodogo.buildscape.adapter.client.HazeBushParticleHandler.onChunkUnload(chunk);
+                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos());
+            }
         });
     }
 

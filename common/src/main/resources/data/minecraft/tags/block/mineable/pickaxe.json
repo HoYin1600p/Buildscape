@@ -2035,6 +2035,9 @@
     "buildscape:peppermint_cola",
     "buildscape:peppermint_cola_stairs",
     "buildscape:peppermint_cola_slab",
-    "buildscape:peppermint_cola_wall"
+    "buildscape:peppermint_cola_wall",
+    "buildscape:aurorite_crystal",
+    "buildscape:chiseled_blue_ice",
+    "buildscape:chiseled_blue_ice_bricks"
   ]
 }

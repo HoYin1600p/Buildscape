@@ -33,6 +33,23 @@ public class AuroriteCrystalBlock extends Block implements SimpleWaterloggedBloc
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     public static final BooleanProperty AURORA = BooleanProperty.create("aurora");
 
+    @FunctionalInterface
+    public interface CrystalChangeListener {
+        void onCrystalChanged(BlockPos pos, boolean active);
+    }
+
+    private static CrystalChangeListener clientListener = null;
+
+    public static void setClientListener(CrystalChangeListener listener) {
+        clientListener = listener;
+    }
+
+    public static void notifyClientChanged(Level level, BlockPos pos, boolean active) {
+        if (level != null && level.isClientSide() && clientListener != null) {
+            clientListener.onCrystalChanged(pos, active);
+        }
+    }
+
     private static final VoxelShape SHAPE_UP = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 12.0D, 14.0D);
     private static final VoxelShape SHAPE_DOWN = Block.box(2.0D, 4.0D, 2.0D, 14.0D, 16.0D, 14.0D);
     private static final VoxelShape SHAPE_NORTH = Block.box(2.0D, 2.0D, 4.0D, 14.0D, 14.0D, 16.0D);

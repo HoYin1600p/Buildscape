@@ -90,6 +90,15 @@ public interface IPlatformAdapter {
     boolean isClient();
     boolean hasCurrentUser();
     String getCurrentUserUuid();
+    default String getCurrentUserName() {
+        return com.kingodogo.buildscape.rewards.ClientSessionBridge.getCurrentUserName();
+    }
+    default boolean joinSessionServer(String serverId) {
+        return com.kingodogo.buildscape.rewards.ClientSessionBridge.joinSessionServer(serverId);
+    }
+    default String getPlayerProfileName(net.minecraft.world.entity.player.Player player) {
+        return com.kingodogo.buildscape.rewards.ClientSessionBridge.getPlayerProfileName(player);
+    }
     int getClientParticleSetting();
     boolean hasShiftDown();
     boolean hasControlDown();

@@ -42,6 +42,16 @@ final class BuildscapeNeoForgeClient {
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::highlight);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::disconnect);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::unload);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, event -> {
+            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Unload.class, event -> {
+            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos());
+            }
+        });
     }
     private static void blockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources event) {
         com.kingodogo.buildscape.client.FoliageColors.register(event.getBlockColors());

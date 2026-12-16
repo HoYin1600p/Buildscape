@@ -138,6 +138,9 @@ public final class GuiProvider {
             @Override
             protected void init() {
                 super.init();
+                if (this.minecraft != null) {
+                    this.minecraft.textInputManager().startTextInput(this);
+                }
                 delegate.init(this.minecraft, this.width, this.height, this::addRenderableWidget, this::removeWidget);
             }
 
@@ -188,7 +191,18 @@ public final class GuiProvider {
             }
 
             @Override
+            public void removed() {
+                if (this.minecraft != null) {
+                    this.minecraft.textInputManager().stopTextInput(this);
+                }
+                super.removed();
+            }
+
+            @Override
             public void onClose() {
+                if (this.minecraft != null) {
+                    this.minecraft.textInputManager().stopTextInput(this);
+                }
                 delegate.onClose();
                 super.onClose();
             }

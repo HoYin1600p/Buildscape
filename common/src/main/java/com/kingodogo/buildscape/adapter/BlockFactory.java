@@ -1277,7 +1277,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-                    return getReferenceDrops();
+                    return getReferenceDrops(state);
                 }
                 @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {

@@ -27,7 +27,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class DgaCodesApiClient {
 
-    private static final String DEFAULT_BASE_URL = "https://buildscape.online/api/dga-codes";
+    private static final String DEFAULT_BASE_URL = "https://buildscape-apis.kyroxova.workers.dev";
     private static final int TIMEOUT_SECONDS = 10;
     private static final DgaCodesApiClient INSTANCE = new DgaCodesApiClient();
 

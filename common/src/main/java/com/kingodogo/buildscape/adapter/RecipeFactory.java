@@ -593,9 +593,12 @@ public final class RecipeFactory {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smithing" -> {
+                java.util.Optional<Ingredient> template = (cr.addition() != null && cr.addition().contains("minecraft:netherite_ingot"))
+                        ? java.util.Optional.ofNullable(parseIngredient("minecraft:netherite_upgrade_smithing_template"))
+                        : java.util.Optional.empty();
                 Ingredient base = parseIngredient(cr.input());
                 Ingredient addition = parseIngredient(cr.addition());
-                return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.SmithingTransformRecipe(java.util.Optional.empty(), java.util.Optional.ofNullable(base), java.util.Optional.ofNullable(addition), result));
+                return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.SmithingTransformRecipe(template, java.util.Optional.ofNullable(base), java.util.Optional.ofNullable(addition), result));
             }
             default -> {
                 return null;

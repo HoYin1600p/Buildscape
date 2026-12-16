@@ -53,7 +53,10 @@
     "StonecutterSelectionAccessor",
     "StonecutterMenuMixin",
     "VineBlockMixin",
-    "WallBlockMixin"
+    "WallBlockMixin",
+    "SlotPickupGuardMixin",
+    "CraftingMenuMixin",
+    "InventoryMenuMixin"
   ],
   "client": [
     "BiomeColorsMixin",

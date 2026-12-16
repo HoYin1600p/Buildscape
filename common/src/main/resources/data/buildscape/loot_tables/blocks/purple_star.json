@@ -5,8 +5,35 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "buildscape:purple_star"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:purple_star",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "buildscape:purple_star",
+                  "properties": {
+                    "shape": "classic"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:purple_star",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "buildscape:purple_star",
+                  "properties": [
+                    "shape"
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [
@@ -17,4 +44,3 @@
     }
   ]
 }
-

@@ -86,7 +86,17 @@ public class BuildScapeRecipeLoader {
             pending.manager = new WeakReference<>(manager);
             loader = pending.loader;
         }
-        if (loader != null) loader.bindDeferredManager(manager);
+        if (loader != null) {
+            loader.bindDeferredManager(manager);
+            return;
+        }
+        // Fallback when the reload listener ran against a different or wrapped ResourceManager instance.
+        BuildScapeRecipeLoader direct = forReload(manager);
+        List<RecipeIR.CompiledRecipe> compiled = direct.prepareRecipes(resources);
+        direct.applyRecipes(compiled);
+        synchronized (RESOURCE_RELOADS) {
+            RESOURCE_RELOADS.remove(resources);
+        }
     }
 
     private void bindDeferredManager(RecipeManager manager) {

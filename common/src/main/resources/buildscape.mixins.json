@@ -51,7 +51,10 @@
     "VineBlockMixin",
     "WallBlockMixin",
     "SulfurCubeMixin",
-    "SulfurCubePassengerDamageMixin"
+    "SulfurCubePassengerDamageMixin",
+    "SlotPickupGuardMixin",
+    "CraftingMenuMixin",
+    "InventoryMenuMixin"
   ],
   "client": [
     "HazeParticleRenderStateMixin",
@@ -97,4 +100,3 @@
     "defaultRequire": 1
   }
 }
-

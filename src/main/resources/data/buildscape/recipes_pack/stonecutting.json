@@ -2857,6 +2857,8 @@
     ["BS:chiseled_blue_ice_bricks","BS:blue_ice_bricks",1],
     ["BS:chiseled_blue_ice_bricks","MC:blue_ice",1],
     ["BS:chiseled_blue_ice_bricks","BS:polished_blue_ice",1],
+    ["BS:blue_ice_pillar_block","MC:blue_ice",1],
+    ["BS:blue_ice_pillar_block","BS:polished_blue_ice",1],
     ["BS:polished_packed_ice_vertical_slab","BS:polished_packed_ice_slab",1],
     ["BS:polished_packed_ice_slab","MC:packed_ice",2],
     ["BS:polished_packed_ice_vertical_slab","MC:packed_ice",2],

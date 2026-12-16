@@ -2261,6 +2261,7 @@
     ["BS:aurorite_crystal",[" S ","SCS"," S "],[["S","MC:amethyst_shard"],["C","BS:aurorite_crystal"]],2],
     ["BS:chiseled_blue_ice",["S","S"],[["S","BS:polished_blue_ice_slab"]],1],
     ["BS:chiseled_blue_ice_bricks",["#","#"],[["#","BS:blue_ice_bricks_slab"]],1],
+    ["BS:blue_ice_pillar_block",["#","#"],[["#","BS:polished_blue_ice"]],2],
     ["BS:polished_packed_ice_slab",["###"],[["#","BS:polished_packed_ice"]],6],
     ["BS:polished_packed_ice_stairs",["#  ","## ","###"],[["#","BS:polished_packed_ice"]],4],
     ["BS:polished_packed_ice_wall",["###","###"],[["#","BS:polished_packed_ice"]],6],

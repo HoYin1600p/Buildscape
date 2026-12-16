@@ -436,7 +436,7 @@ public final class ModCreativeTabs {
                 "polished_blue_ice", "polished_blue_ice_stairs", "polished_blue_ice_slab", "polished_blue_ice_vertical_slab", "polished_blue_ice_wall",
                 "blue_ice_bricks", "blue_ice_bricks_stairs", "blue_ice_bricks_slab", "blue_ice_bricks_vertical_slab", "blue_ice_bricks_wall",
                 "blue_ice_tiles", "blue_ice_tiles_stairs", "blue_ice_tiles_slab", "blue_ice_tiles_vertical_slab", "blue_ice_tiles_wall",
-                "chiseled_blue_ice", "chiseled_blue_ice_bricks",
+                "chiseled_blue_ice", "chiseled_blue_ice_bricks", "blue_ice_pillar_block",
                 "peppermint_cloud", "peppermint_cloud_stairs", "peppermint_cloud_slab", "peppermint_cloud_wall",
                 "peppermint_ember", "peppermint_ember_stairs", "peppermint_ember_slab", "peppermint_ember_wall",
                 "peppermint_rasp", "peppermint_rasp_stairs", "peppermint_rasp_slab", "peppermint_rasp_wall",

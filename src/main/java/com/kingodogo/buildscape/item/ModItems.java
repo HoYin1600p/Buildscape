@@ -882,6 +882,7 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> BLUE_ICE_TILES_WALL = register("blue_ice_tiles_wall");
     public static final RegistrySupplier<ItemDefinition> CHISELED_BLUE_ICE = register("chiseled_blue_ice");
     public static final RegistrySupplier<ItemDefinition> CHISELED_BLUE_ICE_BRICKS = register("chiseled_blue_ice_bricks");
+    public static final RegistrySupplier<ItemDefinition> BLUE_ICE_PILLAR_BLOCK = register("blue_ice_pillar_block");
 
     public static final RegistrySupplier<ItemDefinition> PEPPERMINT_CLOUD = register("peppermint_cloud");
     public static final RegistrySupplier<ItemDefinition> PEPPERMINT_CLOUD_SLAB = register("peppermint_cloud_slab");

@@ -6927,5 +6927,7 @@
   "block.buildscape.decor_test_2": "Decor Test 2",
   "item.buildscape.decor_test_2": "Decor Test 2",
   "block.buildscape.decor_test_3": "Decor Test 3 (DEV)",
-  "item.buildscape.decor_test_3": "Decor Test 3 (DEV)"
+  "item.buildscape.decor_test_3": "Decor Test 3 (DEV)",
+  "block.buildscape.blue_ice_pillar_block": "Blue Ice Pillar Block",
+  "item.buildscape.blue_ice_pillar_block": "Blue Ice Pillar Block"
 }

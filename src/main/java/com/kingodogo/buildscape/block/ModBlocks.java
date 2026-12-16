@@ -3245,6 +3245,7 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> BLUE_ICE_TILES_WALL;
     public static RegistrySupplier<BlockDefinition> CHISELED_BLUE_ICE;
     public static RegistrySupplier<BlockDefinition> CHISELED_BLUE_ICE_BRICKS;
+    public static RegistrySupplier<BlockDefinition> BLUE_ICE_PILLAR_BLOCK;
 
     public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD;
     public static RegistrySupplier<BlockDefinition> PEPPERMINT_CLOUD_SLAB;
@@ -6544,6 +6545,7 @@ public class ModBlocks {
 
         CHISELED_BLUE_ICE = regIce("chiseled_blue_ice", "ModBlock", 2.8f, 0.989f);
         CHISELED_BLUE_ICE_BRICKS = regIce("chiseled_blue_ice_bricks", "ModBlock", 2.8f, 0.989f);
+        BLUE_ICE_PILLAR_BLOCK = regIce("blue_ice_pillar_block", "ModBlock", 2.8f, 0.989f);
 
         regPeppermintSet("cloud", "SNOW", b -> PEPPERMINT_CLOUD = b, s -> PEPPERMINT_CLOUD_SLAB = s, st -> PEPPERMINT_CLOUD_STAIRS = st, w -> PEPPERMINT_CLOUD_WALL = w);
         regPeppermintSet("ember", "COLOR_ORANGE", b -> PEPPERMINT_EMBER = b, s -> PEPPERMINT_EMBER_SLAB = s, st -> PEPPERMINT_EMBER_STAIRS = st, w -> PEPPERMINT_EMBER_WALL = w);

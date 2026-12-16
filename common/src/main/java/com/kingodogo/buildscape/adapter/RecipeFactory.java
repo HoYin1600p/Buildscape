@@ -486,9 +486,50 @@ public final class RecipeFactory {
 
     private static final com.kingodogo.buildscape.recipe.framework.compiler.AliasResolver ALIASES =
             new com.kingodogo.buildscape.recipe.framework.compiler.AliasResolver();
+    private static final ThreadLocal<net.minecraft.core.HolderLookup.Provider> EXTERNAL_LOOKUP =
+            new ThreadLocal<>();
     private static final ThreadLocal<net.minecraft.core.HolderLookup.RegistryLookup<net.minecraft.world.item.Item>> ACTIVE_ITEM_LOOKUP =
             new ThreadLocal<>();
     private static volatile java.lang.reflect.Field recipeManagerRegistriesField;
+
+    /** Run recipe binding/injection with an explicit registry lookup (26.3+ RecipeManager no longer retains one). */
+    public static void withLookup(net.minecraft.core.HolderLookup.Provider lookup, Runnable action) {
+        if (lookup == null) {
+            action.run();
+            return;
+        }
+        var previous = EXTERNAL_LOOKUP.get();
+        EXTERNAL_LOOKUP.set(lookup);
+        try {
+            action.run();
+        } finally {
+            if (previous == null) EXTERNAL_LOOKUP.remove();
+            else EXTERNAL_LOOKUP.set(previous);
+        }
+    }
+
+    /** Inject Buildscape recipes using the server's active registry lookup, rebuild derived tables, and optionally resync players. */
+    public static void applyServerRecipes(net.minecraft.server.MinecraftServer server,
+                                          net.minecraft.world.item.crafting.RecipeManager manager,
+                                          boolean syncPlayers) {
+        if (server == null || manager == null) return;
+        withLookup(server.reloadableRegistries().lookup(), () ->
+                com.kingodogo.buildscape.recipe.framework.BuildScapeRecipeLoader.bindResourceManager(
+                        server.getResourceManager(), manager));
+        manager.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
+        if (syncPlayers) {
+            var playerList = server.getPlayerList();
+            if (playerList != null && !playerList.getPlayers().isEmpty()) {
+                var packet = new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(
+                        manager.getSynchronizedItemProperties(),
+                        manager.getSynchronizedStonecutterRecipes());
+                for (var player : playerList.getPlayers()) {
+                    player.connection.send(packet);
+                    player.getRecipeBook().sendInitialRecipeBook(player);
+                }
+            }
+        }
+    }
 
     private static java.util.Optional<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> resolveItemTagOptional(
             net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
@@ -500,17 +541,20 @@ public final class RecipeFactory {
         return BuiltInRegistries.ITEM.get(tagKey).map(h -> (net.minecraft.core.HolderSet<net.minecraft.world.item.Item>) h);
     }
 
-    private static net.minecraft.core.HolderSet<net.minecraft.world.item.Item> resolveItemTag(
-            net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
-        return resolveItemTagOptional(tagKey)
-                .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(BuiltInRegistries.ITEM, tagKey));
-    }
-
     private static boolean areTagsBound() {
         return resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.withDefaultNamespace("planks"))).isPresent();
     }
 
+    private static boolean isEmptySlot(String s) {
+        return s == null || s.isEmpty() || "{}".equals(s);
+    }
+
     private static void bindItemLookup(net.minecraft.world.item.crafting.RecipeManager recipeManager) {
+        var external = EXTERNAL_LOOKUP.get();
+        if (external != null) {
+            external.lookup(Registries.ITEM).ifPresent(ACTIVE_ITEM_LOOKUP::set);
+            if (ACTIVE_ITEM_LOOKUP.get() != null) return;
+        }
         if (recipeManager == null) return;
         try {
             java.lang.reflect.Field field = recipeManagerRegistriesField;
@@ -542,7 +586,8 @@ public final class RecipeFactory {
                     if (resolved.startsWith("#")) {
                         Identifier tagId = Identifier.tryParse(resolved.substring(1));
                         if (tagId != null) {
-                            return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
+                            var tag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId));
+                            return tag.map(Ingredient::of).orElse(null);
                         }
                     }
                 }
@@ -570,7 +615,8 @@ public final class RecipeFactory {
                 com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(s);
                 Identifier singleTagId = extractSingleTagId(parsed);
                 if (singleTagId != null) {
-                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, singleTagId)));
+                    var tag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, singleTagId));
+                    return tag.map(Ingredient::of).orElse(null);
                 }
                 java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new ArrayList<>();
                 collectIngredientHolders(parsed, holders);
@@ -578,7 +624,8 @@ public final class RecipeFactory {
             } else if (s.startsWith("#")) {
                 Identifier tagId = Identifier.tryParse(s.substring(1));
                 if (tagId != null) {
-                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
+                    var tag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId));
+                    return tag.map(Ingredient::of).orElse(null);
                 }
             } else if (s.contains(":")) {
                 net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(s));
@@ -689,8 +736,14 @@ public final class RecipeFactory {
             case "shaped" -> {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
                 for (int i = 0; i < cr.ingredients().size(); i++) {
-                    Ingredient ing = parseIngredient(cr.ingredients().get(i));
-                    ings.add(Optional.ofNullable(ing));
+                    String raw = cr.ingredients().get(i);
+                    if (isEmptySlot(raw)) {
+                        ings.add(Optional.empty());
+                    } else {
+                        Ingredient ing = parseIngredient(raw);
+                        if (ing == null) return null;
+                        ings.add(Optional.of(ing));
+                    }
                 }
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 return new RecipeHolder<>(key, new ShapedRecipe(common, book, pattern, result));
@@ -699,7 +752,8 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
                 return new RecipeHolder<>(key, new HazeBushDyeRecipe(common, book, result, ings));
             }
@@ -707,15 +761,22 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
                 return new RecipeHolder<>(key, new ShapelessRecipe(common, book, result, ings));
             }
             case "shaped_durability" -> {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
                 for (int i = 0; i < cr.ingredients().size(); i++) {
-                    Ingredient ing = parseIngredient(cr.ingredients().get(i));
-                    ings.add(Optional.ofNullable(ing));
+                    String raw = cr.ingredients().get(i);
+                    if (isEmptySlot(raw)) {
+                        ings.add(Optional.empty());
+                    } else {
+                        Ingredient ing = parseIngredient(raw);
+                        if (ing == null) return null;
+                        ings.add(Optional.of(ing));
+                    }
                 }
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
@@ -725,7 +786,8 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new RecipeHolder<>(key, new ShapelessDurabilityRecipe(common, book, result, ings, dmg));
@@ -781,6 +843,7 @@ public final class RecipeFactory {
         bindItemLookup(recipeManager);
         try {
             if (!areTagsBound()) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Skipping Buildscape recipe injection because item tags are not bound yet");
                 return;
             }
             for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
@@ -797,6 +860,15 @@ public final class RecipeFactory {
             java.lang.reflect.Field field = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("recipes");
             field.setAccessible(true);
             field.set(recipeManager, map);
+            java.lang.reflect.Field learnableField = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("learnableRecipes");
+            learnableField.setAccessible(true);
+            java.util.List<RecipeHolder<?>> learnable = merged.values().stream()
+                    .filter(holder -> !holder.value().isSpecial())
+                    .toList();
+            learnableField.set(recipeManager, learnable);
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.info(
+                    "Injected {} Buildscape recipes (total {} in RecipeManager, {} learnable)",
+                    nativeRecipes.size(), merged.size(), learnable.size());
         } catch (Throwable t) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to inject recipes into RecipeManager on 26.3", t);
         }

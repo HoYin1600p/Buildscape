@@ -72,17 +72,14 @@ public class BuildscapeNeoForge {
                 Services.PLATFORM.createRecipeReloadListener());
     }
     private static void serverStarting(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
-        useRecipeManager(event.getServer());
+        var server = event.getServer();
+        com.kingodogo.buildscape.adapter.RecipeFactory.applyServerRecipes(server, server.getRecipeManager(), false);
     }
     private static void datapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
         if (event.getPlayer() == null) {
-            useRecipeManager(event.getPlayerList().getServer());
+            var server = event.getPlayerList().getServer();
+            com.kingodogo.buildscape.adapter.RecipeFactory.applyServerRecipes(server, server.getRecipeManager(), true);
         }
-    }
-    private static void useRecipeManager(net.minecraft.server.MinecraftServer server) {
-        var manager = server.getRecipeManager();
-        BuildScapeRecipeLoader.bindResourceManager(server.getResourceManager(), manager);
-        manager.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
     }
     private static void serverStarted(ServerStartedEvent event) {
         com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer());

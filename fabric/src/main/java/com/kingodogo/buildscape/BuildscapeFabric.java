@@ -45,13 +45,13 @@ public class BuildscapeFabric implements ModInitializer {
             // first start). Recipes are injected into it, then its derived tables are rebuilt.
             ServerLifecycleEvents.SERVER_STARTING.register(server -> {
                 ((PlatformAdapterBase) Services.PLATFORM).registerDeferredServerData(server);
-                useRecipeManager(server, server.getRecipeManager());
+                com.kingodogo.buildscape.adapter.RecipeFactory.applyServerRecipes(server, server.getRecipeManager(), false);
                 com.kingodogo.buildscape.adapter.PacketFactory.setServer(server);
             });
             ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
                 if (!success) return;
                 ((PlatformAdapterBase) Services.PLATFORM).registerDeferredServerData(server);
-                useRecipeManager(server, server.getRecipeManager());
+                com.kingodogo.buildscape.adapter.RecipeFactory.applyServerRecipes(server, server.getRecipeManager(), true);
             });
             ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
                 BuildScapeRecipeLoader.INSTANCE.setCurrentRecipeManager(null);
@@ -62,14 +62,6 @@ public class BuildscapeFabric implements ModInitializer {
             registerNetworking();
             com.kingodogo.buildscape.event.FabricGameplayEvents.register();
         });
-    }
-
-    private static void useRecipeManager(net.minecraft.server.MinecraftServer server,
-            net.minecraft.world.item.crafting.RecipeManager manager) {
-        BuildScapeRecipeLoader.bindResourceManager(server.getResourceManager(), manager);
-        // The server finalized the manager before this point; rebuild the recipe-book, property and
-        // stonecutter tables so they include the injected recipes.
-        manager.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
     }
 
     private static void registerNetworking() {

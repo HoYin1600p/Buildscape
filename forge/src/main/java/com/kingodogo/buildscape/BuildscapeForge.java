@@ -52,17 +52,14 @@ public final class BuildscapeForge {
         event.addListener(Services.PLATFORM.createRecipeReloadListener());
     }
     private static void serverStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
-        useRecipeManager(event.getServer());
+        var server = event.getServer();
+        com.kingodogo.buildscape.adapter.RecipeFactory.applyServerRecipes(server, server.getRecipeManager(), false);
     }
     private static void datapackSync(net.minecraftforge.event.OnDatapackSyncEvent event) {
         if (event.getPlayer() == null) {
-            useRecipeManager(event.getPlayerList().getServer());
+            var server = event.getPlayerList().getServer();
+            com.kingodogo.buildscape.adapter.RecipeFactory.applyServerRecipes(server, server.getRecipeManager(), true);
         }
-    }
-    private static void useRecipeManager(net.minecraft.server.MinecraftServer server) {
-        var manager = server.getRecipeManager();
-        BuildScapeRecipeLoader.bindResourceManager(server.getResourceManager(), manager);
-        manager.finalizeRecipeLoading(server.getWorldData().enabledFeatures());
     }
     private static void serverStarted(ServerStartedEvent event) {
         com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer());

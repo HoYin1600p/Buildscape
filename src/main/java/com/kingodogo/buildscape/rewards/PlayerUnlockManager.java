@@ -124,7 +124,7 @@ public final class PlayerUnlockManager {
         }
     }
 
-    private static void invalidateCreativeTabsCache() {
+    public static void invalidateCreativeTabsCache() {
         if (!Services.PLATFORM.isClient()) return;
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -209,6 +209,9 @@ public final class PlayerUnlockManager {
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
             if (result == null || !result.ok()) {
                 return;
+            }
+            if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
+                invalidateCreativeTabsCache();
             }
             boolean isDev = result.isDev() || RewardRegistry.isCoreDev(uuid);
             PlayerUnlockState updated = new PlayerUnlockState(

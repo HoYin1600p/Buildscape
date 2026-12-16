@@ -62,6 +62,10 @@ public final class RewardClaimService {
                                 return new ClaimOutcome(false, "API unreachable while claiming code.", List.of());
                             }
 
+                            if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
+                                PlayerUnlockManager.invalidateCreativeTabsCache();
+                            }
+
                             if (!result.unlocks().isEmpty() || !result.devUnlocks().isEmpty() || result.isDev()) {
                                 boolean dev = result.isDev() || RewardRegistry.isCoreDev(uuid);
                                 PlayerUnlockManager.updateClientState(result.unlocks(), result.devUnlocks(), dev);
@@ -106,6 +110,9 @@ public final class RewardClaimService {
                 String msg = (res != null && res.errorMessage() != null && !res.errorMessage().isBlank())
                         ? res.errorMessage() : "Offline — using cached unlocks.";
                 return new ClaimOutcome(false, msg, List.of());
+            }
+            if (res.catalog() != null && RewardRegistry.applyRemoteCatalog(res.catalog())) {
+                PlayerUnlockManager.invalidateCreativeTabsCache();
             }
             boolean dev = res.isDev() || RewardRegistry.isCoreDev(uuid);
             PlayerUnlockManager.updateClientState(res.unlocks(), res.devUnlocks(), dev);

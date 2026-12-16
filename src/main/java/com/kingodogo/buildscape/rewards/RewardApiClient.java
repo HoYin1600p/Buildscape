@@ -54,6 +54,7 @@ public final class RewardApiClient {
             Set<String> unlocks,
             Set<String> devUnlocks,
             boolean isDev,
+            List<RewardDefinition> catalog,
             String errorCode,
             String errorMessage
     ) {}
@@ -63,6 +64,7 @@ public final class RewardApiClient {
             Set<String> unlocks,
             Set<String> devUnlocks,
             boolean isDev,
+            List<RewardDefinition> catalog,
             String errorCode,
             String errorMessage
     ) {}
@@ -127,12 +129,12 @@ public final class RewardApiClient {
     public CompletableFuture<ClaimResult> claimCode(UUID uuid, String username, String code, String serverId) {
         if (uuid == null || username == null || username.isBlank() || code == null || code.isBlank() || serverId == null) {
             return CompletableFuture.completedFuture(new ClaimResult(
-                    false, code, List.of(), Set.of(), Set.of(), false, "INVALID_REQUEST", "Missing claim fields."));
+                    false, code, List.of(), Set.of(), Set.of(), false, null, "INVALID_REQUEST", "Missing claim fields."));
         }
         String url = resolveBaseUrl() + "/claim";
         if (!isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(new ClaimResult(
-                    false, code, List.of(), Set.of(), Set.of(), false, "INSECURE_URL", "HTTPS is required."));
+                    false, code, List.of(), Set.of(), Set.of(), false, null, "INSECURE_URL", "HTTPS is required."));
         }
 
         JsonObject body = new JsonObject();
@@ -158,18 +160,19 @@ public final class RewardApiClient {
                     Set<String> unlocks = new LinkedHashSet<>(getStringList(obj, "unlocks"));
                     Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
                     boolean isDev = getBool(obj, "isDev", false);
+                    List<RewardDefinition> catalog = getCatalog(obj);
                     String errCode = getString(obj, "code");
                     String errMsg = getString(obj, "error");
                     if (ok) {
-                        return new ClaimResult(true, getString(obj, "code"), newlyUnlocked, unlocks, devUnlocks, isDev, null, null);
+                        return new ClaimResult(true, getString(obj, "code"), newlyUnlocked, unlocks, devUnlocks, isDev, catalog, null, null);
                     }
-                    return new ClaimResult(false, code, newlyUnlocked, unlocks, devUnlocks, isDev,
+                    return new ClaimResult(false, code, newlyUnlocked, unlocks, devUnlocks, isDev, catalog,
                             errCode != null ? errCode : "HTTP_" + res.statusCode(),
                             errMsg != null ? errMsg : "Code claim failed (" + res.statusCode() + ").");
                 })
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /claim failed: {}", ex.getMessage());
-                    return new ClaimResult(false, code, List.of(), Set.of(), Set.of(), false,
+                    return new ClaimResult(false, code, List.of(), Set.of(), Set.of(), false, null,
                             "OFFLINE", "Could not reach Buildscape Insider Rewards API.");
                 });
     }
@@ -177,7 +180,7 @@ public final class RewardApiClient {
     public CompletableFuture<UnlocksResult> fetchUnlocks(UUID uuid, String username) {
         if (uuid == null) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, "INVALID_REQUEST", "UUID required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, "INVALID_REQUEST", "UUID required."));
         }
         StringBuilder urlBuilder = new StringBuilder(resolveBaseUrl())
                 .append("/unlocks?uuid=").append(encode(uuid.toString()));
@@ -187,7 +190,7 @@ public final class RewardApiClient {
         String url = urlBuilder.toString();
         if (!isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, "INSECURE_URL", "HTTPS is required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, "INSECURE_URL", "HTTPS is required."));
         }
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -205,14 +208,15 @@ public final class RewardApiClient {
                         Set<String> unlocks = new LinkedHashSet<>(getStringList(obj, "unlocks"));
                         Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
                         boolean isDev = getBool(obj, "isDev", false);
-                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, null, null);
+                        List<RewardDefinition> catalog = getCatalog(obj);
+                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, null, null);
                     }
-                    return new UnlocksResult(false, Set.of(), Set.of(), false,
+                    return new UnlocksResult(false, Set.of(), Set.of(), false, null,
                             getString(obj, "code"), getString(obj, "error"));
                 })
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, "OFFLINE", ex.getMessage());
+                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, "OFFLINE", ex.getMessage());
                 });
     }
 
@@ -255,6 +259,13 @@ public final class RewardApiClient {
         } catch (Exception ignored) {
             return fallback;
         }
+    }
+
+    private static List<RewardDefinition> getCatalog(JsonObject obj) {
+        if (obj == null || !obj.has("catalog") || !obj.get("catalog").isJsonArray()) {
+            return null;
+        }
+        return RewardRegistry.parseCatalogJson(obj.getAsJsonArray("catalog"));
     }
 
     private static List<String> getStringList(JsonObject obj, String key) {

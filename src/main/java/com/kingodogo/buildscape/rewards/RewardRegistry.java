@@ -1,11 +1,19 @@
 package com.kingodogo.buildscape.rewards;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -16,9 +24,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Central registry of DGA Code rewards, DEV-only restricted decor blocks, and core developer UUIDs.
+ * Central registry of Insider Rewards, DEV-only restricted decor blocks, and core developer UUIDs.
+ * Defaults are loaded from {@code data/buildscape/rewards.json} and can be updated dynamically at runtime
+ * from the Buildscape Rewards API catalog.
  */
 public final class RewardRegistry {
+
+    private static final String DEFAULT_REWARDS_RESOURCE = "/data/buildscape/rewards.json";
 
     /**
      * Hardcoded core developer UUIDs that always retain dev access even when offline.
@@ -27,52 +39,116 @@ public final class RewardRegistry {
             UUID.fromString("b9bdebb4-b918-405b-af78-4148515513f3") // Kyroxova
     );
 
-    private static final List<RewardDefinition> ORDERED_REWARDS = new ArrayList<>();
-    private static final Map<String, RewardDefinition> BY_UNLOCK_ID = new LinkedHashMap<>();
-    private static final Map<String, RewardDefinition> BY_ITEM_ID = new LinkedHashMap<>();
+    private static volatile List<RewardDefinition> orderedRewards = List.of();
+    private static volatile Map<String, RewardDefinition> byUnlockId = Map.of();
+    private static volatile Map<String, RewardDefinition> byItemId = Map.of();
+    private static volatile int catalogVersion = 0;
 
     static {
-        register(new RewardDefinition(
-                "decor_test_1",
-                "buildscape:decor_test_1",
-                "Decor Test 1",
-                "Unlocked via Buildscape Insider Reward",
-                false
-        ));
-        register(new RewardDefinition(
-                "decor_test_2",
-                "buildscape:decor_test_2",
-                "Decor Test 2",
-                "Unlocked via Buildscape Insider Reward",
-                false
-        ));
-        register(new RewardDefinition(
-                "decor_test_3",
-                "buildscape:decor_test_3",
-                "Decor Test 3 (DEV)",
-                "Exclusive developer decor block",
-                true
-        ));
+        loadBundledDefaults();
     }
 
     private RewardRegistry() {}
 
-    private static void register(RewardDefinition def) {
-        ORDERED_REWARDS.add(def);
-        BY_UNLOCK_ID.put(def.unlockId().toLowerCase(Locale.ROOT), def);
-        BY_ITEM_ID.put(def.itemId().toLowerCase(Locale.ROOT), def);
+    private static void loadBundledDefaults() {
+        try (InputStream stream = RewardRegistry.class.getResourceAsStream(DEFAULT_REWARDS_RESOURCE)) {
+            if (stream == null) {
+                BuildscapeCommon.LOGGER.warn("Bundled rewards catalog not found at {}", DEFAULT_REWARDS_RESOURCE);
+                return;
+            }
+            try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                JsonElement root = JsonParser.parseReader(reader);
+                if (root != null && root.isJsonArray()) {
+                    applyCatalogInternal(parseCatalogJson(root.getAsJsonArray()));
+                }
+            }
+        } catch (Exception e) {
+            BuildscapeCommon.LOGGER.warn("Failed to load bundled rewards catalog: {}", e.getMessage());
+        }
+    }
+
+    public static List<RewardDefinition> parseCatalogJson(JsonArray array) {
+        if (array == null) return List.of();
+        List<RewardDefinition> parsed = new ArrayList<>();
+        for (JsonElement el : array) {
+            if (!el.isJsonObject()) continue;
+            JsonObject obj = el.getAsJsonObject();
+            String unlockId = getStr(obj, "unlock_id");
+            String itemId = getStr(obj, "item_id");
+            if (unlockId == null || unlockId.isBlank() || itemId == null || itemId.isBlank()) {
+                continue;
+            }
+            String fullItemId = itemId.contains(":") ? itemId : "buildscape:" + itemId;
+            boolean devOnly = obj.has("dev_only") && !obj.get("dev_only").isJsonNull()
+                    && obj.get("dev_only").getAsBoolean();
+            String displayName = getStr(obj, "display_name");
+            if (displayName == null || displayName.isBlank()) {
+                displayName = unlockId;
+            }
+            String description = getStr(obj, "description");
+            if (description == null || description.isBlank()) {
+                description = devOnly ? "Exclusive developer decor block" : "Unlocked via Buildscape Insider Reward";
+            }
+            parsed.add(new RewardDefinition(unlockId, fullItemId, displayName, description, devOnly));
+        }
+        return parsed;
+    }
+
+    private static String getStr(JsonObject obj, String key) {
+        if (!obj.has(key) || obj.get(key).isJsonNull()) return null;
+        try {
+            return obj.get(key).getAsString().trim();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public static synchronized boolean applyRemoteCatalog(List<RewardDefinition> remote) {
+        if (remote == null) return false;
+        return applyCatalogInternal(remote);
+    }
+
+    private static boolean applyCatalogInternal(List<RewardDefinition> entries) {
+        List<RewardDefinition> nextList = new ArrayList<>();
+        Map<String, RewardDefinition> nextByUnlock = new LinkedHashMap<>();
+        Map<String, RewardDefinition> nextByItem = new LinkedHashMap<>();
+
+        for (RewardDefinition def : entries) {
+            if (def == null || def.unlockId() == null || def.itemId() == null) continue;
+            String unlockKey = def.unlockId().trim().toLowerCase(Locale.ROOT);
+            String itemKey = def.itemId().trim().toLowerCase(Locale.ROOT);
+            if (unlockKey.isEmpty() || itemKey.isEmpty() || nextByUnlock.containsKey(unlockKey)) continue;
+            nextList.add(def);
+            nextByUnlock.put(unlockKey, def);
+            nextByItem.put(itemKey, def);
+        }
+
+        List<RewardDefinition> immutableList = Collections.unmodifiableList(nextList);
+        if (immutableList.equals(orderedRewards)) {
+            return false;
+        }
+        orderedRewards = immutableList;
+        byUnlockId = Collections.unmodifiableMap(nextByUnlock);
+        byItemId = Collections.unmodifiableMap(nextByItem);
+        catalogVersion++;
+        return true;
+    }
+
+    public static int getCatalogVersion() {
+        return catalogVersion;
     }
 
     public static List<RewardDefinition> getAllRewards() {
-        return Collections.unmodifiableList(ORDERED_REWARDS);
+        return orderedRewards;
     }
 
     public static List<RewardDefinition> getVisibleRewards(boolean includeDev) {
+        List<RewardDefinition> snapshot = orderedRewards;
         if (includeDev) {
-            return Collections.unmodifiableList(ORDERED_REWARDS);
+            return snapshot;
         }
         List<RewardDefinition> visible = new ArrayList<>();
-        for (RewardDefinition def : ORDERED_REWARDS) {
+        for (RewardDefinition def : snapshot) {
             if (!def.devOnly()) {
                 visible.add(def);
             }
@@ -82,12 +158,12 @@ public final class RewardRegistry {
 
     public static RewardDefinition getByUnlockId(String unlockId) {
         if (unlockId == null) return null;
-        return BY_UNLOCK_ID.get(unlockId.trim().toLowerCase(Locale.ROOT));
+        return byUnlockId.get(unlockId.trim().toLowerCase(Locale.ROOT));
     }
 
     public static RewardDefinition getByItemId(CommonId id) {
         if (id == null) return null;
-        return BY_ITEM_ID.get(id.toString().toLowerCase(Locale.ROOT));
+        return byItemId.get(id.toString().toLowerCase(Locale.ROOT));
     }
 
     public static RewardDefinition getByItemStack(ItemStack stack) {
@@ -110,7 +186,7 @@ public final class RewardRegistry {
     public static boolean isDevOnlyItemId(String rawId) {
         if (rawId == null || rawId.isBlank()) return false;
         String full = rawId.contains(":") ? rawId : "buildscape:" + rawId;
-        RewardDefinition def = BY_ITEM_ID.get(full.toLowerCase(Locale.ROOT));
+        RewardDefinition def = byItemId.get(full.toLowerCase(Locale.ROOT));
         return def != null && def.devOnly();
     }
 

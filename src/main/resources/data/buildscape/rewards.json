@@ -1,0 +1,23 @@
+[
+  {
+    "unlock_id": "decor_test_1",
+    "item_id": "buildscape:decor_test_1",
+    "display_name": "Decor Test 1",
+    "description": "Unlocked via Buildscape Insider Reward",
+    "dev_only": false
+  },
+  {
+    "unlock_id": "decor_test_2",
+    "item_id": "buildscape:decor_test_2",
+    "display_name": "Decor Test 2",
+    "description": "Unlocked via Buildscape Insider Reward",
+    "dev_only": false
+  },
+  {
+    "unlock_id": "decor_test_3",
+    "item_id": "buildscape:decor_test_3",
+    "display_name": "Decor Test 3 (DEV)",
+    "description": "Exclusive developer decor block",
+    "dev_only": true
+  }
+]

@@ -24,7 +24,7 @@ import static com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.*;
  */
 public final class RewardsTabHelper {
 
-    public static final int REDEMPTION_CARD_H = 44;
+    public static final int REDEMPTION_CARD_H = 30;
     public static final int REWARD_ROW_H = 28;
     public static final int SECTION_GAP = 6;
     private static final int CLAIM_BTN_W = 58;
@@ -32,8 +32,9 @@ public final class RewardsTabHelper {
     private static final long AUTO_REFRESH_COOLDOWN_MS = 15_000L;
 
     private static final Map<String, ItemStack> DISPLAY_STACK_CACHE = new HashMap<>();
+    private static int cachedCatalogVersion = -1;
 
-    private static final String DEFAULT_STATUS_MESSAGE = "Enter a Buildscape Insider Reward code to unlock decor.";
+    private static final String DEFAULT_STATUS_MESSAGE = "";
     private static final int DEFAULT_STATUS_COLOR = 0xFFA0A8B8;
     private static final long STATUS_DISPLAY_MS = 5_000L;
     private static final long STATUS_FADE_MS = 600L;
@@ -46,9 +47,34 @@ public final class RewardsTabHelper {
     private static long lastAutoRefreshMs = 0L;
 
     private static void setTransientStatus(String message, int color) {
-        statusMessage = message;
+        statusMessage = message == null ? "" : message;
         statusColor = color;
         statusClearAtMs = System.currentTimeMillis() + STATUS_DISPLAY_MS;
+    }
+
+    private static float updateAndCheckStatusExpiry(float alpha) {
+        float statusAlpha = alpha;
+        if (statusClearAtMs > 0L) {
+            long now = System.currentTimeMillis();
+            if (now >= statusClearAtMs) {
+                statusMessage = DEFAULT_STATUS_MESSAGE;
+                statusColor = DEFAULT_STATUS_COLOR;
+                statusClearAtMs = 0L;
+            } else {
+                long remaining = statusClearAtMs - now;
+                if (remaining < STATUS_FADE_MS) {
+                    statusAlpha *= Math.max(0.05f, (float) remaining / (float) STATUS_FADE_MS);
+                }
+            }
+        }
+        return statusAlpha;
+    }
+
+    private static int computeInputWidth(int inputX, int claimX, boolean hasStatus) {
+        if (!hasStatus) {
+            return Math.max(60, claimX - 4 - inputX);
+        }
+        return Math.max(72, Math.min(130, (int) ((claimX - 4 - inputX) * 0.44f)));
     }
 
     private RewardsTabHelper() {}
@@ -75,12 +101,16 @@ public final class RewardsTabHelper {
         if (curY + REDEMPTION_CARD_H >= clipY && curY <= clipY + clipH) {
             drawBeveledComponent(graphics, x, curY, w, REDEMPTION_CARD_H, COLOR_PANEL_BG, alpha);
 
+            float statusAlpha = updateAndCheckStatusExpiry(alpha);
+            String curStatus = statusMessage;
+            boolean hasStatus = curStatus != null && !curStatus.isEmpty();
+
             int inputX = x + 6;
             int inputY = curY + 6;
             int inputH = 18;
             int refreshX = x + w - 6 - REFRESH_BTN_W;
             int claimX = refreshX - 4 - CLAIM_BTN_W;
-            int inputW = Math.max(60, claimX - 4 - inputX);
+            int inputW = computeInputWidth(inputX, claimX, hasStatus);
 
             // Code input box
             drawBeveledComponent(graphics, inputX, inputY, inputW, inputH, COLOR_INNER_DARK, alpha);
@@ -136,23 +166,15 @@ public final class RewardsTabHelper {
                 screen.deferredTooltipY = screen.rawMouseY;
             }
 
-            // Inline status line (auto-clears cleanly after delay)
-            float statusAlpha = alpha;
-            if (statusClearAtMs > 0L) {
-                long now = System.currentTimeMillis();
-                if (now >= statusClearAtMs) {
-                    statusMessage = DEFAULT_STATUS_MESSAGE;
-                    statusColor = DEFAULT_STATUS_COLOR;
-                    statusClearAtMs = 0L;
-                } else {
-                    long remaining = statusClearAtMs - now;
-                    if (remaining < STATUS_FADE_MS) {
-                        statusAlpha *= Math.max(0.05f, (float) remaining / (float) STATUS_FADE_MS);
-                    }
+            // Inline status text on the same line next to the input box
+            if (hasStatus) {
+                int statusX = inputX + inputW + 6;
+                int statusMaxW = claimX - 6 - statusX;
+                if (statusMaxW >= 20) {
+                    String msg = BuildScapeConfigScreen.trimTextToWidth(font, curStatus, statusMaxW, false);
+                    drawText(graphics, font, msg, statusX, inputY + 5, applyAlpha(statusColor, statusAlpha));
                 }
             }
-            String msg = BuildScapeConfigScreen.trimTextToWidth(font, statusMessage, w - 12, false);
-            drawText(graphics, font, msg, x + 6, curY + 29, applyAlpha(statusColor, statusAlpha));
         }
 
         curY += REDEMPTION_CARD_H + SECTION_GAP;
@@ -216,12 +238,15 @@ public final class RewardsTabHelper {
             return false;
         }
 
+        updateAndCheckStatusExpiry(1.0f);
+        boolean hasStatus = statusMessage != null && !statusMessage.isEmpty();
+
         int inputX = x + 6;
         int inputY = startY + 6;
         int inputH = 18;
         int refreshX = x + w - 6 - REFRESH_BTN_W;
         int claimX = refreshX - 4 - CLAIM_BTN_W;
-        int inputW = Math.max(60, claimX - 4 - inputX);
+        int inputW = computeInputWidth(inputX, claimX, hasStatus);
 
         if (mouseX >= inputX && mouseX <= inputX + inputW && mouseY >= inputY && mouseY <= inputY + inputH) {
             screen.rewardCodeFocused = true;
@@ -314,6 +339,11 @@ public final class RewardsTabHelper {
     }
 
     private static ItemStack getCachedStack(RewardDefinition def) {
+        int version = RewardRegistry.getCatalogVersion();
+        if (version != cachedCatalogVersion) {
+            DISPLAY_STACK_CACHE.clear();
+            cachedCatalogVersion = version;
+        }
         return DISPLAY_STACK_CACHE.computeIfAbsent(def.itemId(), ignored -> RewardRegistry.createDisplayStack(def));
     }
 }

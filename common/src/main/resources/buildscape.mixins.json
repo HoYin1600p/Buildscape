@@ -54,7 +54,9 @@
     "SulfurCubePassengerDamageMixin",
     "SlotPickupGuardMixin",
     "CraftingMenuMixin",
-    "InventoryMenuMixin"
+    "InventoryMenuMixin",
+    "ItemEntityPickupMixin",
+    "GiveCommandGuardMixin"
   ],
   "client": [
     "HazeParticleRenderStateMixin",

@@ -4862,4 +4862,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         };
     }
 
+    @Override
+    public net.minecraft.world.item.BlockItem createStarBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
+        return new net.minecraft.world.item.BlockItem(block, properties) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, tooltip::add);
+                super.appendHoverText(stack, level, tooltip, flag);
+            }
+        };
+    }
+
 }

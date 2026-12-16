@@ -39,6 +39,11 @@ public class TagTooltipHandler {
         try {
             if (stack == null || stack.isEmpty()) return;
 
+            if (stack.getItem() instanceof BlockItem blockItem
+                    && blockItem.getBlock() instanceof com.kingodogo.buildscape.block.StarBlock) {
+                com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, tooltips::add);
+            }
+
             if (stack.getItem() instanceof FestiveStockingItem) {
                 CompoundTag tag = Services.PLATFORM.getCustomData(stack, false);
                 if (tag != null) {

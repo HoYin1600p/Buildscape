@@ -69,7 +69,7 @@ public class BuildscapeCommands {
                                 .executes(context -> {
                                     CommandSourceStack source = context.getSource();
                                     if (!(source.getEntity() instanceof ServerPlayer player)) {
-                                        Services.PLATFORM.sendCommandFailure(source, "Only players can redeem DGA codes.");
+                                        Services.PLATFORM.sendCommandFailure(source, "Only players can redeem Buildscape Insider Reward codes.");
                                         return 0;
                                     }
                                     String code = StringArgumentType.getString(context, "code").trim();

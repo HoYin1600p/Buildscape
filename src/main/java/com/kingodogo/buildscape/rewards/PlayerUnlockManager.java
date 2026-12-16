@@ -115,6 +115,26 @@ public final class PlayerUnlockManager {
         return clientState.isDev() || !clientState.getDevUnlocks().isEmpty();
     }
 
+    public static boolean clientCanAccess(RewardDefinition def) {
+        if (def == null) return true;
+        if (def.devOnly()) {
+            return clientHasDevAccess();
+        }
+        return clientState.hasUnlock(def.unlockId());
+    }
+
+    public static boolean clientCanAccessItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return true;
+        return clientCanAccess(RewardRegistry.getByItemStack(stack));
+    }
+
+    public static boolean clientCanAccessItemId(String rawId) {
+        if (rawId == null || rawId.isBlank()) return true;
+        String full = rawId.contains(":") ? rawId : "buildscape:" + rawId;
+        RewardDefinition def = RewardRegistry.getByItemId(com.kingodogo.buildscape.util.CommonId.tryParse(full));
+        return clientCanAccess(def);
+    }
+
     public static PlayerUnlockState getServerState(UUID uuid) {
         if (uuid == null) return PlayerUnlockState.EMPTY;
         PlayerUnlockState cached = SERVER_STATES.get(uuid);

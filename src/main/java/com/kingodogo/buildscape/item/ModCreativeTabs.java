@@ -25,8 +25,7 @@ public final class ModCreativeTabs {
         if (id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"))) {
             return true;
         }
-        return com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItemId(id)
-                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientHasDevAccess();
+        return !com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id);
     }
 
     private ModCreativeTabs() {}

@@ -5145,13 +5145,25 @@
     "packed_icicle_block"
   ],
   [
-    "polished_packed_ice"
+    "polished_packed_ice",
+    "polished_packed_ice_stairs",
+    "polished_packed_ice_slab",
+    "polished_packed_ice_vertical_slab",
+    "polished_packed_ice_wall"
   ],
   [
-    "packed_ice_bricks"
+    "packed_ice_bricks",
+    "packed_ice_bricks_stairs",
+    "packed_ice_bricks_slab",
+    "packed_ice_bricks_vertical_slab",
+    "packed_ice_bricks_wall"
   ],
   [
-    "packed_ice_tiles"
+    "packed_ice_tiles",
+    "packed_ice_tiles_stairs",
+    "packed_ice_tiles_slab",
+    "packed_ice_tiles_vertical_slab",
+    "packed_ice_tiles_wall"
   ],
   [
     "chiseled_packed_ice"
@@ -5163,19 +5175,34 @@
     "packed_ice_pillar"
   ],
   [
-    "polished_blue_ice"
+    "polished_blue_ice",
+    "polished_blue_ice_stairs",
+    "polished_blue_ice_slab",
+    "polished_blue_ice_vertical_slab",
+    "polished_blue_ice_wall"
   ],
   [
-    "blue_ice_bricks"
+    "blue_ice_bricks",
+    "blue_ice_bricks_stairs",
+    "blue_ice_bricks_slab",
+    "blue_ice_bricks_vertical_slab",
+    "blue_ice_bricks_wall"
   ],
   [
-    "blue_ice_tiles"
+    "blue_ice_tiles",
+    "blue_ice_tiles_stairs",
+    "blue_ice_tiles_slab",
+    "blue_ice_tiles_vertical_slab",
+    "blue_ice_tiles_wall"
   ],
   [
     "chiseled_blue_ice"
   ],
   [
     "chiseled_blue_ice_bricks"
+  ],
+  [
+    "blue_ice_pillar_block"
   ],
   [
     "peppermint_cloud",

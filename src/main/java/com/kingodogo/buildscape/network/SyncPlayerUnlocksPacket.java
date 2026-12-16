@@ -56,14 +56,14 @@ public final class SyncPlayerUnlocksPacket implements CommonPacket {
 
     @Override
     public void write(FriendlyByteBuf buf) {
-        buf.writeVarInt(Math.min(unlocks.size(), MAX_ENTRIES));
+        buf.writeInt(Math.min(unlocks.size(), MAX_ENTRIES));
         int count = 0;
         for (String id : unlocks) {
             if (count++ >= MAX_ENTRIES) break;
             buf.writeUtf(id, 128);
         }
 
-        buf.writeVarInt(Math.min(devUnlocks.size(), MAX_ENTRIES));
+        buf.writeInt(Math.min(devUnlocks.size(), MAX_ENTRIES));
         count = 0;
         for (String id : devUnlocks) {
             if (count++ >= MAX_ENTRIES) break;

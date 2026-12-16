@@ -35,7 +35,7 @@ public final class RewardsTabHelper {
 
     private static volatile boolean claiming = false;
     private static volatile boolean refreshing = false;
-    private static volatile String statusMessage = "Enter a DGA code to unlock account-bound decor.";
+    private static volatile String statusMessage = "Enter a Buildscape Insider Reward code to unlock decor.";
     private static volatile int statusColor = 0xFFA0A8B8;
     private static long lastAutoRefreshMs = 0L;
 
@@ -82,7 +82,7 @@ public final class RewardsTabHelper {
 
             String rawInput = screen.rewardCodeInput == null ? "" : screen.rewardCodeInput;
             if (rawInput.isEmpty() && !screen.rewardCodeFocused) {
-                drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, "Enter DGA code...", inputW - 10, false),
+                drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, "Enter Insider Reward code...", inputW - 10, false),
                         inputX + 5, inputY + 5, applyAlpha(COLOR_TEXT_MUTED, alpha));
             } else {
                 String visible = BuildScapeConfigScreen.trimTextToWidth(font, rawInput, inputW - 12, true);
@@ -119,7 +119,7 @@ public final class RewardsTabHelper {
             drawCenteredText(graphics, font, refreshing ? "..." : "Sync", refreshX + REFRESH_BTN_W / 2, inputY + 5,
                     applyAlpha(refreshTextCol, alpha));
             if (hoverRefresh) {
-                screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal("Refresh unlocked rewards"));
+                screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal("Refresh Buildscape Insider Rewards"));
                 screen.deferredTooltipX = screen.rawMouseX + 12;
                 screen.deferredTooltipY = screen.rawMouseY;
             }
@@ -206,19 +206,26 @@ public final class RewardsTabHelper {
             return true;
         }
 
-        screen.rewardCodeFocused = false;
-        screen.rewardCodeSelected = false;
-
         if (mouseX >= claimX && mouseX <= claimX + CLAIM_BTN_W && mouseY >= inputY && mouseY <= inputY + inputH) {
+            screen.rewardCodeFocused = true;
             submitClaim(screen);
             return true;
         }
 
         if (mouseX >= refreshX && mouseX <= refreshX + REFRESH_BTN_W && mouseY >= inputY && mouseY <= inputY + inputH) {
+            screen.rewardCodeFocused = true;
             triggerRefresh(false);
             return true;
         }
 
+        if (mouseX >= x && mouseX <= x + w && mouseY >= startY && mouseY <= startY + REDEMPTION_CARD_H) {
+            screen.rewardCodeFocused = true;
+            screen.rewardCodeSelected = false;
+            return true;
+        }
+
+        screen.rewardCodeFocused = false;
+        screen.rewardCodeSelected = false;
         return false;
     }
 
@@ -226,7 +233,7 @@ public final class RewardsTabHelper {
         if (claiming) return;
         String code = screen.rewardCodeInput == null ? "" : screen.rewardCodeInput.trim();
         if (code.isEmpty()) {
-            statusMessage = "Enter a DGA code first.";
+            statusMessage = "Enter an Insider Reward code first.";
             statusColor = 0xFFFF6B6B;
             return;
         }

@@ -36,14 +36,14 @@ public final class RewardRegistry {
                 "decor_test_1",
                 "buildscape:decor_test_1",
                 "Decor Test 1",
-                "Unlocked via DGA Code",
+                "Unlocked via Buildscape Insider Reward",
                 false
         ));
         register(new RewardDefinition(
                 "decor_test_2",
                 "buildscape:decor_test_2",
                 "Decor Test 2",
-                "Unlocked via DGA Code",
+                "Unlocked via Buildscape Insider Reward",
                 false
         ));
         register(new RewardDefinition(

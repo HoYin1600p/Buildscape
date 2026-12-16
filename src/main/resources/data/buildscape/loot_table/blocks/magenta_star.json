@@ -5,8 +5,35 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "buildscape:magenta_star"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:magenta_star",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "buildscape:magenta_star",
+                  "properties": {
+                    "shape": "classic"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:magenta_star",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "buildscape:magenta_star",
+                  "properties": [
+                    "shape"
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [
@@ -17,4 +44,3 @@
     }
   ]
 }
-

@@ -541,7 +541,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         navItems.add(new NavItem("pillars", "▲", "Pillar IDs", "List and customize placed pillar blocks"));
         navItems.add(new NavItem("world", "⚙", "World Settings", "Griefing rules, tree felling, and stacking"));
         navItems.add(new NavItem("system", "ℹ", "System", "Client preferences and mod updates"));
-        navItems.add(new NavItem("rewards", "★", "Rewards", "Redeem DGA codes and view unlocked decor"));
+        navItems.add(new NavItem("rewards", "★", "Insider Rewards", "Redeem Buildscape Insider Reward codes and view unlocked decor"));
         navItems.add(new NavItem("links", "↗", "Links", "Buildscape resources, releases, and support"));
     }
 

@@ -158,7 +158,7 @@ public final class ConfigScreenInputHandler {
             default -> {
                 int viewY = contentY + catHeaderH + 4;
                 int viewH = contentH - catHeaderH - 8;
-                int scrollbarW = 4;
+                int scrollbarW = 6;
                 int scrollbarTrackX = contentX + contentW - scrollbarW - 5;
                 int rowW = (scrollbarTrackX - 6) - (contentX + 6);
                 int rowX = contentX + 6;
@@ -379,11 +379,12 @@ public final class ConfigScreenInputHandler {
             }
         }
         if (s.rewardCodeFocused) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            boolean ctrl = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
+            if (ctrl && keyCode == 65) {
                 s.rewardCodeSelected = true;
                 return true;
             }
-            if ((modifiers & 2) != 0 && keyCode == 86) {
+            if (ctrl && keyCode == 86) {
                 String clipboard = Services.PLATFORM.getClipboardText();
                 String paste = clipboard == null ? "" : clipboard.replaceAll("[\\r\\n]+", "").trim();
                 String base = s.rewardCodeSelected ? "" : (s.rewardCodeInput == null ? "" : s.rewardCodeInput);
@@ -392,7 +393,7 @@ public final class ConfigScreenInputHandler {
                 s.rewardCodeSelected = false;
                 return true;
             }
-            if (keyCode == 259) {
+            if (keyCode == 259 || keyCode == 261) {
                 if (s.rewardCodeSelected) {
                     s.rewardCodeInput = "";
                     s.rewardCodeSelected = false;
@@ -408,6 +409,9 @@ public final class ConfigScreenInputHandler {
             if (keyCode == 256) {
                 s.rewardCodeFocused = false;
                 s.rewardCodeSelected = false;
+                return true;
+            }
+            if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
                 return true;
             }
         }
@@ -519,7 +523,11 @@ public final class ConfigScreenInputHandler {
             }
             return true;
         }
-        if (s.rewardCodeFocused && !Character.isISOControl(codePoint)) {
+        boolean onRewardsTab = s.selectedTabIndex >= 0 && s.selectedTabIndex < s.navItems.size()
+                && "rewards".equals(s.navItems.get(s.selectedTabIndex).id);
+        if ((s.rewardCodeFocused || (onRewardsTab && !s.showColorModal && !s.presetNameFocused && s.focusedSearchField == 0))
+                && !Character.isISOControl(codePoint)) {
+            s.rewardCodeFocused = true;
             String next = s.rewardCodeSelected ? "" : (s.rewardCodeInput == null ? "" : s.rewardCodeInput);
             if (next.length() < 64) {
                 s.rewardCodeInput = next + codePoint;

@@ -40,7 +40,7 @@ public final class DgaCodeClaimService {
         return api.fetchChallenge(uuid, username).thenCompose(challenge -> {
             if (challenge == null || !challenge.ok() || challenge.serverId() == null) {
                 String err = challenge != null && challenge.errorMessage() != null
-                        ? challenge.errorMessage() : "Could not reach Buildscape Codes API.";
+                        ? challenge.errorMessage() : "Could not reach Buildscape Insider Rewards API.";
                 return CompletableFuture.completedFuture(new ClaimOutcome(false, err, List.of()));
             }
 
@@ -77,7 +77,7 @@ public final class DgaCodeClaimService {
                                 names.add(def != null ? def.displayName() : unlockId);
                             }
                             String msg = names.isEmpty()
-                                    ? "Code redeemed! Unlocks synced."
+                                    ? "Reward redeemed! Unlocks synced."
                                     : "Unlocked: " + String.join(", ", names);
                             return new ClaimOutcome(true, msg, result.newlyUnlocked());
                         });

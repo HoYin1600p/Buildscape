@@ -69,7 +69,7 @@ public final class ConfigScreenLifecycleHelper {
         } catch (Exception ignored) {}
 
         String nextId = s.navItems.get(newIndex).id;
-        s.rewardCodeFocused = false;
+        s.rewardCodeFocused = "rewards".equals(nextId);
         s.rewardCodeSelected = false;
         if ("rewards".equals(nextId)) {
             com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper.onTabOpened();

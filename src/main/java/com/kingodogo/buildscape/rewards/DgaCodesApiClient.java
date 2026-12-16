@@ -119,8 +119,8 @@ public final class DgaCodesApiClient {
                             errMsg != null ? errMsg : "Failed to obtain verification challenge.");
                 })
                 .exceptionally(ex -> {
-                    BuildscapeCommon.LOGGER.warn("DGA Codes /challenge failed: {}", ex.getMessage());
-                    return new ChallengeResult(false, null, 0, "OFFLINE", "Could not reach Buildscape Codes API.");
+                    BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /challenge failed: {}", ex.getMessage());
+                    return new ChallengeResult(false, null, 0, "OFFLINE", "Could not reach Buildscape Insider Rewards API.");
                 });
     }
 
@@ -168,9 +168,9 @@ public final class DgaCodesApiClient {
                             errMsg != null ? errMsg : "Code claim failed (" + res.statusCode() + ").");
                 })
                 .exceptionally(ex -> {
-                    BuildscapeCommon.LOGGER.warn("DGA Codes /claim failed: {}", ex.getMessage());
+                    BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /claim failed: {}", ex.getMessage());
                     return new ClaimResult(false, code, List.of(), Set.of(), Set.of(), false,
-                            "OFFLINE", "Could not reach Buildscape Codes API.");
+                            "OFFLINE", "Could not reach Buildscape Insider Rewards API.");
                 });
     }
 

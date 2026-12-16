@@ -170,6 +170,13 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
         return InteractionResult.SUCCESS;
     }
 
+    public static void appendShapeTooltip(ItemStack stack, java.util.function.Consumer<Component> tooltip) {
+        StarShape shape = Services.PLATFORM.getStarItemShape(stack);
+        if (shape != null && shape != StarShape.CLASSIC) {
+            tooltip.accept(ComponentHelper.literal("Shape: " + shape.getDisplayName()).withStyle(ChatFormatting.AQUA));
+        }
+    }
+
     @Override
     public void onEntityInside(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (entity instanceof Player player) {

@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/cube_column",
   "textures": {
-    "bottom": "buildscape:block/chiseled_blue_ice_bricks_top",
-    "side": "buildscape:block/blue_ice_pillar",
-    "top": "buildscape:block/chiseled_blue_ice_bricks_top"
+    "end": "buildscape:block/chiseled_blue_ice_bricks_top",
+    "side": "buildscape:block/blue_ice_pillar"
   }
 }

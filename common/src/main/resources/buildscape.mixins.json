@@ -53,7 +53,9 @@
     "ServerRecipeBookMixin",
     "SlotPickupGuardMixin",
     "CraftingMenuMixin",
-    "InventoryMenuMixin"
+    "InventoryMenuMixin",
+    "ItemEntityPickupMixin",
+    "GiveCommandGuardMixin"
   ],
   "client": [
     "BiomeColorsMixin",

@@ -54,6 +54,7 @@ public final class ParticleFactory {
 
     private static void registerAllProviders() {
         register(ModParticles.HAZE.get(), com.kingodogo.buildscape.client.particle.HazeParticle::provider);
+        register(ModParticles.AURORA.get(), com.kingodogo.buildscape.client.particle.AuroraParticle.Provider::new);
         register(ModParticles.GLOW_LIME_SPARKLE.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz, random) -> new SingleQuadParticle(level, x, y, z, dx, dy, dz, sprites.first()) {
                 private final TextureAtlasSprite baseSprite = sprites.first();

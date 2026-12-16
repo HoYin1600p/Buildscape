@@ -248,7 +248,20 @@ public class BlockFactory implements IBlockFactory {
                     AuroriteCrystalBlock.handleNeighborChanged(state, level, pos);
                 }
                 @Override
+                public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
+                    super.onPlace(state, level, pos, oldState, isMoving);
+                    AuroriteCrystalBlock.notifyClientChanged(level, pos, AuroriteCrystalBlock.isAuroraEmitting(state));
+                }
+                @Override
+                public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+                    AuroriteCrystalBlock.notifyClientChanged(level, pos, false);
+                    super.playerWillDestroy(level, pos, state, player);
+                }
+                @Override
                 public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+                    if (AuroriteCrystalBlock.isAuroraEmitting(state)) {
+                        AuroriteCrystalBlock.notifyClientChanged(level, pos, true);
+                    }
                     if (random.nextInt(180) == 0) {
                         AuroriteCrystalBlock.playAmbientChime(state, level, pos, random.nextFloat());
                     }

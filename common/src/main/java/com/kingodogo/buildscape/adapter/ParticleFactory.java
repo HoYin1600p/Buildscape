@@ -27,6 +27,7 @@ public final class ParticleFactory {
 
     public static void registerProviders(Registrar registrar) {
         registrar.register(ModParticles.HAZE.get(), com.kingodogo.buildscape.adapter.client.HazeParticle.Provider::new);
+        registrar.register(ModParticles.AURORA.get(), com.kingodogo.buildscape.adapter.client.AuroraParticle.Provider::new);
         registrar.register(ModParticles.GLOW_LIME_SPARKLE.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new TextureSheetParticle(level, x, y, z, dx, dy, dz) {
                 private final TextureAtlasSprite baseSprite;

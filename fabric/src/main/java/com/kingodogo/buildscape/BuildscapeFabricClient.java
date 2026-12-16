@@ -176,8 +176,14 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
         });
-        ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> HazeBushParticleHandler.onChunkLoad(chunk));
-        ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> HazeBushParticleHandler.onChunkUnload(chunk));
+        ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
+            HazeBushParticleHandler.onChunkLoad(chunk);
+            com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
+        });
+        ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> {
+            HazeBushParticleHandler.onChunkUnload(chunk);
+            com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos());
+        });
         HudRenderCallback.EVENT.register((pose, partialTick) -> {
             Minecraft mc = Minecraft.getInstance();
             ClientEvents.renderOverlay(pose, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());

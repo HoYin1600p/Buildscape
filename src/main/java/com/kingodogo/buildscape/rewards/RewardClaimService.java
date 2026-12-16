@@ -14,11 +14,11 @@ import java.util.concurrent.CompletableFuture;
  * Shared asynchronous claim & refresh pipeline used by both the Config Screen Rewards tab
  * and the {@code /buildscape code <code>} command.
  */
-public final class DgaCodeClaimService {
+public final class RewardClaimService {
 
     public record ClaimOutcome(boolean success, String message, List<String> newlyUnlocked) {}
 
-    private DgaCodeClaimService() {}
+    private RewardClaimService() {}
 
     public static CompletableFuture<ClaimOutcome> claimCodeAsync(String rawCode) {
         String code = rawCode == null ? "" : rawCode.trim();
@@ -36,7 +36,7 @@ public final class DgaCodeClaimService {
             return CompletableFuture.completedFuture(new ClaimOutcome(false, "Could not read Minecraft profile.", List.of()));
         }
 
-        DgaCodesApiClient api = DgaCodesApiClient.getInstance();
+        RewardApiClient api = RewardApiClient.getInstance();
         return api.fetchChallenge(uuid, username).thenCompose(challenge -> {
             if (challenge == null || !challenge.ok() || challenge.serverId() == null) {
                 String err = challenge != null && challenge.errorMessage() != null
@@ -47,9 +47,12 @@ public final class DgaCodeClaimService {
             return CompletableFuture.supplyAsync(() -> Services.PLATFORM.joinSessionServer(challenge.serverId()))
                     .thenCompose(joined -> {
                         if (!joined) {
+                            String detail = ClientSessionBridge.getLastJoinError();
                             return CompletableFuture.completedFuture(new ClaimOutcome(
                                     false,
-                                    "Mojang session verification failed. Are you logged into a valid Minecraft account?",
+                                    detail != null && !detail.isBlank()
+                                            ? detail
+                                            : "Mojang session verification failed. Are you logged into a valid Minecraft account?",
                                     List.of()
                             ));
                         }
@@ -98,7 +101,7 @@ public final class DgaCodeClaimService {
 
         notifyServerRefreshIfConnected();
 
-        return DgaCodesApiClient.getInstance().fetchUnlocks(uuid, username).thenApply(res -> {
+        return RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenApply(res -> {
             if (res == null || !res.ok()) {
                 String msg = (res != null && res.errorMessage() != null && !res.errorMessage().isBlank())
                         ? res.errorMessage() : "Offline — using cached unlocks.";

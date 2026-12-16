@@ -23,25 +23,25 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Asynchronous HTTP client for the Buildscape DGA Codes Cloudflare Worker API.
+ * Asynchronous HTTP client for the Buildscape Rewards Cloudflare Worker API.
  */
-public final class DgaCodesApiClient {
+public final class RewardApiClient {
 
-    private static final String DEFAULT_BASE_URL = "https://buildscape-apis.kyroxova.workers.dev";
+    private static final String DEFAULT_BASE_URL = "https://buildscape.kyroxova.workers.dev";
     private static final int TIMEOUT_SECONDS = 10;
-    private static final DgaCodesApiClient INSTANCE = new DgaCodesApiClient();
+    private static final RewardApiClient INSTANCE = new RewardApiClient();
 
     private final HttpClient httpClient;
     private final Gson gson;
 
-    private DgaCodesApiClient() {
+    private RewardApiClient() {
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(TIMEOUT_SECONDS))
                 .build();
         this.gson = new GsonBuilder().create();
     }
 
-    public static DgaCodesApiClient getInstance() {
+    public static RewardApiClient getInstance() {
         return INSTANCE;
     }
 
@@ -211,7 +211,7 @@ public final class DgaCodesApiClient {
                             getString(obj, "code"), getString(obj, "error"));
                 })
                 .exceptionally(ex -> {
-                    BuildscapeCommon.LOGGER.debug("DGA Codes /unlocks unavailable: {}", ex.getMessage());
+                    BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
                     return new UnlocksResult(false, Set.of(), Set.of(), false, "OFFLINE", ex.getMessage());
                 });
     }

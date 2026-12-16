@@ -1,7 +1,7 @@
 package com.kingodogo.buildscape.network;
 
 import com.kingodogo.buildscape.platform.Services;
-import com.kingodogo.buildscape.rewards.DgaCodeClaimService;
+import com.kingodogo.buildscape.rewards.RewardClaimService;
 import com.kingodogo.buildscape.util.CommonId;
 import com.kingodogo.buildscape.util.ComponentHelper;
 import net.minecraft.client.Minecraft;
@@ -46,7 +46,7 @@ public final class ClaimCodeCommandPacket implements CommonPacket {
             Services.PLATFORM.sendSystemMessage(mc.player,
                     ComponentHelper.literal("\u00a77[Buildscape] Claiming code \u00a7f" + code + "\u00a77..."));
         }
-        DgaCodeClaimService.claimCodeAsync(code).thenAccept(outcome -> {
+        RewardClaimService.claimCodeAsync(code).thenAccept(outcome -> {
             if (mc != null) {
                 mc.execute(() -> {
                     if (mc.player != null) {

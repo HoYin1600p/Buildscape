@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.world.entity.player.Player;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.UUID;
 
@@ -16,6 +17,12 @@ import java.util.UUID;
 public final class ClientSessionBridge {
 
     private ClientSessionBridge() {}
+
+    private static volatile String lastJoinError = null;
+
+    public static String getLastJoinError() {
+        return lastJoinError;
+    }
 
     public static String getCurrentUserName() {
         if (!Services.PLATFORM.isClient()) return null;
@@ -28,49 +35,80 @@ public final class ClientSessionBridge {
     }
 
     public static boolean joinSessionServer(String serverId) {
+        lastJoinError = null;
         if (!Services.PLATFORM.isClient() || serverId == null || serverId.isBlank()) {
+            lastJoinError = "Not on client or invalid challenge.";
             return false;
         }
         try {
             Minecraft mc = Minecraft.getInstance();
             User user = mc.getUser();
             if (user == null) {
+                lastJoinError = "No active Minecraft user session.";
                 return false;
             }
             String accessToken = user.getAccessToken();
             if (accessToken == null || accessToken.isBlank() || "0".equals(accessToken)) {
-                BuildscapeCommon.LOGGER.warn("DGA Codes: No valid Mojang access token in current session.");
+                lastJoinError = "Offline/dev session (no Mojang access token). Log into a valid Minecraft account.";
+                BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards: No valid Mojang access token in current session.");
                 return false;
             }
 
             Object sessionService = resolveSessionService(mc);
             if (sessionService == null) {
-                BuildscapeCommon.LOGGER.warn("DGA Codes: Could not resolve MinecraftSessionService.");
+                lastJoinError = "Could not resolve MinecraftSessionService.";
+                BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards: Could not resolve MinecraftSessionService.");
                 return false;
             }
 
             UUID profileId = PlayerUnlockManager.parseUuid(Services.PLATFORM.getCurrentUserUuid());
-            // Try 1.20.4+ signature: joinServer(UUID, String, String)
-            try {
-                Method joinByUuid = sessionService.getClass().getMethod("joinServer", UUID.class, String.class, String.class);
-                if (profileId != null) {
-                    joinByUuid.invoke(sessionService, profileId, accessToken, serverId);
-                    return true;
-                }
-            } catch (NoSuchMethodException ignored) {
+            // Try 1.20.4+ / 26.x signature: joinServer(UUID, String, String)
+            Method joinByUuid = findMethod(sessionService.getClass(), "joinServer", UUID.class, String.class, String.class);
+            if (joinByUuid != null && profileId != null) {
+                joinByUuid.setAccessible(true);
+                joinByUuid.invoke(sessionService, profileId, accessToken, serverId);
+                return true;
             }
 
             // Fallback to 1.18.2–1.20.2 signature: joinServer(GameProfile, String, String)
             GameProfile profile = resolveUserGameProfile(user, profileId);
-            if (profile != null) {
-                Method joinByProfile = sessionService.getClass().getMethod("joinServer", GameProfile.class, String.class, String.class);
+            Method joinByProfile = findMethod(sessionService.getClass(), "joinServer", GameProfile.class, String.class, String.class);
+            if (profile != null && joinByProfile != null) {
+                joinByProfile.setAccessible(true);
                 joinByProfile.invoke(sessionService, profile, accessToken, serverId);
                 return true;
             }
+
+            lastJoinError = "No compatible joinServer method found on " + sessionService.getClass().getSimpleName();
+        } catch (InvocationTargetException ite) {
+            Throwable cause = ite.getCause() != null ? ite.getCause() : ite;
+            lastJoinError = "Mojang joinServer failed: " + cause.getClass().getSimpleName()
+                    + (cause.getMessage() != null ? " (" + cause.getMessage() + ")" : "");
+            BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards: joinServer failed: {}", cause.toString());
         } catch (Throwable t) {
-            BuildscapeCommon.LOGGER.warn("DGA Codes: joinServer failed: {}", t.getMessage());
+            lastJoinError = "Mojang joinServer failed: " + t.getClass().getSimpleName()
+                    + (t.getMessage() != null ? " (" + t.getMessage() + ")" : "");
+            BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards: joinServer failed: {}", t.toString());
         }
         return false;
+    }
+
+    private static Method findMethod(Class<?> type, String name, Class<?>... params) {
+        Class<?> cur = type;
+        while (cur != null) {
+            try {
+                return cur.getMethod(name, params);
+            } catch (NoSuchMethodException ignored) {
+            }
+            for (Class<?> iface : cur.getInterfaces()) {
+                try {
+                    return iface.getMethod(name, params);
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+            cur = cur.getSuperclass();
+        }
+        return null;
     }
 
     public static String getPlayerProfileName(Player player) {

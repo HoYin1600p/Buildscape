@@ -38,8 +38,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlayerUnlockManager {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final String CACHE_FILE_NAME = "dga_unlocks_cache.json";
-    private static final byte[] CACHE_HMAC_KEY = "buildscape:dga_unlocks:v1:integrity".getBytes(StandardCharsets.UTF_8);
+    private static final String CACHE_FILE_NAME = "rewards_unlocks_cache.json";
+    private static final byte[] CACHE_HMAC_KEY = "buildscape:rewards_unlocks:v1:integrity".getBytes(StandardCharsets.UTF_8);
 
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
     private static final Object CACHE_LOCK = new Object();
@@ -165,7 +165,7 @@ public final class PlayerUnlockManager {
             ));
         }
 
-        DgaCodesApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
+        RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
             if (result == null || !result.ok()) {
                 return;
             }

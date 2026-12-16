@@ -2,7 +2,7 @@ package com.kingodogo.buildscape.cfgscreen.tabs;
 
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.platform.Services;
-import com.kingodogo.buildscape.rewards.DgaCodeClaimService;
+import com.kingodogo.buildscape.rewards.RewardClaimService;
 import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
 import com.kingodogo.buildscape.rewards.RewardDefinition;
 import com.kingodogo.buildscape.rewards.RewardRegistry;
@@ -242,7 +242,7 @@ public final class RewardsTabHelper {
         statusMessage = "Verifying session & claiming code...";
         statusColor = COLOR_ACCENT_GLOW;
 
-        DgaCodeClaimService.claimCodeAsync(code).thenAccept(outcome -> {
+        RewardClaimService.claimCodeAsync(code).thenAccept(outcome -> {
             Minecraft mc = Minecraft.getInstance();
             Runnable apply = () -> {
                 claiming = false;
@@ -272,7 +272,7 @@ public final class RewardsTabHelper {
             statusColor = COLOR_ACCENT_GLOW;
         }
 
-        DgaCodeClaimService.refreshUnlocksAsync().thenAccept(outcome -> {
+        RewardClaimService.refreshUnlocksAsync().thenAccept(outcome -> {
             Minecraft mc = Minecraft.getInstance();
             Runnable apply = () -> {
                 refreshing = false;

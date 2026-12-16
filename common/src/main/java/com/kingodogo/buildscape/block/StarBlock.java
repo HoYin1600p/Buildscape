@@ -162,6 +162,13 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
         return InteractionResult.SUCCESS;
     }
 
+    public static void appendShapeTooltip(ItemStack stack, java.util.function.Consumer<Component> tooltip) {
+        StarShape shape = com.kingodogo.buildscape.rewards.StarShapeItemHelper.getStarItemShape(stack);
+        if (shape != null && shape != StarShape.CLASSIC) {
+            tooltip.accept(ComponentHelper.literal("Shape: " + shape.getDisplayName()).withStyle(ChatFormatting.AQUA));
+        }
+    }
+
     @Override
     public void onEntityInside(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (entity instanceof Player player) {
@@ -189,6 +196,17 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
     }
 
     public List<ItemStack> getReferenceDrops() {
-        return Collections.singletonList(new ItemStack(this));
+        return getReferenceDrops(null);
+    }
+
+    public List<ItemStack> getReferenceDrops(BlockState state) {
+        ItemStack drop = new ItemStack(this);
+        if (state != null && state.hasProperty(SHAPE)) {
+            StarShape shape = state.getValue(SHAPE);
+            if (shape != null && shape != StarShape.CLASSIC) {
+                com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(drop, shape);
+            }
+        }
+        return Collections.singletonList(drop);
     }
 }

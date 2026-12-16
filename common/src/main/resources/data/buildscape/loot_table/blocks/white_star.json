@@ -5,13 +5,42 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "buildscape:white_star"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:white_star",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "buildscape:white_star",
+                  "properties": {
+                    "shape": "classic"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:white_star",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "buildscape:white_star",
+                  "properties": [
+                    "shape"
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ]
 }

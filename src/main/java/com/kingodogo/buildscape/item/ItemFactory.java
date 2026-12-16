@@ -52,6 +52,9 @@ public final class ItemFactory {
         if (block instanceof com.kingodogo.buildscape.block.StringLightBlock) {
             return Services.PLATFORM.createStringLightBlockItem(block, p);
         }
+        if (block instanceof com.kingodogo.buildscape.block.StarBlock) {
+            return Services.PLATFORM.createStarBlockItem(block, p);
+        }
         if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
                 || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
             return new BlockItem(block, p) {

@@ -403,24 +403,49 @@ public final class ConfigScreenInputHandler {
         }
         if (s.rewardCodeFocused) {
             boolean ctrl = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
-            if (ctrl && keyCode == 65) {
+            if (ctrl && keyCode == 65) { // Ctrl+A
                 s.rewardCodeSelected = true;
                 return true;
             }
-            if (ctrl && keyCode == 86) {
+            if (ctrl && keyCode == 67) { // Ctrl+C
+                if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
+                    Minecraft.getInstance().keyboardHandler.setClipboard(s.rewardCodeInput);
+                }
+                return true;
+            }
+            if (ctrl && keyCode == 88) { // Ctrl+X
+                if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
+                    Minecraft.getInstance().keyboardHandler.setClipboard(s.rewardCodeInput);
+                    s.rewardCodeUndo = s.rewardCodeInput;
+                    s.rewardCodeInput = "";
+                    s.rewardCodeSelected = false;
+                }
+                return true;
+            }
+            if (ctrl && keyCode == 86) { // Ctrl+V
                 String clipboard = Services.PLATFORM.getClipboardText();
                 String paste = clipboard == null ? "" : clipboard.replaceAll("[\\r\\n]+", "").trim();
-                String base = s.rewardCodeSelected ? "" : (s.rewardCodeInput == null ? "" : s.rewardCodeInput);
+                s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
+                String base = s.rewardCodeSelected ? "" : s.rewardCodeUndo;
                 String combined = base + paste;
                 s.rewardCodeInput = combined.length() > 64 ? combined.substring(0, 64) : combined;
                 s.rewardCodeSelected = false;
                 return true;
             }
+            if (ctrl && keyCode == 90) { // Ctrl+Z
+                String prev = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
+                s.rewardCodeInput = s.rewardCodeUndo == null ? "" : s.rewardCodeUndo;
+                s.rewardCodeUndo = prev;
+                s.rewardCodeSelected = false;
+                return true;
+            }
             if (keyCode == 259 || keyCode == 261) {
                 if (s.rewardCodeSelected) {
+                    s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
                     s.rewardCodeInput = "";
                     s.rewardCodeSelected = false;
                 } else if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
+                    s.rewardCodeUndo = s.rewardCodeInput;
                     s.rewardCodeInput = s.rewardCodeInput.substring(0, s.rewardCodeInput.length() - 1);
                 }
                 return true;
@@ -554,7 +579,11 @@ public final class ConfigScreenInputHandler {
         if ((s.rewardCodeFocused || (onRewardsTab && !s.showColorModal && !s.presetNameFocused && s.focusedSearchField == 0))
                 && !Character.isISOControl(codePoint)) {
             s.rewardCodeFocused = true;
-            String next = s.rewardCodeSelected ? "" : (s.rewardCodeInput == null ? "" : s.rewardCodeInput);
+            String cur = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
+            if (s.rewardCodeSelected) {
+                s.rewardCodeUndo = cur;
+            }
+            String next = s.rewardCodeSelected ? "" : cur;
             if (next.length() < 64) {
                 s.rewardCodeInput = next + codePoint;
                 s.rewardCodeSelected = false;

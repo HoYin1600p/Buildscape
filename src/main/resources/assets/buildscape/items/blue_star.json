@@ -1,6 +1,20 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "buildscape:item/blue_star"
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "shape",
+    "cases": [
+      {
+        "when": "no_base",
+        "model": {
+          "type": "minecraft:model",
+          "model": "buildscape:item/blue_star_no_base"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "buildscape:item/blue_star"
+    }
   }
 }

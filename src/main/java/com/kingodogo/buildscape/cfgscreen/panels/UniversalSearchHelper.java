@@ -8,26 +8,26 @@ import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
 import com.kingodogo.buildscape.rewards.RewardDefinition;
 import com.kingodogo.buildscape.rewards.RewardRegistry;
 import com.kingodogo.buildscape.util.ComponentHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenDrawing.*;
 import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenMath.*;
 import static com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.*;
 
 /**
- * Universal search header button and modal overlay for {@link BuildScapeConfigScreen}.
- * Indexes tabs, sub-views, particle settings, world rules, system options, visible rewards, and links.
+ * Compact header search icon and clean floating search bar for {@link BuildScapeConfigScreen}.
  */
 public final class UniversalSearchHelper {
 
-    public static final int HEADER_BTN_W = 52;
+    public static final int HEADER_BTN_W = 16;
     public static final int HEADER_BTN_H = 16;
-    private static final int HEADER_BTN_GAP = 6;
+    private static final int HEADER_BTN_GAP = 5;
+    private static final int SEARCH_BAR_H = 22;
     private static final int ROW_H = 24;
     private static final int ROW_GAP = 2;
     private static final int MAX_VISIBLE_ROWS = 6;
@@ -53,6 +53,21 @@ public final class UniversalSearchHelper {
         return headerY + 4;
     }
 
+    /** Draws a crisp 9x9 magnifying glass icon centered at (cx, cy). */
+    private static void drawSearchIcon(Object graphics, int cx, int cy, int color) {
+        // Circle ring (6x6)
+        int ox = cx - 4;
+        int oy = cy - 4;
+        Services.PLATFORM.fill(graphics, ox + 1, oy, ox + 4, oy + 1, color);
+        Services.PLATFORM.fill(graphics, ox + 1, oy + 4, ox + 4, oy + 5, color);
+        Services.PLATFORM.fill(graphics, ox, oy + 1, ox + 1, oy + 4, color);
+        Services.PLATFORM.fill(graphics, ox + 4, oy + 1, ox + 5, oy + 4, color);
+        // Diagonal handle
+        Services.PLATFORM.fill(graphics, ox + 4, oy + 4, ox + 6, oy + 5, color);
+        Services.PLATFORM.fill(graphics, ox + 5, oy + 5, ox + 7, oy + 6, color);
+        Services.PLATFORM.fill(graphics, ox + 6, oy + 6, ox + 8, oy + 7, color);
+    }
+
     public static void renderHeaderButton(BuildScapeConfigScreen s, Object graphics, Font font,
                                           int headerX, int headerY, int headerW,
                                           int mouseX, int mouseY, float alpha) {
@@ -63,10 +78,10 @@ public final class UniversalSearchHelper {
         boolean active = s.universalSearchOpen;
         int bg = active ? COLOR_BTN_BG_ACTIVE : (hover ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG);
         drawBeveledButton(graphics, btnX, btnY, HEADER_BTN_W, HEADER_BTN_H, bg, hover, active, alpha);
-        int textCol = (active || hover) ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER;
-        drawCenteredText(graphics, font, "Search", btnX + HEADER_BTN_W / 2, btnY + 4, applyAlpha(textCol, alpha));
+        int iconCol = applyAlpha((active || hover) ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha);
+        drawSearchIcon(graphics, btnX + HEADER_BTN_W / 2, btnY + HEADER_BTN_H / 2, iconCol);
         if (hover && !s.universalSearchOpen) {
-            s.deferredTooltip = Collections.singletonList(ComponentHelper.literal("Search all tabs & settings (Ctrl+K)"));
+            s.deferredTooltip = Collections.singletonList(ComponentHelper.literal("Search settings"));
             s.deferredTooltipX = s.rawMouseX + 12;
             s.deferredTooltipY = s.rawMouseY;
         }
@@ -127,7 +142,7 @@ public final class UniversalSearchHelper {
                     Math.max(0, i * rowStep - 12), -1, false, false));
         }
 
-        // World settings (2 player rows + 14px divider + 13 world rule rows)
+        // World settings
         String[][] playerRows = {
                 {"Creative Tree Breaker", "Break entire trees at once in Creative mode."},
                 {"Shulker Box Preview", "Preview shulker box inventory contents on hover."}
@@ -170,7 +185,7 @@ public final class UniversalSearchHelper {
                     Math.max(0, i * sysStep - 12), -1, false, false));
         }
 
-        // Visible Insider Rewards (keeps DEV-only hidden from non-devs)
+        // Visible Insider Rewards
         boolean isDev = PlayerUnlockManager.clientHasDevAccess();
         List<RewardDefinition> rewards = RewardRegistry.getVisibleRewards(isDev);
         int rewardsBaseY = RewardsTabHelper.REDEMPTION_CARD_H + RewardsTabHelper.SECTION_GAP;
@@ -221,17 +236,17 @@ public final class UniversalSearchHelper {
 
     private static int[] modalBounds(BuildScapeConfigScreen s) {
         SidePanelLayout layout = s.calculateLayout();
-        int modalW = Math.min(310, Math.max(200, layout.panelW - 24));
-        int modalH = Math.min(206, Math.max(140, layout.panelH - 24));
+        int modalW = Math.min(286, Math.max(196, layout.panelW - 44));
+        int modalH = Math.min(182, Math.max(120, layout.panelH - 36));
         int modalX = layout.panelX + (layout.panelW - modalW) / 2;
-        int modalY = layout.panelY + (layout.panelH - modalH) / 2;
+        int modalY = layout.panelY + 34;
         return new int[]{modalX, modalY, modalW, modalH};
     }
 
     public static void render(BuildScapeConfigScreen s, Object graphics, Font font, int mouseX, int mouseY, float alpha) {
         int effW = s.getEffectiveWidth();
         int effH = s.getEffectiveHeight();
-        Services.PLATFORM.fill(graphics, 0, 0, effW, effH, applyAlpha(0xA8000000, alpha));
+        Services.PLATFORM.fill(graphics, 0, 0, effW, effH, applyAlpha(0x88000000, alpha));
 
         int[] b = modalBounds(s);
         int modalX = b[0];
@@ -239,107 +254,100 @@ public final class UniversalSearchHelper {
         int modalW = b[2];
         int modalH = b[3];
 
-        drawBeveledComponent(graphics, modalX, modalY, modalW, modalH, COLOR_PANEL_BG, alpha);
+        // Clean search bar at the top (no title header)
+        int barX = modalX;
+        int barY = modalY;
+        int barW = modalW;
+        int barH = SEARCH_BAR_H;
+        drawBeveledComponent(graphics, barX, barY, barW, barH, COLOR_INNER_DARK, alpha);
+        int borderCol = applyAlpha(s.universalSearchFocused ? COLOR_ROW_BORDER : COLOR_FRAME_BLACK, alpha);
+        drawBorder(graphics, barX, barY, barW, barH, borderCol);
 
-        // Header bar
-        int headH = 22;
-        drawBeveledComponent(graphics, modalX + 4, modalY + 4, modalW - 8, headH, COLOR_PANEL_BG, alpha);
-        drawText(graphics, font, "UNIVERSAL SEARCH", modalX + 10, modalY + 11, applyAlpha(COLOR_TEXT_WHITE, alpha));
-
-        int closeSize = 14;
-        int closeX = modalX + modalW - closeSize - 8;
-        int closeY = modalY + 8;
-        boolean hoverClose = mouseX >= closeX && mouseX <= closeX + closeSize && mouseY >= closeY && mouseY <= closeY + closeSize;
-        drawBeveledButton(graphics, closeX, closeY, closeSize, closeSize,
-                hoverClose ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverClose, false, alpha);
-        drawCenteredText(graphics, font, "✕", closeX + closeSize / 2, closeY + 3,
-                applyAlpha(hoverClose ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
-
-        // Search input row
-        int inputX = modalX + 8;
-        int inputY = modalY + headH + 8;
-        int inputH = 18;
-        int clearW = 18;
-        int inputW = modalW - 16 - (s.universalSearchQuery.isEmpty() ? 0 : clearW + 4);
-
-        drawBeveledComponent(graphics, inputX, inputY, inputW, inputH, COLOR_INNER_DARK, alpha);
-        if (s.universalSearchFocused) {
-            int accent = applyAlpha(COLOR_ACCENT, alpha);
-            Services.PLATFORM.fill(graphics, inputX, inputY, inputX + inputW, inputY + 1, accent);
-            Services.PLATFORM.fill(graphics, inputX, inputY + inputH - 1, inputX + inputW, inputY + inputH, accent);
-            Services.PLATFORM.fill(graphics, inputX, inputY, inputX + 1, inputY + inputH, accent);
-            Services.PLATFORM.fill(graphics, inputX + inputW - 1, inputY, inputX + inputW, inputY + inputH, accent);
-        }
+        drawSearchIcon(graphics, barX + 12, barY + barH / 2, applyAlpha(COLOR_TEXT_MUTED, alpha));
 
         String raw = s.universalSearchQuery == null ? "" : s.universalSearchQuery;
-        if (raw.isEmpty() && !s.universalSearchFocused) {
-            drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, "Search settings, rules, rewards...", inputW - 10, false),
-                    inputX + 5, inputY + 5, applyAlpha(COLOR_TEXT_MUTED, alpha));
-        } else {
-            String visible = BuildScapeConfigScreen.trimTextToWidth(font, raw, inputW - 12, true);
-            if (s.universalSearchSelected && !visible.isEmpty()) {
-                int selW = Math.min(inputW - 8, font.width(visible) + 2);
-                Services.PLATFORM.fill(graphics, inputX + 4, inputY + 3, inputX + 4 + selW, inputY + inputH - 3,
-                        applyAlpha(0xFF2D5B88, alpha));
-            }
-            drawText(graphics, font, visible, inputX + 5, inputY + 5, applyAlpha(COLOR_TEXT_WHITE, alpha));
-            if (s.universalSearchFocused && !s.universalSearchSelected && (System.currentTimeMillis() / 500L) % 2L == 0L) {
-                int cursorX = Math.min(inputX + inputW - 5, inputX + 5 + font.width(visible));
-                Services.PLATFORM.fill(graphics, cursorX, inputY + 4, cursorX + 1, inputY + inputH - 4,
+        boolean hasQuery = !raw.isEmpty();
+        int clearW = 14;
+        int textX = barX + 23;
+        int textMaxW = barW - 28 - (hasQuery ? clearW + 4 : 0);
+        int textY = barY + (barH - 8) / 2;
+
+        if (!hasQuery) {
+            drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, "Search settings", textMaxW, false),
+                    textX, textY, applyAlpha(COLOR_TEXT_MUTED, alpha));
+            if (s.universalSearchFocused && (System.currentTimeMillis() / 500L) % 2L == 0L) {
+                Services.PLATFORM.fill(graphics, textX, barY + 5, textX + 1, barY + barH - 5,
                         applyAlpha(COLOR_ACCENT_GLOW, alpha));
             }
+        } else {
+            String visible = BuildScapeConfigScreen.trimTextToWidth(font, raw, textMaxW, true);
+            if (s.universalSearchSelected && !visible.isEmpty()) {
+                int selW = Math.min(textMaxW, font.width(visible) + 2);
+                Services.PLATFORM.fill(graphics, textX - 1, barY + 4, textX - 1 + selW, barY + barH - 4,
+                        applyAlpha(0xFF2D5B88, alpha));
+            }
+            drawText(graphics, font, visible, textX, textY, applyAlpha(COLOR_TEXT_WHITE, alpha));
+            if (s.universalSearchFocused && !s.universalSearchSelected && (System.currentTimeMillis() / 500L) % 2L == 0L) {
+                int cursorX = Math.min(textX + textMaxW, textX + font.width(visible));
+                Services.PLATFORM.fill(graphics, cursorX, barY + 5, cursorX + 1, barY + barH - 5,
+                        applyAlpha(COLOR_ACCENT_GLOW, alpha));
+            }
+
+            int clearX = barX + barW - clearW - 5;
+            int clearY = barY + (barH - clearW) / 2;
+            boolean hoverClear = mouseX >= clearX && mouseX <= clearX + clearW && mouseY >= clearY && mouseY <= clearY + clearW;
+            drawCenteredText(graphics, font, "✕", clearX + clearW / 2, clearY + 3,
+                    applyAlpha(hoverClear ? COLOR_TEXT_WHITE : COLOR_TEXT_MUTED, alpha));
         }
 
-        if (!raw.isEmpty()) {
-            int clearX = inputX + inputW + 4;
-            boolean hoverClear = mouseX >= clearX && mouseX <= clearX + clearW && mouseY >= inputY && mouseY <= inputY + inputH;
-            drawBeveledButton(graphics, clearX, inputY, clearW, inputH, hoverClear ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverClear, false, alpha);
-            drawCenteredText(graphics, font, "✕", clearX + clearW / 2, inputY + 5, applyAlpha(COLOR_TEXT_SILVER, alpha));
-        }
-
-        // Results area
-        int listX = modalX + 8;
-        int listY = inputY + inputH + 6;
-        int listW = modalW - 16;
-        int listH = modalY + modalH - 8 - listY;
-
+        // Results dropdown directly below search bar
         List<SearchEntry> matches = getMatches(raw);
+        int listX = modalX;
+        int listY = barY + barH + 4;
+        int listW = modalW;
+        int maxListH = modalH - barH - 4;
+        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, maxListH / (ROW_H + ROW_GAP)));
+        int visibleCount = matches.isEmpty() ? 1 : Math.min(matches.size(), maxVisible);
+        int actualListH = matches.isEmpty() ? 32 : visibleCount * (ROW_H + ROW_GAP) + 6;
+
+        drawBeveledComponent(graphics, listX, listY, listW, actualListH, COLOR_PANEL_BG, alpha);
+
         if (matches.isEmpty()) {
-            drawBeveledComponent(graphics, listX, listY, listW, listH, COLOR_INNER_DARK, alpha);
-            drawCenteredText(graphics, font, "No matching settings found", listX + listW / 2, listY + listH / 2 - 4,
+            drawCenteredText(graphics, font, "No matching settings", listX + listW / 2, listY + actualListH / 2 - 4,
                     applyAlpha(COLOR_TEXT_MUTED, alpha));
             return;
         }
 
         s.universalSearchHighlight = Math.max(0, Math.min(matches.size() - 1, s.universalSearchHighlight));
-        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, listH / (ROW_H + ROW_GAP)));
         int maxScroll = Math.max(0, matches.size() - maxVisible);
         s.universalSearchScroll = Math.max(0, Math.min(maxScroll, s.universalSearchScroll));
 
-        enableGuiScissor(graphics, listX, listY, listW, listH);
+        int innerX = listX + 4;
+        int innerW = listW - 8;
+        enableGuiScissor(graphics, innerX, listY + 3, innerW, actualListH - 6);
         for (int i = s.universalSearchScroll; i < Math.min(matches.size(), s.universalSearchScroll + maxVisible); i++) {
             SearchEntry entry = matches.get(i);
-            int rowY = listY + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
-            boolean hovered = mouseX >= listX && mouseX <= listX + listW && mouseY >= rowY && mouseY <= rowY + ROW_H;
+            int rowY = listY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
+            boolean hovered = mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H;
             if (hovered) {
                 s.universalSearchHighlight = i;
             }
             boolean selected = i == s.universalSearchHighlight;
-            int bg = selected ? COLOR_BTN_BG_ACTIVE : (hovered ? COLOR_BTN_BG_HOVER : COLOR_PANEL_BG);
-            drawBeveledComponent(graphics, listX, rowY, listW, ROW_H, bg, alpha);
+            int bg = selected ? COLOR_BTN_BG_ACTIVE : (hovered ? COLOR_BTN_BG_HOVER : COLOR_INNER_DARK);
+            drawBeveledComponent(graphics, innerX, rowY, innerW, ROW_H, bg, alpha);
 
-            int badgeW = Math.max(46, font.width(entry.tabLabel()) + 10);
-            int badgeX = listX + listW - badgeW - 6;
+            int badgeW = Math.max(44, font.width(entry.tabLabel()) + 10);
+            int badgeX = innerX + innerW - badgeW - 5;
             int badgeY = rowY + (ROW_H - 13) / 2;
             drawBeveledButton(graphics, badgeX, badgeY, badgeW, 13, COLOR_BTN_BG, false, selected, alpha);
             drawCenteredText(graphics, font, entry.tabLabel(), badgeX + badgeW / 2, badgeY + 2,
                     applyAlpha(selected ? COLOR_ACCENT : COLOR_TEXT_SILVER, alpha));
 
-            int textW = Math.max(20, badgeX - (listX + 8) - 6);
+            int textW = Math.max(20, badgeX - (innerX + 7) - 6);
             drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.title(), textW, false),
-                    listX + 8, rowY + 4, applyAlpha(COLOR_TEXT_WHITE, alpha));
+                    innerX + 7, rowY + 4, applyAlpha(COLOR_TEXT_WHITE, alpha));
             drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.description(), textW, false),
-                    listX + 8, rowY + 14, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                    innerX + 7, rowY + 14, applyAlpha(COLOR_TEXT_MUTED, alpha));
         }
         disableGuiScissor(graphics);
     }
@@ -351,30 +359,18 @@ public final class UniversalSearchHelper {
         int modalW = b[2];
         int modalH = b[3];
 
-        if (mouseX < modalX || mouseX > modalX + modalW || mouseY < modalY || mouseY > modalY + modalH) {
-            close(s);
-            return true;
-        }
+        int barX = modalX;
+        int barY = modalY;
+        int barW = modalW;
+        int barH = SEARCH_BAR_H;
 
-        int headH = 22;
-        int closeSize = 14;
-        int closeX = modalX + modalW - closeSize - 8;
-        int closeY = modalY + 8;
-        if (mouseX >= closeX && mouseX <= closeX + closeSize && mouseY >= closeY && mouseY <= closeY + closeSize) {
-            close(s);
-            return true;
-        }
-
-        int inputX = modalX + 8;
-        int inputY = modalY + headH + 8;
-        int inputH = 18;
-        int clearW = 18;
         boolean hasQuery = s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty();
-        int inputW = modalW - 16 - (hasQuery ? clearW + 4 : 0);
-
         if (hasQuery) {
-            int clearX = inputX + inputW + 4;
-            if (mouseX >= clearX && mouseX <= clearX + clearW && mouseY >= inputY && mouseY <= inputY + inputH) {
+            int clearW = 14;
+            int clearX = barX + barW - clearW - 5;
+            int clearY = barY + (barH - clearW) / 2;
+            if (mouseX >= clearX && mouseX <= clearX + clearW && mouseY >= clearY && mouseY <= clearY + clearW) {
+                s.universalSearchUndo = s.universalSearchQuery;
                 s.universalSearchQuery = "";
                 s.universalSearchSelected = false;
                 s.universalSearchHighlight = 0;
@@ -384,22 +380,31 @@ public final class UniversalSearchHelper {
             }
         }
 
-        if (mouseX >= inputX && mouseX <= inputX + inputW && mouseY >= inputY && mouseY <= inputY + inputH) {
+        if (mouseX >= barX && mouseX <= barX + barW && mouseY >= barY && mouseY <= barY + barH) {
             s.universalSearchFocused = true;
             s.universalSearchSelected = false;
             return true;
         }
 
-        int listX = modalX + 8;
-        int listY = inputY + inputH + 6;
-        int listW = modalW - 16;
-        int listH = modalY + modalH - 8 - listY;
-
         List<SearchEntry> matches = getMatches(s.universalSearchQuery);
-        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, listH / (ROW_H + ROW_GAP)));
+        int listX = modalX;
+        int listY = barY + barH + 4;
+        int listW = modalW;
+        int maxListH = modalH - barH - 4;
+        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, maxListH / (ROW_H + ROW_GAP)));
+        int visibleCount = matches.isEmpty() ? 1 : Math.min(matches.size(), maxVisible);
+        int actualListH = matches.isEmpty() ? 32 : visibleCount * (ROW_H + ROW_GAP) + 6;
+
+        if (mouseX < listX || mouseX > listX + listW || mouseY < listY || mouseY > listY + actualListH) {
+            close(s);
+            return true;
+        }
+
+        int innerX = listX + 4;
+        int innerW = listW - 8;
         for (int i = s.universalSearchScroll; i < Math.min(matches.size(), s.universalSearchScroll + maxVisible); i++) {
-            int rowY = listY + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
-            if (mouseX >= listX && mouseX <= listX + listW && mouseY >= rowY && mouseY <= rowY + ROW_H) {
+            int rowY = listY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
+            if (mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H) {
                 activate(s, matches.get(i));
                 return true;
             }
@@ -410,8 +415,8 @@ public final class UniversalSearchHelper {
     public static boolean handleScroll(BuildScapeConfigScreen s, double delta) {
         List<SearchEntry> matches = getMatches(s.universalSearchQuery);
         int[] b = modalBounds(s);
-        int listH = b[3] - 22 - 8 - 18 - 14;
-        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, listH / (ROW_H + ROW_GAP)));
+        int maxListH = b[3] - SEARCH_BAR_H - 4;
+        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, maxListH / (ROW_H + ROW_GAP)));
         int maxScroll = Math.max(0, matches.size() - maxVisible);
         s.universalSearchScroll = Math.max(0, Math.min(maxScroll, s.universalSearchScroll - (int) Math.signum(delta)));
         return true;
@@ -431,10 +436,28 @@ public final class UniversalSearchHelper {
             s.universalSearchSelected = true;
             return true;
         }
+        if (ctrl && keyCode == 67) { // Ctrl+C
+            if (s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty()) {
+                Minecraft.getInstance().keyboardHandler.setClipboard(s.universalSearchQuery);
+            }
+            return true;
+        }
+        if (ctrl && keyCode == 88) { // Ctrl+X
+            if (s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty()) {
+                Minecraft.getInstance().keyboardHandler.setClipboard(s.universalSearchQuery);
+                s.universalSearchUndo = s.universalSearchQuery;
+                s.universalSearchQuery = "";
+                s.universalSearchSelected = false;
+                s.universalSearchHighlight = 0;
+                s.universalSearchScroll = 0;
+            }
+            return true;
+        }
         if (ctrl && keyCode == 86) { // Ctrl+V
             String clipboard = Services.PLATFORM.getClipboardText();
             String paste = clipboard == null ? "" : clipboard.replaceAll("[\\r\\n]+", " ").trim();
-            String base = s.universalSearchSelected ? "" : (s.universalSearchQuery == null ? "" : s.universalSearchQuery);
+            s.universalSearchUndo = s.universalSearchQuery == null ? "" : s.universalSearchQuery;
+            String base = s.universalSearchSelected ? "" : s.universalSearchUndo;
             String combined = base + paste;
             s.universalSearchQuery = combined.length() > 64 ? combined.substring(0, 64) : combined;
             s.universalSearchSelected = false;
@@ -442,11 +465,22 @@ public final class UniversalSearchHelper {
             s.universalSearchScroll = 0;
             return true;
         }
+        if (ctrl && keyCode == 90) { // Ctrl+Z
+            String prev = s.universalSearchQuery == null ? "" : s.universalSearchQuery;
+            s.universalSearchQuery = s.universalSearchUndo == null ? "" : s.universalSearchUndo;
+            s.universalSearchUndo = prev;
+            s.universalSearchSelected = false;
+            s.universalSearchHighlight = 0;
+            s.universalSearchScroll = 0;
+            return true;
+        }
         if (keyCode == 259 || keyCode == 261) { // Backspace / Delete
             if (s.universalSearchSelected) {
+                s.universalSearchUndo = s.universalSearchQuery == null ? "" : s.universalSearchQuery;
                 s.universalSearchQuery = "";
                 s.universalSearchSelected = false;
             } else if (s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty()) {
+                s.universalSearchUndo = s.universalSearchQuery;
                 s.universalSearchQuery = s.universalSearchQuery.substring(0, s.universalSearchQuery.length() - 1);
             }
             s.universalSearchHighlight = 0;
@@ -474,7 +508,11 @@ public final class UniversalSearchHelper {
 
     public static boolean handleCharTyped(BuildScapeConfigScreen s, char codePoint) {
         if (Character.isISOControl(codePoint)) return true;
-        String base = s.universalSearchSelected ? "" : (s.universalSearchQuery == null ? "" : s.universalSearchQuery);
+        String cur = s.universalSearchQuery == null ? "" : s.universalSearchQuery;
+        if (s.universalSearchSelected) {
+            s.universalSearchUndo = cur;
+        }
+        String base = s.universalSearchSelected ? "" : cur;
         if (base.length() < 64) {
             s.universalSearchQuery = base + codePoint;
             s.universalSearchSelected = false;
@@ -486,8 +524,8 @@ public final class UniversalSearchHelper {
 
     private static void ensureHighlightVisible(BuildScapeConfigScreen s) {
         int[] b = modalBounds(s);
-        int listH = b[3] - 22 - 8 - 18 - 14;
-        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, listH / (ROW_H + ROW_GAP)));
+        int maxListH = b[3] - SEARCH_BAR_H - 4;
+        int maxVisible = Math.max(1, Math.min(MAX_VISIBLE_ROWS, maxListH / (ROW_H + ROW_GAP)));
         if (s.universalSearchHighlight < s.universalSearchScroll) {
             s.universalSearchScroll = s.universalSearchHighlight;
         } else if (s.universalSearchHighlight >= s.universalSearchScroll + maxVisible) {

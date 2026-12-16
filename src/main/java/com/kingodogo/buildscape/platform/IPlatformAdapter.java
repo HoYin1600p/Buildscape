@@ -726,6 +726,10 @@ public interface IPlatformAdapter {
         return new net.minecraft.world.item.BlockItem(block, properties);
     }
 
+    default net.minecraft.world.item.BlockItem createStarBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
+        return new net.minecraft.world.item.BlockItem(block, properties);
+    }
+
     default boolean hasVanillaRegistryEntry(String path) {
         return false;
     }

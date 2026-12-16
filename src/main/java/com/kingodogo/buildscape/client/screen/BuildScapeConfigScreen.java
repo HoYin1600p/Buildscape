@@ -251,11 +251,13 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public double maxScroll = 0.0;
     public boolean isDraggingScrollbar = false;
     public String rewardCodeInput = "";
+    public String rewardCodeUndo = "";
     public boolean rewardCodeFocused = false;
     public boolean rewardCodeSelected = false;
     public boolean universalSearchOpen = false;
     public boolean universalSearchFocused = false;
     public String universalSearchQuery = "";
+    public String universalSearchUndo = "";
     public boolean universalSearchSelected = false;
     public int universalSearchHighlight = 0;
     public int universalSearchScroll = 0;

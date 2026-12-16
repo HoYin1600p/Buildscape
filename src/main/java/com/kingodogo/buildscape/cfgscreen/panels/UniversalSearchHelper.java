@@ -121,11 +121,11 @@ public final class UniversalSearchHelper {
         String raw = s.universalSearchQuery == null ? "" : s.universalSearchQuery;
         boolean hasQuery = !raw.isEmpty();
         int clearW = 12;
-        int clearX = barX + barW - 22;
+        int clearX = barX + barW - 27;
         int clearY = barY + (barH - clearW) / 2;
 
         int textX = barX + 7;
-        int rightReserve = hasQuery ? 25 : 17;
+        int rightReserve = hasQuery ? 30 : 17;
         int textMaxW = Math.max(16, barW - 7 - rightReserve);
         int textY = barY + (barH - 8) / 2;
 
@@ -363,7 +363,7 @@ public final class UniversalSearchHelper {
         boolean hasQuery = s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty();
         if (hasQuery) {
             int clearW = 12;
-            int clearX = barX + barW - 22;
+            int clearX = barX + barW - 27;
             int clearY = barY + (barH - clearW) / 2;
             if (mouseX >= clearX && mouseX <= clearX + clearW && mouseY >= clearY && mouseY <= clearY + clearW) {
                 s.universalSearchUndo = s.universalSearchQuery;

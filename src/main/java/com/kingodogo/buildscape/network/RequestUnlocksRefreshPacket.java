@@ -46,6 +46,6 @@ public final class RequestUnlocksRefreshPacket implements CommonPacket {
             return;
         }
         data.putLong(LAST_REFRESH_TIME, now);
-        PlayerUnlockManager.refreshServerPlayerAsync(serverPlayer);
+        PlayerUnlockManager.refreshServerPlayerAsync(serverPlayer, false);
     }
 }

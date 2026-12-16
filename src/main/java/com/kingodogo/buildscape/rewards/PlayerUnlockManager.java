@@ -100,11 +100,40 @@ public final class PlayerUnlockManager {
     }
 
     public static void updateClientState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
-        clientState = new PlayerUnlockState(unlocks, devUnlocks, isDev, System.currentTimeMillis());
+        PlayerUnlockState prev = clientState;
+        PlayerUnlockState next = new PlayerUnlockState(unlocks, devUnlocks, isDev, System.currentTimeMillis());
+        clientState = next;
+        if (prev.isDev() != next.isDev()
+                || !prev.getUnlocks().equals(next.getUnlocks())
+                || !prev.getDevUnlocks().equals(next.getDevUnlocks())) {
+            invalidateCreativeTabsCache();
+        }
     }
 
     public static void clearClientState() {
+        boolean hadState = clientState != PlayerUnlockState.EMPTY;
         clientState = PlayerUnlockState.EMPTY;
+        if (hadState) {
+            invalidateCreativeTabsCache();
+        }
+    }
+
+    private static void invalidateCreativeTabsCache() {
+        if (!Services.PLATFORM.isClient()) return;
+        try {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc == null) return;
+            mc.execute(() -> {
+                try {
+                    Class<?> tabsClass = Class.forName("net.minecraft.world.item.CreativeModeTabs");
+                    java.lang.reflect.Field f = tabsClass.getDeclaredField("CACHED_PARAMETERS");
+                    f.setAccessible(true);
+                    f.set(null, null);
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 
     public static boolean clientHasDevAccess() {
@@ -150,19 +179,25 @@ public final class PlayerUnlockManager {
     }
 
     public static void refreshServerPlayerAsync(ServerPlayer player) {
+        refreshServerPlayerAsync(player, true);
+    }
+
+    public static void refreshServerPlayerAsync(ServerPlayer player, boolean sendInitialCache) {
         if (player == null) return;
         UUID uuid = player.getUUID();
         String username = Services.PLATFORM.getPlayerProfileName(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
 
-        // Immediately push cached/disk state if available so recipes work right away
-        PlayerUnlockState initial = getServerState(uuid);
-        if (initial != PlayerUnlockState.EMPTY || RewardRegistry.isCoreDev(uuid)) {
-            PacketFactory.sendToPlayer(player, new SyncPlayerUnlocksPacket(
-                    initial.getUnlocks(),
-                    initial.getDevUnlocks(),
-                    initial.isDev() || RewardRegistry.isCoreDev(uuid)
-            ));
+        // Immediately push cached/disk state on join so recipes work right away
+        if (sendInitialCache) {
+            PlayerUnlockState initial = getServerState(uuid);
+            if (initial != PlayerUnlockState.EMPTY || RewardRegistry.isCoreDev(uuid)) {
+                PacketFactory.sendToPlayer(player, new SyncPlayerUnlocksPacket(
+                        initial.getUnlocks(),
+                        initial.getDevUnlocks(),
+                        initial.isDev() || RewardRegistry.isCoreDev(uuid)
+                ));
+            }
         }
 
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {

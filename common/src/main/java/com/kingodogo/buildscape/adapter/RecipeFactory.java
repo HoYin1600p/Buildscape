@@ -549,9 +549,11 @@ public final class RecipeFactory {
                 return new net.minecraft.world.item.crafting.CampfireCookingRecipe(id, group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime());
             }
             case "smithing" -> {
+                Ingredient template = (cr.addition() != null && cr.addition().contains("minecraft:netherite_ingot"))
+                        ? parseIngredient("minecraft:netherite_upgrade_smithing_template") : Ingredient.EMPTY;
                 Ingredient base = parseIngredient(cr.input());
                 Ingredient addition = parseIngredient(cr.addition());
-                return new net.minecraft.world.item.crafting.SmithingTransformRecipe(id, Ingredient.EMPTY, base, addition, result);
+                return new net.minecraft.world.item.crafting.SmithingTransformRecipe(id, template, base, addition, result);
             }
             default -> {
                 return null;

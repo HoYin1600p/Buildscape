@@ -6204,5 +6204,11 @@
   "block.buildscape.brown_candle_stacked_cake": "Brown Candle Stacked Cake",
   "block.buildscape.green_candle_stacked_cake": "Green Candle Stacked Cake",
   "block.buildscape.red_candle_stacked_cake": "Red Candle Stacked Cake",
-  "block.buildscape.black_candle_stacked_cake": "Black Candle Stacked Cake"
+  "block.buildscape.black_candle_stacked_cake": "Black Candle Stacked Cake",
+  "block.buildscape.aurorite_crystal": "Aurorite Crystal",
+  "item.buildscape.aurorite_crystal": "Aurorite Crystal",
+  "block.buildscape.chiseled_blue_ice": "Chiseled Blue Ice",
+  "item.buildscape.chiseled_blue_ice": "Chiseled Blue Ice",
+  "block.buildscape.chiseled_blue_ice_bricks": "Chiseled Blue Ice Bricks",
+  "item.buildscape.chiseled_blue_ice_bricks": "Chiseled Blue Ice Bricks"
 }

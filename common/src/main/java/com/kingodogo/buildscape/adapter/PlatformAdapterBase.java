@@ -3863,6 +3863,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         };
     }
 
+    @Override
+    public net.minecraft.world.item.BlockItem createStarBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
+        return new net.minecraft.world.item.BlockItem(block, properties) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, tooltip);
+                super.appendHoverText(stack, context, display, tooltip, flag);
+            }
+        };
+    }
+
 
     @Override
     public boolean hasVanillaRegistryEntry(String path) {

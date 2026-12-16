@@ -110,13 +110,13 @@ public final class ConfigScreenRenderer {
                 contentX, contentY, contentW, contentH, alpha);
 
         int themeToggleX = themeToggleX(font, headerX, headerW);
-        int searchBtnX = UniversalSearchHelper.searchButtonX(font, headerX, headerW);
+        int searchBarLeft = UniversalSearchHelper.searchBarLeft(font, headerX, headerY, headerW);
         drawText(poseStackOrGraphics, font, trimTextToWidth(font, Services.PLATFORM.getPlatformName(),
-                Math.max(0, searchBtnX - headerX - 14), false), headerX + 8, headerY + 7, applyAlpha(COLOR_TEXT_WHITE, alpha));
+                Math.max(0, searchBarLeft - headerX - 14), false), headerX + 8, headerY + 7, applyAlpha(COLOR_TEXT_WHITE, alpha));
         String versionTag = modVersionTag();
         drawText(poseStackOrGraphics, font, versionTag, headerX + headerW - font.width(versionTag) - 28,
                 headerY + 7, applyAlpha(COLOR_TEXT_MUTED, alpha));
-        UniversalSearchHelper.renderHeaderButton(s, poseStackOrGraphics, font, headerX, headerY, headerW, effMouseX, effMouseY, alpha);
+        UniversalSearchHelper.renderHeaderBar(s, poseStackOrGraphics, font, headerX, headerY, headerW, effMouseX, effMouseY, alpha);
         ConfigScreenRowWidgets.renderHeaderThemeToggle(s, poseStackOrGraphics, themeToggleX, headerY + 4, effMouseX, effMouseY, alpha);
 
         ChassisAndNavHelper.drawTopCrestBadge(poseStackOrGraphics, font, frameX, frameY, frameW, alpha);
@@ -136,7 +136,7 @@ public final class ConfigScreenRenderer {
         }
 
         if (s.universalSearchOpen) {
-            UniversalSearchHelper.render(s, poseStackOrGraphics, font, effMouseX, effMouseY, alpha);
+            UniversalSearchHelper.renderDropdown(s, poseStackOrGraphics, font, headerX, headerY, headerW, panelX, effMouseX, effMouseY, alpha);
         }
 
         if (s.activeTab != null) {

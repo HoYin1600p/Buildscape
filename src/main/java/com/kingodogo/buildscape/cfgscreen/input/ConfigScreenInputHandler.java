@@ -38,15 +38,21 @@ public final class ConfigScreenInputHandler {
         if (s.showColorModal) {
             return ColorPickerModalHelper.handleClick(s, mouseX, mouseY);
         }
-        if (s.universalSearchOpen) {
-            return UniversalSearchHelper.handleClick(s, mouseX, mouseY);
-        }
 
         SidePanelLayout layout = s.calculateLayout();
         int panelX = layout.panelX;
         int panelY = layout.panelY;
         int panelW = layout.panelW;
         int panelH = layout.panelH;
+
+        int headerH = 24;
+        int headerX = panelX + 7;
+        int headerY = panelY + 7;
+        int headerW = panelW - 14;
+
+        if (UniversalSearchHelper.handleClick(s, mouseX, mouseY, Minecraft.getInstance().font, headerX, headerY, headerW, panelX)) {
+            return true;
+        }
 
         if (s.sidePanelProgress > 0.05f && s.sidePanelType != SidePanelType.NONE && !s.isSidePanelClosing) {
             int activeLeft = Math.max(layout.sidePanelX, layout.frameRight - 2);
@@ -59,24 +65,11 @@ public final class ConfigScreenInputHandler {
             }
         }
 
-        int headerH = 24;
-        int headerX = panelX + 7;
-        int headerY = panelY + 7;
-        int headerW = panelW - 14;
-
         int closeBtnSize = 14;
         int closeBtnX = headerX + headerW - closeBtnSize - 5;
         int closeBtnY = headerY + 5;
         if (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize) {
             s.startClosing();
-            return true;
-        }
-
-        int searchBtnX = UniversalSearchHelper.searchButtonX(Minecraft.getInstance().font, headerX, headerW);
-        int searchBtnY = UniversalSearchHelper.searchButtonY(headerY);
-        if (mouseX >= searchBtnX && mouseX <= searchBtnX + UniversalSearchHelper.HEADER_BTN_W
-                && mouseY >= searchBtnY && mouseY <= searchBtnY + UniversalSearchHelper.HEADER_BTN_H) {
-            UniversalSearchHelper.open(s);
             return true;
         }
 
@@ -321,14 +314,22 @@ public final class ConfigScreenInputHandler {
 
     public static boolean mouseScrolled(BuildScapeConfigScreen s, double mouseX, double mouseY, double delta) {
         if (s.showColorModal) return true;
-        if (s.universalSearchOpen) {
-            return UniversalSearchHelper.handleScroll(s, delta);
-        }
 
         float uiScale = s.getGuiUiScale();
         if (Math.abs(uiScale - 1.0f) > 0.001f) {
             mouseX /= uiScale;
             mouseY /= uiScale;
+        }
+
+        if (s.universalSearchOpen) {
+            SidePanelLayout layout = s.calculateLayout();
+            int headerX = layout.panelX + 7;
+            int headerY = layout.panelY + 7;
+            int headerW = layout.panelW - 14;
+            if (UniversalSearchHelper.handleScroll(s, mouseX, mouseY, delta, Minecraft.getInstance().font,
+                    headerX, headerY, headerW, layout.panelX)) {
+                return true;
+            }
         }
 
         if (s.sidePanelProgress > 0.05f && s.sidePanelType != SidePanelType.NONE) {

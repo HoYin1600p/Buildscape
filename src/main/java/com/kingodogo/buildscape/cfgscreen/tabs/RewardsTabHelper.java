@@ -33,11 +33,23 @@ public final class RewardsTabHelper {
 
     private static final Map<String, ItemStack> DISPLAY_STACK_CACHE = new HashMap<>();
 
+    private static final String DEFAULT_STATUS_MESSAGE = "Enter a Buildscape Insider Reward code to unlock decor.";
+    private static final int DEFAULT_STATUS_COLOR = 0xFFA0A8B8;
+    private static final long STATUS_DISPLAY_MS = 5_000L;
+    private static final long STATUS_FADE_MS = 600L;
+
     private static volatile boolean claiming = false;
     private static volatile boolean refreshing = false;
-    private static volatile String statusMessage = "Enter a Buildscape Insider Reward code to unlock decor.";
-    private static volatile int statusColor = 0xFFA0A8B8;
+    private static volatile String statusMessage = DEFAULT_STATUS_MESSAGE;
+    private static volatile int statusColor = DEFAULT_STATUS_COLOR;
+    private static volatile long statusClearAtMs = 0L;
     private static long lastAutoRefreshMs = 0L;
+
+    private static void setTransientStatus(String message, int color) {
+        statusMessage = message;
+        statusColor = color;
+        statusClearAtMs = System.currentTimeMillis() + STATUS_DISPLAY_MS;
+    }
 
     private RewardsTabHelper() {}
 
@@ -124,9 +136,23 @@ public final class RewardsTabHelper {
                 screen.deferredTooltipY = screen.rawMouseY;
             }
 
-            // Inline status line
+            // Inline status line (auto-clears cleanly after delay)
+            float statusAlpha = alpha;
+            if (statusClearAtMs > 0L) {
+                long now = System.currentTimeMillis();
+                if (now >= statusClearAtMs) {
+                    statusMessage = DEFAULT_STATUS_MESSAGE;
+                    statusColor = DEFAULT_STATUS_COLOR;
+                    statusClearAtMs = 0L;
+                } else {
+                    long remaining = statusClearAtMs - now;
+                    if (remaining < STATUS_FADE_MS) {
+                        statusAlpha *= Math.max(0.05f, (float) remaining / (float) STATUS_FADE_MS);
+                    }
+                }
+            }
             String msg = BuildScapeConfigScreen.trimTextToWidth(font, statusMessage, w - 12, false);
-            drawText(graphics, font, msg, x + 6, curY + 29, applyAlpha(statusColor, alpha));
+            drawText(graphics, font, msg, x + 6, curY + 29, applyAlpha(statusColor, statusAlpha));
         }
 
         curY += REDEMPTION_CARD_H + SECTION_GAP;
@@ -233,12 +259,12 @@ public final class RewardsTabHelper {
         if (claiming) return;
         String code = screen.rewardCodeInput == null ? "" : screen.rewardCodeInput.trim();
         if (code.isEmpty()) {
-            statusMessage = "Enter an Insider Reward code first.";
-            statusColor = 0xFFFF6B6B;
+            setTransientStatus("Enter an Insider Reward code first.", 0xFFFF6B6B);
             return;
         }
 
         claiming = true;
+        statusClearAtMs = 0L;
         statusMessage = "Verifying session & claiming code...";
         statusColor = COLOR_ACCENT_GLOW;
 
@@ -247,13 +273,11 @@ public final class RewardsTabHelper {
             Runnable apply = () -> {
                 claiming = false;
                 if (outcome.success()) {
-                    statusMessage = outcome.message();
-                    statusColor = 0xFF55FF88;
+                    setTransientStatus(outcome.message(), 0xFF55FF88);
                     screen.rewardCodeInput = "";
                     screen.rewardCodeSelected = false;
                 } else {
-                    statusMessage = outcome.message();
-                    statusColor = 0xFFFF6B6B;
+                    setTransientStatus(outcome.message(), 0xFFFF6B6B);
                 }
             };
             if (mc != null) {
@@ -268,6 +292,7 @@ public final class RewardsTabHelper {
         if (refreshing) return;
         refreshing = true;
         if (!silent) {
+            statusClearAtMs = 0L;
             statusMessage = "Syncing unlocked rewards...";
             statusColor = COLOR_ACCENT_GLOW;
         }
@@ -277,8 +302,7 @@ public final class RewardsTabHelper {
             Runnable apply = () -> {
                 refreshing = false;
                 if (!silent || outcome.success()) {
-                    statusMessage = outcome.message();
-                    statusColor = outcome.success() ? 0xFF55FF88 : 0xFFA0A8B8;
+                    setTransientStatus(outcome.message(), outcome.success() ? 0xFF55FF88 : DEFAULT_STATUS_COLOR);
                 }
             };
             if (mc != null) {

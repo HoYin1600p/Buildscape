@@ -76,8 +76,14 @@ public final class PlayerUnlockManager {
             return updatedAt;
         }
 
+        public boolean hasAllUnlockTag() {
+            return devUnlocks.contains("all") || devUnlocks.contains("*")
+                    || unlocks.contains("all") || unlocks.contains("*");
+        }
+
         public boolean hasUnlock(String unlockId) {
             if (unlockId == null) return false;
+            if (hasAllUnlockTag()) return true;
             String key = unlockId.trim().toLowerCase(Locale.ROOT);
             return unlocks.contains(key) || devUnlocks.contains(key);
         }
@@ -87,7 +93,7 @@ public final class PlayerUnlockManager {
                 return true;
             }
             if (!isDev) return false;
-            if (unlockId == null) return true;
+            if (unlockId == null || hasAllUnlockTag()) return true;
             String key = unlockId.trim().toLowerCase(Locale.ROOT);
             return devUnlocks.isEmpty() || devUnlocks.contains(key);
         }

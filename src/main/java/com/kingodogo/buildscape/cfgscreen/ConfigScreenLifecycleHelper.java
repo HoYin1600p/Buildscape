@@ -69,6 +69,14 @@ public final class ConfigScreenLifecycleHelper {
         } catch (Exception ignored) {}
 
         String nextId = s.navItems.get(newIndex).id;
+        s.focusedSearchField = 0;
+        s.searchTextSelected = false;
+        s.presetNameFocused = false;
+        s.presetNameSelected = false;
+        s.hexColorFocused = false;
+        s.hexColorSelected = false;
+        s.universalSearchOpen = false;
+        s.universalSearchFocused = false;
         s.rewardCodeFocused = "rewards".equals(nextId);
         s.rewardCodeSelected = false;
         if ("rewards".equals(nextId)) {

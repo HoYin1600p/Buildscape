@@ -17,7 +17,6 @@ public class SyncGameRulesPacket implements CommonPacket {
     public final boolean waterBottleStacking;
     public final boolean cushionEntities;
     public final boolean flushOverlays;
-    public final boolean flowerStacking;
     public final boolean stackedCakes;
     public final boolean chainClimbing;
     public final int pipeNetworkLimit;
@@ -28,7 +27,7 @@ public class SyncGameRulesPacket implements CommonPacket {
                                boolean disableCreeperGriefing, boolean disableGhastGriefing,
                                boolean cakeStacking, boolean waterBottleStacking) {
         this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
-                cakeStacking, waterBottleStacking, true, true, false);
+                cakeStacking, waterBottleStacking, true, true);
     }
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
@@ -36,7 +35,7 @@ public class SyncGameRulesPacket implements CommonPacket {
                                boolean cakeStacking, boolean waterBottleStacking,
                                boolean cushionEntities) {
         this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
-                cakeStacking, waterBottleStacking, cushionEntities, true, false);
+                cakeStacking, waterBottleStacking, cushionEntities, true);
     }
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
@@ -44,33 +43,25 @@ public class SyncGameRulesPacket implements CommonPacket {
                                boolean cakeStacking, boolean waterBottleStacking,
                                boolean cushionEntities, boolean flushOverlays) {
         this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
-                cakeStacking, waterBottleStacking, cushionEntities, flushOverlays, false);
-    }
-
-    public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
-                               boolean disableCreeperGriefing, boolean disableGhastGriefing,
-                               boolean cakeStacking, boolean waterBottleStacking,
-                               boolean cushionEntities, boolean flushOverlays, boolean flowerStacking) {
-        this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
-                cakeStacking, waterBottleStacking, cushionEntities, flushOverlays, flowerStacking,
+                cakeStacking, waterBottleStacking, cushionEntities, flushOverlays,
                 true, true, 512, 30, 4);
     }
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
                                boolean disableCreeperGriefing, boolean disableGhastGriefing,
                                boolean cakeStacking, boolean waterBottleStacking,
-                               boolean cushionEntities, boolean flushOverlays, boolean flowerStacking,
+                               boolean cushionEntities, boolean flushOverlays,
                                boolean stackedCakes, boolean chainClimbing,
                                int pipeNetworkLimit, int homemakerCooldownMinutes) {
         this(fastLeafDecay, disableEndermanGriefing, disableCreeperGriefing, disableGhastGriefing,
-                cakeStacking, waterBottleStacking, cushionEntities, flushOverlays, flowerStacking,
+                cakeStacking, waterBottleStacking, cushionEntities, flushOverlays,
                 stackedCakes, chainClimbing, pipeNetworkLimit, homemakerCooldownMinutes, 4);
     }
 
     public SyncGameRulesPacket(boolean fastLeafDecay, boolean disableEndermanGriefing,
                                boolean disableCreeperGriefing, boolean disableGhastGriefing,
                                boolean cakeStacking, boolean waterBottleStacking,
-                               boolean cushionEntities, boolean flushOverlays, boolean flowerStacking,
+                               boolean cushionEntities, boolean flushOverlays,
                                boolean stackedCakes, boolean chainClimbing,
                                int pipeNetworkLimit, int homemakerCooldownMinutes,
                                int homemakerDespawnDelayMinutes) {
@@ -82,7 +73,6 @@ public class SyncGameRulesPacket implements CommonPacket {
         this.waterBottleStacking = waterBottleStacking;
         this.cushionEntities = cushionEntities;
         this.flushOverlays = flushOverlays;
-        this.flowerStacking = flowerStacking;
         this.stackedCakes = stackedCakes;
         this.chainClimbing = chainClimbing;
         this.pipeNetworkLimit = pipeNetworkLimit;
@@ -99,7 +89,6 @@ public class SyncGameRulesPacket implements CommonPacket {
         this.waterBottleStacking = buffer.readBoolean();
         this.cushionEntities = buffer.isReadable() ? buffer.readBoolean() : true;
         this.flushOverlays = buffer.isReadable() ? buffer.readBoolean() : true;
-        this.flowerStacking = buffer.isReadable() ? buffer.readBoolean() : false;
         this.stackedCakes = buffer.isReadable() ? buffer.readBoolean() : true;
         this.chainClimbing = buffer.isReadable() ? buffer.readBoolean() : true;
         this.pipeNetworkLimit = buffer.isReadable() ? buffer.readVarInt() : 512;
@@ -132,7 +121,6 @@ public class SyncGameRulesPacket implements CommonPacket {
         buffer.writeBoolean(state.waterBottleStacking);
         buffer.writeBoolean(state.cushionEntities);
         buffer.writeBoolean(state.flushOverlays);
-        buffer.writeBoolean(state.flowerStacking);
         buffer.writeBoolean(state.stackedCakes);
         buffer.writeBoolean(state.chainClimbing);
         buffer.writeVarInt(state.pipeNetworkLimit);
@@ -150,7 +138,6 @@ public class SyncGameRulesPacket implements CommonPacket {
         ModGameRules.clientWaterBottleStacking = this.waterBottleStacking;
         ModGameRules.clientCushionEntities = this.cushionEntities;
         ModGameRules.clientFlushOverlays = this.flushOverlays;
-        ModGameRules.clientFlowerStacking = this.flowerStacking;
         ModGameRules.clientStackedCakes = this.stackedCakes;
         ModGameRules.clientChainClimbing = this.chainClimbing;
         ModGameRules.clientPipeNetworkLimit = this.pipeNetworkLimit;

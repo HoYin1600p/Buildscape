@@ -204,6 +204,17 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
     }
 
     public List<ItemStack> getReferenceDrops() {
-        return Collections.singletonList(new ItemStack(this));
+        return getReferenceDrops(null);
+    }
+
+    public List<ItemStack> getReferenceDrops(BlockState state) {
+        ItemStack drop = new ItemStack(this);
+        if (state != null && state.hasProperty(SHAPE)) {
+            StarShape shape = state.getValue(SHAPE);
+            if (shape != null && shape != StarShape.CLASSIC) {
+                com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(drop, shape);
+            }
+        }
+        return Collections.singletonList(drop);
     }
 }

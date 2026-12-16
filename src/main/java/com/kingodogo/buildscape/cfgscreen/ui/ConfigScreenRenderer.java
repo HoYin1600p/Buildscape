@@ -3,6 +3,7 @@ package com.kingodogo.buildscape.cfgscreen.ui;
 import com.kingodogo.buildscape.cfgscreen.panels.ChassisAndNavHelper;
 import com.kingodogo.buildscape.cfgscreen.panels.ColorPickerModalHelper;
 import com.kingodogo.buildscape.cfgscreen.panels.SidePanelHelper;
+import com.kingodogo.buildscape.cfgscreen.panels.UniversalSearchHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ItemsAndTagsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ParticlesTabHelper;
@@ -109,11 +110,13 @@ public final class ConfigScreenRenderer {
                 contentX, contentY, contentW, contentH, alpha);
 
         int themeToggleX = themeToggleX(font, headerX, headerW);
+        int searchBtnX = UniversalSearchHelper.searchButtonX(font, headerX, headerW);
         drawText(poseStackOrGraphics, font, trimTextToWidth(font, Services.PLATFORM.getPlatformName(),
-                Math.max(0, themeToggleX - headerX - 14), false), headerX + 8, headerY + 7, applyAlpha(COLOR_TEXT_WHITE, alpha));
+                Math.max(0, searchBtnX - headerX - 14), false), headerX + 8, headerY + 7, applyAlpha(COLOR_TEXT_WHITE, alpha));
         String versionTag = modVersionTag();
         drawText(poseStackOrGraphics, font, versionTag, headerX + headerW - font.width(versionTag) - 28,
                 headerY + 7, applyAlpha(COLOR_TEXT_MUTED, alpha));
+        UniversalSearchHelper.renderHeaderButton(s, poseStackOrGraphics, font, headerX, headerY, headerW, effMouseX, effMouseY, alpha);
         ConfigScreenRowWidgets.renderHeaderThemeToggle(s, poseStackOrGraphics, themeToggleX, headerY + 4, effMouseX, effMouseY, alpha);
 
         ChassisAndNavHelper.drawTopCrestBadge(poseStackOrGraphics, font, frameX, frameY, frameW, alpha);
@@ -130,6 +133,10 @@ public final class ConfigScreenRenderer {
 
         if (s.showColorModal) {
             ColorPickerModalHelper.render(s, poseStackOrGraphics, font, effMouseX, effMouseY, alpha);
+        }
+
+        if (s.universalSearchOpen) {
+            UniversalSearchHelper.render(s, poseStackOrGraphics, font, effMouseX, effMouseY, alpha);
         }
 
         if (s.activeTab != null) {

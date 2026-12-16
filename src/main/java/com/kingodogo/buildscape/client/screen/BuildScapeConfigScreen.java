@@ -253,6 +253,12 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public String rewardCodeInput = "";
     public boolean rewardCodeFocused = false;
     public boolean rewardCodeSelected = false;
+    public boolean universalSearchOpen = false;
+    public boolean universalSearchFocused = false;
+    public String universalSearchQuery = "";
+    public boolean universalSearchSelected = false;
+    public int universalSearchHighlight = 0;
+    public int universalSearchScroll = 0;
     public double scrollDragStartY = 0.0;
     public double scrollDragStartOffset = 0.0;
     public int currentScrollbarTrackX = 0;
@@ -520,9 +526,10 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             ConfigBackgrounds.setBackgroundById(cfg.getUiBackground());
             animSpeedIndex = Math.max(0, Math.min(ANIM_SPEEDS.length - 1, cfg.getAnimationSpeedIndex()));
             int savedTab = cfg.getLastActiveTab();
-            if (savedTab >= 0 && savedTab < 6) {
+            if (savedTab >= 0 && savedTab < 7) {
                 this.selectedTabIndex = savedTab;
             }
+            this.rewardCodeFocused = (this.selectedTabIndex == 5);
             if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()) {
                 this.sidePanelType = SidePanelType.PRESETS;
                 this.sidePanelProgress = 1.0f;
@@ -541,7 +548,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         navItems.add(new NavItem("pillars", "▲", "Pillar IDs", "List and customize placed pillar blocks"));
         navItems.add(new NavItem("world", "⚙", "World Settings", "Griefing rules, tree felling, and stacking"));
         navItems.add(new NavItem("system", "ℹ", "System", "Client preferences and mod updates"));
-        navItems.add(new NavItem("rewards", "★", "Insider Rewards", "Redeem Buildscape Insider Reward codes and view unlocked decor"));
+        navItems.add(new NavItem("rewards", "★", "Rewards", "Redeem Buildscape Insider Reward codes and view unlocked decor"));
         navItems.add(new NavItem("links", "↗", "Links", "Buildscape resources, releases, and support"));
     }
 

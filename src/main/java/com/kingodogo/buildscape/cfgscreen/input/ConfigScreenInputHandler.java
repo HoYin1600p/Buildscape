@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.cfgscreen.input;
 
 import com.kingodogo.buildscape.cfgscreen.panels.ColorPickerModalHelper;
 import com.kingodogo.buildscape.cfgscreen.panels.SidePanelHelper;
+import com.kingodogo.buildscape.cfgscreen.panels.UniversalSearchHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ItemsAndTagsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ParticlesTabHelper;
@@ -37,6 +38,9 @@ public final class ConfigScreenInputHandler {
         if (s.showColorModal) {
             return ColorPickerModalHelper.handleClick(s, mouseX, mouseY);
         }
+        if (s.universalSearchOpen) {
+            return UniversalSearchHelper.handleClick(s, mouseX, mouseY);
+        }
 
         SidePanelLayout layout = s.calculateLayout();
         int panelX = layout.panelX;
@@ -65,6 +69,14 @@ public final class ConfigScreenInputHandler {
         int closeBtnY = headerY + 5;
         if (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize) {
             s.startClosing();
+            return true;
+        }
+
+        int searchBtnX = UniversalSearchHelper.searchButtonX(Minecraft.getInstance().font, headerX, headerW);
+        int searchBtnY = UniversalSearchHelper.searchButtonY(headerY);
+        if (mouseX >= searchBtnX && mouseX <= searchBtnX + UniversalSearchHelper.HEADER_BTN_W
+                && mouseY >= searchBtnY && mouseY <= searchBtnY + UniversalSearchHelper.HEADER_BTN_H) {
+            UniversalSearchHelper.open(s);
             return true;
         }
 
@@ -309,6 +321,9 @@ public final class ConfigScreenInputHandler {
 
     public static boolean mouseScrolled(BuildScapeConfigScreen s, double mouseX, double mouseY, double delta) {
         if (s.showColorModal) return true;
+        if (s.universalSearchOpen) {
+            return UniversalSearchHelper.handleScroll(s, delta);
+        }
 
         float uiScale = s.getGuiUiScale();
         if (Math.abs(uiScale - 1.0f) > 0.001f) {
@@ -339,6 +354,14 @@ public final class ConfigScreenInputHandler {
     }
 
     public static boolean keyPressed(BuildScapeConfigScreen s, int keyCode, int scanCode, int modifiers) {
+        if (s.universalSearchOpen) {
+            return UniversalSearchHelper.handleKeyPressed(s, keyCode, modifiers);
+        }
+        boolean ctrlGlobal = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
+        if (ctrlGlobal && (keyCode == 75 || (keyCode == 70 && s.selectedTabIndex != 0))) {
+            UniversalSearchHelper.open(s);
+            return true;
+        }
         if (s.hexColorFocused) {
             if ((modifiers & 2) != 0 && keyCode == 65) {
                 s.hexColorSelected = true;
@@ -512,6 +535,9 @@ public final class ConfigScreenInputHandler {
     }
 
     public static boolean charTyped(BuildScapeConfigScreen s, char codePoint, int modifiers) {
+        if (s.universalSearchOpen) {
+            return UniversalSearchHelper.handleCharTyped(s, codePoint);
+        }
         if (s.hexColorFocused && (codePoint == '#' || Character.digit(codePoint, 16) >= 0)) {
             String next = s.hexColorSelected ? "" : s.hexColorInput;
             if (next.length() < 7) {

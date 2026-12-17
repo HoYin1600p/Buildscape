@@ -4337,6 +4337,24 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     }
 
     @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props != null) {
+            return props.get(com.kingodogo.buildscape.block.StarBlock.SHAPE);
+        }
+        return null;
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props == null) props = net.minecraft.world.item.component.BlockItemStateProperties.EMPTY;
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
+    }
+
+    @Override
     public net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
         return new net.minecraft.world.item.BlockItem(block, properties) {
             @Override

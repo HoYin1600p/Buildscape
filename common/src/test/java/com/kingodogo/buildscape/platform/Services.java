@@ -48,8 +48,21 @@ public final class Services {
                 if (method.getReturnType() == double.class) return 0D;
                 return null;
             });
+    // Registration only asks the factory which version cluster (and removal scope) it belongs to; anything else
+    // would construct blocks, which registration descriptor tests must not do.
+    private static final boolean SCOPED_REMOVALS = com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals.class
+            .isAssignableFrom(com.kingodogo.buildscape.adapter.BlockFactory.class);
     public static final IBlockFactory BLOCK_FACTORY = (IBlockFactory) Proxy.newProxyInstance(
-            Services.class.getClassLoader(), new Class<?>[]{IBlockFactory.class}, (proxy, method, args) -> {
+            Services.class.getClassLoader(),
+            SCOPED_REMOVALS
+                    ? new Class<?>[]{IBlockFactory.class, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals.class}
+                    : new Class<?>[]{IBlockFactory.class},
+            (proxy, method, args) -> {
+                if (method.getName().equals("versionCluster")) return "minecraft1211";
+                if (method.getName().equals("removalScope")) {
+                    Object factory = new com.kingodogo.buildscape.adapter.BlockFactory();
+                    return ((com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals) factory).removalScope();
+                }
                 throw new AssertionError("Registration descriptor tests must not construct blocks");
             });
     public static final com.kingodogo.buildscape.network.IPacketFactory PACKET_FACTORY =

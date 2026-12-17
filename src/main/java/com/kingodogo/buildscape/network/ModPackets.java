@@ -31,5 +31,6 @@ public final class ModPackets {
         PacketFactory.register(SyncPlayerUnlocksPacket.ID, PacketDirection.SERVER_TO_CLIENT, SyncPlayerUnlocksPacket::decode);
         PacketFactory.register(RequestUnlocksRefreshPacket.ID, PacketDirection.CLIENT_TO_SERVER, RequestUnlocksRefreshPacket::decode);
         PacketFactory.register(ClaimCodeCommandPacket.ID, PacketDirection.SERVER_TO_CLIENT, ClaimCodeCommandPacket::decode);
+        PacketFactory.register(ReportClientUnlocksPacket.ID, PacketDirection.CLIENT_TO_SERVER, ReportClientUnlocksPacket::decode);
     }
 }

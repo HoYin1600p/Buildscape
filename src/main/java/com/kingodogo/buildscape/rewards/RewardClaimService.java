@@ -68,7 +68,7 @@ public final class RewardClaimService {
 
                             if (!result.unlocks().isEmpty() || !result.devUnlocks().isEmpty() || result.isDev()) {
                                 boolean dev = result.isDev() || RewardRegistry.isCoreDev(uuid);
-                                PlayerUnlockManager.updateClientState(result.unlocks(), result.devUnlocks(), dev);
+                                PlayerUnlockManager.updateClientStateFromApi(uuid, result.unlocks(), result.devUnlocks(), dev);
                             }
 
                             if (!result.ok()) {
@@ -115,7 +115,7 @@ public final class RewardClaimService {
                 PlayerUnlockManager.invalidateCreativeTabsCache();
             }
             boolean dev = res.isDev() || RewardRegistry.isCoreDev(uuid);
-            PlayerUnlockManager.updateClientState(res.unlocks(), res.devUnlocks(), dev);
+            PlayerUnlockManager.updateClientStateFromApi(uuid, res.unlocks(), res.devUnlocks(), dev);
             return new ClaimOutcome(true, "Unlocks refreshed (" + res.unlocks().size() + " claimed).", List.of());
         });
     }

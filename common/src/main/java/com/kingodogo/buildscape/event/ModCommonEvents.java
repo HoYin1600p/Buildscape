@@ -41,6 +41,16 @@ public final class ModCommonEvents {
     }
 
     private static void onBlockPlacedUnchecked(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
+        if (!level.isClientSide()
+                && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())
+                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canPlaceDevBlock(player, state.getBlock())) {
+            level.removeBlock(pos, false);
+            if (player instanceof ServerPlayer serverPlayer) {
+                stripUnauthorizedDevItems(serverPlayer);
+            }
+            return;
+        }
+
         MudToClayHandler.onBlockPlace(level, pos, state);
 
         if (player != null) {
@@ -62,6 +72,18 @@ public final class ModCommonEvents {
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
+        if (!level.isClientSide()) {
+            ItemStack held = player.getItemInHand(hand);
+            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(held)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    stripUnauthorizedDevItems(serverPlayer);
+                } else {
+                    player.setItemInHand(hand, ItemStack.EMPTY);
+                }
+                return InteractionResult.FAIL;
+            }
+        }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;
@@ -144,7 +166,17 @@ public final class ModCommonEvents {
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
         if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
+        if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+        if (held.getItem() instanceof com.kingodogo.buildscape.item.SawItem saw && player.isShiftKeyDown()) {
+            saw.handleLeftClickBlock(held, level, pos, player);
+            return InteractionResult.SUCCESS;
+        }
         if (held.getItem() instanceof com.kingodogo.buildscape.item.BiomeBrushItem brush) {
             if (!level.isClientSide()) {
                 if (held.getDamageValue() >= held.getMaxDamage()) {
@@ -165,16 +197,14 @@ public final class ModCommonEvents {
         if (block instanceof com.kingodogo.buildscape.block.PetalBlock
                 || block instanceof com.kingodogo.buildscape.block.CloverBlock
                 || block instanceof com.kingodogo.buildscape.block.RoseVinesBlock) {
-            CustomSoundType CustomSoundType = com.kingodogo.buildscape.block.CustomSoundType.STONE;
-            if (CustomSoundType instanceof com.kingodogo.buildscape.block.CustomSoundType customSound) {
-                level.playSound(
-                        null,
-                        pos,
-                        CustomSoundType.getHitSound(),
-                        SoundSource.BLOCKS,
-                        customSound.getHitVolume(),
-                        customSound.getHitPitch());
-            }
+            CustomSoundType soundType = CustomSoundType.of(state, level);
+            level.playSound(
+                    null,
+                    pos,
+                    soundType.getHitSound(),
+                    SoundSource.BLOCKS,
+                    soundType.getHitVolume(),
+                    soundType.getHitPitch());
         }
         return InteractionResult.PASS;
     }
@@ -274,8 +304,14 @@ public final class ModCommonEvents {
                 var start = player.getEyePosition().add(look.scale(.9D));
                 var data = Services.PLATFORM.getCustomData(held, false);
                 int burst = data == null ? 1 : Math.max(1, Math.min(5, Services.PLATFORM.getTagInt(data, "BurstLevel", 1)));
-                PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
-                        start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong()));
+                if (held.getItem() instanceof com.kingodogo.buildscape.item.CustomizableConfettiItem) {
+                    int[] colors = com.kingodogo.buildscape.item.CustomizableConfettiItem.getColors(held);
+                    PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong(), true, colors));
+                } else {
+                    PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong()));
+                }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST,
                         SoundSource.PLAYERS, .8F, 1.4F);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_TWINKLE,
@@ -312,6 +348,12 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(player);
         if (level.isClientSide()) return;
 
+        if (player instanceof ServerPlayer serverPlayer) {
+            stripUnauthorizedDevItems(serverPlayer);
+        }
+
+        WanderingHomemakerSpawningLogic.tickAutoRespawn(player);
+
         CompoundTag playerData = Services.PLATFORM.getEntityData(player);
         int damageTicks = Services.PLATFORM.getTagInt(playerData, "FrostRoseStewDamageTicks", 0);
         if (damageTicks > 0) {
@@ -328,9 +370,41 @@ public final class ModCommonEvents {
         }
     }
 
+    private static void stripUnauthorizedDevItems(ServerPlayer player) {
+        if (player == null) return;
+        boolean stripped = false;
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (!stack.isEmpty()
+                    && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(stack)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, stack)) {
+                inv.setItem(i, ItemStack.EMPTY);
+                stripped = true;
+            }
+        }
+        if (player.containerMenu != null) {
+            ItemStack carried = player.containerMenu.getCarried();
+            if (!carried.isEmpty()
+                    && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(carried)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, carried)) {
+                player.containerMenu.setCarried(ItemStack.EMPTY);
+                stripped = true;
+            }
+        }
+        if (stripped) {
+            inv.setChanged();
+            com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(player,
+                    new com.kingodogo.buildscape.network.ActionBarMessagePacket(
+                            com.kingodogo.buildscape.util.ComponentHelper.literal(
+                                    "\u00a7c[Buildscape] DEV-only items cannot be held or placed by unauthorized accounts.")));
+        }
+    }
+
     public static void onPlayerJoin(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.add(player.getUUID());
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.refreshServerPlayerAsync(player);
         AdvancementEvents.checkFullCubeAdvancement(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
         if (server != null) {

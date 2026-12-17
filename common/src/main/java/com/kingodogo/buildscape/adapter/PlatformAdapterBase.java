@@ -4276,6 +4276,25 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     }
 
     @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return null;
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains("BlockStateTag", 10)) {
+            return com.kingodogo.buildscape.block.StarShape.fromId(tag.getCompound("BlockStateTag").getString("shape"));
+        }
+        return null;
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
+        net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
+        bsTag.putString("shape", shape.getSerializedName());
+        tag.put("BlockStateTag", bsTag);
+    }
+
+    @Override
     public net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
         return new net.minecraft.world.item.BlockItem(block, properties) {
             @Override

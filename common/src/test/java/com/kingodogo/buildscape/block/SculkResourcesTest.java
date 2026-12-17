@@ -38,7 +38,7 @@ class SculkResourcesTest {
     @Test
     void soundEventNamesMatchTheRegisteredSanitizedIds() throws Exception {
         String source = Files.readString(com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot()
-                .resolve("common/src/main/java/com/kingodogo/buildscape/sound/ModSounds.java"));
+                .resolve("shared/src/main/java/com/kingodogo/buildscape/sound/ModSounds.java"));
         for (String dotted : new String[]{"block.sculk_catalyst.bloom", "block.sculk.spread", "block.sculk.charge"}) {
             assertTrue(source.contains("registerLegacySound(\"" + dotted + "\")"), dotted);
         }

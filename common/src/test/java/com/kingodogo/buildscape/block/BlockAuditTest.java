@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BlockAuditTest {
     private static final List<String> LOOT_TREES = List.of(
             "versions/1.18.2/common/src/main/resources/data/buildscape/loot_tables/blocks",
-            "common/src/main/resources/data/buildscape/loot_table/blocks");
+            "shared/src/main/resources/data/buildscape/loot_table/blocks");
     private static final List<String> FACTORIES = List.of(
             "versions/1.18.2/common/src/main/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
             "versions/1.21.1/common/src/main/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
@@ -57,9 +57,9 @@ class BlockAuditTest {
 
     @Test
     void placementChecksTheBlockBeingPlacedNotTheOneBeyondIt() throws Exception {
-        for (String file : new String[]{"common/src/main/java/com/kingodogo/buildscape/block/OrnamentBlock.java",
-                "common/src/main/java/com/kingodogo/buildscape/block/StarBlock.java",
-                "common/src/main/java/com/kingodogo/buildscape/block/MulticolorGlowLightsBlock.java",
+        for (String file : new String[]{"shared/src/main/java/com/kingodogo/buildscape/block/OrnamentBlock.java",
+                "shared/src/main/java/com/kingodogo/buildscape/block/StarBlock.java",
+                "shared/src/main/java/com/kingodogo/buildscape/block/MulticolorGlowLightsBlock.java",
                 "versions/1.18.2/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java",
                 "versions/1.21.1/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java"}) {
             String source = Files.readString(common().resolve(file));

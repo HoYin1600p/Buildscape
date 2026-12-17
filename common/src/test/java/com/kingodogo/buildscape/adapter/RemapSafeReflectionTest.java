@@ -46,7 +46,7 @@ public class RemapSafeReflectionTest {
                 sources.addAll(paths.filter(path -> path.toString().endsWith(".java")).toList());
             }
         }
-        sources.add(common.resolve("common/src/main/java/com/kingodogo/buildscape/menu/MenuTypeBridge.java"));
+        sources.add(common.resolve("shared/src/main/java/com/kingodogo/buildscape/menu/MenuTypeBridge.java"));
         List<String> failures = new ArrayList<>();
         for (Path path : sources) {
             String relative = common.relativize(path).toString().replace('\\', '/');

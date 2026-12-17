@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Pipe outlets spill flowing fluid only where it changes something, and report whether it did. */
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class PipeOutletPlacementTest {
     @BeforeAll
     static void bootstrap() {

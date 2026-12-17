@@ -44,8 +44,16 @@ public class RecipeValidator {
         if (parseId(recipe.id()) == null) return "invalid recipe id";
         String type = recipe.type().toLowerCase(Locale.ROOT).replaceFirst("^buildscape:", "");
         if (type.equals("confetti_configure") || type.equals("clear_shulker_filters") || type.equals("saw_template_attach")) return null;
+        if (type.equals("vanilla_json")) {
+            try {
+                return JsonParser.parseString(recipe.input()).isJsonObject() ? null : "vanilla recipe json is not an object";
+            } catch (RuntimeException exception) {
+                return "invalid vanilla recipe json";
+            }
+        }
         CommonId result = parseId(recipe.resultItem());
         if (result == null || !hasItem(result)) return "result resolves to air: " + recipe.resultItem();
+        if (isRetiredResult(result)) return "result is a retired id: " + recipe.resultItem();
         boolean shaped = type.equals("shaped") || type.equals("shaped_durability");
         if (shaped || type.equals("shapeless") || type.equals("shapeless_durability") || type.equals("haze_bush_dye")) {
             if (shaped && (recipe.width() < 1 || recipe.width() > 3 || recipe.height() < 1
@@ -135,7 +143,7 @@ public class RecipeValidator {
 
         String resultItemStr = aliasResolver.resolveString(spec.result().item());
         CommonId resultLoc = parseId(resultItemStr);
-        if (resultLoc == null || !hasItem(resultLoc)) {
+        if (resultLoc == null || !hasItem(resultLoc) || isRetiredResult(resultLoc)) {
             return false;
         }
 
@@ -210,6 +218,23 @@ public class RecipeValidator {
         }
         CommonId loc = parseId(resolved);
         return loc != null && hasItem(loc);
+    }
+
+    private static final java.util.Map<String, Boolean> RETIRED_RESULTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * On 26.3+ getItem falls back to the replacement alias, so a retired buildscape result would resolve to the
+     * vanilla item and duplicate its recipe. Ingredients may still use the fallback; results may not.
+     */
+    private static boolean isRetiredResult(CommonId id) {
+        if (!"buildscape".equals(id.getNamespace())) return false;
+        try {
+            if (!Services.isVersionCluster("minecraft263")) return false;
+            return RETIRED_RESULTS.computeIfAbsent(id.toString(),
+                    key -> com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft263", key));
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private boolean hasItem(CommonId loc) {

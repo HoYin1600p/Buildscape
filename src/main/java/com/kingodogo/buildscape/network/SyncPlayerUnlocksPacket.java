@@ -13,7 +13,9 @@ import java.util.UUID;
 
 /**
  * Syncs the owning player's claimed DGA Code unlocks and DEV-only status from server to client.
- * {@code fromApi} marks state the server just fetched from the API (the client caches it for its account);
+ * {@code fromApi} marks state the server just fetched from the API. The client only displays it: its account cache is
+ * written from its own rewards-API answers ({@link com.kingodogo.buildscape.rewards.RewardClaimService}), never from
+ * server-sent state, so a modified server cannot wipe or plant cached unlocks.
  * {@code requestReport} asks the client to report its cached unlocks because the server cannot reach the API.
  */
 public final class SyncPlayerUnlocksPacket implements CommonPacket {
@@ -91,11 +93,7 @@ public final class SyncPlayerUnlocksPacket implements CommonPacket {
         // The state belongs to the UUID this server knows the player by; the client cache is keyed by account UUID.
         UUID owner = player != null ? player.getUUID()
                 : PlayerUnlockManager.parseUuid(Services.PLATFORM.getCurrentUserUuid());
-        if (fromApi) {
-            PlayerUnlockManager.updateClientStateFromApi(owner, unlocks, devUnlocks, isDev);
-        } else {
-            PlayerUnlockManager.updateClientState(unlocks, devUnlocks, isDev);
-        }
+        PlayerUnlockManager.updateClientState(unlocks, devUnlocks, isDev);
         if (requestReport) {
             Set<String> cached = PlayerUnlockManager.getClientCachedUnlocks(owner);
             if (!cached.isEmpty()) {

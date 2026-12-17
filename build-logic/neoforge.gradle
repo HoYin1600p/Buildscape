@@ -16,9 +16,6 @@ if (targetPins.getProperty('neoforge.plugin') == 'xyz.wagyourtail.unimined' || t
         maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
     }
 
-    def loaderMixinConfig = ['buildscape.neoforge.mixins.json', 'buildscape.neoforge121.mixins.json']
-            .find { new File(versionRoot, "neoforge/src/main/resources/${it}").isFile() } ?: 'buildscape.neoforge.mixins.json'
-
     unimined.minecraft {
         version targetMinecraft
         mappings {
@@ -28,7 +25,7 @@ if (targetPins.getProperty('neoforge.plugin') == 'xyz.wagyourtail.unimined' || t
         defaultRemapJar = true
         neoForged {
             loader targetPins.getProperty('neoforge.version')
-            mixinConfig(['buildscape.mixins.json', loaderMixinConfig])
+            mixinConfig(['buildscape.mixins.json', 'buildscape.neoforge.mixins.json'])
         }
         runs {
             config('client') {

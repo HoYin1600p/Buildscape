@@ -25,7 +25,7 @@ Before opening a new issue, search existing issues to check whether your problem
 
 ## Pull Request Guidelines
 
-1. **Branching**: Create feature branches from the active development branch (`dev/kyro-5.0.0`). Do not push directly to `main` without testing across supported loaders.
+1. **Branching**: Create feature branches from the active development branch (`dev/kyro-4.2.0`). Do not push directly to `main` without testing across supported loaders.
 2. **Commit messages**: Write clear, imperative commit summaries.
 3. **Verification**:
    * Verify affected Minecraft versions and loaders compile cleanly before submitting.

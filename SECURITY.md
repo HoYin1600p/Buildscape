@@ -15,7 +15,7 @@ Security fixes and critical patches are provided for active release branches:
 
 | Version | Supported |
 | --- | --- |
-| 5.0.0 / 4.2.0 (Active Development) | Yes |
+| 4.2.0 (Active Development) | Yes |
 | 4.1.x | Critical fixes only |
 | Older releases | No |
 

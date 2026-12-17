@@ -1,8 +1,8 @@
-# BuildScape 5.0.0 / 4.2.0 (Unreleased)
+# BuildScape 4.2.0 (Unreleased)
 
-> Final release version number (`5.0.0` or `4.2.0`) is pending confirmation. This changelog summarizes the changes on `dev/kyro-5.0.0` since `main`.
+> Upcoming `4.2.0` release notes summarizing the changes on `dev/kyro-4.2.0` since `main`.
 
-**Full comparison:** [`main...dev/kyro-5.0.0`](https://github.com/HoYin1600p/Buildscape/compare/main...dev/kyro-5.0.0)
+**Full comparison:** [`main...dev/kyro-4.2.0`](https://github.com/HoYin1600p/Buildscape/compare/main...dev/kyro-4.2.0)
 
 ## Added
 

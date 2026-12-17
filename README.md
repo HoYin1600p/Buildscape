@@ -88,7 +88,7 @@ Currently **Minecraft 1.18.2** is published, with additional Minecraft versions 
 - [Report a Bug](https://buildscape.online/report) - Issue reporting portal
 - [Ko-fi](https://ko-fi.com/itzmedga) - Support continued BuildScape development
 - [CHANGELOG.md](CHANGELOG.md) - Release history index
-- [Upcoming 5.0.0 / 4.2.0 Changelog](changelogs/changelog_unreleased.md) - Upcoming release notes
+- [Upcoming 4.2.0 Changelog](changelogs/changelog_unreleased.md) - Upcoming release notes
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution and issue reporting guidelines
 - [SECURITY.md](SECURITY.md) - Vulnerability reporting policy
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) - Community guidelines

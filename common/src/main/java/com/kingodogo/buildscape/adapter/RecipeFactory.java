@@ -519,6 +519,7 @@ public final class RecipeFactory {
         ItemStack result = parseResult(cr.resultItem(), cr.resultCount(), cr.resultNbt());
         String type = cr.type().toLowerCase(java.util.Locale.ROOT);
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
+        if (type.equals("vanilla_json")) return vanillaRecipe(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), cr.input());
 
         switch (type) {
             case "confetti_configure" -> {
@@ -606,9 +607,55 @@ public final class RecipeFactory {
         }
     }
 
+    private static final ThreadLocal<net.minecraft.core.HolderLookup.Provider> VANILLA_LOOKUP = new ThreadLocal<>();
+    private static volatile java.lang.reflect.Field vanillaLookupField;
+
+    /** The recipe manager's registry provider, needed so mod recipe codecs can read registries and tags. */
+    private static void bindVanillaLookup(net.minecraft.world.item.crafting.RecipeManager manager) {
+        VANILLA_LOOKUP.remove();
+        if (manager == null) return;
+        try {
+            java.lang.reflect.Field field = vanillaLookupField;
+            if (field == null) {
+                for (java.lang.reflect.Field f : net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredFields()) {
+                    if (net.minecraft.core.HolderLookup.Provider.class.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        field = f;
+                        vanillaLookupField = f;
+                        break;
+                    }
+                }
+            }
+            if (field != null && field.get(manager) instanceof net.minecraft.core.HolderLookup.Provider provider) {
+                VANILLA_LOOKUP.set(provider);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Recipe types BDRE does not compile (for example botanypots:crop) go through the vanilla recipe codec. */
+    private static net.minecraft.world.item.crafting.RecipeHolder<?> vanillaRecipe(net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>> id, String json) {
+        try {
+            var provider = VANILLA_LOOKUP.get();
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops = provider != null
+                    ? net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, provider)
+                    : com.mojang.serialization.JsonOps.INSTANCE;
+            var parsed = net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, com.google.gson.JsonParser.parseString(json));
+            if (parsed.result().isEmpty()) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}: {}", id, parsed.error().map(e -> e.message()).orElse("unknown"));
+                return null;
+            }
+            return new net.minecraft.world.item.crafting.RecipeHolder<>(id, parsed.result().get());
+        } catch (Throwable t) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}", id, t);
+            return null;
+        }
+    }
+
     public static void injectRecipes(net.minecraft.world.item.crafting.RecipeManager recipeManager,
                                      java.util.List<com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe> recipes) {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
+        bindVanillaLookup(recipeManager);
         var accessor = (com.kingodogo.buildscape.mixin.RecipeManagerAccessor) recipeManager;
         java.util.Map<net.minecraft.world.item.crafting.RecipeType<?>,
                 java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>, net.minecraft.world.item.crafting.RecipeHolder<?>>> byType =
@@ -621,6 +668,7 @@ public final class RecipeFactory {
             net.minecraft.world.item.crafting.RecipeHolder<?> holder = createRecipe(cr);
             if (holder != null) nativeRecipes.add(holder);
         }
+        VANILLA_LOOKUP.remove();
         var indexes = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
                 .mergeIndexesGeneric(byType, accessor.buildscape$getByName(), nativeRecipes,
                         holder -> holder.value().getType(), holder -> holder.id());

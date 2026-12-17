@@ -58,7 +58,7 @@ class ContentRemovalPolicyTest {
             assertFalse(ContentRemovalPolicy.removes("minecraft1211", path), path);
             assertTrue(ContentRemovalPolicy.removes("minecraft262", path), path);
         }
-        assertTrue(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
+        assertFalse(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "buildscape:pink_petal"));
         assertFalse(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
     }

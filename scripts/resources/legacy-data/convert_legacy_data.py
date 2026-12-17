@@ -35,7 +35,6 @@ import copy
 import json
 import os
 import re
-import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -216,6 +215,38 @@ def snbt_value(v):
     raise ConvertError(f'unsupported block_state value {v!r}')
 
 
+RANDOM_CONDITIONS = ('random_chance', 'table_bonus')
+
+
+def unquote_snbt_keys(snbt):
+    """Turn quoted compound keys ("HasHaze":0b) into bare keys (HasHaze:0b). Walks the SNBT string by string so
+    the contents of quoted values (including escaped quotes) are never touched."""
+    out = []
+    i, n = 0, len(snbt)
+    while i < n:
+        c = snbt[i]
+        if c not in ('"', "'"):
+            out.append(c)
+            i += 1
+            continue
+        j = i + 1
+        while j < n and snbt[j] != c:
+            j += 2 if snbt[j] == chr(92) else 1
+        if j >= n:
+            raise ConvertError(f'unterminated string in SNBT {snbt!r}')
+        k = j + 1
+        while k < n and snbt[k].isspace():
+            k += 1
+        body = snbt[i + 1:j]
+        if c == '"' and re.fullmatch(r'[A-Za-z0-9_]+', body) and k < n and snbt[k] == ':':
+            out.append(body)
+            i = k  # the ':' is emitted by the next iteration
+        else:
+            out.append(snbt[i:j + 1])
+            i = j + 1
+    return ''.join(out)
+
+
 def merge_to_set_nbt(funcs, fmt, where):
     """Pre-1.20.5: set_components{minecraft:block_state} + set_custom_data -> one set_nbt (1.18.2 style)."""
     if fmt.components:
@@ -226,6 +257,7 @@ def merge_to_set_nbt(funcs, fmt, where):
         fn = f.get('function')
         if fn not in ('minecraft:set_components', 'minecraft:set_custom_data'):
             out.append(f)
+            pending = None  # never merge across an unrelated function
             continue
         cond_key = json.dumps(f.get('conditions'), sort_keys=True)
         if fn == 'minecraft:set_components':
@@ -239,8 +271,10 @@ def merge_to_set_nbt(funcs, fmt, where):
             if not (isinstance(tag, str) and tag.startswith('{') and tag.endswith('}')):
                 raise ConvertError(f'{where}: set_custom_data tag {tag!r} not an SNBT compound string')
             # unquote plain keys ("HasHaze":0b -> HasHaze:0b) to match the hand-kept 1.18.2 tree
-            part = re.sub(r'"([A-Za-z0-9_]+)"\s*:', r'\1:', tag[1:-1].strip())
-        if pending is not None and pending[0] == cond_key:
+            part = unquote_snbt_keys(tag[1:-1].strip())
+        # functions that roll their own condition (random_chance...) keep separate evaluations
+        mergeable = not any(r in cond_key for r in RANDOM_CONDITIONS)
+        if mergeable and pending is not None and pending[0] == cond_key:
             nbt = out[pending[1]]
             nbt['tag'] = nbt['tag'][:-1] + (',' if nbt['tag'] != '{}' else '') + part + '}'
             continue
@@ -607,7 +641,8 @@ def restored_ids_1201(co):
     ids += list(TUFF_1201)
     java = os.path.join(co, 'shared', 'src', 'main', 'java', 'com', 'kingodogo', 'buildscape', 'registry',
                         'ContentRemovalPolicy.java')
-    text = open(java, encoding='utf-8').read()
+    with open(java, encoding='utf-8') as fh:
+        text = fh.read()
     start = text.index('List<Removal> MINECRAFT_1211')
     region = text[start:text.index('MINECRAFT_121_RELEASE_TWINS', start)]
     for i in ids:
@@ -718,6 +753,7 @@ def add_missing_legacy(co, mc, dry):
     tfiles = walk_files(target)
     log(f'== {mc}: additive fill from shared')
     added_lt, errors = 0, []
+    staged = []  # (path, obj): written only once every conversion has succeeded
     for rel, p in sorted(sfiles.items()):
         sp = split_rel(rel)
         if not sp or sp[1] != 'loot_table' or sp[0] != 'buildscape':
@@ -730,7 +766,7 @@ def add_missing_legacy(co, mc, dry):
         except ConvertError as e:
             errors.append(str(e))
             continue
-        write_json(os.path.join(target, prel), obj, dry)
+        staged.append((os.path.join(target, prel), obj))
         added_lt += 1
     log(f'   added {added_lt} buildscape loot tables')
 
@@ -754,7 +790,7 @@ def add_missing_legacy(co, mc, dry):
             have.add(rid)
         if new:
             tobj['values'].extend(new)
-            write_json(tp, tobj, dry)
+            staged.append((tp, tobj))
             added_entries += len(new)
             touched.append(f'{prel} (+{len(new)})')
     log(f'   added {added_entries} buildscape tag entries to {len(touched)} files')
@@ -771,7 +807,9 @@ def add_missing_legacy(co, mc, dry):
     if errors:
         for e in errors:
             log('   ERROR ' + e)
-        raise SystemExit(f'{mc}: {len(errors)} conversion errors')
+        raise SystemExit(f'{mc}: {len(errors)} conversion errors, nothing written')
+    for tp, tobj in staged:
+        write_json(tp, tobj, dry)
 
 
 # ---------------------------------------------------------------------------------------------- main

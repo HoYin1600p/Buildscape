@@ -10,7 +10,9 @@ import json, os, sys, collections
 
 co = sys.argv[1]
 V = lambda mc: os.path.join(co, 'versions', mc, 'common', 'src', 'main', 'resources', 'data')
-SINGULAR = ('loot_table/', 'recipe/', 'advancement/', 'tags/block/', 'tags/item/', 'tags/entity_type/', 'tags/fluid/')
+# every 1.21-named folder convert_legacy_data.py converts (keep in step with its FOLDERS list)
+SINGULAR = ('loot_table/', 'recipe/', 'advancement/', 'predicate/', 'item_modifier/', 'function/', 'structure/',
+            'tags/block/', 'tags/item/', 'tags/entity_type/', 'tags/fluid/', 'tags/game_event/')
 
 
 def files(root):
@@ -31,12 +33,14 @@ for mc in ('1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'):
             try:
                 with open(p, encoding='utf-8') as fh:
                     json.load(fh)
-            except Exception as e:
+            except (OSError, ValueError) as e:  # json.JSONDecodeError is a ValueError
                 bad += 1
                 print('PARSE FAIL', mc, rel, e)
         ns, _, rest = rel.partition('/')
         if rest.startswith(SINGULAR):
             sing += 1
+            bad += 1
+            print('SINGULAR FOLDER', mc, rel)
         parts = rel.split('/')
         counts['/'.join(parts[:3] if parts[1:2] == ['tags'] else parts[:2])] += 1
     print(f'{mc}: {n} json files parsed, {sing} files in 1.21-named folders')
@@ -69,8 +73,9 @@ for mc in ('1.20.1', '1.20.4'):
             continue
         if rel not in ref:
             continue
-        a = norm(json.load(open(p, encoding='utf-8')))
-        b = norm(json.load(open(ref[rel], encoding='utf-8')))
+        with open(p, encoding='utf-8') as fa, open(ref[rel], encoding='utf-8') as fb:
+            a = norm(json.load(fa))
+            b = norm(json.load(fb))
         if a == b:
             eq += 1
         else:
@@ -88,7 +93,8 @@ for mc, keys in (('1.20.1', NEW_KEYS), ('1.20.4', NEW_KEYS), ('1.18.2', NEW_KEYS
     for rel, p in files(V(mc)):
         if '/tags/' in rel or 'recipes_pack' in rel or 'worldgen' in rel or not rel.endswith('.json'):
             continue
-        t = open(p, encoding='utf-8').read()
+        with open(p, encoding='utf-8') as fh:
+            t = fh.read()
         for k in keys:
             if k in t:
                 hits[k] += 1

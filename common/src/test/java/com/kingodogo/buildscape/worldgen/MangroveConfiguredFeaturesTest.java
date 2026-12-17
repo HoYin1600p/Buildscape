@@ -23,6 +23,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class MangroveConfiguredFeaturesTest {
     @BeforeAll
     static void bootstrap() {

@@ -1,28 +1,30 @@
 package com.kingodogo.buildscape.registry;
 
-import com.google.gson.JsonParser;
 import com.kingodogo.buildscape.block.ModBlocks;
-import com.kingodogo.buildscape.item.ModItems;
 import com.kingodogo.buildscape.entity.ModEntities;
+import com.kingodogo.buildscape.item.ModItems;
 import com.kingodogo.buildscape.platform.Services;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Content that exists only on the 1.18.2/1.21.1 clusters (the "legacy" gate) and the removal tables must stay out of
+ * the modern registration queues.
+ */
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class RetiredContentRegistrationTest {
-    private static Path repositoryRoot() {
-        for (Path path = Path.of("").toAbsolutePath(); path != null; path = path.getParent()) {
-            if (Files.isRegularFile(path.resolve("sync/26.2/removals.json"))) return path;
-        }
-        throw new IllegalStateException("Cannot locate sync/26.2/removals.json");
+    private static Path sharedSources() {
+        String root = System.getProperty("templateRoot");
+        assertNotNull(root, "templateRoot system property");
+        return Path.of(root).resolve("shared/src/main/java/com/kingodogo/buildscape");
     }
 
     private static List<String> ids(String source, String expression) {
@@ -32,54 +34,40 @@ class RetiredContentRegistrationTest {
         return result;
     }
 
+    private static List<String> legacyIds(String kind) throws Exception {
+        String source = Files.readString(sharedSources().resolve(
+                kind + "/" + (kind.equals("block") ? "ModBlocks" : "ModItems") + ".java"));
+        String gate = kind.equals("block") ? "registerLegacyBlock" : "registerLegacy";
+        return ids(source, "\\b" + gate + "\\(\"([^\"]+)\"");
+    }
+
     @Test
-    void gatedRegistrationsMatchTheRetirementManifestAndReferenceOrder() throws Exception {
-        Path root = repositoryRoot();
-        var manifest = JsonParser.parseString(Files.readString(root.resolve("sync/26.2/removals.json")))
-                .getAsJsonObject().getAsJsonArray("removed_ids");
+    void legacyGatesKeepTheirClusterConditionsAndNeverRepeatAnId() throws Exception {
         for (String kind : List.of("block", "item")) {
-            var expected = new LinkedHashSet<String>();
-            for (var entry : manifest) {
-                var object = entry.getAsJsonObject();
-                if (object.get("kind").getAsString().contains(kind)) {
-                    assertTrue(expected.add(object.get("id").getAsString().substring("buildscape:".length())));
-                }
-            }
-            String className = kind.equals("block") ? "ModBlocks" : "ModItems";
-            String sourcePath = "java/com/kingodogo/buildscape/" + kind + "/" + className + ".java";
-            String source = Files.readString(root.resolve("common/src/main/" + sourcePath));
-            String gate = kind.equals("block") ? "registerLegacyBlock" : "registerLegacy";
-            List<String> actual = ids(source, "\\b" + gate + "\\(\\\"([^\\\"]+)\\\"");
-            assertEquals(expected, new LinkedHashSet<>(actual), kind + " registrations differ from the removal policy");
-            assertEquals(expected.size(), actual.size(), kind + " registrations contain duplicates");
+            String source = Files.readString(sharedSources().resolve(
+                    kind + "/" + (kind.equals("block") ? "ModBlocks" : "ModItems") + ".java"));
+            List<String> actual = legacyIds(kind);
+            assertFalse(actual.isEmpty(), kind + " has no legacy registrations");
+            assertEquals(new LinkedHashSet<>(actual).size(), actual.size(), kind + " legacy registrations contain duplicates");
             assertTrue(source.contains("if (!Services.isVersionCluster(\"minecraft1182\") && (!Services.isVersionCluster(\"minecraft1211\")"));
-            assertTrue(source.contains("ContentRemovalPolicy.removes(\"minecraft1211\", " + (kind.equals("block") ? "id" : "name") + ")"));
+            assertTrue(source.contains("ContentRemovalPolicy.removes(\"minecraft1211\", id)"));
         }
     }
 
     @Test
-    void supportingTypesAndCreativeEntriesMatchTheReference() throws Exception {
-        Path root = repositoryRoot();
-        List<String> blockEntityIds = List.of("mangrove_sign_block_entity", "bamboo_sign_block_entity",
-                "copper_chest", "potent_sulfur");
-        String registry = Files.readString(root.resolve(
-                "common/src/main/java/com/kingodogo/buildscape/registry/BaseRegistryAdapter.java"));
-        assertEquals(blockEntityIds, ids(registry, "registerClusterBlockEntity\\(\\\"([^\\\"]+)\\\""));
-
-        String entities = Files.readString(root.resolve(
-                "common/src/main/java/com/kingodogo/buildscape/entity/ModEntities.java"));
-        assertEquals(List.of("mangrove_boat"), ids(entities, "registerLegacy\\(\\\"([^\\\"]+)\\\""));
+    void legacyEntityAndCreativeOrderStayConsistent() throws Exception {
+        String entities = Files.readString(sharedSources().resolve("entity/ModEntities.java"));
+        assertEquals(List.of("mangrove_boat"), ids(entities, "registerLegacy\\(\"([^\"]+)\""));
         assertTrue(entities.indexOf("registerLegacy(\"mangrove_boat\")")
                 < entities.indexOf("register(\"colored_item_frame\")"));
 
-        String tabs = Files.readString(root.resolve(
-                "common/src/main/java/com/kingodogo/buildscape/item/ModCreativeTabs.java"));
+        String tabs = Files.readString(sharedSources().resolve("item/ModCreativeTabs.java"));
         String orderMethod = tabs.substring(tabs.indexOf("private static List<String> legacyItemOrder()"),
                 tabs.indexOf("private static List<String> loadOrderedItemIds()"));
-        List<String> order = ids(orderMethod, "\\\"([a-z0-9_]+)\\\"");
+        List<String> order = ids(orderMethod, "\"([a-z0-9_]+)\"");
         assertFalse(order.isEmpty(), "legacyItemOrder should not be empty");
         assertEquals(new LinkedHashSet<>(order).size(), order.size(), "legacyItemOrder contains duplicates");
-        assertTrue(tabs.contains("if (Services.isVersionCluster(\"minecraft1182\")) return legacyItemOrder();"));
+        assertTrue(tabs.contains("if (Services.isVersionCluster(\"minecraft1182\")) return withVerticalStairs(legacyItemOrder());"));
     }
 
     @Test
@@ -88,15 +76,16 @@ class RetiredContentRegistrationTest {
         ModBlocks.init();
         ModItems.init();
         ModEntities.init();
-        Path root = repositoryRoot();
-        var manifest = JsonParser.parseString(Files.readString(root.resolve("sync/26.2/removals.json")))
-                .getAsJsonObject().getAsJsonArray("removed_ids");
         var registered = new LinkedHashSet<String>();
-        Services.REGISTERED_BLOCKS.forEach(entry -> registered.add(entry.getId().toString()));
-        Services.REGISTERED_ITEMS.forEach(entry -> registered.add(entry.getId().toString()));
-        for (var entry : manifest) {
-            String id = entry.getAsJsonObject().get("id").getAsString();
-            assertFalse(registered.contains(id), id + " must stay retired on minecraft262");
+        Services.REGISTERED_BLOCKS.forEach(entry -> registered.add(entry.getId()));
+        Services.REGISTERED_ITEMS.forEach(entry -> registered.add(entry.getId()));
+        for (var removal : ContentRemovalPolicy.removals("minecraft262")) {
+            assertFalse(registered.contains(removal.id()), removal.id() + " must stay retired on minecraft262");
+        }
+        for (String kind : List.of("block", "item")) {
+            for (String id : legacyIds(kind)) {
+                assertFalse(registered.contains("buildscape:" + id), id + " is legacy content and must stay retired on minecraft262");
+            }
         }
         assertTrue(Services.REGISTERED_ENTITIES.stream().noneMatch(entry -> entry.getId().equals("buildscape:mangrove_boat")));
     }

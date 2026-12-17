@@ -10,6 +10,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class FrameRegistryTest {
     private static final String DIMENSION = "minecraft:overworld";
     private static final BlockPos POS = new BlockPos(12, 64, -8);

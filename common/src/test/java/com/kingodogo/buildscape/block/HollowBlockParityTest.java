@@ -28,6 +28,7 @@ import java.util.IdentityHashMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class HollowBlockParityTest {
     private static HollowLogBlock log;
     private static HollowPipeBlock pipe;
@@ -106,7 +107,8 @@ class HollowBlockParityTest {
         assertFalse(HollowLogBlock.isValidFullBlockDecoration(pipe));
         assertTrue(HollowLogBlock.isFullGlassBlock(new ItemStack(Items.GLASS)));
         assertTrue(HollowLogBlock.isFullGlassBlock(new ItemStack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "blue_stained_glass")))));
-        assertFalse(HollowLogBlock.isFullGlassBlock(new ItemStack(Items.GLASS_PANE)));
+        // Glass panes count as glass covers since the decoratives expansion.
+        assertTrue(HollowLogBlock.isFullGlassBlock(new ItemStack(Items.GLASS_PANE)));
         assertFalse(HollowLogBlock.isFullGlassBlock(new ItemStack(Items.STONE)));
         assertTrue(HollowLogBlock.isPotAllowed(Direction.Axis.X, false));
         assertTrue(HollowLogBlock.isPotAllowed(Direction.Axis.Z, false));

@@ -8,17 +8,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModGameRulesTest {
     @Test
-    void retainsAllSixReferenceNamesCategoriesAndDefaults() {
+    void retainsTheReferenceRulesAndTheNewOnesWithTheirCategoriesAndDefaults() {
         var definitions = ModGameRules.definitions(true, true);
         assertEquals(List.of("fastLeafDecay", "disableEndermanGriefing", "disableCreeperGriefing",
-                "disableGhastGriefing", "isCakeStack", "isWaterbottleStack"),
+                "disableGhastGriefing", "isCakeStack", "isWaterbottleStack",
+                "cushionEntities", "flushOverlays", "stackedCakes", "chainClimbing"),
                 definitions.stream().map(ModGameRules.Definition::name).toList());
-        assertEquals(List.of(false, false, false, false, true, true),
+        assertEquals(List.of(false, false, false, false, true, true, true, true, true, true),
                 definitions.stream().map(ModGameRules.Definition::defaultValue).toList());
         assertTrue(definitions.stream().allMatch(definition -> definition.category().equals("MISC")));
-        assertEquals(6, definitions.stream().map(ModGameRules.Definition::registryPath).distinct().count());
+        assertEquals(10, definitions.stream().map(ModGameRules.Definition::registryPath).distinct().count());
         assertEquals(List.of("fast_leaf_decay", "disable_enderman_griefing", "disable_creeper_griefing",
-                "disable_ghast_griefing", "is_cake_stack", "is_waterbottle_stack"),
+                "disable_ghast_griefing", "is_cake_stack", "is_waterbottle_stack",
+                "cushion_entities", "flush_overlays", "stacked_cakes", "chain_climbing"),
                 definitions.stream().map(ModGameRules.Definition::registryPath).toList());
         assertTrue(definitions.stream().allMatch(definition -> definition.registryPath().matches("[a-z_]+")));
     }
@@ -31,6 +33,7 @@ class ModGameRulesTest {
                 assertEquals(cake, definitions.get(4).defaultValue());
                 assertEquals(water, definitions.get(5).defaultValue());
                 assertTrue(definitions.subList(0, 4).stream().noneMatch(ModGameRules.Definition::defaultValue));
+                assertTrue(definitions.subList(6, 10).stream().allMatch(ModGameRules.Definition::defaultValue));
             }
         }
     }

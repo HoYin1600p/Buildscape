@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the test-only Services stand-in that records the registrations.
  */
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class BlockstatePropertiesTest {
     private static final Path MAIN_RESOURCES = Path.of(System.getProperty("buildscape.mainResources"));
     private static final Path BLOCKSTATES = MAIN_RESOURCES.resolve("assets/buildscape/blockstates");

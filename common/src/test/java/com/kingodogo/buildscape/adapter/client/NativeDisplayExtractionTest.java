@@ -13,6 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class NativeDisplayExtractionTest {
     @Test void pillarDisplayHeightKeepsMobFeetAndItemsAtTheirReferenceOffsets() {
         assertEquals(1.4625F, PillarBlockEntityRenderer.hoverHeight(false, false));

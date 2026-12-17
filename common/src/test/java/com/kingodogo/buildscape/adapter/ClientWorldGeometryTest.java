@@ -12,6 +12,7 @@ import java.util.HashSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class ClientWorldGeometryTest {
     @Test void extractionKeepsOneNativeShapeAndDetachedTransformPerBox() {
         var state = new ClientWorldHooks.OutlineState();

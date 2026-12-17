@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.client.screen;
+package com.kingodogo.buildscape.cfgscreen;
 
 import org.junit.jupiter.api.Test;
 
@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ConfigWarmupStateTest {
     @Test
     void onlyOneWarmupCanBeScheduledUntilItFinishes() {
-        BuildScapeConfigScreen.ConfigWarmupState state = new BuildScapeConfigScreen.ConfigWarmupState();
+        ConfigScreenDataManager.ConfigWarmupState state = new ConfigScreenDataManager.ConfigWarmupState();
 
         assertTrue(state.tryBegin());
         assertFalse(state.tryBegin());
@@ -19,7 +19,7 @@ class ConfigWarmupStateTest {
 
     @Test
     void successfulWarmupPermanentlyClosesTheState() {
-        BuildScapeConfigScreen.ConfigWarmupState state = new BuildScapeConfigScreen.ConfigWarmupState();
+        ConfigScreenDataManager.ConfigWarmupState state = new ConfigScreenDataManager.ConfigWarmupState();
 
         assertTrue(state.tryBegin());
         state.finish(true);

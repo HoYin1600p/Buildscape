@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:orange_star",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "buildscape:orange_star",
+                  "properties": {
+                    "shape": "classic"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:orange_star",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "buildscape:orange_star",
+                  "properties": [
+                    "shape"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

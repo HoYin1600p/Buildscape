@@ -177,8 +177,10 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import javax.annotation.Nullable;
 import java.util.function.Supplier;
-public class BlockFactory implements IBlockFactory {
+public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft1211"; }
+    /** 1.20.x lacks the vanilla 1.21 twins outside the update_1_21 experiment, so it keeps those blocks. */
+    @Override public String removalScope() { return "minecraft1201"; }
 
     private static InteractionResult toInteractionResult(InteractionResult result) {
         if (result == InteractionResult.SUCCESS) return InteractionResult.SUCCESS;

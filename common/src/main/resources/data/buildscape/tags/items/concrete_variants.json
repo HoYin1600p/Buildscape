@@ -1,0 +1,148 @@
+{
+  "values": [
+    {
+      "id": "buildscape:black_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_concrete_slab",
+      "required": false
+    },
+    "buildscape:black_concrete_wall",
+    {
+      "id": "buildscape:blue_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_concrete_slab",
+      "required": false
+    },
+    "buildscape:blue_concrete_wall",
+    {
+      "id": "buildscape:brown_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_concrete_slab",
+      "required": false
+    },
+    "buildscape:brown_concrete_wall",
+    {
+      "id": "buildscape:cyan_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_concrete_slab",
+      "required": false
+    },
+    "buildscape:cyan_concrete_wall",
+    {
+      "id": "buildscape:gray_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_concrete_slab",
+      "required": false
+    },
+    "buildscape:gray_concrete_wall",
+    {
+      "id": "buildscape:green_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_concrete_slab",
+      "required": false
+    },
+    "buildscape:green_concrete_wall",
+    {
+      "id": "buildscape:light_blue_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_concrete_slab",
+      "required": false
+    },
+    "buildscape:light_blue_concrete_wall",
+    {
+      "id": "buildscape:light_gray_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_concrete_slab",
+      "required": false
+    },
+    "buildscape:light_gray_concrete_wall",
+    {
+      "id": "buildscape:lime_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_concrete_slab",
+      "required": false
+    },
+    "buildscape:lime_concrete_wall",
+    {
+      "id": "buildscape:magenta_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_concrete_slab",
+      "required": false
+    },
+    "buildscape:magenta_concrete_wall",
+    {
+      "id": "buildscape:orange_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_concrete_slab",
+      "required": false
+    },
+    "buildscape:orange_concrete_wall",
+    {
+      "id": "buildscape:pink_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_concrete_slab",
+      "required": false
+    },
+    "buildscape:pink_concrete_wall",
+    {
+      "id": "buildscape:purple_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_concrete_slab",
+      "required": false
+    },
+    "buildscape:purple_concrete_wall",
+    {
+      "id": "buildscape:red_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_concrete_slab",
+      "required": false
+    },
+    "buildscape:red_concrete_wall",
+    {
+      "id": "buildscape:white_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_concrete_slab",
+      "required": false
+    },
+    "buildscape:white_concrete_wall",
+    {
+      "id": "buildscape:yellow_concrete_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_concrete_slab",
+      "required": false
+    },
+    "buildscape:yellow_concrete_wall"
+  ]
+}

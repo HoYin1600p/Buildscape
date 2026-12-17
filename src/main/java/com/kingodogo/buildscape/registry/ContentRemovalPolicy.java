@@ -56,7 +56,6 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:copper_bulb", "block+item", "minecraft:copper_bulb"),
             new Removal("buildscape:copper_door", "block+item", "minecraft:copper_door"),
             new Removal("buildscape:copper_grate", "block+item", "minecraft:copper_grate"),
-            new Removal("buildscape:copper_rod", "block+item", "minecraft:lightning_rod"),
             new Removal("buildscape:copper_trapdoor", "block+item", "minecraft:copper_trapdoor"),
             new Removal("buildscape:decorated_pot", "block+item", "minecraft:decorated_pot"),
             new Removal("buildscape:exposed_chiseled_copper", "block+item", "minecraft:exposed_chiseled_copper"),

@@ -418,6 +418,7 @@
     "buildscape:copper_pillar",
     "buildscape:copper_pressure_plate",
     "minecraft:lightning_rod",
+    "buildscape:copper_rod",
     "buildscape:copper_torch",
     "minecraft:copper_trapdoor",
     "buildscape:copper_wall_torch",

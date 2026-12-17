@@ -48,6 +48,8 @@ repositories {
             excludeGroupByRegex 'net\\.mezzdev.*'
             excludeGroupByRegex 'curse\\.maven.*'
             excludeGroupByRegex 'maven\\.modrinth.*'
+            excludeGroup 'loom'
+            excludeGroup 'net.minecraft'
         }
     }
     mavenCentral {
@@ -61,6 +63,8 @@ repositories {
             excludeGroupByRegex 'net\\.mezzdev.*'
             excludeGroupByRegex 'curse\\.maven.*'
             excludeGroupByRegex 'maven\\.modrinth.*'
+            excludeGroup 'loom'
+            excludeGroup 'net.minecraft'
         }
     }
 }

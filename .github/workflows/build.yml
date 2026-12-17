@@ -79,6 +79,7 @@ jobs:
           - minecraft: '26.3'
             tasks: ':fabric:26.3:assemble :forge:26.3:assemble :neoforge:26.3:assemble'
             java: 25
+          # 26.4 is marked upcoming in targets.json; NeoForge 26.4 artifacts are not published yet.
           - minecraft: '26.4'
             tasks: ':fabric:26.4:assemble'
             java: 25
@@ -136,7 +137,11 @@ jobs:
       - name: Build Targets
         run: |
           for attempt in 1 2 3; do
-            if ./gradlew ${{ matrix.tasks }} --parallel --no-daemon --console=plain; then
+            extra_flags=""
+            if [ "$attempt" -gt 1 ]; then
+              extra_flags="--refresh-dependencies"
+            fi
+            if ./gradlew ${{ matrix.tasks }} $extra_flags --parallel --no-daemon --console=plain; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then

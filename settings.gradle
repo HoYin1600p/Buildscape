@@ -127,7 +127,7 @@ if (!activeTargets.isEmpty()) {
             if (info instanceof Map && info['status'] == 'upcoming') {
                 return
             }
-            if (ideFilter != null && !("${mc}:${loader}" in ideFilter) && !("${loader}:${mc}" in ideFilter) && !("${mc}" in ideFilter)) {
+            if (ideFilter != null && !("${mc}:${loader}".toString() in ideFilter) && !("${loader}:${mc}".toString() in ideFilter) && !("${mc}".toString() in ideFilter)) {
                 return
             }
             ensureLoaderProject(loader)

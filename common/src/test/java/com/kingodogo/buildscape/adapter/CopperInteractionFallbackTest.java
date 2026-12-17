@@ -34,10 +34,8 @@ class CopperInteractionFallbackTest {
 
     @Test
     void bothLoadersRouteCopperClicksThroughTheFallback() throws Exception {
-        Path adapter = Path.of(System.getProperty("buildscape.minecraft1182MixinConfig",
-                        "src/1.18.2/resources/buildscape.mixins.json"))
-                .toAbsolutePath().getParent().getParent().getParent()
-                .resolve("1.18.2/java/com/kingodogo/buildscape/adapter/PlatformAdapterBase.java");
+        Path adapter = RemapSafeReflectionTest.commonRoot()
+                .resolve("versions/1.19.2/common/src/main/java/com/kingodogo/buildscape/adapter/PlatformAdapterBase.java");
         String source = Files.readString(adapter);
         int method = source.indexOf("handleCopperRightClick(");
         String body = source.substring(method, source.indexOf("    @Override", method));

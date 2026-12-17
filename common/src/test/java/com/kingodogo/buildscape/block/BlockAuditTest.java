@@ -16,13 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** 4.1.0 block audit: double slabs drop two, plants break without support, placement uses the target block. */
 class BlockAuditTest {
-    private static final List<String> LOOT_TREES = List.of("src/1.18.2/resources/data/buildscape/loot_tables/blocks",
-            "src/1.21.1/resources/data/buildscape/loot_table/blocks", "src/main/resources/data/buildscape/loot_table/blocks");
+    private static final List<String> LOOT_TREES = List.of(
+            "versions/1.18.2/common/src/main/resources/data/buildscape/loot_tables/blocks",
+            "shared/src/main/resources/data/buildscape/loot_table/blocks");
     private static final List<String> FACTORIES = List.of(
-            "src/1.18.2/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
-            "src/1.21.1/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
-            "src/26.2/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
-            "src/26.3/java/com/kingodogo/buildscape/adapter/BlockFactory.java");
+            "versions/1.18.2/common/src/main/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
+            "versions/1.21.1/common/src/main/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
+            "versions/26.2/common/src/main/java/com/kingodogo/buildscape/adapter/BlockFactory.java",
+            "versions/26.3/common/src/main/java/com/kingodogo/buildscape/adapter/BlockFactory.java");
 
     @Test
     void everySlabLootTableDropsTwoForADoubleSlab() throws Exception {
@@ -56,11 +57,11 @@ class BlockAuditTest {
 
     @Test
     void placementChecksTheBlockBeingPlacedNotTheOneBeyondIt() throws Exception {
-        for (String file : new String[]{"src/main/java/com/kingodogo/buildscape/block/OrnamentBlock.java",
-                "src/main/java/com/kingodogo/buildscape/block/StarBlock.java",
-                "src/main/java/com/kingodogo/buildscape/block/MulticolorGlowLightsBlock.java",
-                "src/1.18.2/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java",
-                "src/1.21.1/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java"}) {
+        for (String file : new String[]{"shared/src/main/java/com/kingodogo/buildscape/block/OrnamentBlock.java",
+                "shared/src/main/java/com/kingodogo/buildscape/block/StarBlock.java",
+                "shared/src/main/java/com/kingodogo/buildscape/block/MulticolorGlowLightsBlock.java",
+                "versions/1.18.2/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java",
+                "versions/1.21.1/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java"}) {
             String source = Files.readString(common().resolve(file));
             assertFalse(source.contains("clickedPos.relative(clickedFace)"), file);
             assertFalse(source.contains("getClickedPos().relative(context.getClickedFace())"), file);
@@ -97,7 +98,6 @@ class BlockAuditTest {
     }
 
     private static Path common() {
-        return Path.of(System.getProperty("buildscape.minecraft1182MixinConfig", "src/1.18.2/resources/buildscape.mixins.json"))
-                .toAbsolutePath().getParent().getParent().getParent().getParent();
+        return com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot();
     }
 }

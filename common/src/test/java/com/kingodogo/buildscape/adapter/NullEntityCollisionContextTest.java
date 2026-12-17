@@ -50,7 +50,7 @@ class NullEntityCollisionContextTest {
     void production1182SourcesNeverPassLiteralNullToEntityContexts() throws IOException {
         Path common = RemapSafeReflectionTest.commonRoot();
         List<String> failures = new ArrayList<>();
-        for (String root : List.of("src/1.18.2")) {
+        for (String root : List.of("versions/1.19.2/common/src/main/java")) {
             Path directory = common.resolve(root);
             assertTrue(Files.isDirectory(directory), "Missing scan root: " + directory);
             try (var paths = Files.walk(directory)) {

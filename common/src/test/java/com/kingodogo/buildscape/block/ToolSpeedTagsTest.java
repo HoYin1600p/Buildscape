@@ -17,8 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tool bonuses come from vanilla tool tags in every cluster, not from custom break-speed code. */
 class ToolSpeedTagsTest {
-    private static final List<String> TAG_TREES = List.of("1.18.2/resources/data/%s/tags/blocks/%s.json",
-            "1.21.1/resources/data/%s/tags/block/%s.json", "main/resources/data/%s/tags/block/%s.json");
+    private static final List<String> TAG_TREES = List.of(
+            "versions/1.18.2/common/src/main/resources/data/%s/tags/blocks/%s.json",
+            "versions/1.21.1/common/src/main/resources/data/%s/tags/block/%s.json",
+            "shared/src/main/resources/data/%s/tags/block/%s.json");
 
     @Test
     void shearsCutHedgesAndLeafLayersAtLeafSpeedKeepingEfficiency() {
@@ -53,7 +55,7 @@ class ToolSpeedTagsTest {
 
     @Test
     void theOldCustomBreakSpeedCodeIsGone() throws Exception {
-        Path blocks = common().resolve("src/main/java/com/kingodogo/buildscape/block");
+        Path blocks = common().resolve("shared/src/main/java/com/kingodogo/buildscape/block");
         for (String type : new String[]{"FallingSandBlock", "LeafHedgeBlock", "LeafLayersBlock", "ModBlock",
                 "ModStairBlock", "ModWallBlock", "MossLayersBlock", "MossOverlayBlock", "SilkTouchOnlyGlassBlock",
                 "SilkTouchOnlyPaneBlock", "CopperBulbBlock"}) {
@@ -63,15 +65,15 @@ class ToolSpeedTagsTest {
 
     @Test
     void everyLoaderGivesShearsLeafSpeed() throws Exception {
-        Path repo = common().getParent();
-        for (String module : new String[]{"forge/1.18.2", "forge/1.21.1", "forge/26.2", "forge/26.3",
-                "neoforge/1.21.1", "neoforge/26.2", "neoforge/26.3"}) {
-            String loader = module.startsWith("neoforge") ? "NeoForge" : "Forge";
+        Path repo = common();
+        for (String module : new String[]{"versions/1.18.2/forge", "versions/1.21.1/forge", "versions/26.2/forge", "versions/26.3/forge",
+                "versions/1.21.1/neoforge", "versions/26.2/neoforge", "versions/26.3/neoforge"}) {
+            String loader = module.contains("neoforge") ? "NeoForge" : "Forge";
             String events = Files.readString(repo.resolve(module
                     + "/src/main/java/com/kingodogo/buildscape/event/" + loader + "GameplayEvents.java"));
             assertTrue(events.contains("PlayerEvent.BreakSpeed") && events.contains("LeafMiningSpeed.adjust("), module);
         }
-        for (String module : new String[]{"fabric/1.18.2", "fabric/1.21.1", "fabric/26.2", "fabric/26.3"}) {
+        for (String module : new String[]{"versions/1.18.2/fabric", "versions/1.21.1/fabric", "versions/26.2/fabric", "versions/26.3/fabric"}) {
             Path resources = repo.resolve(module + "/src/main/resources");
             boolean listed = false;
             try (var configs = Files.list(resources)) {
@@ -86,17 +88,20 @@ class ToolSpeedTagsTest {
     }
 
     private static Set<String> values(String tree, String namespace, String tag) throws Exception {
-        Path path = common().resolve("src").resolve(String.format(tree, namespace, tag));
+        Path path = common().resolve(String.format(tree, namespace, tag));
+        if (!Files.exists(path)) {
+            path = common().resolve(String.format("shared/src/main/resources/data/%s/tags/block/%s.json", namespace, tag));
+        }
         JsonArray array = JsonParser.parseString(Files.readString(path)).getAsJsonObject().getAsJsonArray("values");
         Set<String> values = new HashSet<>();
         for (JsonElement element : array) {
-            values.add(element.getAsString());
+            // Optional entries are written as {"id": ..., "required": false}.
+            values.add(element.isJsonObject() ? element.getAsJsonObject().get("id").getAsString() : element.getAsString());
         }
         return values;
     }
 
     private static Path common() {
-        return Path.of(System.getProperty("buildscape.minecraft1182MixinConfig", "src/1.18.2/resources/buildscape.mixins.json"))
-                .toAbsolutePath().getParent().getParent().getParent().getParent();
+        return com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot();
     }
 }

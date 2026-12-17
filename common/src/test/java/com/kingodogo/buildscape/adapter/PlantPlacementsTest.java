@@ -23,6 +23,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class PlantPlacementsTest {
     @BeforeAll
     static void bootstrap() {
@@ -33,7 +34,7 @@ class PlantPlacementsTest {
     @Test
     void both1182LoadersUseEveryArchivePlantInTheOriginalBiomes() throws Exception {
         JsonObject reference;
-        try (var reader = Files.newBufferedReader(commonRoot().resolve("src/test/resources/worldgen/plant-biomes-4.0.4.json"))) {
+        try (var reader = Files.newBufferedReader(RemapSafeReflectionTest.commonRoot().resolve("versions/1.18.2/common/src/test/resources/worldgen/plant-biomes-4.0.4.json"))) {
             reference = JsonParser.parseReader(reader).getAsJsonObject();
         }
         assertEquals(reference.size(), BiomePlacements.ENTRIES.size());
@@ -47,17 +48,17 @@ class PlantPlacementsTest {
             for (String feature : entry.features())
                 assertEquals(expected.getAsJsonObject("features").get(feature).getAsInt(), PlantPlacements.rarity(feature), feature);
         }
-        Path repo = commonRoot().getParent();
+        Path repo = RemapSafeReflectionTest.commonRoot();
         for (String loader : List.of("forge", "fabric")) {
-            String hook = Files.readString(repo.resolve(loader + "/1.18.2/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
+            String hook = Files.readString(repo.resolve("versions/1.19.2/" + loader + "/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
             assertTrue(hook.contains("BiomePlacements.ENTRIES"), loader);
             assertTrue(hook.contains("PlantPlacements.biomes(entry)"), loader);
             assertTrue(hook.contains("PlantPlacements.create(feature)"), loader);
             assertTrue(hook.contains("VEGETAL_DECORATION"), loader);
         }
-        String events = Files.readString(repo.resolve("forge/1.18.2/src/main/java/com/kingodogo/buildscape/event/ForgeGameplayEvents.java"));
+        String events = Files.readString(repo.resolve("versions/1.19.2/forge/src/main/java/com/kingodogo/buildscape/event/ForgeGameplayEvents.java"));
         assertTrue(events.contains("bus.addListener(com.kingodogo.buildscape.worldgen.ModBiomeModifications::onBiomeLoading)"));
-        String fabric = Files.readString(repo.resolve("fabric/1.18.2/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
+        String fabric = Files.readString(repo.resolve("versions/1.19.2/fabric/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
         assertTrue(fabric.contains("Registry.register(BuiltinRegistries.PLACED_FEATURE"));
         assertFalse(fabric.contains("BiomeSelectors.tag("), "1.18.2 must not depend on absent biome tags");
     }

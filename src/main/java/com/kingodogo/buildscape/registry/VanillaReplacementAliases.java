@@ -15,6 +15,7 @@ public final class VanillaReplacementAliases {
     public static List<Alias> forCluster(String cluster) {
         if ("minecraft1182".equals(cluster)) return List.of();
         if ("minecraft262".equals(cluster)) return ALL;
+        if ("minecraft263".equals(cluster)) return MINECRAFT_263;
         var aliases = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()
                 .filter(removal -> removal.vanillaEquivalent() != null)
                 .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(),
@@ -258,4 +259,20 @@ public final class VanillaReplacementAliases {
             new Alias("buildscape:pale_hanging_moss", "minecraft:pale_hanging_moss", true, true),
             new Alias("buildscape:pale_moss_block", "minecraft:pale_moss_block", true, true)
     );
+
+    /** The 26.2 aliases plus the content 26.3 retired in favour of its own vanilla additions. */
+    public static final List<Alias> MINECRAFT_263;
+
+    static {
+        var aliases = new java.util.ArrayList<>(ALL);
+        var retiredBefore = ContentRemovalPolicy.MINECRAFT_262.stream().map(ContentRemovalPolicy.Removal::id)
+                .collect(java.util.stream.Collectors.toSet());
+        for (var removal : ContentRemovalPolicy.MINECRAFT_263) {
+            if (retiredBefore.contains(removal.id()) || removal.vanillaEquivalent() == null) continue;
+            // Vanilla 26.3 cushions are entities placed by an item; only the item has a vanilla twin.
+            boolean block = removal.block() && !removal.id().endsWith("_cushion");
+            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), block, removal.item()));
+        }
+        MINECRAFT_263 = List.copyOf(aliases);
+    }
 }

@@ -43,6 +43,12 @@ public abstract class GiveCommandGuardMixin {
 
     private static ItemStack createPreviewStack(ItemInput itemInput) {
         if (itemInput == null) return ItemStack.EMPTY;
+        // Compiled lookup first: the reflective names below only exist in Mojang-named runtimes.
+        try {
+            ItemStack direct = Services.PLATFORM.createGivePreviewStack(itemInput);
+            if (direct != null) return direct;
+        } catch (Throwable ignored) {
+        }
         try {
             Method m = itemInput.getClass().getMethod("createItemStack", int.class);
             Object res = m.invoke(itemInput, 1);

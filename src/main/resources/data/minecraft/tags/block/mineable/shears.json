@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "buildscape:snowy_leaves",
     "buildscape:black_carpet_layers",
     {
       "id": "buildscape:black_cushion",

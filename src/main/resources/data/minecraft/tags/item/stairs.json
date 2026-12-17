@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "buildscape:sculk_stairs",
     "buildscape:peppermint_cloud_stairs",
     "buildscape:peppermint_ember_stairs",
     "buildscape:peppermint_rasp_stairs",

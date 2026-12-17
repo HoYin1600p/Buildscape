@@ -36,7 +36,9 @@ public final class CopperOxidationHandler {
     private CopperOxidationHandler() {}
     public static synchronized void init() {
         if (initialized) return;
-        initTables(Services.isVersionCluster("minecraft1211"));
+        boolean restored = Services.isVersionCluster("minecraft1211");
+        initTables(restored, restored && "minecraft1201".equals(
+                com.kingodogo.buildscape.registry.ContentRemovalPolicy.removalScope("minecraft1211")));
         CopperWeathering.addAgeSource(block -> {
             CommonId id = Services.PLATFORM.getBlockId(block);
             return id != null && "buildscape".equals(id.getNamespace()) ? naturalAge(id.getPath()) : -1;
@@ -46,6 +48,14 @@ public final class CopperOxidationHandler {
 
     /** Fills the stage tables; restoredFamilies adds the 1.21.1 copper families with no vanilla twin. */
     static synchronized void initTables(boolean restoredFamilies) {
+        initTables(restoredFamilies, false);
+    }
+
+    /**
+     * Fills the stage tables. vanilla121Twins adds the 1.21 copper families that 1.20.x keeps as Buildscape blocks
+     * because vanilla has no equivalent there (minecraft1201 removal scope).
+     */
+    static synchronized void initTables(boolean restoredFamilies, boolean vanilla121Twins) {
         if (!NEXT_STAGE.isEmpty()) return;
 
         registerChain("copper_mesh", "exposed_copper_mesh", "weathered_copper_mesh", "oxidized_copper_mesh");
@@ -112,6 +122,15 @@ public final class CopperOxidationHandler {
 
         if (restoredFamilies) {
             for (String family : java.util.List.of("copper_bars", "copper_chain", "copper_lantern", "copper_chest", "copper_rod")) {
+                registerChain(family, "exposed_" + family, "weathered_" + family, "oxidized_" + family);
+                for (String prefix : java.util.List.of("", "exposed_", "weathered_", "oxidized_")) {
+                    registerWaxPair(prefix + family, "waxed_" + prefix + family);
+                }
+            }
+        }
+
+        if (vanilla121Twins) {
+            for (String family : java.util.List.of("chiseled_copper", "copper_grate", "copper_bulb", "copper_door", "copper_trapdoor")) {
                 registerChain(family, "exposed_" + family, "weathered_" + family, "oxidized_" + family);
                 for (String prefix : java.util.List.of("", "exposed_", "weathered_", "oxidized_")) {
                     registerWaxPair(prefix + family, "waxed_" + prefix + family);

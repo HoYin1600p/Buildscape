@@ -187,7 +187,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     abstract MapProperty<String, String> getExpansionValues()
 
     @Input
-    abstract Property<Boolean> getExcludeLegacy119()
+    abstract Property<Boolean> getLegacyDataLayout()
 
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
@@ -198,11 +198,16 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
         'META-INF/neoforge.mods.toml'
     ] as Set
 
+    // Datapack folders renamed in Minecraft 1.21. Targets below 1.21 only read the old plural names
+    // (loot_tables/, recipes/, tags/blocks/, ...), so their version folder carries a plural copy of this
+    // data and the 1.21-named folders (mostly from shared/) are left out of the jar.
+    private static final java.util.regex.Pattern MODERN_DATA_FOLDER = java.util.regex.Pattern.compile(
+        '^data/[^/]+/(loot_table|recipe|advancement|predicate|item_modifier|function|structure|' +
+        'tags/(block|item|entity_type|fluid|game_event))/.*')
+
     protected boolean isExcluded(String relPath) {
-        if (!excludeLegacy119.get()) return false
-        return relPath.startsWith('data/buildscape/loot_table/') ||
-               relPath.startsWith('data/buildscape/tags/block/') ||
-               relPath.startsWith('data/buildscape/tags/item/')
+        if (!legacyDataLayout.get()) return false
+        return MODERN_DATA_FOLDER.matcher(relPath).matches()
     }
 
     protected void copyOrExpand(File srcFile, File destFile, String relPath, Map<String, String> values) {
@@ -317,7 +322,7 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     if (versionCommonRes.isDirectory()) versionCommonDir.set(versionCommonRes)
     if (sharedRes.isDirectory()) sharedDir.set(sharedRes)
     expansionValues.set(resourceExpansionValues)
-    excludeLegacy119.set(targetMinecraft in ['1.18.2', '1.19.2'])
+    legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     outputDir.set(sourceSets.main.output.resourcesDir)
 }
 

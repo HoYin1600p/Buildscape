@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "buildscape:snowy_leaves",
     "buildscape:acacia_ladder",
     "buildscape:acacia_leaf_layers",
     "buildscape:acacia_log_slab",

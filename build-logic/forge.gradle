@@ -9,6 +9,10 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
         maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
     }
 
+    // The loader mixin config is buildscape.forge.mixins.json on 1.18.2/1.19.2/1.20.x and buildscape.forge121.mixins.json on 1.20.6+.
+    def loaderMixinConfig = ['buildscape.forge.mixins.json', 'buildscape.forge121.mixins.json']
+            .find { new File(versionRoot, "forge/src/main/resources/${it}").isFile() } ?: 'buildscape.forge.mixins.json'
+
     unimined.minecraft {
         version targetMinecraft
         if (targetPins.getProperty('forge.reobfuscate', 'true') != 'false') {
@@ -25,7 +29,7 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
         }
         minecraftForge {
             loader targetPins.getProperty('forge.version')
-            mixinConfig(['buildscape.mixins.json', 'buildscape.forge.mixins.json'])
+            mixinConfig(['buildscape.mixins.json', loaderMixinConfig])
         }
         runs {
             config('client') {

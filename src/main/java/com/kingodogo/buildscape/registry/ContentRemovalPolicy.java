@@ -143,6 +143,34 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:weathered_copper_trapdoor", "block+item", "minecraft:weathered_copper_trapdoor")
     );
 
+    /**
+     * minecraft1211 removals whose vanilla twin first shipped in the Minecraft 1.21 release. Vanilla 1.20.1
+     * has none of them, and 1.20.3-1.20.6 register them only behind the experimental update_1_21 feature.
+     */
+    public static final java.util.Set<String> MINECRAFT_121_RELEASE_TWINS;
+
+    static {
+        var twins = new java.util.LinkedHashSet<String>();
+        for (String waxed : new String[]{"", "waxed_"}) {
+            for (String stage : new String[]{"", "exposed_", "weathered_", "oxidized_"}) {
+                for (String family : new String[]{"chiseled_copper", "copper_bulb", "copper_door", "copper_grate", "copper_trapdoor"}) {
+                    twins.add("buildscape:" + waxed + stage + family);
+                }
+            }
+        }
+        for (String tuff : new String[]{"chiseled_tuff", "chiseled_tuff_bricks", "polished_tuff", "polished_tuff_slab",
+                "polished_tuff_stairs", "polished_tuff_wall", "tuff_bricks", "tuff_brick_slab", "tuff_brick_stairs",
+                "tuff_brick_wall", "tuff_slab", "tuff_stairs", "tuff_wall"}) {
+            twins.add("buildscape:" + tuff);
+        }
+        MINECRAFT_121_RELEASE_TWINS = java.util.Collections.unmodifiableSet(twins);
+    }
+
+    /** 1.20.x shares minecraft1211 but keeps the blocks whose vanilla twin it lacks outside the experiment. */
+    public static final List<Removal> MINECRAFT_1201 = MINECRAFT_1211.stream()
+            .filter(removal -> !MINECRAFT_121_RELEASE_TWINS.contains(removal.id()))
+            .toList();
+
     public static final List<Removal> MINECRAFT_262 = List.of(
             new Removal("buildscape:copper_trapdoor", "block+item", "minecraft:copper_trapdoor"),
             new Removal("buildscape:copper_door", "block+item", "minecraft:copper_door"),
@@ -310,15 +338,9 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:tuff_wall", "block+item", "minecraft:tuff_wall"),
             new Removal("buildscape:sculk", "block+item", "minecraft:sculk"),
             new Removal("buildscape:sculk_catalyst", "block+item", "minecraft:sculk_catalyst"),
-            new Removal("buildscape:sculk_pillar", "block+item", null),
             new Removal("buildscape:sculk_sensor", "block+item", "minecraft:sculk_sensor"),
             new Removal("buildscape:sculk_shrieker", "block+item", "minecraft:sculk_shrieker"),
-            new Removal("buildscape:sculk_slab", "block+item", null),
-            new Removal("buildscape:sculk_stairs", "block+item", null),
             new Removal("buildscape:sculk_vein", "block+item", "minecraft:sculk_vein"),
-            new Removal("buildscape:sculk_vertical_slab", "block+item", null),
-            new Removal("buildscape:sculk_wall", "block+item", null),
-            new Removal("buildscape:snowy_leaves", "block+item", null),
             new Removal("buildscape:mangrove_leaves", "block+item", "minecraft:mangrove_leaves"),
             new Removal("buildscape:mangrove_log", "block+item", "minecraft:mangrove_log"),
             new Removal("buildscape:mangrove_planks", "block+item", "minecraft:mangrove_planks"),
@@ -397,7 +419,13 @@ public final class ContentRemovalPolicy {
         };
         for (String id : poplarRemovals) {
             String kind = id.startsWith("potted_") ? "block" : (id.endsWith("_boat") ? "item" : "block+item");
-            list263.add(new Removal("buildscape:" + id, kind, "minecraft:" + id));
+            // Vanilla 26.3 names the red bush "red_shrub" and has no potted form of it.
+            String twin = switch (id) {
+                case "red_bush" -> "minecraft:red_shrub";
+                case "potted_red_bush" -> null;
+                default -> "minecraft:" + id;
+            };
+            list263.add(new Removal("buildscape:" + id, kind, twin));
         }
         String[] colors = {
                 "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
@@ -413,9 +441,29 @@ public final class ContentRemovalPolicy {
         MINECRAFT_263 = List.copyOf(list263);
     }
 
+    /**
+     * Implemented by a version's block factory when that version applies a narrower removal table than its
+     * version cluster (1.20.x shares minecraft1211 and uses minecraft1201).
+     */
+    public interface ScopedRemovals {
+        String removalScope();
+    }
+
+    /** The removal table that applies to a version cluster on the running Minecraft version. */
+    public static String removalScope(String cluster) {
+        if (!"minecraft1211".equals(cluster)) return cluster;
+        try {
+            return com.kingodogo.buildscape.platform.Services.BLOCK_FACTORY instanceof ScopedRemovals scoped
+                    ? scoped.removalScope() : cluster;
+        } catch (Throwable ignored) {
+            return cluster;
+        }
+    }
+
     public static List<Removal> removals(String cluster) {
         return switch (cluster) {
             case "minecraft1182" -> List.of();
+            case "minecraft1201" -> MINECRAFT_1201;
             case "minecraft1211" -> MINECRAFT_1211;
             case "minecraft262" -> MINECRAFT_262;
             case "minecraft263" -> MINECRAFT_263;
@@ -441,8 +489,13 @@ public final class ContentRemovalPolicy {
             return false;
         }
         String id = path.contains(":") ? path : "buildscape:" + path;
-        if (removals(cluster).stream().anyMatch(removal -> removal.id().equals(id))) {
+        String scope = removalScope(cluster);
+        if (removals(scope).stream().anyMatch(removal -> removal.id().equals(id))) {
             return true;
+        }
+        // 1.20.3-1.20.6 register these vanilla twins even when the update_1_21 experiment is off.
+        if ("minecraft1201".equals(scope) && MINECRAFT_121_RELEASE_TWINS.contains(id)) {
+            return false;
         }
         try {
             return com.kingodogo.buildscape.platform.Services.PLATFORM != null

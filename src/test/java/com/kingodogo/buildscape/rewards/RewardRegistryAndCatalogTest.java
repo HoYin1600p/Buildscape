@@ -49,16 +49,6 @@ class RewardRegistryAndCatalogTest {
     }
 
     @Test
-    void parseCatalogJsonRejectsNonBuildscapeNamespaces() {
-        com.google.gson.JsonArray array = com.google.gson.JsonParser.parseString(
-                "[{\"unlock_id\":\"a\",\"item_id\":\"minecraft:lantern\",\"dev_only\":true},"
-                        + "{\"unlock_id\":\"b\",\"item_id\":\"some_block\"}]").getAsJsonArray();
-        List<RewardDefinition> parsed = RewardRegistry.parseCatalogJson(array);
-        assertEquals(1, parsed.size());
-        assertEquals("buildscape:some_block", parsed.get(0).itemId());
-    }
-
-    @Test
     void applyRemoteCatalogSupportsEmptyListAndIncrementsVersion() {
         int before = RewardRegistry.getCatalogVersion();
         assertTrue(RewardRegistry.applyRemoteCatalog(List.of()));

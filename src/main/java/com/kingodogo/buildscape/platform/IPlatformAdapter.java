@@ -96,6 +96,27 @@ public interface IPlatformAdapter {
     default boolean joinSessionServer(String serverId) {
         return com.kingodogo.buildscape.rewards.ClientSessionBridge.joinSessionServer(serverId);
     }
+    /**
+     * Client MinecraftSessionService, resolved in compiled code so remapped (intermediary/SRG) runtimes work.
+     * Null means "not provided": the bridge then falls back to name-based reflection (Mojang-named runtimes).
+     */
+    default Object getMinecraftSessionService() {
+        return null;
+    }
+    /**
+     * Item stack for a {@code /give} argument, built in compiled code so remapped runtimes work.
+     * Null means "not provided": the guard then falls back to name-based reflection.
+     */
+    default net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
+        return null;
+    }
+    /**
+     * Forces the creative tabs to rebuild the next time they are requested. Client thread only.
+     * Returns false when the adapter has no compiled implementation (caller falls back to reflection).
+     */
+    default boolean invalidateCreativeTabsCache() {
+        return false;
+    }
     default String getPlayerProfileName(net.minecraft.world.entity.player.Player player) {
         return com.kingodogo.buildscape.rewards.ClientSessionBridge.getPlayerProfileName(player);
     }

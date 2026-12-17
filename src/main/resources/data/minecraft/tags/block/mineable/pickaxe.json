@@ -1,6 +1,11 @@
 {
   "replace": false,
   "values": [
+    "buildscape:sculk_pillar",
+    "buildscape:sculk_slab",
+    "buildscape:sculk_stairs",
+    "buildscape:sculk_wall",
+    "buildscape:sculk_vertical_slab",
     "buildscape:amethyst_block_slab",
     "buildscape:amethyst_block_stairs",
     "buildscape:amethyst_block_vertical_slab",

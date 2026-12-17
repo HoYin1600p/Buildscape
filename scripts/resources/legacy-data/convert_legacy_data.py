@@ -17,6 +17,10 @@ read the plural names, and the build (shared/build-logic/common.gradle, isExclud
     version are wiped and rewritten on every run, and the target's 1.21-named folders are deleted, so do
     not hand-edit them: change 1.21.1/shared and re-run (or extend this script).
     Also writes forge: copies of the c: block/item tags (Forge and NeoForge <= 1.20.4 use forge: tags).
+    Only JSON is converted: the run stops, writing nothing, if a source or target renamed/plural folder holds
+    any other file (an .nbt structure, an .mcfunction, ...), because the wipe would delete it for good.
+    Loader-level data (versions/<mc>/<loader>/src/main/resources/data) is neither read nor written; the run
+    lists any such folder so its 1.21-named content can be checked by hand.
 
 1.18.2 / 1.19.2 (additive, LA-011)
     Adds loot tables that exist in shared but not in the version folder (converted to the 1.18 format),
@@ -445,6 +449,25 @@ def plural(folder):
     return dict(FOLDERS)[folder]
 
 
+def non_json_in_renamed_folders(files):
+    """Data-relative paths of non-JSON files in the 1.21-named or plural folders (the wipe would delete them)."""
+    return sorted(rel for rel in files if (split_rel(rel) or split_rel_plural(rel)) and not rel.endswith('.json'))
+
+
+def loader_data_dirs(co, mc):
+    vroot = os.path.join(co, 'versions', mc)
+    if not os.path.isdir(vroot):
+        return []
+    out = []
+    for loader in sorted(os.listdir(vroot)):
+        if loader == 'common':
+            continue
+        d = os.path.join(vroot, loader, 'src', 'main', 'resources', 'data')
+        if os.path.isdir(d) and walk_files(d):
+            out.append(os.path.relpath(d, co).replace(os.sep, '/'))
+    return out
+
+
 def count_by_folder(files):
     c = {}
     for rel in files:
@@ -463,12 +486,24 @@ def regenerate_120(co, mc, dry):
     src121 = os.path.join(co, 'versions', '1.21.1', 'common', 'src', 'main', 'resources', 'data')
     target = os.path.join(co, 'versions', mc, 'common', 'src', 'main', 'resources', 'data')
 
+    before = walk_files(target)
+    blocked = []
+    for label, root in (('shared', shared), ('1.21.1', src121), (mc, target)):
+        blocked += [f'{label}: {rel}' for rel in non_json_in_renamed_folders(walk_files(root))]
+    if blocked:
+        for b in blocked:
+            log('   ERROR non-JSON file in a converted folder: ' + b)
+        raise SystemExit(f'{mc}: {len(blocked)} non-JSON file(s) in converted data folders (this script only '
+                         f'regenerates JSON and would delete them); move them out or extend the script. '
+                         f'Nothing written.')
+    for d in loader_data_dirs(co, '1.21.1') + loader_data_dirs(co, mc):
+        log(f'   note: loader-level data folder not read or written: {d}')
+
     eff = {}
     for root in (shared, src121):          # later wins
         for rel, p in walk_files(root).items():
             if split_rel(rel) and rel.endswith('.json'):
                 eff[rel] = p
-    before = walk_files(target)
     log(f'== {mc}: data pack format {PACK[mc][0]}, {len(eff)} source files (1.21.1 over shared)')
     log(f'   before: {sum(1 for r in before if split_rel(r))} files in 1.21-named folders, '
         f'{sum(1 for r in before if split_rel_plural(r))} in plural folders')

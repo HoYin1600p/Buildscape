@@ -667,11 +667,14 @@ public final class RecipeFactory {
                 byType.computeIfAbsent(entry.getKey(), ignored -> new java.util.LinkedHashMap<>())
                         .put(entry.getValue().id(), entry.getValue()));
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> nativeRecipes = new java.util.ArrayList<>();
-        for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
-            net.minecraft.world.item.crafting.RecipeHolder<?> holder = createRecipe(cr);
-            if (holder != null) nativeRecipes.add(holder);
+        try {
+            for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
+                net.minecraft.world.item.crafting.RecipeHolder<?> holder = createRecipe(cr);
+                if (holder != null) nativeRecipes.add(holder);
+            }
+        } finally {
+            VANILLA_LOOKUP.remove();
         }
-        VANILLA_LOOKUP.remove();
         var indexes = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
                 .mergeIndexesGeneric(byType, accessor.buildscape$getByName(), nativeRecipes,
                         holder -> holder.value().getType(), holder -> holder.id());

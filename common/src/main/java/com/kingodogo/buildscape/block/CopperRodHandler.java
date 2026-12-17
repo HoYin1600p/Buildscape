@@ -6,7 +6,9 @@ import com.kingodogo.buildscape.util.CommonId;
 import com.google.common.collect.ImmutableSet;
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.mixin.PoiTypeAccessor;
+import com.kingodogo.buildscape.mixin.PoiTypesAccessor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -36,22 +38,36 @@ public class CopperRodHandler {
 
     // The Forge loader supplies GameData's POI map during common setup.
     public static void registerPoi(Map<BlockState, PoiType> poiMap) {
+        addRodsToPoi((state, poi, holder) -> poiMap.put(state, poi));
+    }
+
+    // Fabric edits the vanilla PoiTypes lookup table, whose values are holders.
+    public static void registerPoiHolders(Map<BlockState, Holder<PoiType>> poiMap) {
+        addRodsToPoi((state, poi, holder) -> poiMap.put(state, holder));
+    }
+
+    private interface PoiSink {
+        void put(BlockState state, PoiType poi, Holder<PoiType> holder);
+    }
+
+    private static void addRodsToPoi(PoiSink sink) {
         try {
-            PoiType lightningRod = net.minecraft.core.Registry.POINT_OF_INTEREST_TYPE.getOrThrow(
+            Holder<PoiType> lightningRodHolder = net.minecraft.core.Registry.POINT_OF_INTEREST_TYPE.getHolderOrThrow(
                     net.minecraft.world.entity.ai.village.poi.PoiTypes.LIGHTNING_ROD);
+            PoiType lightningRod = lightningRodHolder.value();
             Set<BlockState> newStates = new HashSet<>(((PoiTypeAccessor) (Object) lightningRod).getMatchingStates());
 
             for (Supplier<Block> rodSupplier : ROD_SUPPLIERS) {
                 Block rod = rodSupplier.get();
                 for (BlockState state : rod.getStateDefinition().getPossibleStates()) {
-                    poiMap.put(state, lightningRod);
+                    sink.put(state, lightningRod, lightningRodHolder);
                     newStates.add(state);
                 }
             }
 
             ImmutableSet<BlockState> immutableStates = ImmutableSet.copyOf(newStates);
             ((PoiTypeAccessor) (Object) lightningRod).setMatchingStates(immutableStates);
-            PoiTypeAccessor.getAllStates().addAll(immutableStates);
+            PoiTypesAccessor.getAllStates().addAll(immutableStates);
         } catch (Exception e) {
             BuildscapeCommon.LOGGER.error("Failed to register Copper Rods into PoiType.LIGHTNING_ROD", e);
         }

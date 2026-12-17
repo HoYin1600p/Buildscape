@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.Random;
+import net.minecraft.util.RandomSource;
 import java.util.function.BiConsumer;
 
 @Mixin(TrunkPlacer.class)
@@ -22,7 +22,7 @@ public class FeatureMixin {
     private static void onSetDirtAt(
             LevelSimulatedReader level,
             BiConsumer<BlockPos, BlockState> blockSetter,
-            Random random,
+            RandomSource random,
             BlockPos pos,
             TreeConfiguration treeConfig,
             CallbackInfo ci

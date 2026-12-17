@@ -29,8 +29,8 @@ public final class BuildscapeFabric implements ModInitializer {
             Services.PLATFORM.wrapRegistryAction(com.kingodogo.buildscape.fluid.FabricExperienceFluid::register);
             Services.PLATFORM.wrapRegistryAction(BuildscapeCommon::init);
             Services.PLATFORM.wrapRegistryAction(() -> {
-                com.kingodogo.buildscape.block.CopperRodHandler.registerPoi(
-                        com.kingodogo.buildscape.mixin.fabric.PoiMapAccessor.buildscape$getTypes());
+                com.kingodogo.buildscape.block.CopperRodHandler.registerPoiHolders(
+                        com.kingodogo.buildscape.mixin.PoiTypesAccessor.getTypeByState());
                 ((com.kingodogo.buildscape.mixin.fabric.ItemStackSizeAccessor)net.minecraft.world.item.Items.POTION).buildscape$setMaxStackSize(16);
                 ((com.kingodogo.buildscape.mixin.fabric.ItemStackSizeAccessor)net.minecraft.world.item.Items.CAKE).buildscape$setMaxStackSize(64);
             });

@@ -80,7 +80,7 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
                 ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
     }
     @Override public net.minecraft.nbt.CompoundTag getEntityData(net.minecraft.world.entity.Entity entity) { return entity.getPersistentData(); }
-    @Override public net.minecraft.nbt.CompoundTag getBlockEntityData(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((ForgeBlockEntityData) entity).buildscape$getPersistentData(); }
+    @Override public net.minecraft.nbt.CompoundTag getBlockEntityData(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity.getPersistentData(); }
     @Override public <T extends net.minecraft.world.inventory.AbstractContainerMenu> net.minecraft.world.inventory.MenuType<T>
     createMenuType(com.kingodogo.buildscape.menu.MenuTypeBridge.MenuFactory<T> factory) {
         return net.minecraftforge.common.extensions.IForgeMenuType.create((id, inventory, buffer) -> factory.create(id, inventory));

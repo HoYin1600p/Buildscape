@@ -5,8 +5,31 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "buildscape:orange_string_light"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:orange_string_light",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "buildscape:orange_string_light",
+                "state": {
+                  "shape": "default"
+                }
+              }
+            },
+            {
+              "type": "minecraft:item",
+              "name": "buildscape:orange_string_light",
+              "modifier": {
+                "type": "minecraft:copy_state",
+                "block": "buildscape:orange_string_light",
+                "properties": [
+                  "shape"
+                ]
+              }
+            }
+          ]
         }
       ],
       "condition": {

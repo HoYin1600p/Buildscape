@@ -10,37 +10,31 @@
             {
               "type": "minecraft:item",
               "name": "buildscape:glow_star",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "buildscape:glow_star",
-                  "properties": {
-                    "shape": "classic"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "buildscape:glow_star",
+                "state": {
+                  "shape": "classic"
                 }
-              ]
+              }
             },
             {
               "type": "minecraft:item",
               "name": "buildscape:glow_star",
-              "functions": [
-                {
-                  "function": "minecraft:copy_state",
-                  "block": "buildscape:glow_star",
-                  "properties": [
-                    "shape"
-                  ]
-                }
-              ]
+              "modifier": {
+                "type": "minecraft:copy_state",
+                "block": "buildscape:glow_star",
+                "properties": [
+                  "shape"
+                ]
+              }
             }
           ]
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

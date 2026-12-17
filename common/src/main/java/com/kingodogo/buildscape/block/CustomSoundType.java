@@ -87,6 +87,8 @@ public class CustomSoundType {
         this.fallVolume = fallVolume; this.fallPitch = fallPitch;
     }
 
+    private boolean blockDerived;
+
     public ResourceKey<BlockSoundSet> soundSetKey() { return soundSetKey; }
 
     /** Block-dependent sounds: the sound set (volume, pitch and events) the given state actually uses. Empty slots fall back to stone. */
@@ -94,13 +96,18 @@ public class CustomSoundType {
         BlockSoundSet set = state.getSounds(level);
         float v = set.volume();
         float p = set.pitch();
-        return new CustomSoundType(v, p, v, p, v, p, v, p, v, p,
+        CustomSoundType type = new CustomSoundType(v, p, v, p, v, p, v, p, v, p,
                 eventOrStone(set.breakSound(), STONE.getBreakSound()),
                 eventOrStone(set.stepSound(), STONE.getStepSound()),
                 eventOrStone(set.placeSound(), STONE.getPlaceSound()),
                 eventOrStone(set.hitSound(), STONE.getHitSound()),
                 eventOrStone(set.fallSound(), STONE.getFallSound()));
+        type.blockDerived = true;
+        return type;
     }
+
+    /** True for instances built from a block's sound set (vanilla-style volumes) rather than a BuildScape constant. */
+    public boolean isBlockDerived() { return blockDerived; }
 
     private static SoundEvent eventOrStone(Optional<Holder<SoundEvent>> holder, SoundEvent fallback) {
         return holder.map(Holder::value).orElse(fallback);

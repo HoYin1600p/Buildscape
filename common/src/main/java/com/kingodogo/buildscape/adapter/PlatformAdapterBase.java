@@ -2565,7 +2565,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 float volume = 0.25f;
                 float pitch = 1.2f;
                 if (sounds instanceof com.kingodogo.buildscape.block.CustomSoundType customSounds) {
-                    volume = customSounds.getStepVolume();
+                    volume = customSounds.isBlockDerived() ? 0.25f * customSounds.getStepVolume() : customSounds.getStepVolume();
                     pitch = customSounds.getStepPitch();
                 }
 

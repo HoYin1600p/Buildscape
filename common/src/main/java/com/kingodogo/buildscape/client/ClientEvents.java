@@ -284,7 +284,8 @@ public class ClientEvents {
 
                         CustomSoundType sounds = CustomSoundType.of(blockBelow, mc.level);
                         net.minecraft.sounds.SoundEvent stepSound = sounds.getStepSound();
-                        float volume = sounds.getStepVolume();
+                        // Block sound sets carry the raw volume; vanilla step sounds play at 0.15 of it (as on 1.18.2-26.3).
+                        float volume = sounds.isBlockDerived() ? 0.15f * sounds.getStepVolume() : sounds.getStepVolume();
                         float pitch = sounds.getStepPitch();
 
                         mc.level.playLocalSound(

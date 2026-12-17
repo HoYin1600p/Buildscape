@@ -150,6 +150,21 @@ public final class ClientAccess {
         return net.minecraft.client.Minecraft.getInstance().getUser() != null;
     }
 
+    public static Object getMinecraftSessionService() {
+        return net.minecraft.client.Minecraft.getInstance().getMinecraftSessionService();
+    }
+
+    /** Compiled replacement for reflecting CreativeModeTabs.CACHED_PARAMETERS (not resolvable in remapped runtimes). */
+    public static void invalidateCreativeTabsCache() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.client.multiplayer.ClientPacketListener connection = mc.getConnection();
+        if (connection == null) return;
+        boolean operator = mc.player != null && mc.player.canUseGameMasterBlocks();
+        // Rebuild with the opposite permission flag so the cached parameters no longer match; the creative screen
+        // asks for the real parameters when it opens and rebuilds the tabs (re-running their item filters) then.
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(connection.enabledFeatures(), !operator, connection.registryAccess());
+    }
+
     public static String getCurrentUserUuid() {
         net.minecraft.client.User user = net.minecraft.client.Minecraft.getInstance().getUser();
         java.util.UUID id = user != null ? user.getProfileId() : null;

@@ -454,6 +454,7 @@ public final class ModCommonEvents {
     public static void onPlayerLeave(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.remove(player.getUUID());
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());
     }

@@ -22,6 +22,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class BlockPropertiesParityTest {
     // Vanilla changed nether planks from wood to nether_wood sounds after 1.18.2.
     // These four blocks deliberately copy their vanilla plank bases. Allow only
@@ -102,7 +103,7 @@ class BlockPropertiesParityTest {
         }
         for (var entry : reference.entrySet()) {
             String id = entry.getKey();
-            if (ContentRemovalPolicy.MINECRAFT_1211.stream().anyMatch(removal -> removal.block() && removal.id().equals(id))) continue;
+            if (ContentRemovalPolicy.removals(ContentRemovalPolicy.removalScope("minecraft1211")).stream().anyMatch(removal -> removal.block() && removal.id().equals(id))) continue;
             if (!created.contains(id)) {
                 failures.add(id + " was not constructed");
                 continue;

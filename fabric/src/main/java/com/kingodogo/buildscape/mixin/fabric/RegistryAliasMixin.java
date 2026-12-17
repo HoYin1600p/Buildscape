@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 /**
@@ -19,7 +19,7 @@ import java.util.Map;
 @Mixin(MappedRegistry.class)
 public abstract class RegistryAliasMixin<T> implements RegistryAliasAccess {
     @Unique
-    private final Map<ResourceLocation, ResourceLocation> buildscape$aliases = new HashMap<>();
+    private final Map<ResourceLocation, ResourceLocation> buildscape$aliases = new ConcurrentHashMap<>();
 
     @Override
     public void buildscape$addAlias(ResourceLocation old, ResourceLocation target) {

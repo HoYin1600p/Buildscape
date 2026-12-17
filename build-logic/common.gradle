@@ -341,3 +341,61 @@ jar {
         )
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// BDRE recipe binary cache (recipes.bscb)
+//
+// The loader trusts the bundled recipes_pack/recipes.bscb only when its embedded SHA-256 matches the recipe pack
+// JSON the game actually loads; a stale cache silently falls back to a slower runtime recompile. A target's
+// effective pack is merged per file (loader > version common > shared, like the jar resources), so the cache must be
+// built from that merged pack. It is stored beside the sources that own the pack: the version's common resources if
+// that version carries any recipes_pack JSON, otherwise shared. The version copy wins in the jar, so a version with
+// its own JSON never picks up shared's cache.
+// ---------------------------------------------------------------------------------------------------------------
+def recipePackPath = 'data/buildscape/recipes_pack'
+def recipePackSources = [
+    new File(versionRoot, "${targetLoader}/src/main/resources/${recipePackPath}"),
+    new File(versionRoot, "common/src/main/resources/${recipePackPath}"),
+    new File(templateRoot, "shared/src/main/resources/${recipePackPath}")
+].findAll { it.isDirectory() }
+def recipePackOwnerDir = recipePackSources.find { dir ->
+    dir.listFiles({ File f -> f.name.endsWith('.json') } as FileFilter)?.length > 0 && dir != recipePackSources.last()
+} ?: new File(templateRoot, "shared/src/main/resources/${recipePackPath}")
+def bundledRecipeCache = new File(recipePackOwnerDir, 'recipes.bscb')
+def stagedRecipePack = new File(buildDir, 'recipe-pack')
+
+def stageRecipePack = tasks.register('stageRecipePack', Sync) {
+    description = 'Merges the target\'s effective recipe pack JSON (loader > version > shared).'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    recipePackSources.each { dir -> from(dir) { include '*.json' } }
+    into stagedRecipePack
+}
+
+def recipeCacheLauncher = javaToolchains.launcherFor(java.toolchain)
+
+tasks.register('syncBundledRecipeCache', JavaExec) {
+    group = 'buildscape'
+    description = 'Regenerates the bundled BDRE binary cache (recipes.bscb) from this target\'s effective recipe pack.'
+    dependsOn stageRecipePack, 'compileJava'
+    javaLauncher = recipeCacheLauncher
+    classpath = files(tasks.compileJava.destinationDirectory) + sourceSets.main.compileClasspath
+    mainClass = 'com.kingodogo.buildscape.recipe.framework.compiler.RecipeCacheGenerator'
+    args stagedRecipePack.absolutePath, bundledRecipeCache.absolutePath
+    // Never skipped as up to date: the generator itself skips the write when the cache already matches.
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('verifyBundledRecipeCache', JavaExec) {
+    group = 'verification'
+    description = 'Fails when the bundled BDRE cache differs from one generated from this target\'s effective recipe pack.'
+    dependsOn stageRecipePack, 'compileJava'
+    javaLauncher = recipeCacheLauncher
+    classpath = files(tasks.compileJava.destinationDirectory) + sourceSets.main.compileClasspath
+    mainClass = 'com.kingodogo.buildscape.recipe.framework.compiler.BundledRecipeCacheVerify'
+    args stagedRecipePack.absolutePath, bundledRecipeCache.absolutePath
+    outputs.upToDateWhen { false }
+}
+
+// Inspect committed inputs before any rewrite when both run in one invocation.
+tasks.named('syncBundledRecipeCache').configure { mustRunAfter 'verifyBundledRecipeCache' }
+tasks.named('check').configure { dependsOn 'verifyBundledRecipeCache' }

@@ -213,24 +213,9 @@ public final class PlayerUnlockManager {
 
     public static void invalidateCreativeTabsCache() {
         if (!Services.PLATFORM.isClient()) return;
+        // Client-only types live in CreativeTabsCacheClientHandler so dedicated servers never load them here.
         try {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc == null) return;
-            mc.execute(() -> {
-                try {
-                    // Compiled path first: CACHED_PARAMETERS has an obfuscated name in intermediary/SRG runtimes.
-                    if (Services.PLATFORM.invalidateCreativeTabsCache()) return;
-                } catch (Throwable t) {
-                    BuildscapeCommon.LOGGER.debug("Buildscape: creative tab refresh failed", t);
-                }
-                try {
-                    Class<?> tabsClass = Class.forName("net.minecraft.world.item.CreativeModeTabs");
-                    java.lang.reflect.Field f = tabsClass.getDeclaredField("CACHED_PARAMETERS");
-                    f.setAccessible(true);
-                    f.set(null, null);
-                } catch (Throwable ignored) {
-                }
-            });
+            com.kingodogo.buildscape.client.CreativeTabsCacheClientHandler.invalidate();
         } catch (Throwable ignored) {
         }
     }
@@ -240,7 +225,7 @@ public final class PlayerUnlockManager {
         if (RewardRegistry.isCoreDev(clientUuid)) {
             return true;
         }
-        return clientState.isDev() || !clientState.getDevUnlocks().isEmpty();
+        return clientState.isDev();
     }
 
     private static boolean clientHasDevAccessFor(RewardDefinition def) {
@@ -314,6 +299,7 @@ public final class PlayerUnlockManager {
         if (uuid != null) {
             SERVER_STATES.remove(uuid);
             AWAITING_CLIENT_REPORT.remove(uuid);
+            API_RETRY_SCHEDULED.remove(uuid);
         }
     }
 

@@ -134,14 +134,36 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Unimined (forge/neoforge/26.x) only wires Minecraft and its libraries (Gson, Brigadier, ...) into the main source
+// set, so give the unit tests the same compile and runtime classpath as main.
+afterEvaluate {
+    sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+    sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+}
+
 test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Forge and NeoForge patch Minecraft so that its registries only initialise inside the mod loader; a plain
+        // JUnit JVM cannot bootstrap them. Tests tagged this way run on the Fabric targets (vanilla Minecraft).
+        if (targetLoader != 'fabric') excludeTags 'needs-vanilla-minecraft'
+    }
+    // Forge 26.x ships Minecraft inside a signed jar whose entries are patched, so any Minecraft class load can fail
+    // with 'SHA-384 digest error'. The unit tests are loader independent and run on the Fabric and NeoForge targets.
+    if (targetLoader == 'forge' && targetMinecraft.startsWith('26')) {
+        enabled = false
+    }
     maxParallelForks = Math.max(1, (int) (Runtime.runtime.availableProcessors() / 2))
     systemProperty 'templateRoot', templateRoot.absolutePath
     def mixinJson = new File(versionRoot, 'common/src/main/resources/buildscape.mixins.json')
     if (mixinJson.isFile()) {
+        // The mixin audit reads the running version's own config; the property names are historical.
         systemProperty 'buildscape.minecraft1182MixinConfig', mixinJson.absolutePath
+        systemProperty 'buildscape.minecraft1211MixinConfig', mixinJson.absolutePath
     }
+    systemProperty 'buildscape.mainResources', new File(templateRoot, 'shared/src/main/resources').absolutePath
+    systemProperty 'buildscape.javaRelease', targetPins.getProperty('java.release')
+    systemProperty 'buildscape.targetMinecraft', targetMinecraft
+    systemProperty 'buildscape.targetLoader', targetLoader
 }
 
 tasks.withType(JavaCompile).configureEach {

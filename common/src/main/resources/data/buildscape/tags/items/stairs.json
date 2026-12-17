@@ -206,6 +206,7 @@
     "buildscape:blue_ice_bricks_stairs",
     "buildscape:blue_ice_bricks_vertical_stairs",
     "buildscape:blue_ice_tiles_stairs",
-    "buildscape:blue_ice_tiles_vertical_stairs"
+    "buildscape:blue_ice_tiles_vertical_stairs",
+    "buildscape:sculk_stairs"
   ]
 }

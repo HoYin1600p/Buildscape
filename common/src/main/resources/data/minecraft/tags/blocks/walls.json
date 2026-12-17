@@ -213,6 +213,12 @@
     "buildscape:peppermint_choco_wall",
     "buildscape:peppermint_mint_wall",
     "buildscape:peppermint_red_wall",
-    "buildscape:peppermint_cola_wall"
+    "buildscape:peppermint_cola_wall",
+    "buildscape:polished_packed_ice_wall",
+    "buildscape:packed_ice_bricks_wall",
+    "buildscape:packed_ice_tiles_wall",
+    "buildscape:polished_blue_ice_wall",
+    "buildscape:blue_ice_bricks_wall",
+    "buildscape:blue_ice_tiles_wall"
   ]
 }

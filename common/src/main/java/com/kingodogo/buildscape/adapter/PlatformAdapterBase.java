@@ -375,6 +375,21 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
+        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        try {
+            return input.createItemStack(1, false);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public Object getMinecraftSessionService() {
+        return net.minecraft.client.Minecraft.getInstance().getMinecraftSessionService();
+    }
+
+    @Override
     public String getCurrentUserUuid() {
         net.minecraft.client.User user = net.minecraft.client.Minecraft.getInstance().getUser();
         return user != null ? user.getUuid() : null;

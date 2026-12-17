@@ -24,7 +24,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:5b}}"
+            "nbt": "{Explosion:{Type:5b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:5b}}"
+            }
           }
         ]
       }
@@ -37,7 +40,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:6b}}"
+            "nbt": "{Explosion:{Type:6b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:6b}}"
+            }
           }
         ]
       }
@@ -50,7 +56,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:7b}}"
+            "nbt": "{Explosion:{Type:7b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:7b}}"
+            }
           }
         ]
       }
@@ -63,7 +72,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:8b}}"
+            "nbt": "{Explosion:{Type:8b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:8b}}"
+            }
           }
         ]
       }
@@ -76,7 +88,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:9b}}"
+            "nbt": "{Explosion:{Type:9b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:9b}}"
+            }
           }
         ]
       }
@@ -89,7 +104,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:10b}}"
+            "nbt": "{Explosion:{Type:10b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:10b}}"
+            }
           }
         ]
       }
@@ -102,7 +120,10 @@
             "items": [
               "minecraft:firework_star"
             ],
-            "nbt": "{Explosion:{Type:12b}}"
+            "nbt": "{Explosion:{Type:12b}}",
+            "predicates": {
+              "minecraft:custom_data": "{Explosion:{Type:12b}}"
+            }
           }
         ]
       }

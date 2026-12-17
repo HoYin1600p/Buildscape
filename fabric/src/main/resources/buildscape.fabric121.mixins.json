@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "RegistryStateAccessor",
+    "RegistryAliasMixin",
     "LeafShearsSpeedMixin",
     "LivingEntityLadderMixin",
     "EntityDataMixin",

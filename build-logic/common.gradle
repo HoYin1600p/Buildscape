@@ -116,8 +116,14 @@ sourceSets {
         ]).findAll { it.isDirectory() })
     }
     test {
-        java.setSrcDirs([new File(versionRoot, 'common/src/test/java')])
-        resources.setSrcDirs([new File(versionRoot, 'common/src/test/resources')])
+        java.setSrcDirs([
+            new File(versionRoot, 'common/src/test/java'),
+            new File(templateRoot, 'shared/src/test/java')
+        ].findAll { it.isDirectory() })
+        resources.setSrcDirs([
+            new File(versionRoot, 'common/src/test/resources'),
+            new File(templateRoot, 'shared/src/test/resources')
+        ].findAll { it.isDirectory() })
     }
 }
 

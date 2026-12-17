@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "buildscape:mud_bricks",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_brick_wall",
+      "required": false
+    }
+  ]
+}

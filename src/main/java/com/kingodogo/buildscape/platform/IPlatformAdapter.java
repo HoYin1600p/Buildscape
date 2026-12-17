@@ -721,6 +721,9 @@ public interface IPlatformAdapter {
     default com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
         return com.kingodogo.buildscape.rewards.StarShapeItemHelper.getStarItemShape(stack);
     }
+    default void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(stack, shape);
+    }
 
     default net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
         return new net.minecraft.world.item.BlockItem(block, properties);

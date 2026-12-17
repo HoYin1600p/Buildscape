@@ -93,4 +93,6 @@ for mc, keys in (('1.20.1', NEW_KEYS), ('1.20.4', NEW_KEYS), ('1.18.2', NEW_KEYS
             if k in t:
                 hits[k] += 1
     print(f'{mc}: format keys from the other era: {dict(hits) or "none"}')
+    if hits and keys is NEW_KEYS:  # 1.20.6 OLD_KEYS are informational: "item" is still valid there (recipe results, triggers)
+        bad += sum(hits.values())
 sys.exit(1 if bad else 0)

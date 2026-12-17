@@ -359,6 +359,15 @@ def conv_advancement(obj, fmt, where, ids, warnings):
                 if i.startswith('minecraft:') and i not in ids['items']:
                     raise ConvertError(f'{where}: criterion {name} item {i} missing in {fmt.mc}')
             conv_item_predicate_items(pred, fmt, where)
+            if not fmt.components and 'predicates' in pred:
+                sub = pred.pop('predicates')
+                unknown = set(sub) - {'minecraft:custom_data'}
+                if unknown:
+                    raise ConvertError(f'{where}: criterion {name} unsupported item sub-predicates {sorted(unknown)}')
+                if 'minecraft:custom_data' in sub:
+                    if 'nbt' in pred and pred['nbt'] != sub['minecraft:custom_data']:
+                        raise ConvertError(f'{where}: criterion {name} nbt differs from custom_data')
+                    pred['nbt'] = sub['minecraft:custom_data']
             if fmt.components and 'nbt' in pred:
                 warnings.append(f'{where}: criterion {name} uses item predicate "nbt", which 1.20.5+ ignores '
                                 f'(kept as in 1.21.1)')

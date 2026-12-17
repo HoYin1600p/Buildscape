@@ -22,7 +22,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,13 +35,15 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manages server-side and client-side DGA Code unlocks, DEV-only access, and signed local fallback cache.
+ * Manages server-side and client-side DGA Code unlocks, DEV-only access, and a local fallback cache.
+ * The cache carries a per-install checksum that only detects corrupted or copied cache files; it is not tamper-proof.
  */
 public final class PlayerUnlockManager {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String CACHE_FILE_NAME = "rewards_unlocks_cache.json";
-    private static final byte[] CACHE_HMAC_KEY = "buildscape:rewards_unlocks:v1:integrity".getBytes(StandardCharsets.UTF_8);
+    private static final String CACHE_KEY_FILE_NAME = "rewards_unlocks_cache.key";
+    private static volatile byte[] cacheKey;
 
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
     private static final Object CACHE_LOCK = new Object();
@@ -150,10 +154,15 @@ public final class PlayerUnlockManager {
         return clientState.isDev() || !clientState.getDevUnlocks().isEmpty();
     }
 
+    private static boolean clientHasDevAccessFor(RewardDefinition def) {
+        UUID clientUuid = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        return clientState.hasDevUnlock(def.unlockId(), clientUuid);
+    }
+
     public static boolean clientCanAccess(RewardDefinition def) {
         if (def == null) return true;
         if (def.devOnly()) {
-            return clientHasDevAccess();
+            return clientHasDevAccessFor(def);
         }
         return clientState.hasUnlock(def.unlockId());
     }
@@ -178,10 +187,19 @@ public final class PlayerUnlockManager {
         }
         PlayerUnlockState disk = loadSignedCacheEntry(uuid);
         if (disk != null) {
-            SERVER_STATES.put(uuid, disk);
-            return disk;
+            PlayerUnlockState raced = SERVER_STATES.putIfAbsent(uuid, disk);
+            return raced != null ? raced : disk;
         }
+        // Remember the miss so per-tick callers do not re-read the cache file; the async API refresh replaces it.
+        SERVER_STATES.putIfAbsent(uuid, PlayerUnlockState.EMPTY);
         return PlayerUnlockState.EMPTY;
+    }
+
+    /** Drops a player's in-memory server state when they leave the server. */
+    public static void onServerPlayerLeave(UUID uuid) {
+        if (uuid != null) {
+            SERVER_STATES.remove(uuid);
+        }
     }
 
     public static void refreshServerPlayerAsync(ServerPlayer player) {
@@ -339,7 +357,7 @@ public final class PlayerUnlockManager {
 
                 String expectedSig = computeSignature(key, unlocks, devUnlocks, isDev, updatedAt);
                 if (!MessageDigest.isEqual(sig.getBytes(StandardCharsets.UTF_8), expectedSig.getBytes(StandardCharsets.UTF_8))) {
-                    BuildscapeCommon.LOGGER.warn("Ignoring tampered DGA unlocks cache entry for {}", key);
+                    BuildscapeCommon.LOGGER.warn("Ignoring DGA unlocks cache entry that failed its checksum for {}", key);
                     return null;
                 }
 
@@ -388,10 +406,43 @@ public final class PlayerUnlockManager {
         }
     }
 
+    /**
+     * Per-install random key, generated on first use and stored next to the cache file. A missing or corrupt
+     * key file is regenerated (older cache entries then fail the checksum and are ignored).
+     */
+    private static byte[] getCacheKey() {
+        byte[] key = cacheKey;
+        if (key != null) return key;
+        synchronized (CACHE_LOCK) {
+            if (cacheKey != null) return cacheKey;
+            Path keyFile = getCacheFile().resolveSibling(CACHE_KEY_FILE_NAME);
+            byte[] loaded = null;
+            try {
+                if (Files.exists(keyFile)) {
+                    byte[] decoded = Base64.getDecoder().decode(Files.readString(keyFile, StandardCharsets.UTF_8).trim());
+                    if (decoded.length == 32) loaded = decoded;
+                }
+            } catch (Exception ignored) {
+            }
+            if (loaded == null) {
+                loaded = new byte[32];
+                new SecureRandom().nextBytes(loaded);
+                try {
+                    Files.createDirectories(keyFile.getParent());
+                    Files.writeString(keyFile, Base64.getEncoder().encodeToString(loaded), StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache key: {}", e.getMessage());
+                }
+            }
+            cacheKey = loaded;
+            return loaded;
+        }
+    }
+
     private static String computeSignature(String uuid, List<String> unlocks, List<String> devUnlocks, boolean isDev, long updatedAt) throws Exception {
         String payload = uuid + "|" + String.join(",", unlocks) + "|" + String.join(",", devUnlocks) + "|" + isDev + "|" + updatedAt;
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(CACHE_HMAC_KEY, "HmacSHA256"));
+        mac.init(new SecretKeySpec(getCacheKey(), "HmacSHA256"));
         byte[] bytes = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
         StringBuilder sb = new StringBuilder(bytes.length * 2);
         for (byte b : bytes) {

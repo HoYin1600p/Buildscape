@@ -135,15 +135,20 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public Item createRegisteredItem(com.kingodogo.buildscape.item.ItemDefinition definition, Block block) {
         String id = definition.getId();
-        var properties = com.kingodogo.buildscape.item.ItemFactory.createProperties(id, definition.getProperties());
         if (id.equals("copper_torch")) {
             return new net.minecraft.world.item.StandingAndWallBlockItem(block,
-                    getBlock(new CommonId("buildscape", "copper_wall_torch")), Direction.DOWN, properties);
+                    getBlock(new CommonId("buildscape", "copper_wall_torch")), Direction.DOWN, blockItemProperties(definition));
         }
         if (block instanceof net.minecraft.world.level.block.DoorBlock) {
-            return new net.minecraft.world.item.DoubleHighBlockItem(block, properties);
+            return new net.minecraft.world.item.DoubleHighBlockItem(block, blockItemProperties(definition));
         }
         return IPlatformAdapter.super.createRegisteredItem(definition, block);
+    }
+
+    /** Block items take the block's description key (block.buildscape.*), as ItemFactory.createBlockItem does. */
+    private Item.Properties blockItemProperties(com.kingodogo.buildscape.item.ItemDefinition definition) {
+        return prepareBlockItemProperties(new CommonId(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId()),
+                com.kingodogo.buildscape.item.ItemFactory.createProperties(definition.getProperties()));
     }
     // Cache keys stay opaque here; only client helpers interpret baked models.
     private final Map<Object, AABB> modelBoundsCache = new java.util.WeakHashMap<>();

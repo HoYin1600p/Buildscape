@@ -656,10 +656,10 @@ public final class RecipeFactory {
     public static void injectRecipes(net.minecraft.world.item.crafting.RecipeManager recipeManager,
                                      java.util.List<com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe> recipes) {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
-        bindVanillaLookup(recipeManager);
         var accessor = (com.kingodogo.buildscape.mixin.RecipeManagerAccessor) recipeManager;
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> nativeRecipes = new java.util.ArrayList<>();
         try {
+            bindVanillaLookup(recipeManager);
             for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
                 net.minecraft.world.item.crafting.RecipeHolder<?> holder = createRecipe(cr);
                 if (holder != null) nativeRecipes.add(holder);
@@ -671,5 +671,15 @@ public final class RecipeFactory {
         var merged = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
                 .mergeById(accessor.buildscape$getRecipes().values(), nativeRecipes, holder -> holder.id());
         accessor.buildscape$setRecipes(net.minecraft.world.item.crafting.RecipeMap.create(merged.values()));
+        // Fabric injects again at server start, after the reload already finalized this manager: rebuild the
+        // property sets, stonecutter list and recipe displays from the merged map with the same feature flags.
+        if (recipeManager instanceof FinalizedRecipeManager finalized && finalized.buildscape$finalizedFlags() != null) {
+            recipeManager.finalizeRecipeLoading(finalized.buildscape$finalizedFlags());
+        }
+    }
+
+    /** Added to RecipeManager (RecipeManagerFinalizeMixin): the feature flags of its last finalizeRecipeLoading, or null. */
+    public interface FinalizedRecipeManager {
+        net.minecraft.world.flag.FeatureFlagSet buildscape$finalizedFlags();
     }
 }

@@ -135,15 +135,20 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public Item createRegisteredItem(com.kingodogo.buildscape.item.ItemDefinition definition, Block block) {
         String id = definition.getId();
-        var properties = com.kingodogo.buildscape.item.ItemFactory.createProperties(id, definition.getProperties());
         if (id.equals("copper_torch")) {
             return new net.minecraft.world.item.StandingAndWallBlockItem(block,
-                    getBlock(new CommonId("buildscape", "copper_wall_torch")), Direction.DOWN, properties);
+                    getBlock(new CommonId("buildscape", "copper_wall_torch")), Direction.DOWN, blockItemProperties(definition));
         }
         if (block instanceof net.minecraft.world.level.block.DoorBlock) {
-            return new net.minecraft.world.item.DoubleHighBlockItem(block, properties);
+            return new net.minecraft.world.item.DoubleHighBlockItem(block, blockItemProperties(definition));
         }
         return IPlatformAdapter.super.createRegisteredItem(definition, block);
+    }
+
+    /** Block items take the block's description key (block.buildscape.*), as ItemFactory.createBlockItem does. */
+    private Item.Properties blockItemProperties(com.kingodogo.buildscape.item.ItemDefinition definition) {
+        return prepareBlockItemProperties(new CommonId(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId()),
+                com.kingodogo.buildscape.item.ItemFactory.createProperties(definition.getProperties()));
     }
     // Cache keys stay opaque here; only client helpers interpret baked models.
     private final Map<Object, AABB> modelBoundsCache = new java.util.WeakHashMap<>();
@@ -375,6 +380,27 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
+        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        try {
+            return input.createItemStack(1, false);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public Object getMinecraftSessionService() {
+        return ClientAccess.getMinecraftSessionService();
+    }
+
+    @Override
+    public boolean invalidateCreativeTabsCache() {
+        ClientAccess.invalidateCreativeTabsCache();
+        return true;
+    }
+
+    @Override
     public String getCurrentUserUuid() {
         return ClientAccess.getCurrentUserUuid();
     }
@@ -424,6 +450,30 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         if (item == null) return null;
         ResourceLocation rl = BuiltInRegistries.ITEM.getKey(item);
         return rl != null ? new CommonId(rl.getNamespace(), rl.getPath()) : null;
+    }
+
+    @Override
+    public Item.Properties prepareItemProperties(CommonId id, Item.Properties properties) {
+        return itemProperties(id, properties);
+    }
+
+    @Override
+    public Item.Properties prepareBlockItemProperties(CommonId id, Item.Properties properties) {
+        return itemProperties(id, properties).useBlockDescriptionPrefix();
+    }
+
+    /** 1.21.2+ items need their registry id before construction; it also gives the description key (item.* or block.*). */
+    public static Item.Properties itemProperties(CommonId id, Item.Properties properties) {
+        return properties.setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath())));
+    }
+
+    /** 1.21.2+ blocks need their registry id before construction; it also gives the description key and loot table. */
+    public static BlockBehaviour.Properties blockProperties(String id, BlockBehaviour.Properties properties) {
+        return properties.setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.BLOCK,
+                ResourceLocation.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, id)));
     }
 
     @Override
@@ -1043,6 +1093,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public net.minecraft.world.item.BlockItem createTrophyBlockItem(com.kingodogo.buildscape.trophy.TrophyBlock block, com.kingodogo.buildscape.trophy.TrophyDefinition definition, Item.Properties properties) {
+        prepareBlockItemProperties(new CommonId(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId()), properties);
         return new com.kingodogo.buildscape.trophy.TrophyBlockItem(block, definition, properties) {
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
@@ -1054,7 +1105,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, blockProperties(definition.getId(), BlockBehaviour.Properties.ofFullCopy(Blocks.STONE))
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -4306,6 +4357,37 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     }
 
     @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props != null) {
+            return props.get(com.kingodogo.buildscape.block.StarBlock.SHAPE);
+        }
+        return null;
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            String key = com.kingodogo.buildscape.block.StarBlock.SHAPE.getName();
+            if (props != null && props.properties().containsKey(key)) {
+                java.util.Map<String, String> updated = new java.util.HashMap<>(props.properties());
+                updated.remove(key);
+                if (updated.isEmpty()) {
+                    stack.remove(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+                } else {
+                    stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, new net.minecraft.world.item.component.BlockItemStateProperties(updated));
+                }
+            }
+            return;
+        }
+        if (props == null) props = net.minecraft.world.item.component.BlockItemStateProperties.EMPTY;
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
+    }
+
+    @Override
     public net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
         return new net.minecraft.world.item.BlockItem(block, properties) {
             @Override
@@ -4336,20 +4418,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
-            return;
-        }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
-            gfx.pose().pushPose();
-            gfx.pose().translate(x, y, 0);
-            gfx.pose().scale(scale, scale, 1.0f);
-            try {
-                gfx.renderItem(stack, 0, 0);
-            } finally {
-                gfx.pose().popPose();
-            }
-        }
+        ClientAccess.renderHudScaledItem(graphics, stack, x, y, scale);
     }
 
 }

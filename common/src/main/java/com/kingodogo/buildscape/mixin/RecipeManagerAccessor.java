@@ -1,27 +1,16 @@
 package com.kingodogo.buildscape.mixin;
 
-import com.google.common.collect.Multimap;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.RecipeMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-import java.util.Map;
-
+/** 1.21.2+ keeps both recipe indexes (by type and by key) in one RecipeMap. */
 @Mixin(RecipeManager.class)
 public interface RecipeManagerAccessor {
-    @Accessor("byType")
-    Multimap<RecipeType<?>, RecipeHolder<?>> buildscape$getByType();
+    @Accessor("recipes")
+    RecipeMap buildscape$getRecipes();
 
-    @Accessor("byType")
-    void buildscape$setByType(Multimap<RecipeType<?>, RecipeHolder<?>> recipes);
-
-    @Accessor("byName")
-    Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> buildscape$getByName();
-
-    @Accessor("byName")
-    void buildscape$setByName(Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> recipes);
+    @Accessor("recipes")
+    void buildscape$setRecipes(RecipeMap recipes);
 }

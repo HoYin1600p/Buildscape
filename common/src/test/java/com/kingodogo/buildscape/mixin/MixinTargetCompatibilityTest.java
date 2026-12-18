@@ -69,7 +69,7 @@ class MixinTargetCompatibilityTest {
         try (var reader = Files.newBufferedReader(configPath)) {
             config = JsonParser.parseReader(reader).getAsJsonObject();
         }
-        assertEquals("JAVA_21", config.get("compatibilityLevel").getAsString());
+        assertEquals("JAVA_" + System.getProperty("buildscape.javaRelease"), config.get("compatibilityLevel").getAsString());
         assertEquals("com.kingodogo.buildscape.mixin.BuildscapeMixinPlugin", config.get("plugin").getAsString());
         assertEquals("buildscape.refmap.json", config.get("refmap").getAsString());
         Audit audit = new Audit();

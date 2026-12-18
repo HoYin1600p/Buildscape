@@ -25,6 +25,13 @@ public final class RemovedIdAliases {
                 ResourceLocation source = ResourceLocation.parse(alias.source());
                 if (registry.containsKey(source)) continue;
                 ResourceLocation target = ResourceLocation.parse(alias.target());
+                if (entities && !registry.containsKey(target)) {
+                    // 1.21.2 replaced the single minecraft:boat entity type with one type per wood, so a retired
+                    // boat maps to the vanilla type of its own wood; with none, the alias does not apply here.
+                    ResourceLocation perWood = ResourceLocation.withDefaultNamespace(source.getPath());
+                    if (!registry.containsKey(perWood)) continue;
+                    target = perWood;
+                }
                 if (!registry.containsKey(target)) {
                     throw new IllegalStateException("Missing vanilla replacement for " + source + ": " + target);
                 }

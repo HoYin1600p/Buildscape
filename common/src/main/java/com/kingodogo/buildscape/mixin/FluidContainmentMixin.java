@@ -8,14 +8,13 @@ import com.kingodogo.buildscape.pipe.transport.WorldPipeTopologyAccess;
 import com.kingodogo.buildscape.fluid.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,14 +25,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class FluidContainmentMixin {
 
     @Shadow
-    private boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos fromPos,
+    private static boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos fromPos,
                                        BlockState fromState, BlockPos toPos, BlockState toState) {
         throw new AssertionError();
     }
 
-    @Inject(method = "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;",
+    @Inject(method = "getNewLiquid(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;",
             at = @At("RETURN"), cancellable = true)
-    private void buildscape$supplyFluidFromConduit(Level level, BlockPos pos, BlockState state,
+    private void buildscape$supplyFluidFromConduit(ServerLevel level, BlockPos pos, BlockState state,
                                                    CallbackInfoReturnable<FluidState> cir) {
         FlowingFluid flowingFluid = (FlowingFluid) (Object) this;
         if (!WorldPipeTopologyAccess.isTransportFluid(flowingFluid)
@@ -63,11 +62,13 @@ public abstract class FluidContainmentMixin {
         if (amount > vanilla.getAmount()) cir.setReturnValue(flowingFluid.getFlowing(amount, false));
     }
 
-    @Dynamic
-    @Inject(method = "canSpreadTo", at = @At("HEAD"), cancellable = true, require = 0)
+    // 1.21.2+ split canSpreadTo into canMaybePassThrough (walls and the target's fluid) and canHoldSpecificFluid;
+    // every spread path checks canMaybePassThrough first, and the spreading fluid is this FlowingFluid.
+    @Inject(method = "canMaybePassThrough", at = @At("HEAD"), cancellable = true)
     private void buildscape$strictHollowFluidSpreading(BlockGetter level, BlockPos fromPos,
             BlockState fromState, Direction direction, BlockPos toPos, BlockState toState,
-            FluidState toFluidState, Fluid fluid, CallbackInfoReturnable<Boolean> cir) {
+            FluidState toFluidState, CallbackInfoReturnable<Boolean> cir) {
+        Fluid fluid = (FlowingFluid) (Object) this;
         if ((ModFluids.isExperience(fluid) && Fluids.LAVA.isSame(toFluidState.getType()))
                 || (ModFluids.isExperience(toFluidState.getType()) && Fluids.LAVA.isSame(fluid))
                 || fromState.getBlock() instanceof HollowLogBlock

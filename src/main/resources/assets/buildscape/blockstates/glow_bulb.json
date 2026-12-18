@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,lit=true": {
+      "model": "buildscape:block/glow_bulb"
+    },
+    "facing=up,lit=false": {
+      "model": "buildscape:block/glow_bulb_inverted"
+    },
+    "facing=down,lit=true": {
+      "model": "buildscape:block/glow_bulb",
+      "x": 180
+    },
+    "facing=down,lit=false": {
+      "model": "buildscape:block/glow_bulb_inverted",
+      "x": 180
+    },
+    "facing=north,lit=true": {
+      "model": "buildscape:block/glow_bulb",
+      "x": 90
+    },
+    "facing=north,lit=false": {
+      "model": "buildscape:block/glow_bulb_inverted",
+      "x": 90
+    },
+    "facing=east,lit=true": {
+      "model": "buildscape:block/glow_bulb",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,lit=false": {
+      "model": "buildscape:block/glow_bulb_inverted",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "buildscape:block/glow_bulb",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,lit=false": {
+      "model": "buildscape:block/glow_bulb_inverted",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "buildscape:block/glow_bulb",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,lit=false": {
+      "model": "buildscape:block/glow_bulb_inverted",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

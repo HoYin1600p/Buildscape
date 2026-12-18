@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "buildscape:item/classic_creeper_jar",
+    "model": {
+      "type": "buildscape:glass_jar"
+    }
+  }
+}

@@ -35,7 +35,7 @@ public final class ItemFactory {
         if ("golden_jar".equals(id)) {
             return Services.PLATFORM.createGoldenJarItem(block, p);
         }
-        if (id.contains("glass_jar")) {
+        if (id.contains("glass_jar") || id.contains("creeper_jar")) {
             return Services.PLATFORM.createGlassJarItem(block, p);
         }
         if (id.contains("festive_stocking")) {

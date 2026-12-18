@@ -112,7 +112,9 @@ public class BlockDefinition {
     public boolean isMushroomShelves() { return "MushroomShelvesBlock".equals(blockType) || id.contains("mushroom_shelves"); }
     public boolean isShelf() { return !isMushroomShelves() && typeIn("ShelfBlock"); }
     public boolean isWorkbench() { return "BuildersWorkbenchBlock".equals(blockType) || id.contains("builders_workbench"); }
-    public boolean isGlassJar() { return typeIn("GlassJarBlock") || id.contains("glass_jar") || id.contains("golden_jar"); }
+    public boolean isClassicCreeperJar() { return typeIn("ClassicCreeperJarBlock") || id.contains("creeper_jar"); }
+    public boolean isGlassJar() { return !isClassicCreeperJar() && (typeIn("GlassJarBlock") || id.contains("glass_jar") || id.contains("golden_jar")); }
+    public boolean isLightBulb() { return typeIn("LightBulbBlock"); }
     public boolean isSmokeVent() { return typeIn("SmokeVentBlock") || id.contains("smoke_vent"); }
     public boolean isMuff() { return typeIn("MuffBlock") || id.contains("muff"); }
     public boolean isChest() { return id.contains("chest"); }

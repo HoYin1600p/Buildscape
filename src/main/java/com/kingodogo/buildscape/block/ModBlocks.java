@@ -44,6 +44,49 @@ public class ModBlocks {
     public static final RegistrySupplier<BlockDefinition> DECOR_TEST_1 = reg("decor_test_1", "ModBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_CYAN", true, false, false, 4, null, null);
     public static final RegistrySupplier<BlockDefinition> DECOR_TEST_2 = reg("decor_test_2", "ModBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_ORANGE", true, false, false, 4, null, null);
     public static final RegistrySupplier<BlockDefinition> DECOR_TEST_3 = reg("decor_test_3", "ModBlock", 2.0f, 6.0f, "NETHERITE_BLOCK", "METAL", "COLOR_PURPLE", true, false, false, 8, null, null);
+    public static final RegistrySupplier<BlockDefinition> CLASSIC_CREEPER_JAR = reg("classic_creeper_jar", "ClassicCreeperJarBlock", 0.3f, 0.3f, "GLASS", "GLASS", "COLOR_GREEN", false, false, true, 0, null, null);
+
+    public static final RegistrySupplier<BlockDefinition> GLASS_BULB = regBulb("glass_bulb", "NONE");
+    public static final RegistrySupplier<BlockDefinition> GLOW_BULB = regBulb("glow_bulb", "COLOR_CYAN");
+    public static final RegistrySupplier<BlockDefinition> WHITE_BULB = regBulb("white_bulb", "SNOW");
+    public static final RegistrySupplier<BlockDefinition> LIGHT_GRAY_BULB = regBulb("light_gray_bulb", "COLOR_LIGHT_GRAY");
+    public static final RegistrySupplier<BlockDefinition> GRAY_BULB = regBulb("gray_bulb", "COLOR_GRAY");
+    public static final RegistrySupplier<BlockDefinition> BLACK_BULB = regBulb("black_bulb", "COLOR_BLACK");
+    public static final RegistrySupplier<BlockDefinition> BROWN_BULB = regBulb("brown_bulb", "COLOR_BROWN");
+    public static final RegistrySupplier<BlockDefinition> RED_BULB = regBulb("red_bulb", "COLOR_RED");
+    public static final RegistrySupplier<BlockDefinition> ORANGE_BULB = regBulb("orange_bulb", "COLOR_ORANGE");
+    public static final RegistrySupplier<BlockDefinition> YELLOW_BULB = regBulb("yellow_bulb", "COLOR_YELLOW");
+    public static final RegistrySupplier<BlockDefinition> LIME_BULB = regBulb("lime_bulb", "COLOR_LIGHT_GREEN");
+    public static final RegistrySupplier<BlockDefinition> GREEN_BULB = regBulb("green_bulb", "COLOR_GREEN");
+    public static final RegistrySupplier<BlockDefinition> CYAN_BULB = regBulb("cyan_bulb", "COLOR_CYAN");
+    public static final RegistrySupplier<BlockDefinition> LIGHT_BLUE_BULB = regBulb("light_blue_bulb", "COLOR_LIGHT_BLUE");
+    public static final RegistrySupplier<BlockDefinition> BLUE_BULB = regBulb("blue_bulb", "COLOR_BLUE");
+    public static final RegistrySupplier<BlockDefinition> PURPLE_BULB = regBulb("purple_bulb", "COLOR_PURPLE");
+    public static final RegistrySupplier<BlockDefinition> MAGENTA_BULB = regBulb("magenta_bulb", "COLOR_MAGENTA");
+    public static final RegistrySupplier<BlockDefinition> PINK_BULB = regBulb("pink_bulb", "COLOR_PINK");
+
+    public static final RegistrySupplier<BlockDefinition> INVERTED_GLASS_BULB = regBulb("inverted_glass_bulb", "NONE");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_GLOW_BULB = regBulb("inverted_glow_bulb", "COLOR_CYAN");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_WHITE_BULB = regBulb("inverted_white_bulb", "SNOW");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_LIGHT_GRAY_BULB = regBulb("inverted_light_gray_bulb", "COLOR_LIGHT_GRAY");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_GRAY_BULB = regBulb("inverted_gray_bulb", "COLOR_GRAY");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_BLACK_BULB = regBulb("inverted_black_bulb", "COLOR_BLACK");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_BROWN_BULB = regBulb("inverted_brown_bulb", "COLOR_BROWN");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_RED_BULB = regBulb("inverted_red_bulb", "COLOR_RED");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_ORANGE_BULB = regBulb("inverted_orange_bulb", "COLOR_ORANGE");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_YELLOW_BULB = regBulb("inverted_yellow_bulb", "COLOR_YELLOW");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_LIME_BULB = regBulb("inverted_lime_bulb", "COLOR_LIGHT_GREEN");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_GREEN_BULB = regBulb("inverted_green_bulb", "COLOR_GREEN");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_CYAN_BULB = regBulb("inverted_cyan_bulb", "COLOR_CYAN");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_LIGHT_BLUE_BULB = regBulb("inverted_light_blue_bulb", "COLOR_LIGHT_BLUE");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_BLUE_BULB = regBulb("inverted_blue_bulb", "COLOR_BLUE");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_PURPLE_BULB = regBulb("inverted_purple_bulb", "COLOR_PURPLE");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_MAGENTA_BULB = regBulb("inverted_magenta_bulb", "COLOR_MAGENTA");
+    public static final RegistrySupplier<BlockDefinition> INVERTED_PINK_BULB = regBulb("inverted_pink_bulb", "COLOR_PINK");
+
+    private static RegistrySupplier<BlockDefinition> regBulb(String name, String mapColor) {
+        return reg(name, "LightBulbBlock", 0.3f, 0.3f, "GLASS", "GLASS", mapColor, false, false, true, 15, null, null);
+    }
 
     private static RegistrySupplier<BlockDefinition> registerHazeBush(net.minecraft.world.item.DyeColor color, boolean potted) {
         String name = (potted ? "potted_" : "") + color.getName() + "_haze_bush";

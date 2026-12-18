@@ -484,9 +484,14 @@ public final class ModCreativeTabs {
         int crystalIndex = list.indexOf("packed_icicle_block") + 1;
         list.add(crystalIndex++, "ice_crystal");
         list.add(crystalIndex, "aurorite_crystal");
+        List<String> bulbs = List.of("glass", "glow", "white", "light_gray", "gray", "black", "brown", "red",
+                "orange", "yellow", "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink");
+        for (String v : bulbs) list.add(v + "_bulb");
+        for (String v : bulbs) list.add("inverted_" + v + "_bulb");
         list.add("decor_test_1");
         list.add("decor_test_2");
         list.add("decor_test_3");
+        list.add("classic_creeper_jar");
         return withVerticalStairs(list);
     }
 

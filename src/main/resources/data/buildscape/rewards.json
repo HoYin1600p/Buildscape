@@ -19,5 +19,12 @@
     "display_name": "Decor Test 3 (DEV)",
     "description": "Exclusive developer decor block",
     "dev_only": true
+  },
+  {
+    "unlock_id": "classic_creeper_jar",
+    "item_id": "buildscape:classic_creeper_jar",
+    "display_name": "Classic Creeper Jar",
+    "description": "Unlocked via Buildscape Insider Reward",
+    "dev_only": false
   }
 ]

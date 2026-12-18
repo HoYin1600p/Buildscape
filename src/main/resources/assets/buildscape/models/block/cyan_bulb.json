@@ -1,0 +1,7 @@
+{
+  "parent": "buildscape:block/bulb_base",
+  "textures": {
+    "0": "buildscape:block/cyan_bulb",
+    "particle": "buildscape:block/cyan_bulb"
+  }
+}

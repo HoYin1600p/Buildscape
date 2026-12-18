@@ -2287,7 +2287,6 @@ sculk_catalyst
 sculk_shrieker
 sculk_sensor
 copper_torch
-copper_rod
 waxed_copper_rod
 exposed_copper_rod
 waxed_exposed_copper_rod

@@ -20,7 +20,7 @@ class ToolSpeedTagsTest {
     private static final List<String> TAG_TREES = List.of(
             "versions/1.18.2/common/src/main/resources/data/%s/tags/blocks/%s.json",
             "versions/1.21.1/common/src/main/resources/data/%s/tags/block/%s.json",
-            "common/src/main/resources/data/%s/tags/block/%s.json");
+            "shared/src/main/resources/data/%s/tags/block/%s.json");
 
     @Test
     void shearsCutHedgesAndLeafLayersAtLeafSpeedKeepingEfficiency() {
@@ -55,7 +55,7 @@ class ToolSpeedTagsTest {
 
     @Test
     void theOldCustomBreakSpeedCodeIsGone() throws Exception {
-        Path blocks = common().resolve("common/src/main/java/com/kingodogo/buildscape/block");
+        Path blocks = common().resolve("shared/src/main/java/com/kingodogo/buildscape/block");
         for (String type : new String[]{"FallingSandBlock", "LeafHedgeBlock", "LeafLayersBlock", "ModBlock",
                 "ModStairBlock", "ModWallBlock", "MossLayersBlock", "MossOverlayBlock", "SilkTouchOnlyGlassBlock",
                 "SilkTouchOnlyPaneBlock", "CopperBulbBlock"}) {
@@ -90,12 +90,13 @@ class ToolSpeedTagsTest {
     private static Set<String> values(String tree, String namespace, String tag) throws Exception {
         Path path = common().resolve(String.format(tree, namespace, tag));
         if (!Files.exists(path)) {
-            path = common().resolve(String.format("common/src/main/resources/data/%s/tags/block/%s.json", namespace, tag));
+            path = common().resolve(String.format("shared/src/main/resources/data/%s/tags/block/%s.json", namespace, tag));
         }
         JsonArray array = JsonParser.parseString(Files.readString(path)).getAsJsonObject().getAsJsonArray("values");
         Set<String> values = new HashSet<>();
         for (JsonElement element : array) {
-            values.add(element.getAsString());
+            // Optional entries are written as {"id": ..., "required": false}.
+            values.add(element.isJsonObject() ? element.getAsJsonObject().get("id").getAsString() : element.getAsString());
         }
         return values;
     }

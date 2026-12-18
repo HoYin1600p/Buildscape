@@ -442,6 +442,7 @@ public final class RecipeFactory {
         String type = cr.type().toLowerCase(java.util.Locale.ROOT);
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
 
+        if (type.equals("vanilla_json")) return vanillaRecipe(id, cr.input());
         if (type.equals("confetti_configure")) return new ConfettiConfigureRecipe(id);
         if (type.equals("saw_template_attach")) return new SawTemplateAttachRecipe(id);
         if (type.equals("clear_shulker_filters")) return new ClearShulkerFiltersRecipe(id);
@@ -517,6 +518,17 @@ public final class RecipeFactory {
             default -> {
                 return null;
             }
+        }
+    }
+
+    /** Recipe types BDRE does not compile (for example botanypots:crop) go through the vanilla serializers. */
+    private static net.minecraft.world.item.crafting.Recipe<?> vanillaRecipe(ResourceLocation id, String json) {
+        try {
+            return net.minecraft.world.item.crafting.RecipeManager.fromJson(id,
+                    com.google.gson.JsonParser.parseString(json).getAsJsonObject());
+        } catch (Throwable t) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}", id, t);
+            return null;
         }
     }
 

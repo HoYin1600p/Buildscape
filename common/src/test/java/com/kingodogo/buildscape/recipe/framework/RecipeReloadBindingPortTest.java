@@ -6,7 +6,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class RecipeReloadBindingPortTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrapMinecraft() {
+        // Binding a reload reaches the platform stub, whose interface touches Minecraft's registries.
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     @Test
     void managerArrivingAfterPreparationCompletesOnlyItsOwnReload() {
         var firstResources = resources();

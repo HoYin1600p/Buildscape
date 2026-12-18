@@ -55,6 +55,7 @@
     "VineBlockMixin",
     "WallBlockMixin",
     "SlotPickupGuardMixin",
+    "ItemFrameRewardGuardMixin",
     "CraftingMenuMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",

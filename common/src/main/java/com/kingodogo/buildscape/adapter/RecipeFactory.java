@@ -633,7 +633,7 @@ public final class RecipeFactory {
                 VANILLA_LOOKUP.set(provider);
             }
         } catch (Throwable t) {
-            LOGGER.debug("Failed to discover vanilla recipe lookup provider on {}", manager.getClass().getName(), t);
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Failed to discover vanilla recipe lookup provider on {}", manager.getClass().getName(), t);
         }
     }
 

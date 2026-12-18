@@ -43,7 +43,7 @@ public final class LoaderWandererTrades {
                                     LootItemRandomChanceCondition.randomChance(1F / 5000F).build())).build()));
                 }
             } else {
-                for (var entry : WandererTradeTable.generic()) {
+                for (var entry : WandererTradeTable.genericUnique()) {
                     var item = Services.PLATFORM.getItem(CommonId.parse(entry.item().contains(":") ? entry.item() : "buildscape:" + entry.item()));
                     if (item != null && item != Items.AIR) {
                         trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.EMERALD, entry.emeralds()),

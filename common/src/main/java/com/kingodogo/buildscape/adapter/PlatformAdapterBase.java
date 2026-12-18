@@ -359,7 +359,37 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public Item getItem(CommonId id) {
         if (id == null) return null;
         Identifier rl = Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
+        if (!BuiltInRegistries.ITEM.containsKey(rl)) {
+            // Ids removed in favour of vanilla (26.3+) still appear in the shared recipe packs: resolve them
+            // through the replacement alias, then to the same path in the other namespace, as 1.20/1.21 do.
+            Item replaced = removedItemReplacement(id);
+            if (replaced != null) return replaced;
+        }
         return BuiltInRegistries.ITEM.getValue(rl);
+    }
+
+    private static java.util.Map<String, String> itemReplacements;
+
+    private static synchronized Item removedItemReplacement(CommonId id) {
+        if (itemReplacements == null) {
+            var map = new java.util.HashMap<String, String>();
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft263")) {
+                if (alias.item()) map.put(alias.source(), alias.target());
+            }
+            itemReplacements = map;
+        }
+        String target = itemReplacements.get(id.toString());
+        if (target == null) {
+            String counterpart = switch (id.getNamespace()) {
+                case "buildscape" -> "minecraft";
+                case "minecraft" -> "buildscape";
+                default -> null;
+            };
+            if (counterpart == null) return null;
+            target = counterpart + ":" + id.getPath();
+        }
+        Identifier replacement = Identifier.parse(target);
+        return BuiltInRegistries.ITEM.containsKey(replacement) ? BuiltInRegistries.ITEM.getValue(replacement) : null;
     }
 
     @Override

@@ -100,6 +100,7 @@ import com.kingodogo.buildscape.block.SnowyShortGrassBlock;
 import com.kingodogo.buildscape.block.SnowyTallGrassBlock;
 import com.kingodogo.buildscape.block.SoftFabricBlock;
 import com.kingodogo.buildscape.block.SpoolBlock;
+import com.kingodogo.buildscape.block.AuroriteCrystalBlock;
 import com.kingodogo.buildscape.block.StarBlock;
 import com.kingodogo.buildscape.block.SteelBoltBlock;
 import com.kingodogo.buildscape.block.StrawBedBlock;
@@ -263,6 +264,40 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
                     com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.animate(state, level, pos);
+                }
+            };
+        }
+        if ("AuroriteCrystalBlock".equals(def.getBlockType())) {
+            return new AuroriteCrystalBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) {
+                        tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    }
+                    return AuroriteCrystalBlock.handleUpdateShape(state, direction, level, pos);
+                }
+                @Override
+                protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, net.minecraft.world.level.redstone.Orientation orientation, boolean movedByPiston) {
+                    AuroriteCrystalBlock.handleNeighborChanged(state, level, pos);
+                }
+                @Override
+                public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
+                    super.onPlace(state, level, pos, oldState, isMoving);
+                    AuroriteCrystalBlock.notifyClientChanged(level, pos, AuroriteCrystalBlock.isAuroraEmitting(state));
+                }
+                @Override
+                public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+                    AuroriteCrystalBlock.notifyClientChanged(level, pos, false);
+                    return super.playerWillDestroy(level, pos, state, player);
+                }
+                @Override
+                public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+                    if (AuroriteCrystalBlock.isAuroraEmitting(state)) {
+                        AuroriteCrystalBlock.notifyClientChanged(level, pos, true);
+                    }
+                    if (random.nextInt(180) == 0) {
+                        AuroriteCrystalBlock.playAmbientChime(state, level, pos, random.nextFloat());
+                    }
                 }
             };
         }
@@ -1323,7 +1358,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-                    return getReferenceDrops();
+                    return getReferenceDrops(state);
                 }
                 @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -1547,6 +1582,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isFestiveLamp()) {
+            props.lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 15 : 0);
             return new FestiveLampBlock(props);
         } else if (def.isBigOrnament()) {
             boolean tinted = def.isBigTintedOrnament();
@@ -1585,6 +1621,24 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isStringLight()) {
             props.lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : def.getProperties().getLightLevel());
             return new StringLightBlock(props) {
+                @Override
+                public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+                    java.util.List<ItemStack> drops = super.getDrops(state, builder);
+                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT && !drops.isEmpty()) {
+                        java.util.List<ItemStack> updated = new java.util.ArrayList<>(drops.size());
+                        for (ItemStack drop : drops) {
+                            if (drop.is(this.asItem())) {
+                                ItemStack shaped = Services.PLATFORM.createStringLightDropStack(state);
+                                shaped.setCount(drop.getCount());
+                                updated.add(shaped);
+                            } else {
+                                updated.add(drop);
+                            }
+                        }
+                        return updated;
+                    }
+                    return drops;
+                }
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
                     if (state.getValue(WATERLOGGED)) {
@@ -1631,6 +1685,7 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isMulticolorGlowLights()) {
             props.lightLevel(state -> 15);
+            props.instabreak();
             return new MulticolorGlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTicks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -1642,6 +1697,7 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isGlowLights()) {
             props.lightLevel(state -> 15);
+            props.instabreak();
             return new GlowLightsBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTicks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -2459,7 +2515,7 @@ public class BlockFactory implements IBlockFactory {
             case "SNOW" -> SoundType.SNOW;
             case "LADDER" -> SoundType.LADDER;
             case "ANVIL" -> SoundType.ANVIL;
-            case "SLIME" -> SoundType.SLIME_BLOCK;
+            case "SLIME", "SLIME_BLOCK" -> SoundType.SLIME_BLOCK;
             case "HONEY" -> SoundType.HONEY_BLOCK;
             case "COPPER" -> SoundType.COPPER;
             case "BAMBOO" -> SoundType.BAMBOO;

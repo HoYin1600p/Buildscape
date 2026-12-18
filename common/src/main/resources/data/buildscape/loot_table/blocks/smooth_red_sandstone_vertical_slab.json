@@ -6,7 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:smooth_red_sandstone_vertical_slab"
+          "name": "buildscape:smooth_red_sandstone_vertical_slab",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "condition": {
+              "type": "minecraft:match_block",
+              "blocks": "buildscape:smooth_red_sandstone_vertical_slab",
+              "state": {
+                "type": "double"
+              }
+            },
+            "count": 2,
+            "add": false
+          }
         }
       ],
       "condition": {

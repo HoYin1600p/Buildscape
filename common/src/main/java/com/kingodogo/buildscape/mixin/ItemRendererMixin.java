@@ -46,9 +46,10 @@ public abstract class ItemRendererMixin {
         }
     }
 
+    // 1.20.x still passes noEntity (armorGlint vs armorEntityGlint); only the entity armour glint has a festive form.
     @Inject(method = "getArmorFoilBuffer", at = @At("HEAD"), cancellable = true)
-    private static void buildscape$festiveArmorFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, boolean withFoil, CallbackInfoReturnable<VertexConsumer> cir) {
-        if (withFoil && FestiveStackBufferSource.isFestive(bufferSource)) {
+    private static void buildscape$festiveArmorFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, boolean noEntity, boolean withFoil, CallbackInfoReturnable<VertexConsumer> cir) {
+        if (withFoil && !noEntity && FestiveStackBufferSource.isFestive(bufferSource)) {
             cir.setReturnValue(VertexMultiConsumer.create(
                     bufferSource.getBuffer(FestiveRenderTypes.festiveArmorEntityGlint()),
                     bufferSource.getBuffer(renderType)));

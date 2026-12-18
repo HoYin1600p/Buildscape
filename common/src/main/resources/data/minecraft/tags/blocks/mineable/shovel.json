@@ -1,0 +1,46 @@
+{
+  "replace": false,
+  "values": [
+    "buildscape:black_sand",
+    "buildscape:blue_sand",
+    "buildscape:green_sand",
+    {
+      "id": "buildscape:mud",
+      "required": false
+    },
+    "buildscape:orange_sand",
+    {
+      "id": "buildscape:packed_mud",
+      "required": false
+    },
+    "buildscape:pink_sand",
+    "buildscape:red_sand",
+    "buildscape:snowy_grass_block",
+    "buildscape:white_sand",
+    "buildscape:yellow_sand",
+    "buildscape:snowy_grass_block_vertical_slab",
+    "buildscape:snowy_grass_block_vertical_stairs",
+    "buildscape:packed_mud_vertical_slab",
+    "buildscape:packed_mud_vertical_stairs",
+    "buildscape:dirt_stairs",
+    "buildscape:mycelium_stairs",
+    "buildscape:podzol_stairs",
+    "buildscape:snow_overlay",
+    "buildscape:dirt_slab",
+    "buildscape:dirt_vertical_slab",
+    "buildscape:dirt_vertical_stairs",
+    "buildscape:mycelium_slab",
+    "buildscape:mycelium_vertical_slab",
+    "buildscape:mycelium_vertical_stairs",
+    "buildscape:podzol_slab",
+    "buildscape:podzol_vertical_slab",
+    "buildscape:podzol_vertical_stairs",
+    "buildscape:snow_bricks_slab",
+    "buildscape:snow_bricks_vertical_slab",
+    "buildscape:snow_bricks_vertical_stairs",
+    "buildscape:snow_slab",
+    "buildscape:snow_vertical_slab",
+    "buildscape:snow_vertical_stairs",
+    "buildscape:snowy_grass_block_slab"
+  ]
+}

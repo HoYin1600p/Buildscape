@@ -5,7 +5,6 @@ import com.kingodogo.buildscape.client.biome.BiomeTintRendering;
 import com.kingodogo.buildscape.client.biome.ClientBiomeTints;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,11 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class BiomeTintChunkUnloadMixin {
     @Shadow @Final private ClientLevel level;
 
+    // 1.20.1 still drops by chunk coordinates; ChunkPos arrived in 1.20.2.
     @Inject(method = "drop", at = @At("TAIL"))
-    private void buildscape$unloadBiomeTints(ChunkPos chunk, CallbackInfo ci) {
-        int x = chunk.getMinBlockX() >> 4, z = chunk.getMinBlockZ() >> 4;
-        if (ClientBiomeTints.cache().remove(level, BiomeTintStore.chunkKey(x, z))) {
-            BiomeTintRendering.rebuild(level, x, z);
+    private void buildscape$unloadBiomeTints(int chunkX, int chunkZ, CallbackInfo ci) {
+        if (ClientBiomeTints.cache().remove(level, BiomeTintStore.chunkKey(chunkX, chunkZ))) {
+            BiomeTintRendering.rebuild(level, chunkX, chunkZ);
         }
     }
 }

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.kingodogo.buildscape.mixin.forge121",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["FluidInteractionMixin", "BeaconStopperColorMixin"],
+  "client": ["ItemClientExtensionsMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

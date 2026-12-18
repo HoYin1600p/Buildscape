@@ -80,7 +80,6 @@ public final class RewardsTabHelper {
     private RewardsTabHelper() {}
 
     public static void onTabOpened() {
-        PlayerUnlockManager.checkForRemoteUpdatesOnUiOpen();
         long now = System.currentTimeMillis();
         if (!refreshing && !claiming && (now - lastAutoRefreshMs > AUTO_REFRESH_COOLDOWN_MS)) {
             lastAutoRefreshMs = now;
@@ -200,7 +199,7 @@ public final class RewardsTabHelper {
                 String badgeText;
                 int badgeBg;
                 int badgeTextCol;
-                if (def.devOnly()) {
+                if (def.devOnly() && unlocked) {
                     badgeText = "DEV";
                     badgeBg = 0xFF2D1B4E;
                     badgeTextCol = 0xFFD48CFF;
@@ -217,7 +216,7 @@ public final class RewardsTabHelper {
                 int badgeW = Math.max(46, font.width(badgeText) + 12);
                 int badgeX = x + w - badgeW - 8;
                 int badgeY = curY + (REWARD_ROW_H - 14) / 2;
-                drawBeveledButton(graphics, badgeX, badgeY, badgeW, 14, badgeBg, false, unlocked || def.devOnly(), alpha);
+                drawBeveledButton(graphics, badgeX, badgeY, badgeW, 14, badgeBg, false, unlocked, alpha);
                 drawCenteredText(graphics, font, badgeText, badgeX + badgeW / 2, badgeY + 3, applyAlpha(badgeTextCol, alpha));
 
                 int textMaxW = Math.max(20, badgeX - (x + 30) - 6);

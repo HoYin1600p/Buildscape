@@ -61,9 +61,12 @@ class PlayerUnlockStateTest {
         assertFalse(reported.isDev());
         assertTrue(reported.getDevUnlocks().isEmpty());
         assertTrue(reported.hasUnlock("decor_test_1"));
-        // Even a reported dev key or wildcard is not DEV access.
+        // Even a reported dev key or wildcard is not DEV access for non-core-devs.
         assertFalse(reported.hasDevUnlock("decor_test_3", UUID.randomUUID()));
         assertFalse(reported.hasDevUnlock(null, UUID.randomUUID()));
+        // Core devs keep offline DEV fallback when only a client report is available.
+        UUID coreDevUuid = RewardRegistry.CORE_DEV_UUIDS.iterator().next();
+        assertTrue(reported.hasDevUnlock("decor_test_3", coreDevUuid));
         // Wildcards are dropped, so only rewards the player actually claimed carry over.
         assertFalse(reported.hasUnlock("decor_test_2"));
     }

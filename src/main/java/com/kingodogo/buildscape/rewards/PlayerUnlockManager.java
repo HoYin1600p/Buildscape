@@ -149,7 +149,7 @@ public final class PlayerUnlockManager {
         }
 
         public boolean hasDevUnlock(String unlockId, UUID uuid) {
-            if (updatedAt == 0L && RewardRegistry.isCoreDev(uuid)) {
+            if ((updatedAt == 0L || clientReported) && RewardRegistry.isCoreDev(uuid)) {
                 return true;
             }
             if (!isDev) return false;

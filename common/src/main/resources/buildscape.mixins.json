@@ -52,6 +52,7 @@
     "RecipeManagerAccessor",
     "ServerRecipeBookMixin",
     "SlotPickupGuardMixin",
+    "ItemFrameRewardGuardMixin",
     "CraftingMenuMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",

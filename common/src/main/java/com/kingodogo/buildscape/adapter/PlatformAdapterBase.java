@@ -848,6 +848,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 .displayItems(com.kingodogo.buildscape.adapter.CreativeTabBridge.createGenerator(output -> {
                     java.util.Set<String> added = new java.util.HashSet<>();
                     for (String id : orderedItemIds) {
+                        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)) continue;
                         Item item = items.get(id);
                         if (item != null && added.add(id)) {
                             output.accept(new ItemStack(item));

@@ -53,6 +53,7 @@
     "SulfurCubeMixin",
     "SulfurCubePassengerDamageMixin",
     "SlotPickupGuardMixin",
+    "ItemFrameRewardGuardMixin",
     "CraftingMenuMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",

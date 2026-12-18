@@ -107,6 +107,8 @@ public final class BuildscapeNeoForgeClient {
                     }
                 }));
         var gameBus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) ->
+                com.kingodogo.buildscape.event.TagTooltipHandler.handleItemTooltip(event.getItemStack(), event.getToolTip()));
         // Mixin init hooks queue widgets before NeoForge publishes this event.
         // addListener attaches renderables, narration entries and input listeners together.
         gameBus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Init.Post event) -> {

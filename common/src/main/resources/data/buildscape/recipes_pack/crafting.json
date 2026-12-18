@@ -2195,16 +2195,15 @@
     [
       "BS:black_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:black_wool"
+          "BS:black_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:black_dye_sack",
@@ -3637,16 +3636,15 @@
     [
       "BS:blue_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:blue_wool"
+          "BS:blue_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:blue_dye_sack",
@@ -5036,16 +5034,21 @@
     [
       "BS:bolted_steel_pillar",
       [
-        "#",
-        "#"
+        "B",
+        "P",
+        "B"
       ],
       [
         [
-          "#",
-          "BS:steel_block"
+          "B",
+          "BS:steel_bolts"
+        ],
+        [
+          "P",
+          "BS:steel_pillar"
         ]
       ],
-      2
+      1
     ],
     [
       "BS:bone_block_slab",
@@ -5253,16 +5256,15 @@
     [
       "BS:brown_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:brown_wool"
+          "BS:brown_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:brown_dye_sack",
@@ -7807,20 +7809,6 @@
       12
     ],
     [
-      "BS:copper_button",
-      [
-        "#",
-        "#"
-      ],
-      [
-        [
-          "#",
-          "MC:copper_ingot"
-        ]
-      ],
-      2
-    ],
-    [
       "BS:copper_chain",
       [
         "N",
@@ -8271,16 +8259,15 @@
     [
       "BS:cyan_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:cyan_wool"
+          "BS:cyan_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:cyan_dye_sack",
@@ -10864,20 +10851,6 @@
       12
     ],
     [
-      "BS:flaming_steel_button",
-      [
-        "#",
-        "#"
-      ],
-      [
-        [
-          "#",
-          "BS:flaming_steel_ingot"
-        ]
-      ],
-      2
-    ],
-    [
       "BS:flaming_steel_door",
       [
         "II",
@@ -11266,16 +11239,15 @@
     [
       "BS:gray_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:gray_wool"
+          "BS:gray_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:gray_dye_sack",
@@ -12574,16 +12546,15 @@
     [
       "BS:green_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:green_wool"
+          "BS:green_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:green_dye_sack",
@@ -14573,16 +14544,15 @@
     [
       "BS:light_blue_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:light_blue_wool"
+          "BS:light_blue_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:light_blue_dye_sack",
@@ -15839,16 +15809,15 @@
     [
       "BS:light_gray_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:light_gray_wool"
+          "BS:light_gray_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:light_gray_dye_sack",
@@ -17147,16 +17116,15 @@
     [
       "BS:lime_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:lime_wool"
+          "BS:lime_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:lime_dye_sack",
@@ -18455,16 +18423,15 @@
     [
       "BS:magenta_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:magenta_wool"
+          "BS:magenta_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:magenta_dye_sack",
@@ -20325,16 +20292,15 @@
     [
       "BS:orange_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:orange_wool"
+          "BS:orange_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:orange_dye_sack",
@@ -22558,16 +22524,15 @@
     [
       "BS:pink_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:pink_wool"
+          "BS:pink_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:pink_dye_sack",
@@ -25464,16 +25429,15 @@
     [
       "BS:purple_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:purple_wool"
+          "BS:purple_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:purple_dye_sack",
@@ -26717,17 +26681,17 @@
     [
       "BS:quartz_pillar",
       [
-        "Q",
-        "Q",
-        "Q"
+        " R ",
+        " R ",
+        " R "
       ],
       [
         [
-          "Q",
+          "R",
           "MC:quartz_block"
         ]
       ],
-      3
+      1
     ],
     [
       "BS:quartz_pillar_slab",
@@ -26846,16 +26810,15 @@
     [
       "BS:red_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:red_wool"
+          "BS:red_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:red_dye_sack",
@@ -29557,20 +29520,6 @@
       12
     ],
     [
-      "BS:steel_button",
-      [
-        "#",
-        "#"
-      ],
-      [
-        [
-          "#",
-          "BS:steel_ingot"
-        ]
-      ],
-      2
-    ],
-    [
       "BS:steel_door",
       [
         "II",
@@ -29680,7 +29629,6 @@
       "BS:steel_pillar",
       [
         "#",
-        "#",
         "#"
       ],
       [
@@ -29689,7 +29637,7 @@
           "BS:steel_block"
         ]
       ],
-      3
+      2
     ],
     [
       "BS:steel_pipe",
@@ -29766,20 +29714,15 @@
     [
       "BS:straw_bed",
       [
-        "W  ",
-        "HHH"
+        "XXX"
       ],
       [
         [
-          "W",
-          "MC:white_wool"
-        ],
-        [
-          "H",
-          "MC:hay_block"
+          "X",
+          "BS:hay_bale_slab"
         ]
       ],
-      8
+      4
     ],
     [
       "BS:stripped_acacia_log_slab",
@@ -32527,16 +32470,15 @@
     [
       "BS:white_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:white_wool"
+          "BS:white_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:white_dye_sack",
@@ -33303,16 +33245,15 @@
     [
       "BS:yellow_cushion",
       [
-        "#",
-        "#"
+        "###"
       ],
       [
         [
           "#",
-          "MC:yellow_wool"
+          "BS:yellow_wool_slab"
         ]
       ],
-      4
+      1
     ],
     [
       "BS:yellow_dye_sack",
@@ -46576,7 +46517,7 @@
     ],
     [
       "BS:polished_tuff_vertical_slab",
-      "minecraft:polished_tuff_slab",
+      "BS:polished_tuff_slab",
       1
     ],
     [
@@ -49654,7 +49595,7 @@
     ],
     [
       "BS:tuff_brick_vertical_slab",
-      "minecraft:tuff_brick_slab",
+      "BS:tuff_brick_slab",
       1
     ],
     [
@@ -49673,7 +49614,7 @@
     ],
     [
       "BS:tuff_vertical_slab",
-      "minecraft:tuff_slab",
+      "BS:tuff_slab",
       1
     ],
     [
@@ -49926,7 +49867,7 @@
     [
       "BS:waxed_copper_rod",
       [
-        "minecraft:lightning_rod",
+        "MC:lightning_rod",
         "MC:honeycomb"
       ],
       1
@@ -51377,6 +51318,326 @@
       [
         "BS:blue_ice_tiles_vertical_stairs"
       ],
+      1
+    ],
+    [
+      "BS:black_concrete_slab",
+      "BS:black_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:black_concrete_vertical_slab",
+      "BS:black_concrete_slab",
+      1
+    ],
+    [
+      "BS:black_wool_slab",
+      "BS:black_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:black_wool_vertical_slab",
+      "BS:black_wool_slab",
+      1
+    ],
+    [
+      "BS:blue_concrete_slab",
+      "BS:blue_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:blue_concrete_vertical_slab",
+      "BS:blue_concrete_slab",
+      1
+    ],
+    [
+      "BS:blue_wool_slab",
+      "BS:blue_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:blue_wool_vertical_slab",
+      "BS:blue_wool_slab",
+      1
+    ],
+    [
+      "BS:brown_concrete_slab",
+      "BS:brown_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:brown_concrete_vertical_slab",
+      "BS:brown_concrete_slab",
+      1
+    ],
+    [
+      "BS:brown_wool_slab",
+      "BS:brown_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:brown_wool_vertical_slab",
+      "BS:brown_wool_slab",
+      1
+    ],
+    [
+      "BS:cyan_concrete_slab",
+      "BS:cyan_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:cyan_concrete_vertical_slab",
+      "BS:cyan_concrete_slab",
+      1
+    ],
+    [
+      "BS:cyan_wool_slab",
+      "BS:cyan_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:cyan_wool_vertical_slab",
+      "BS:cyan_wool_slab",
+      1
+    ],
+    [
+      "BS:gray_concrete_slab",
+      "BS:gray_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:gray_concrete_vertical_slab",
+      "BS:gray_concrete_slab",
+      1
+    ],
+    [
+      "BS:gray_wool_slab",
+      "BS:gray_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:gray_wool_vertical_slab",
+      "BS:gray_wool_slab",
+      1
+    ],
+    [
+      "BS:green_concrete_slab",
+      "BS:green_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:green_concrete_vertical_slab",
+      "BS:green_concrete_slab",
+      1
+    ],
+    [
+      "BS:green_wool_slab",
+      "BS:green_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:green_wool_vertical_slab",
+      "BS:green_wool_slab",
+      1
+    ],
+    [
+      "BS:light_blue_concrete_slab",
+      "BS:light_blue_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:light_blue_concrete_vertical_slab",
+      "BS:light_blue_concrete_slab",
+      1
+    ],
+    [
+      "BS:light_blue_wool_slab",
+      "BS:light_blue_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:light_blue_wool_vertical_slab",
+      "BS:light_blue_wool_slab",
+      1
+    ],
+    [
+      "BS:light_gray_concrete_slab",
+      "BS:light_gray_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:light_gray_concrete_vertical_slab",
+      "BS:light_gray_concrete_slab",
+      1
+    ],
+    [
+      "BS:light_gray_wool_slab",
+      "BS:light_gray_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:light_gray_wool_vertical_slab",
+      "BS:light_gray_wool_slab",
+      1
+    ],
+    [
+      "BS:lime_concrete_slab",
+      "BS:lime_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:lime_concrete_vertical_slab",
+      "BS:lime_concrete_slab",
+      1
+    ],
+    [
+      "BS:lime_wool_slab",
+      "BS:lime_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:lime_wool_vertical_slab",
+      "BS:lime_wool_slab",
+      1
+    ],
+    [
+      "BS:magenta_concrete_slab",
+      "BS:magenta_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:magenta_concrete_vertical_slab",
+      "BS:magenta_concrete_slab",
+      1
+    ],
+    [
+      "BS:magenta_wool_slab",
+      "BS:magenta_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:magenta_wool_vertical_slab",
+      "BS:magenta_wool_slab",
+      1
+    ],
+    [
+      "BS:orange_concrete_slab",
+      "BS:orange_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:orange_concrete_vertical_slab",
+      "BS:orange_concrete_slab",
+      1
+    ],
+    [
+      "BS:orange_wool_slab",
+      "BS:orange_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:orange_wool_vertical_slab",
+      "BS:orange_wool_slab",
+      1
+    ],
+    [
+      "BS:pink_concrete_slab",
+      "BS:pink_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:pink_concrete_vertical_slab",
+      "BS:pink_concrete_slab",
+      1
+    ],
+    [
+      "BS:pink_wool_slab",
+      "BS:pink_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:pink_wool_vertical_slab",
+      "BS:pink_wool_slab",
+      1
+    ],
+    [
+      "BS:purple_concrete_slab",
+      "BS:purple_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:purple_concrete_vertical_slab",
+      "BS:purple_concrete_slab",
+      1
+    ],
+    [
+      "BS:purple_wool_slab",
+      "BS:purple_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:purple_wool_vertical_slab",
+      "BS:purple_wool_slab",
+      1
+    ],
+    [
+      "BS:red_concrete_slab",
+      "BS:red_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:red_concrete_vertical_slab",
+      "BS:red_concrete_slab",
+      1
+    ],
+    [
+      "BS:red_wool_slab",
+      "BS:red_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:red_wool_vertical_slab",
+      "BS:red_wool_slab",
+      1
+    ],
+    [
+      "BS:white_concrete_slab",
+      "BS:white_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:white_concrete_vertical_slab",
+      "BS:white_concrete_slab",
+      1
+    ],
+    [
+      "BS:white_wool_slab",
+      "BS:white_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:white_wool_vertical_slab",
+      "BS:white_wool_slab",
+      1
+    ],
+    [
+      "BS:yellow_concrete_slab",
+      "BS:yellow_concrete_vertical_slab",
+      1
+    ],
+    [
+      "BS:yellow_concrete_vertical_slab",
+      "BS:yellow_concrete_slab",
+      1
+    ],
+    [
+      "BS:yellow_wool_slab",
+      "BS:yellow_wool_vertical_slab",
+      1
+    ],
+    [
+      "BS:yellow_wool_vertical_slab",
+      "BS:yellow_wool_slab",
       1
     ],
     {

@@ -380,6 +380,27 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
+        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        try {
+            return input.createItemStack(1, false);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public Object getMinecraftSessionService() {
+        return ClientAccess.getMinecraftSessionService();
+    }
+
+    @Override
+    public boolean invalidateCreativeTabsCache() {
+        ClientAccess.invalidateCreativeTabsCache();
+        return true;
+    }
+
+    @Override
     public String getCurrentUserUuid() {
         return ClientAccess.getCurrentUserUuid();
     }
@@ -406,7 +427,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static <T> T getClusterContent(Registry<T> registry, CommonId id) {
         ResourceLocation requested = new ResourceLocation(id.getNamespace(), id.getPath());
         if (registry.containsKey(requested)) return registry.get(requested);
-        for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1211")) {
+        for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1201")) {
             if (alias.source().equals(id.toString())) {
                 ResourceLocation replacement = new ResourceLocation(alias.target());
                 if (registry.containsKey(replacement)) return registry.get(replacement);
@@ -4282,6 +4303,25 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     }
 
     @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return null;
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains("BlockStateTag", 10)) {
+            return com.kingodogo.buildscape.block.StarShape.fromId(tag.getCompound("BlockStateTag").getString("shape"));
+        }
+        return null;
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
+        net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
+        bsTag.putString("shape", shape.getSerializedName());
+        tag.put("BlockStateTag", bsTag);
+    }
+
+    @Override
     public net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
         return new net.minecraft.world.item.BlockItem(block, properties) {
             @Override
@@ -4312,20 +4352,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
-            return;
-        }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
-            gfx.pose().pushPose();
-            gfx.pose().translate(x, y, 0);
-            gfx.pose().scale(scale, scale, 1.0f);
-            try {
-                gfx.renderItem(stack, 0, 0);
-            } finally {
-                gfx.pose().popPose();
-            }
-        }
+        ClientAccess.renderHudScaledItem(graphics, stack, x, y, scale);
     }
 
 }

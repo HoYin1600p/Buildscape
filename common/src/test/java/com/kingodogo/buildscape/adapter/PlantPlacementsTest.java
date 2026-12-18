@@ -49,16 +49,36 @@ class PlantPlacementsTest {
                 assertEquals(expected.getAsJsonObject("features").get(feature).getAsInt(), PlantPlacements.rarity(feature), feature);
         }
         Path repo = RemapSafeReflectionTest.commonRoot();
-        for (String loader : List.of("forge", "fabric")) {
-            String hook = Files.readString(repo.resolve("versions/1.19.2/" + loader + "/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
-            assertTrue(hook.contains("BiomePlacements.ENTRIES"), loader);
-            assertTrue(hook.contains("PlantPlacements.biomes(entry)"), loader);
-            assertTrue(hook.contains("PlantPlacements.create(feature)"), loader);
-            assertTrue(hook.contains("VEGETAL_DECORATION"), loader);
+        String hook = Files.readString(repo.resolve("versions/1.19.2/fabric/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
+        assertTrue(hook.contains("BiomePlacements.ENTRIES"));
+        assertTrue(hook.contains("PlantPlacements.biomes(entry)"));
+        assertTrue(hook.contains("PlantPlacements.create(feature)"));
+        assertTrue(hook.contains("VEGETAL_DECORATION"));
+        // Forge 1.19 removed BiomeLoadingEvent. Like 1.20.1 Forge, 1.19.2 Forge places the plants with the
+        // forge:add_features biome modifiers; they must use the same biomes, features and rarities as 1.18.2.
+        assertFalse(Files.exists(repo.resolve("versions/1.19.2/forge/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java")),
+                "Forge 1.19.2 has no biome loading event to hook");
+        for (var entry : BiomePlacements.ENTRIES) {
+            String group = entry.biomeTag().substring(entry.biomeTag().lastIndexOf('/') + 1);
+            JsonObject modifier = forgeResource(repo, "data/buildscape/forge/biome_modifier/" + group + ".json");
+            assertEquals("forge:add_features", modifier.get("type").getAsString(), group);
+            assertEquals("vegetal_decoration", modifier.get("step").getAsString(), group);
+            assertEquals("#" + entry.biomeTag(), modifier.get("biomes").getAsString(), group);
+            assertEquals(entry.features().stream().map(feature -> "buildscape:" + feature).toList(),
+                    java.util.stream.StreamSupport.stream(modifier.getAsJsonArray("features").spliterator(), false)
+                            .map(value -> value.getAsString()).toList(), group);
+            String tagPath = entry.biomeTag().substring(entry.biomeTag().indexOf(':') + 1);
+            JsonObject tag = forgeResource(repo, "data/minecraft/tags/worldgen/biome/" + tagPath + ".json");
+            assertEquals(PlantPlacements.biomes(entry), java.util.stream.StreamSupport.stream(tag.getAsJsonArray("values").spliterator(), false)
+                    .map(value -> value.getAsString()).toList(), group);
+            for (String feature : entry.features()) {
+                JsonObject placed = forgeResource(repo, "data/buildscape/worldgen/placed_feature/" + feature + ".json");
+                JsonObject rarity = placed.getAsJsonArray("placement").get(0).getAsJsonObject();
+                assertEquals("minecraft:rarity_filter", rarity.get("type").getAsString(), feature);
+                assertEquals(PlantPlacements.rarity(feature), rarity.get("chance").getAsInt(), feature);
+            }
         }
-        String events = Files.readString(repo.resolve("versions/1.19.2/forge/src/main/java/com/kingodogo/buildscape/event/ForgeGameplayEvents.java"));
-        assertTrue(events.contains("bus.addListener(com.kingodogo.buildscape.worldgen.ModBiomeModifications::onBiomeLoading)"));
-        String fabric = Files.readString(repo.resolve("versions/1.19.2/fabric/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
+        String fabric = hook;
         assertTrue(fabric.contains("Registry.register(BuiltinRegistries.PLACED_FEATURE"));
         assertFalse(fabric.contains("BiomeSelectors.tag("), "1.18.2 must not depend on absent biome tags");
     }
@@ -102,6 +122,20 @@ class PlantPlacementsTest {
                 }
             }
         }
+    }
+
+    /** Reads a data file the way the Forge 1.19.2 jar merges it: loader, then version common, then shared. */
+    private static JsonObject forgeResource(Path repo, String path) throws java.io.IOException {
+        for (String root : List.of("versions/1.19.2/forge/src/main/resources", "versions/1.19.2/common/src/main/resources",
+                "shared/src/main/resources")) {
+            Path file = repo.resolve(root).resolve(path);
+            if (Files.isRegularFile(file)) {
+                try (var reader = Files.newBufferedReader(file)) {
+                    return JsonParser.parseReader(reader).getAsJsonObject();
+                }
+            }
+        }
+        throw new AssertionError("Missing Forge 1.19.2 resource " + path);
     }
 
     private static JsonObject json(PlacementModifier modifier) {

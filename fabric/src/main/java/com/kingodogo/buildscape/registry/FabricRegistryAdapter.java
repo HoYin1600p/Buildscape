@@ -56,7 +56,9 @@ public final class FabricRegistryAdapter extends BaseRegistryAdapter {
         if (registry.containsKey(source)) return;
         ResourceLocation target = new ResourceLocation(alias.target());
         if (!registry.containsKey(target)) {
-            throw new IllegalStateException("Missing vanilla replacement for " + source + ": " + target);
+            // Skip only this alias so the rest still install.
+            BuildscapeCommon.LOGGER.warn("Skipping saved-id alias {}: vanilla replacement {} is not registered", source, target);
+            return;
         }
         ((RegistryAliasAccess) registry).buildscape$addAlias(source, target);
     }

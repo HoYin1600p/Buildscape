@@ -55,13 +55,18 @@ public final class ModCommonEvents {
             return false;
         }
         if (player instanceof ServerPlayer serverPlayer) {
+            // The decision is made: each follow-up runs in its own guard, so a failure there can never
+            // turn this blocked placement into an allowed one.
             // Strip first so its "DEV-only item" notice is not throttled away by the generic message.
             if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())) {
-                stripUnauthorizedDevItems(serverPlayer);
+                SafeEventHooks.run("lockedPlacementStrip", () -> stripUnauthorizedDevItems(serverPlayer));
             }
-            sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock()));
-            if (serverPlayer.containerMenu != null) {
-                serverPlayer.containerMenu.sendAllDataToRemote();
+            if (serverPlayer.connection != null) {
+                SafeEventHooks.run("lockedPlacementNotice",
+                        () -> sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock())));
+                if (serverPlayer.containerMenu != null) {
+                    SafeEventHooks.run("lockedPlacementResync", () -> serverPlayer.containerMenu.sendAllDataToRemote());
+                }
             }
         }
         return true;

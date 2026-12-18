@@ -260,7 +260,7 @@ public final class PlayerUnlockManager {
     public static boolean canHoldOrPlaceDevItem(Player player, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return true;
         RewardDefinition def = RewardRegistry.getByItemStack(stack);
-        if (def == null || !def.devOnly()) {
+        if (def == null) {
             return true;
         }
         if (player == null) {
@@ -269,13 +269,13 @@ public final class PlayerUnlockManager {
         UUID uuid = player.getUUID();
         Level level = Services.PLATFORM.getEntityLevel(player);
         PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(uuid);
-        return state.hasDevUnlock(def.unlockId(), uuid);
+        return def.devOnly() ? state.hasDevUnlock(def.unlockId(), uuid) : state.hasUnlock(def.unlockId());
     }
 
     public static boolean canPlaceDevBlock(Player player, net.minecraft.world.level.block.Block block) {
         if (block == null) return true;
         RewardDefinition def = RewardRegistry.getByBlock(block);
-        if (def == null || !def.devOnly()) {
+        if (def == null) {
             return true;
         }
         if (player == null) {
@@ -284,7 +284,7 @@ public final class PlayerUnlockManager {
         UUID uuid = player.getUUID();
         Level level = Services.PLATFORM.getEntityLevel(player);
         PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(uuid);
-        return state.hasDevUnlock(def.unlockId(), uuid);
+        return def.devOnly() ? state.hasDevUnlock(def.unlockId(), uuid) : state.hasUnlock(def.unlockId());
     }
 
     public static UUID parseUuid(String raw) {

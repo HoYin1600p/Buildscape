@@ -79,6 +79,7 @@ import com.kingodogo.buildscape.block.ModStairBlock;
 import com.kingodogo.buildscape.block.ModWallBlock;
 import com.kingodogo.buildscape.block.MonetFlowerBlock;
 import com.kingodogo.buildscape.block.MossOverlayBlock;
+import com.kingodogo.buildscape.block.ShapedOverlayBlock;
 import com.kingodogo.buildscape.block.MudBlock;
 import com.kingodogo.buildscape.block.MudSlabBlock;
 import com.kingodogo.buildscape.block.MuffBlock;
@@ -493,6 +494,14 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             return new MudSlabBlock(props);
         } else if (def.isMud()) {
             return new MudBlock(props);
+        } else if (def.isShapedOverlay()) {
+            String id = def.getId(); String parentId = id.endsWith("_shaped") ? id.substring(0, id.length() - "_shaped".length()) : id;
+            return new ShapedOverlayBlock(props, parentId) {
+                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    return onUpdateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
+                @Override public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.pathfinder.PathComputationType type) { return type == net.minecraft.world.level.pathfinder.PathComputationType.LAND; }
+            };
         } else if (def.isMossOverlay()) {
             return new MossOverlayBlock(props) {
                 @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {

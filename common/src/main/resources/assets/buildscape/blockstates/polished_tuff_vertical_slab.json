@@ -16,10 +16,10 @@
       "y": 90
     },
     "axis=z,type=double": {
-      "model": "minecraft:block/polished_tuff"
+      "model": "buildscape:block/polished_tuff"
     },
     "axis=x,type=double": {
-      "model": "minecraft:block/polished_tuff"
+      "model": "buildscape:block/polished_tuff"
     }
   }
 }

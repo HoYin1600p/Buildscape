@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[52,)"
+loaderVersion = "[47,)"
 license = "All Rights Reserved"
 [[mods]]
 modId = "buildscape"
@@ -11,7 +11,7 @@ description = '''Welcome to Buildscape the ultimate expansion for builders, arch
 [[dependencies.buildscape]]
     modId="forge"
     mandatory=true
-    versionRange="[52,)"
+    versionRange="[47,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.buildscape]]
@@ -24,3 +24,5 @@ description = '''Welcome to Buildscape the ultimate expansion for builders, arch
 [[mixins]]
 config = "buildscape.mixins.json"
 
+[[mixins]]
+config = "buildscape.forge.mixins.json"

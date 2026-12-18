@@ -41,6 +41,16 @@ public final class ModCommonEvents {
     }
 
     private static void onBlockPlacedUnchecked(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
+                && com.kingodogo.buildscape.rewards.RewardRegistry.getByBlock(state.getBlock()) != null
+                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canPlaceDevBlock(player, state.getBlock())) {
+            level.removeBlock(pos, false);
+            sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock().asItem()));
+            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())) {
+                stripUnauthorizedDevItems(serverPlayer);
+            }
+            return;
+        }
         MudToClayHandler.onBlockPlace(level, pos, state);
 
         if (player != null) {
@@ -62,6 +72,21 @@ public final class ModCommonEvents {
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
+        ItemStack rewardHeld = player.getItemInHand(hand);
+        if (com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(rewardHeld) != null) {
+            if (level.isClientSide()) {
+                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
+            }
+            if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, rewardHeld)) {
+                if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                    sendLockedRewardActionBar(serverPlayer, rewardHeld);
+                    if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(rewardHeld)) {
+                        stripUnauthorizedDevItems(serverPlayer);
+                    }
+                }
+                return InteractionResult.FAIL;
+            }
+        }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;
@@ -297,7 +322,10 @@ public final class ModCommonEvents {
                 && stack.is(net.minecraft.world.item.Items.SUSPICIOUS_STEW)) {
             CompoundTag data = Services.PLATFORM.getCustomData(stack, false);
             if (data != null && Services.PLATFORM.getTagInt(data, "FrostRoseStew", 0) == 1) {
-                CompoundTag playerData = Services.PLATFORM.getEntityData(player);
+                if (player instanceof ServerPlayer serverPlayer && player.tickCount % 20 == 0) {
+            stripUnauthorizedDevItems(serverPlayer);
+        }
+        CompoundTag playerData = Services.PLATFORM.getEntityData(player);
                 playerData.putInt("FrostRoseStewDamageTicks", 120);
             }
         }
@@ -312,6 +340,9 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(player);
         if (level.isClientSide()) return;
 
+        if (player instanceof ServerPlayer serverPlayer && player.tickCount % 20 == 0) {
+            stripUnauthorizedDevItems(serverPlayer);
+        }
         CompoundTag playerData = Services.PLATFORM.getEntityData(player);
         int damageTicks = Services.PLATFORM.getTagInt(playerData, "FrostRoseStewDamageTicks", 0);
         if (damageTicks > 0) {
@@ -328,9 +359,55 @@ public final class ModCommonEvents {
         }
     }
 
+    private static final java.util.Map<java.util.UUID, Long> LAST_LOCKED_REWARD_MSG_MS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void sendLockedRewardActionBar(ServerPlayer player, ItemStack stack) {
+        if (player == null) return;
+        long now = System.currentTimeMillis();
+        Long prev = LAST_LOCKED_REWARD_MSG_MS.get(player.getUUID());
+        if (prev != null && now - prev < 1500L) {
+            return;
+        }
+        LAST_LOCKED_REWARD_MSG_MS.put(player.getUUID(), now);
+        boolean devOnly = stack != null && !stack.isEmpty() && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(stack);
+        String msg = devOnly
+                ? "\u00a7cDEV-only item: not unlocked."
+                : "\u00a7cLocked reward: unlock in Buildscape Config -> Rewards.";
+        Services.PLATFORM.sendActionBarMessage(player, com.kingodogo.buildscape.util.ComponentHelper.literal(msg));
+    }
+
+    private static void stripUnauthorizedDevItems(ServerPlayer player) {
+        if (player == null) return;
+        boolean strippedDev = false;
+        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            com.kingodogo.buildscape.rewards.RewardDefinition def = !stack.isEmpty()
+                    ? com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack) : null;
+            if (def != null && def.devOnly() && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, stack)) {
+                inv.setItem(i, ItemStack.EMPTY);
+                strippedDev = true;
+            }
+        }
+        if (player.containerMenu != null) {
+            ItemStack carried = player.containerMenu.getCarried();
+            com.kingodogo.buildscape.rewards.RewardDefinition def = !carried.isEmpty()
+                    ? com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(carried) : null;
+            if (def != null && def.devOnly() && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, carried)) {
+                player.containerMenu.setCarried(ItemStack.EMPTY);
+                strippedDev = true;
+            }
+        }
+        if (strippedDev) {
+            inv.setChanged();
+            sendLockedRewardActionBar(player, ItemStack.EMPTY);
+        }
+    }
+
     public static void onPlayerJoin(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.add(player.getUUID());
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.refreshServerPlayerAsync(player);
         AdvancementEvents.checkFullCubeAdvancement(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
         if (server != null) {
@@ -482,6 +559,22 @@ public final class ModCommonEvents {
     }
 
     private static InteractionResult onEntityInteractUnchecked(Player player, Level level, InteractionHand hand, Entity target) {
+        if (target instanceof net.minecraft.world.entity.decoration.ItemFrame
+                || target instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+            ItemStack held = player.getItemInHand(hand);
+            if (!held.isEmpty()
+                    && com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(held) != null) {
+                if (level.isClientSide()) {
+                    com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
+                }
+                if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
+                    if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                        sendLockedRewardActionBar(sp, held);
+                    }
+                    return InteractionResult.FAIL;
+                }
+            }
+        }
         if (player instanceof ServerPlayer serverPlayer) {
             if (target instanceof com.kingodogo.buildscape.entity.FestiveWanderingHomemakerEntity) {
                 AdvancementEvents.grant(serverPlayer, "its_beginning_to_look_a_lot_like_christmas");

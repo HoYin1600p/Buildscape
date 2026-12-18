@@ -4496,7 +4496,7 @@
     ["BS:waxed_copper_button",["BS:copper_button","MC:honeycomb"],1],
     ["BS:waxed_copper_chest",["BS:copper_chest","MC:honeycomb"],1],
     ["BS:waxed_copper_pressure_plate",["BS:copper_pressure_plate","MC:honeycomb"],1],
-    ["BS:waxed_copper_rod",["minecraft:lightning_rod","MC:honeycomb"],1],
+    ["BS:waxed_copper_rod",["MC:lightning_rod","MC:honeycomb"],1],
     ["MC:waxed_cut_copper_slab","BS:waxed_cut_copper_vertical_slab",1],
     ["MC:waxed_cut_copper_stairs",["BS:waxed_cut_copper_vertical_stairs"],1],
     ["BS:waxed_cut_copper_vertical_slab","MC:waxed_cut_copper_slab",1],

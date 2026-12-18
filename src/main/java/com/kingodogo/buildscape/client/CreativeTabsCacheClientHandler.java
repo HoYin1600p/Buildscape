@@ -27,7 +27,8 @@ public final class CreativeTabsCacheClientHandler {
                 java.lang.reflect.Field f = tabsClass.getDeclaredField("CACHED_PARAMETERS");
                 f.setAccessible(true);
                 f.set(null, null);
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                BuildscapeCommon.LOGGER.debug("Buildscape: reflective creative tab cache reset unavailable", t);
             }
         });
     }

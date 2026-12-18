@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,7 +25,6 @@ import java.util.function.Supplier;
 public class CopperRodHandler {
 
     private static final List<Supplier<Block>> ROD_SUPPLIERS = List.of(
-            () -> Services.PLATFORM.getBlock(new CommonId("buildscape", "copper_rod")),
             () -> Services.PLATFORM.getBlock(new CommonId("buildscape", "waxed_copper_rod")),
             () -> Services.PLATFORM.getBlock(new CommonId("buildscape", "exposed_copper_rod")),
             () -> Services.PLATFORM.getBlock(new CommonId("buildscape", "waxed_exposed_copper_rod")),
@@ -86,7 +86,8 @@ public class CopperRodHandler {
 
     private static void deoxidizeRod(Level level, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
-        Block cleanRod = Services.PLATFORM.getBlock(new CommonId("buildscape", "copper_rod"));
+        // The base copper rod is retired in favour of the vanilla lightning rod.
+        Block cleanRod = Blocks.LIGHTNING_ROD;
         if (block == Services.PLATFORM.getBlock(new CommonId("buildscape", "exposed_copper_rod"))
                 || block == Services.PLATFORM.getBlock(new CommonId("buildscape", "weathered_copper_rod"))
                 || block == Services.PLATFORM.getBlock(new CommonId("buildscape", "oxidized_copper_rod"))) {

@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sculk blocks break, resist and glow like vanilla 1.19. */
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class SculkBlockPropertiesTest {
     @BeforeAll
     static void bootstrap() {

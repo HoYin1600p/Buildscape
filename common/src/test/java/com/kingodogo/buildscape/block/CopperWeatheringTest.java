@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** BuildScape copper weathers like vanilla, and the stage tables only name real blocks. */
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class CopperWeatheringTest {
     @BeforeAll
     static void bootstrap() {

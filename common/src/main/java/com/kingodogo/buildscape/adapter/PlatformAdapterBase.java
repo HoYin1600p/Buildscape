@@ -375,6 +375,21 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
+        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        try {
+            return input.createItemStack(1, false);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public Object getMinecraftSessionService() {
+        return net.minecraft.client.Minecraft.getInstance().getMinecraftSessionService();
+    }
+
+    @Override
     public String getCurrentUserUuid() {
         net.minecraft.client.User user = net.minecraft.client.Minecraft.getInstance().getUser();
         return user != null ? user.getUuid() : null;
@@ -4873,6 +4888,40 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             return com.kingodogo.buildscape.block.StringLightShape.fromId(raw);
         }
         return null;
+    }
+
+    @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return null;
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains("BlockStateTag", 10)) {
+            return com.kingodogo.buildscape.block.StarShape.fromId(tag.getCompound("BlockStateTag").getString("shape"));
+        }
+        return null;
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            if (!stack.hasTag()) return;
+            net.minecraft.nbt.CompoundTag tag = stack.getTag();
+            if (tag != null && tag.contains("BlockStateTag", 10)) {
+                net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
+                bsTag.remove("shape");
+                if (bsTag.isEmpty()) {
+                    tag.remove("BlockStateTag");
+                }
+                if (tag.isEmpty()) {
+                    stack.setTag(null);
+                }
+            }
+            return;
+        }
+        net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
+        net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
+        bsTag.putString("shape", shape.getSerializedName());
+        tag.put("BlockStateTag", bsTag);
     }
 
     @Override

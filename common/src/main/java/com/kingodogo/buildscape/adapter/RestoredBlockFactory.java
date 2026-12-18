@@ -162,6 +162,7 @@ final class RestoredBlockFactory {
             Services.PLATFORM.wrapRegistryAction(() -> {
                 var props = ReferenceBlockProperties.create(id, RestoredBlockFactory::registeredBlock);
                 if (props == null) throw new IllegalStateException("Missing reference base properties: " + id);
+                PlatformAdapterBase.blockProperties(id, props);
                 Block base;
                 if (id.endsWith("_log") || id.endsWith("_wood") || id.equals("bamboo_block") || id.equals("stripped_bamboo_block")) {
                     base = new net.minecraft.world.level.block.RotatedPillarBlock(props);

@@ -448,6 +448,30 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public Item.Properties prepareItemProperties(CommonId id, Item.Properties properties) {
+        return itemProperties(id, properties);
+    }
+
+    @Override
+    public Item.Properties prepareBlockItemProperties(CommonId id, Item.Properties properties) {
+        return itemProperties(id, properties).useBlockDescriptionPrefix();
+    }
+
+    /** 1.21.2+ items need their registry id before construction; it also gives the description key (item.* or block.*). */
+    public static Item.Properties itemProperties(CommonId id, Item.Properties properties) {
+        return properties.setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath())));
+    }
+
+    /** 1.21.2+ blocks need their registry id before construction; it also gives the description key and loot table. */
+    public static BlockBehaviour.Properties blockProperties(String id, BlockBehaviour.Properties properties) {
+        return properties.setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.BLOCK,
+                ResourceLocation.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, id)));
+    }
+
+    @Override
     public int getItemRawId(Item item) {
         return item != null ? BuiltInRegistries.ITEM.getId(item) : -1;
     }
@@ -1063,6 +1087,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public net.minecraft.world.item.BlockItem createTrophyBlockItem(com.kingodogo.buildscape.trophy.TrophyBlock block, com.kingodogo.buildscape.trophy.TrophyDefinition definition, Item.Properties properties) {
+        prepareBlockItemProperties(new CommonId(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId()), properties);
         return new com.kingodogo.buildscape.trophy.TrophyBlockItem(block, definition, properties) {
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
@@ -1074,7 +1099,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, blockProperties(definition.getId(), BlockBehaviour.Properties.ofFullCopy(Blocks.STONE))
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -4387,20 +4412,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
-            return;
-        }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
-            gfx.pose().pushPose();
-            gfx.pose().translate(x, y, 0);
-            gfx.pose().scale(scale, scale, 1.0f);
-            try {
-                gfx.renderItem(stack, 0, 0);
-            } finally {
-                gfx.pose().popPose();
-            }
-        }
+        ClientAccess.renderHudScaledItem(graphics, stack, x, y, scale);
     }
 
 }

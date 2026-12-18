@@ -21,7 +21,8 @@ public final class Services {
                 if (method.getName().equals("createTrophyBlock")) {
                     var definition = (com.kingodogo.buildscape.trophy.TrophyDefinition) args[0];
                     return new com.kingodogo.buildscape.trophy.TrophyBlock(definition,
-                            net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.STONE)
+                            com.kingodogo.buildscape.adapter.PlatformAdapterBase.blockProperties(definition.getId(),
+                                    net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.STONE))
                                     .strength(definition.getHardness(), definition.getResistance())
                                     .sound(definition.getSoundType()).lightLevel(state -> definition.getLightEmission())
                                     .emissiveRendering((state, getter, pos) -> true).noOcclusion()) {

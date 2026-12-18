@@ -4,10 +4,8 @@ import com.kingodogo.buildscape.util.BeaconBeamHeightAccessor;
 import com.kingodogo.buildscape.util.BeaconBeamScanState;
 import com.kingodogo.buildscape.util.BeaconBeamStoppers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,18 +13,19 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import java.util.List;
 
+/**
+ * Stopper blocks end the beam. Their colour is handled by the loader mixins: Fabric redirects the scan's getBlock,
+ * Forge and NeoForge their getBeaconColorMultiplier hook (their tick never calls getBlock).
+ */
 @Mixin(BeaconBlockEntity.class)
 abstract class BeaconStopperMixin {
-    @Redirect(method = "tick", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getBlock()Lnet/minecraft/world/level/block/Block;"))
-    private static Block buildscape$stopperIsNotColor(BlockState state) {
-        return BeaconBeamStoppers.isStopper(state) ? Blocks.AIR : state.getBlock();
-    }
-
-    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getLightBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I"))
-    private static int buildscape$stopperLight(BlockState state, BlockGetter world, BlockPos scanPos,
-            Level level, BlockPos beaconPos, BlockState beaconState, BeaconBlockEntity beacon) {
+    // 1.21.2+ dropped the level and position from getLightBlock; the scanned block sits one above lastCheckY.
+    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getLightBlock()I"))
+    private static int buildscape$stopperLight(BlockState state, Level level, BlockPos beaconPos,
+            BlockState beaconState, BeaconBlockEntity beacon) {
         if (BeaconBeamStoppers.isStopper(state)) {
-            ((BeaconBeamHeightAccessor) beacon).buildscape$markBeamBlocked(scanPos.getY() - beaconPos.getY());
+            int scanY = ((BeaconBlockEntityAccessor) beacon).getLastCheckY() + 1;
+            ((BeaconBeamHeightAccessor) beacon).buildscape$markBeamBlocked(scanY - beaconPos.getY());
             return 15;
         }
         return state.getLightBlock();

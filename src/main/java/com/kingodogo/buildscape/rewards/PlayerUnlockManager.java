@@ -187,8 +187,16 @@ public final class PlayerUnlockManager {
                     String trimmed = remoteVersion.trim();
                     String prev = lastKnownStateVersion;
                     if (prev == null || !prev.equals(trimmed)) {
-                        lastKnownStateVersion = trimmed;
-                        RewardClaimService.refreshUnlocksAsync();
+                        // Remember the new version only once /unlocks succeeded, so a failed refresh is retried
+                        // on the next poll. A successful refresh already stores the version the API returned.
+                        RewardClaimService.refreshUnlocksAsync().thenAccept(outcome -> {
+                            if (outcome != null && outcome.success()) {
+                                String stored = lastKnownStateVersion;
+                                if (stored == null || stored.equals(prev)) {
+                                    noteRemoteStateVersion(trimmed);
+                                }
+                            }
+                        });
                     }
                 }
             } finally {

@@ -41,7 +41,7 @@ public class TagTooltipHandler {
 
             if (stack.getItem() instanceof BlockItem blockItem
                     && blockItem.getBlock() instanceof com.kingodogo.buildscape.block.StarBlock) {
-                com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, tooltips::add);
+                com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, line -> addOnce(tooltips, line));
             }
 
             com.kingodogo.buildscape.rewards.RewardDefinition rewardDef =
@@ -77,7 +77,7 @@ public class TagTooltipHandler {
                     if (storedTag != null && !storedTag.isEmpty()) {
                         ItemStack storedItem = Services.PLATFORM.loadSingleItemStack(storedTag);
                         if (!storedItem.isEmpty()) {
-                            tooltips.add(
+                            addOnce(tooltips,
                                 Services.PLATFORM.translatable(
                                     "tooltip.buildscape.festive_stocking.contains",
                                     storedItem.getCount(),
@@ -104,17 +104,31 @@ public class TagTooltipHandler {
                         });
                     }
                     if (!Services.PLATFORM.hasShiftDown()) {
-                        tooltips.add(Services.PLATFORM.translatable("tooltip.buildscape.hold_shift_contents"));
+                        addOnce(tooltips, Services.PLATFORM.translatable("tooltip.buildscape.hold_shift_contents"));
                     }
                 }
             } else if (stack.getItem() instanceof BuildersPouchItem) {
                 if (!Services.PLATFORM.hasShiftDown()) {
-                    tooltips.add(Services.PLATFORM.translatable("tooltip.buildscape.hold_shift_contents"));
+                    addOnce(tooltips, Services.PLATFORM.translatable("tooltip.buildscape.hold_shift_contents"));
                 }
             }
         } catch (Throwable t) {
             BuildscapeCommon.logError("TagTooltipHandler: Suppressed tooltip error", t);
         }
+    }
+
+    /**
+     * Forge/NeoForge run handleItemTooltip from ItemTooltipEvent and again from the screen tooltip mixin on the
+     * same list, so every line is added only if an identical line is not already present.
+     */
+    private static void addOnce(List<Component> tooltips, Component line) {
+        String text = line.getString();
+        for (Component existing : tooltips) {
+            if (existing != null && text.equals(existing.getString())) {
+                return;
+            }
+        }
+        tooltips.add(line);
     }
 
     @Nullable

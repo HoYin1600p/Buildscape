@@ -43,6 +43,7 @@ block buildscape:bit_polished_tuff_vertical_stairs
 block buildscape:bit_tuff_bricks_vertical_stairs
 block buildscape:bit_weathered_copper_block_vertical_stairs
 block buildscape:bit_weathered_cut_copper_vertical_stairs
+block buildscape:black_bulb
 block buildscape:black_candle_stacked_cake
 block buildscape:black_concrete_vertical_stairs
 block buildscape:black_factory_mesh_vertical_stairs
@@ -62,6 +63,7 @@ block buildscape:black_terracotta_vertical_stairs
 block buildscape:black_tiles_vertical_stairs
 block buildscape:black_wool_vertical_stairs
 block buildscape:blackstone_vertical_stairs
+block buildscape:blue_bulb
 block buildscape:blue_candle_stacked_cake
 block buildscape:blue_concrete_vertical_stairs
 block buildscape:blue_factory_mesh_vertical_stairs
@@ -96,6 +98,7 @@ block buildscape:blue_wool_vertical_stairs
 block buildscape:bone_block_vertical_stairs
 block buildscape:bone_brick_vertical_stairs
 block buildscape:brick_vertical_stairs
+block buildscape:brown_bulb
 block buildscape:brown_candle_stacked_cake
 block buildscape:brown_concrete_vertical_stairs
 block buildscape:brown_factory_mesh_vertical_stairs
@@ -138,6 +141,7 @@ block buildscape:chiseled_blue_ice
 block buildscape:chiseled_blue_ice_bricks
 block buildscape:chiseled_packed_ice
 block buildscape:chiseled_packed_ice_bricks
+block buildscape:classic_creeper_jar
 block buildscape:cobbled_deepslate_vertical_stairs
 block buildscape:cobblestone_vertical_stairs
 block buildscape:crimson_hyphae_vertical_stairs
@@ -148,6 +152,7 @@ block buildscape:cut_copper_vertical_stairs
 block buildscape:cut_red_sandstone_vertical_stairs
 block buildscape:cut_sandstone_vertical_stairs
 block buildscape:cut_steel_vertical_stairs
+block buildscape:cyan_bulb
 block buildscape:cyan_candle_stacked_cake
 block buildscape:cyan_concrete_vertical_stairs
 block buildscape:cyan_flaming_cut_steel_vertical_stairs
@@ -200,9 +205,12 @@ block buildscape:flaming_polished_steel_vertical_stairs
 block buildscape:flaming_pressed_steel_vertical_stairs
 block buildscape:flaming_steel_block_vertical_stairs
 block buildscape:framed_caution_vertical_stairs
+block buildscape:glass_bulb
 block buildscape:glass_vertical_stairs
+block buildscape:glow_bulb
 block buildscape:glow_string_light
 block buildscape:granite_vertical_stairs
+block buildscape:gray_bulb
 block buildscape:gray_candle_stacked_cake
 block buildscape:gray_concrete_vertical_stairs
 block buildscape:gray_factory_mesh_vertical_stairs
@@ -219,6 +227,7 @@ block buildscape:gray_stained_glass_vertical_stairs
 block buildscape:gray_terracotta_vertical_stairs
 block buildscape:gray_tiles_vertical_stairs
 block buildscape:gray_wool_vertical_stairs
+block buildscape:green_bulb
 block buildscape:green_candle_stacked_cake
 block buildscape:green_concrete_vertical_stairs
 block buildscape:green_factory_mesh_vertical_stairs
@@ -238,9 +247,28 @@ block buildscape:green_terracotta_vertical_stairs
 block buildscape:green_tiles_vertical_stairs
 block buildscape:green_wool_vertical_stairs
 block buildscape:hay_bale_vertical_stairs
+block buildscape:inverted_black_bulb
+block buildscape:inverted_blue_bulb
+block buildscape:inverted_brown_bulb
+block buildscape:inverted_cyan_bulb
+block buildscape:inverted_glass_bulb
+block buildscape:inverted_glow_bulb
+block buildscape:inverted_gray_bulb
+block buildscape:inverted_green_bulb
+block buildscape:inverted_light_blue_bulb
+block buildscape:inverted_light_gray_bulb
+block buildscape:inverted_lime_bulb
+block buildscape:inverted_magenta_bulb
+block buildscape:inverted_orange_bulb
+block buildscape:inverted_pink_bulb
+block buildscape:inverted_purple_bulb
+block buildscape:inverted_red_bulb
+block buildscape:inverted_white_bulb
+block buildscape:inverted_yellow_bulb
 block buildscape:jungle_log_vertical_stairs
 block buildscape:jungle_vertical_stairs
 block buildscape:jungle_wood_vertical_stairs
+block buildscape:light_blue_bulb
 block buildscape:light_blue_candle_stacked_cake
 block buildscape:light_blue_concrete_vertical_stairs
 block buildscape:light_blue_flaming_cut_steel_vertical_stairs
@@ -256,6 +284,7 @@ block buildscape:light_blue_stained_glass_vertical_stairs
 block buildscape:light_blue_terracotta_vertical_stairs
 block buildscape:light_blue_tiles_vertical_stairs
 block buildscape:light_blue_wool_vertical_stairs
+block buildscape:light_gray_bulb
 block buildscape:light_gray_candle_stacked_cake
 block buildscape:light_gray_concrete_vertical_stairs
 block buildscape:light_gray_factory_mesh_vertical_stairs
@@ -272,6 +301,7 @@ block buildscape:light_gray_stained_glass_vertical_stairs
 block buildscape:light_gray_terracotta_vertical_stairs
 block buildscape:light_gray_tiles_vertical_stairs
 block buildscape:light_gray_wool_vertical_stairs
+block buildscape:lime_bulb
 block buildscape:lime_candle_stacked_cake
 block buildscape:lime_concrete_vertical_stairs
 block buildscape:lime_factory_mesh_vertical_stairs
@@ -288,6 +318,7 @@ block buildscape:lime_stained_glass_vertical_stairs
 block buildscape:lime_terracotta_vertical_stairs
 block buildscape:lime_tiles_vertical_stairs
 block buildscape:lime_wool_vertical_stairs
+block buildscape:magenta_bulb
 block buildscape:magenta_candle_stacked_cake
 block buildscape:magenta_concrete_vertical_stairs
 block buildscape:magenta_flaming_cut_steel_vertical_stairs
@@ -317,6 +348,7 @@ block buildscape:oak_log_vertical_stairs
 block buildscape:oak_vertical_stairs
 block buildscape:oak_wood_vertical_stairs
 block buildscape:obsidian_vertical_stairs
+block buildscape:orange_bulb
 block buildscape:orange_candle_stacked_cake
 block buildscape:orange_concrete_vertical_stairs
 block buildscape:orange_factory_mesh_vertical_stairs
@@ -414,6 +446,7 @@ block buildscape:peppermint_silver
 block buildscape:peppermint_silver_slab
 block buildscape:peppermint_silver_stairs
 block buildscape:peppermint_silver_wall
+block buildscape:pink_bulb
 block buildscape:pink_candle_stacked_cake
 block buildscape:pink_concrete_vertical_stairs
 block buildscape:pink_flaming_cut_steel_vertical_stairs
@@ -477,6 +510,7 @@ block buildscape:pressed_cardboard_vertical_stairs
 block buildscape:pressed_steel_vertical_stairs
 block buildscape:prismarine_brick_vertical_stairs
 block buildscape:prismarine_vertical_stairs
+block buildscape:purple_bulb
 block buildscape:purple_candle_stacked_cake
 block buildscape:purple_concrete_vertical_stairs
 block buildscape:purple_flaming_cut_steel_vertical_stairs
@@ -496,6 +530,7 @@ block buildscape:purpur_vertical_stairs
 block buildscape:quartz_bricks_vertical_stairs
 block buildscape:quartz_pillar_vertical_stairs
 block buildscape:quartz_vertical_stairs
+block buildscape:red_bulb
 block buildscape:red_candle_stacked_cake
 block buildscape:red_concrete_vertical_stairs
 block buildscape:red_factory_mesh_vertical_stairs
@@ -596,6 +631,7 @@ block buildscape:waxed_weathered_cut_copper_vertical_stairs
 block buildscape:waxed_weathered_slit_copper_vertical_stairs
 block buildscape:weathered_cut_copper_vertical_stairs
 block buildscape:weathered_slit_copper_vertical_stairs
+block buildscape:white_bulb
 block buildscape:white_candle_stacked_cake
 block buildscape:white_concrete_vertical_stairs
 block buildscape:white_glazed_glass_vertical_stairs
@@ -609,6 +645,7 @@ block buildscape:white_stained_glass_vertical_stairs
 block buildscape:white_terracotta_vertical_stairs
 block buildscape:white_tiles_vertical_stairs
 block buildscape:white_wool_vertical_stairs
+block buildscape:yellow_bulb
 block buildscape:yellow_candle_stacked_cake
 block buildscape:yellow_concrete_vertical_stairs
 block buildscape:yellow_factory_mesh_vertical_stairs
@@ -671,6 +708,7 @@ item buildscape:bit_polished_tuff_vertical_stairs
 item buildscape:bit_tuff_bricks_vertical_stairs
 item buildscape:bit_weathered_copper_block_vertical_stairs
 item buildscape:bit_weathered_cut_copper_vertical_stairs
+item buildscape:black_bulb
 item buildscape:black_concrete_vertical_stairs
 item buildscape:black_factory_mesh_vertical_stairs
 item buildscape:black_flaming_cut_steel_vertical_stairs
@@ -689,6 +727,7 @@ item buildscape:black_terracotta_vertical_stairs
 item buildscape:black_tiles_vertical_stairs
 item buildscape:black_wool_vertical_stairs
 item buildscape:blackstone_vertical_stairs
+item buildscape:blue_bulb
 item buildscape:blue_concrete_vertical_stairs
 item buildscape:blue_factory_mesh_vertical_stairs
 item buildscape:blue_flaming_cut_steel_vertical_stairs
@@ -722,6 +761,7 @@ item buildscape:blue_wool_vertical_stairs
 item buildscape:bone_block_vertical_stairs
 item buildscape:bone_brick_vertical_stairs
 item buildscape:brick_vertical_stairs
+item buildscape:brown_bulb
 item buildscape:brown_concrete_vertical_stairs
 item buildscape:brown_factory_mesh_vertical_stairs
 item buildscape:brown_flaming_cut_steel_vertical_stairs
@@ -762,6 +802,7 @@ item buildscape:chiseled_blue_ice
 item buildscape:chiseled_blue_ice_bricks
 item buildscape:chiseled_packed_ice
 item buildscape:chiseled_packed_ice_bricks
+item buildscape:classic_creeper_jar
 item buildscape:cobbled_deepslate_vertical_stairs
 item buildscape:cobblestone_vertical_stairs
 item buildscape:crimson_hyphae_vertical_stairs
@@ -773,6 +814,7 @@ item buildscape:cut_copper_vertical_stairs
 item buildscape:cut_red_sandstone_vertical_stairs
 item buildscape:cut_sandstone_vertical_stairs
 item buildscape:cut_steel_vertical_stairs
+item buildscape:cyan_bulb
 item buildscape:cyan_concrete_vertical_stairs
 item buildscape:cyan_flaming_cut_steel_vertical_stairs
 item buildscape:cyan_flaming_polished_steel_vertical_stairs
@@ -825,9 +867,12 @@ item buildscape:flaming_polished_steel_vertical_stairs
 item buildscape:flaming_pressed_steel_vertical_stairs
 item buildscape:flaming_steel_block_vertical_stairs
 item buildscape:framed_caution_vertical_stairs
+item buildscape:glass_bulb
 item buildscape:glass_vertical_stairs
+item buildscape:glow_bulb
 item buildscape:glow_string_light
 item buildscape:granite_vertical_stairs
+item buildscape:gray_bulb
 item buildscape:gray_concrete_vertical_stairs
 item buildscape:gray_factory_mesh_vertical_stairs
 item buildscape:gray_flaming_cut_steel_vertical_stairs
@@ -843,6 +888,7 @@ item buildscape:gray_stained_glass_vertical_stairs
 item buildscape:gray_terracotta_vertical_stairs
 item buildscape:gray_tiles_vertical_stairs
 item buildscape:gray_wool_vertical_stairs
+item buildscape:green_bulb
 item buildscape:green_concrete_vertical_stairs
 item buildscape:green_factory_mesh_vertical_stairs
 item buildscape:green_flaming_cut_steel_vertical_stairs
@@ -861,10 +907,29 @@ item buildscape:green_terracotta_vertical_stairs
 item buildscape:green_tiles_vertical_stairs
 item buildscape:green_wool_vertical_stairs
 item buildscape:hay_bale_vertical_stairs
+item buildscape:inverted_black_bulb
+item buildscape:inverted_blue_bulb
+item buildscape:inverted_brown_bulb
+item buildscape:inverted_cyan_bulb
+item buildscape:inverted_glass_bulb
+item buildscape:inverted_glow_bulb
+item buildscape:inverted_gray_bulb
+item buildscape:inverted_green_bulb
+item buildscape:inverted_light_blue_bulb
+item buildscape:inverted_light_gray_bulb
+item buildscape:inverted_lime_bulb
+item buildscape:inverted_magenta_bulb
+item buildscape:inverted_orange_bulb
+item buildscape:inverted_pink_bulb
+item buildscape:inverted_purple_bulb
+item buildscape:inverted_red_bulb
+item buildscape:inverted_white_bulb
+item buildscape:inverted_yellow_bulb
 item buildscape:iron_saw
 item buildscape:jungle_log_vertical_stairs
 item buildscape:jungle_vertical_stairs
 item buildscape:jungle_wood_vertical_stairs
+item buildscape:light_blue_bulb
 item buildscape:light_blue_concrete_vertical_stairs
 item buildscape:light_blue_flaming_cut_steel_vertical_stairs
 item buildscape:light_blue_flaming_polished_steel_vertical_stairs
@@ -879,6 +944,7 @@ item buildscape:light_blue_stained_glass_vertical_stairs
 item buildscape:light_blue_terracotta_vertical_stairs
 item buildscape:light_blue_tiles_vertical_stairs
 item buildscape:light_blue_wool_vertical_stairs
+item buildscape:light_gray_bulb
 item buildscape:light_gray_concrete_vertical_stairs
 item buildscape:light_gray_factory_mesh_vertical_stairs
 item buildscape:light_gray_flaming_cut_steel_vertical_stairs
@@ -894,6 +960,7 @@ item buildscape:light_gray_stained_glass_vertical_stairs
 item buildscape:light_gray_terracotta_vertical_stairs
 item buildscape:light_gray_tiles_vertical_stairs
 item buildscape:light_gray_wool_vertical_stairs
+item buildscape:lime_bulb
 item buildscape:lime_concrete_vertical_stairs
 item buildscape:lime_factory_mesh_vertical_stairs
 item buildscape:lime_flaming_cut_steel_vertical_stairs
@@ -909,6 +976,7 @@ item buildscape:lime_stained_glass_vertical_stairs
 item buildscape:lime_terracotta_vertical_stairs
 item buildscape:lime_tiles_vertical_stairs
 item buildscape:lime_wool_vertical_stairs
+item buildscape:magenta_bulb
 item buildscape:magenta_concrete_vertical_stairs
 item buildscape:magenta_flaming_cut_steel_vertical_stairs
 item buildscape:magenta_flaming_polished_steel_vertical_stairs
@@ -939,6 +1007,7 @@ item buildscape:oak_log_vertical_stairs
 item buildscape:oak_vertical_stairs
 item buildscape:oak_wood_vertical_stairs
 item buildscape:obsidian_vertical_stairs
+item buildscape:orange_bulb
 item buildscape:orange_concrete_vertical_stairs
 item buildscape:orange_factory_mesh_vertical_stairs
 item buildscape:orange_glazed_glass_vertical_stairs
@@ -1035,6 +1104,7 @@ item buildscape:peppermint_silver
 item buildscape:peppermint_silver_slab
 item buildscape:peppermint_silver_stairs
 item buildscape:peppermint_silver_wall
+item buildscape:pink_bulb
 item buildscape:pink_concrete_vertical_stairs
 item buildscape:pink_flaming_cut_steel_vertical_stairs
 item buildscape:pink_flaming_polished_steel_vertical_stairs
@@ -1098,6 +1168,7 @@ item buildscape:pressed_cardboard_vertical_stairs
 item buildscape:pressed_steel_vertical_stairs
 item buildscape:prismarine_brick_vertical_stairs
 item buildscape:prismarine_vertical_stairs
+item buildscape:purple_bulb
 item buildscape:purple_concrete_vertical_stairs
 item buildscape:purple_flaming_cut_steel_vertical_stairs
 item buildscape:purple_flaming_polished_steel_vertical_stairs
@@ -1116,6 +1187,7 @@ item buildscape:purpur_vertical_stairs
 item buildscape:quartz_bricks_vertical_stairs
 item buildscape:quartz_pillar_vertical_stairs
 item buildscape:quartz_vertical_stairs
+item buildscape:red_bulb
 item buildscape:red_concrete_vertical_stairs
 item buildscape:red_factory_mesh_vertical_stairs
 item buildscape:red_flaming_cut_steel_vertical_stairs
@@ -1216,6 +1288,7 @@ item buildscape:waxed_weathered_cut_copper_vertical_stairs
 item buildscape:waxed_weathered_slit_copper_vertical_stairs
 item buildscape:weathered_cut_copper_vertical_stairs
 item buildscape:weathered_slit_copper_vertical_stairs
+item buildscape:white_bulb
 item buildscape:white_concrete_vertical_stairs
 item buildscape:white_glazed_glass_vertical_stairs
 item buildscape:white_layered_wool_vertical_stairs
@@ -1228,6 +1301,7 @@ item buildscape:white_stained_glass_vertical_stairs
 item buildscape:white_terracotta_vertical_stairs
 item buildscape:white_tiles_vertical_stairs
 item buildscape:white_wool_vertical_stairs
+item buildscape:yellow_bulb
 item buildscape:yellow_concrete_vertical_stairs
 item buildscape:yellow_factory_mesh_vertical_stairs
 item buildscape:yellow_flaming_cut_steel_vertical_stairs

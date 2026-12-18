@@ -179,7 +179,7 @@ public class BuildScapeRecipeCompiler {
             case "shaped" -> {
                 return compileShaped(recipeId.toString(), group, spec, resultItem, resultCount, resultNbt, false);
             }
-            case "shapeless", "haze_bush_dye" -> {
+            case "shapeless", "haze_bush_dye", "jar_contents_copy" -> {
                 return compileShapeless(recipeId.toString(), group, spec, resultItem, resultCount, resultNbt, false);
             }
             case "shaped_durability" -> {
@@ -345,9 +345,11 @@ public class BuildScapeRecipeCompiler {
                 }
             }
         }
+        String specType = spec.type() == null ? "" : spec.type().toLowerCase(java.util.Locale.ROOT).replaceFirst("^buildscape:", "");
+        String shapelessType = specType.equals("haze_bush_dye") || specType.equals("jar_contents_copy") ? specType : "shapeless";
         return new RecipeIR.CompiledRecipe(
                 id,
-                durability ? "shapeless_durability" : ("buildscape:haze_bush_dye".equalsIgnoreCase(spec.type()) || "haze_bush_dye".equalsIgnoreCase(spec.type()) ? "haze_bush_dye" : "shapeless"),
+                durability ? "shapeless_durability" : shapelessType,
                 group,
                 0,
                 0,

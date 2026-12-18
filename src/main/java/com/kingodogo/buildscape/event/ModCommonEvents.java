@@ -46,10 +46,11 @@ public final class ModCommonEvents {
                 && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canPlaceDevBlock(player, state.getBlock())) {
             level.removeBlock(pos, false);
             if (player instanceof ServerPlayer serverPlayer) {
-                sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock()));
+                // Strip first so its "DEV-only item" notice is not throttled away by the generic message.
                 if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())) {
                     stripUnauthorizedDevItems(serverPlayer);
                 }
+                sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock()));
             }
             return;
         }
@@ -75,21 +76,8 @@ public final class ModCommonEvents {
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
-        ItemStack rewardHeld = player.getItemInHand(hand);
-        if (com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(rewardHeld) != null) {
-            if (level.isClientSide()) {
-                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
-            }
-            if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, rewardHeld)) {
-                if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    sendLockedRewardActionBar(serverPlayer, rewardHeld);
-                    if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(rewardHeld)) {
-                        stripUnauthorizedDevItems(serverPlayer);
-                    }
-                }
-                return InteractionResult.FAIL;
-            }
-        }
+        // A held locked reward must not block using chests, doors, buttons etc.; onBlockPlaced removes
+        // the block if a locked reward actually gets placed.
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;

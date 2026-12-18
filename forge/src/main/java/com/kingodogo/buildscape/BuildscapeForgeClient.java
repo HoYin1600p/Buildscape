@@ -41,6 +41,8 @@ final class BuildscapeForgeClient {
         net.minecraftforge.client.event.RenderHighlightEvent.Block.BUS.addListener(BuildscapeForgeClient::highlight);
         net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(BuildscapeForgeClient::disconnect);
         net.minecraftforge.event.level.LevelEvent.Unload.BUS.addListener(BuildscapeForgeClient::unload);
+        net.minecraftforge.event.entity.player.ItemTooltipEvent.BUS.addListener(event ->
+                com.kingodogo.buildscape.event.TagTooltipHandler.handleItemTooltip(event.getItemStack(), event.getToolTip()));
         net.minecraftforge.event.level.ChunkEvent.Load.BUS.addListener(event -> {
             if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
                 com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);

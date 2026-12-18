@@ -29,6 +29,8 @@ public abstract class BlockPlacementMixin {
         BlockState state = ((BlockItem) (Object) this).getBlock().defaultBlockState();
         if (ModCommonEvents.shouldBlockPlacement(level, pos, state, context.getPlayer())) {
             for (BlockPos target : new BlockPos[] {pos, pos.above()}) {
+                // pos.above() can be past the build ceiling; resending it there would crash the chunk update.
+                if (level.isOutsideBuildHeight(target)) continue;
                 BlockState current = level.getBlockState(target);
                 level.sendBlockUpdated(target, current, current, Block.UPDATE_ALL);
             }

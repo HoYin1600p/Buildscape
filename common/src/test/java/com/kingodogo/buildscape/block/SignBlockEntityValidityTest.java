@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Saved Buildscape sign identifiers now resolve to vanilla signs. Each replacement must create a sign block entity
  * whose type accepts its block state.
  */
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class SignBlockEntityValidityTest {
     @BeforeAll
     static void bootstrap() {

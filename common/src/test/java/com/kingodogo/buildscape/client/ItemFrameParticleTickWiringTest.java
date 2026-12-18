@@ -14,7 +14,7 @@ class ItemFrameParticleTickWiringTest {
     @Test
     void sharedDispatcherTicksFramesOnceAfterTheWorldAndPauseGuard() throws Exception {
         String source = Files.readString(repositoryRoot().resolve(
-                "common/src/main/java/com/kingodogo/buildscape/client/ClientEvents.java"));
+                "shared/src/main/java/com/kingodogo/buildscape/client/ClientEvents.java"));
         String tick = source.substring(source.indexOf("public static void onClientTick()"),
                 source.indexOf("public static void onClientDisconnect()"));
         String call = "ItemFrameParticleHandler.clientTick(mc.level, mc.player, mc.level.getGameTime());";
@@ -39,7 +39,7 @@ class ItemFrameParticleTickWiringTest {
                             ? "client/ForgeClientEvents.java" : "BuildscapeForgeClient.java";
                 };
                 String target = loader + "/" + version;
-                String source = Files.readString(root.resolve(target
+                String source = Files.readString(root.resolve("versions/" + version + "/" + loader
                         + "/src/main/java/com/kingodogo/buildscape/" + clientClass));
                 assertEquals(1, occurrences(source, "ClientEvents.onClientTick();"), target);
                 assertEquals(0, occurrences(source, "ItemFrameParticleHandler.clientTick("), target);
@@ -57,10 +57,8 @@ class ItemFrameParticleTickWiringTest {
     }
 
     private static Path repositoryRoot() {
-        for (Path path = Path.of("").toAbsolutePath(); path != null; path = path.getParent()) {
-            if (Files.isRegularFile(path.resolve(
-                    "common/src/main/java/com/kingodogo/buildscape/client/ClientEvents.java"))) return path;
-        }
-        throw new IllegalStateException("Cannot locate common client sources");
+        String root = System.getProperty("templateRoot");
+        if (root == null) throw new IllegalStateException("templateRoot system property is not set");
+        return Path.of(root);
     }
 }

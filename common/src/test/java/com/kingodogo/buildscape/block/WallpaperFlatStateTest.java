@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Every property a wallpaper_flat blockstate JSON names must exist on the block the 26.x factory builds. */
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class WallpaperFlatStateTest {
     private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
             "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};

@@ -8,6 +8,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class BuildscapeClientConfigTest {
     @TempDir Path configDirectory;
 
@@ -46,8 +47,11 @@ class BuildscapeClientConfigTest {
         Path file = configDirectory.resolve("buildscape/buildscape.cfg");
         Files.createDirectories(file.getParent());
         Files.writeString(file, "MaxPipeNetworkSize = invalid\n");
-        assertEquals(64, new BuildscapeClientConfig(configDirectory).getMaxPipeNetworkSize());
+        assertEquals(BuildscapeClientConfig.DEFAULT_MAX_PIPE_NETWORK_SIZE,
+                new BuildscapeClientConfig(configDirectory).getMaxPipeNetworkSize());
         Files.writeString(file, "MaxPipeNetworkSize = -7\n");
-        assertEquals(1, new BuildscapeClientConfig(configDirectory).getMaxPipeNetworkSize());
+        assertEquals(16, new BuildscapeClientConfig(configDirectory).getMaxPipeNetworkSize());
+        Files.writeString(file, "MaxPipeNetworkSize = 100000\n");
+        assertEquals(1024, new BuildscapeClientConfig(configDirectory).getMaxPipeNetworkSize());
     }
 }

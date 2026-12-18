@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.client.screen;
 
+import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -12,11 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BuildScapeLinksTest {
     @Test
     void linksUseUniqueSecureDestinations() {
-        List<BuildScapeConfigScreen.ConfigLink> links = BuildScapeConfigScreen.getConfigLinks();
+        List<LinksTabHelper.ConfigLink> links = LinksTabHelper.LINKS;
         Set<String> destinations = new HashSet<>();
 
         assertEquals(5, links.size());
-        for (BuildScapeConfigScreen.ConfigLink link : links) {
+        for (LinksTabHelper.ConfigLink link : links) {
             assertTrue(link.url().startsWith("https://"));
             assertTrue(destinations.add(link.url()));
         }

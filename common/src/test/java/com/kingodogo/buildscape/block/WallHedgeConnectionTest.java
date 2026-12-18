@@ -24,6 +24,7 @@ import java.lang.reflect.Method;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 public class WallHedgeConnectionTest {
 
     private static Method connectsToMethod;

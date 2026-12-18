@@ -27,8 +27,7 @@ public class SnifferLootTableTest {
     @Test
     void testMinecraft1211SnifferDiggingLootTable() throws Exception {
         String mainResourcesProp = System.getProperty("buildscape.mainResources");
-        Path mainResources = mainResourcesProp != null ? Path.of(mainResourcesProp) : Path.of("common/src/main/resources").toAbsolutePath();
-        Path minecraft1211Resources = mainResources.getParent().getParent().resolve("1.21.1/resources");
+        Path minecraft1211Resources = Path.of(System.getProperty("templateRoot")).resolve("versions/1.21.1/common/src/main/resources");
         Path tablePath = minecraft1211Resources.resolve("data/minecraft/loot_table/gameplay/sniffer_digging.json");
         assertTrue(Files.exists(tablePath), "sniffer_digging.json must exist in minecraft1211 resources: " + tablePath);
 

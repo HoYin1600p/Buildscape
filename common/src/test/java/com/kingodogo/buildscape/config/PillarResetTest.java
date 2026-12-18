@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class PillarResetTest {
     @Test
     void resetPreservesIdentityAndLocationWhileClearingOverrides() {

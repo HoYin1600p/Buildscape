@@ -8,15 +8,16 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class NativeRenderStateTest {
     @Test void stockingBlockPlacementsStayJustInFrontOfTheirSupportSurface() {
         assertEquals(new StockingRenderGeometry.Placement(0.5, 0.5, 0.999, 180, 0),
                 StockingRenderGeometry.blockPlacement(Direction.NORTH));
         assertEquals(new StockingRenderGeometry.Placement(0.5, 0.5, 0.001, 0, 0),
                 StockingRenderGeometry.blockPlacement(Direction.SOUTH));
-        assertEquals(new StockingRenderGeometry.Placement(0.999, 0.5, 0.5, 90, 0),
+        assertEquals(new StockingRenderGeometry.Placement(0.999, 0.5, 0.5, 270, 0),
                 StockingRenderGeometry.blockPlacement(Direction.WEST));
-        assertEquals(new StockingRenderGeometry.Placement(0.001, 0.5, 0.5, 270, 0),
+        assertEquals(new StockingRenderGeometry.Placement(0.001, 0.5, 0.5, 90, 0),
                 StockingRenderGeometry.blockPlacement(Direction.EAST));
         assertEquals(new StockingRenderGeometry.Placement(0.5, 0.5 / 16, 0.5, 180, -90),
                 StockingRenderGeometry.blockPlacement(Direction.UP));

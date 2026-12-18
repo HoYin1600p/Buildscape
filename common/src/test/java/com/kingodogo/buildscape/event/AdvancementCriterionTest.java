@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class AdvancementCriterionTest {
     @Test
     void acceptsValidPathsAndSkipsInvalidDatapackCriteria() {

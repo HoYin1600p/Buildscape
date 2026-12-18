@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class PillarDisplayStateTest {
     @Test void namedColorsChooseTheMatchingSheepVariant() {
         for (DyeColor color : DyeColor.values()) {

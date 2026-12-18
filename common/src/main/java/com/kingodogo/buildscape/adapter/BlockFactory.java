@@ -699,6 +699,10 @@ public class BlockFactory implements IBlockFactory {
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
+                @Override
+                protected MapCodec<? extends BaseEntityBlock> codec() {
+                    return codecForDefinition(def, BaseEntityBlock.class);
+                }
             };
         } else if (def.isLightBulb()) {
             return new LightBulbBlock(props) {

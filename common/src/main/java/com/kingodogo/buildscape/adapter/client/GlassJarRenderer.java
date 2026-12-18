@@ -130,7 +130,7 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
         pose.pushPose();
         try {
             pose.translate(0.5, 0, 0.5);
-            pose.rotate(Axis.ZP.rotationDegrees(state.wobbleAngle));
+            pose.mulPose(Axis.ZP.rotationDegrees(state.wobbleAngle));
             pose.translate(-0.5, 0, -0.5);
             if (state.liquidSprite != null) {
                 collector.submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(),
@@ -144,14 +144,14 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
                         float scale = y < CREEPER_SPLIT_Y ? 0.26F : 0.32F;
                         pose.translate(0.5 + jitter(state.seedPos, i, 1) * 0.012F, y,
                                 0.5 + jitter(state.seedPos, i, 2) * 0.012F);
-                        pose.rotate(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
-                        pose.rotate(Axis.XP.rotationDegrees(90));
+                        pose.mulPose(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
+                        pose.mulPose(Axis.XP.rotationDegrees(90));
                         pose.scale(scale, scale, scale);
                     } else {
                         pose.translate(0.5 + jitter(state.seedPos, i, 1) * 0.025F, 0.07F + i * 0.019F,
                                 0.5 + jitter(state.seedPos, i, 2) * 0.025F);
-                        pose.rotate(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
-                        pose.rotate(Axis.XP.rotationDegrees(90));
+                        pose.mulPose(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
+                        pose.mulPose(Axis.XP.rotationDegrees(90));
                         pose.scale(0.42F, 0.42F, 0.42F);
                     }
                     state.food.submit(pose, collector, light, overlay, outlineColor);

@@ -48,6 +48,11 @@ class TranslationKeysTest {
     private static final Path LANG = MAIN_RESOURCES.resolve("assets/buildscape/lang/en_us.json");
     private static final Path SOUNDS = MAIN_RESOURCES.resolve("assets/buildscape/sounds.json");
 
+    /** Light bulbs added in 4.2.0: each colour has a normal and an inverted_ bulb. */
+    private static final java.util.Set<String> LIGHT_BULB_COLOURS = java.util.Set.of("glass", "glow", "white",
+            "light_gray", "gray", "black", "brown", "red", "orange", "yellow", "lime", "green", "cyan", "light_blue",
+            "blue", "purple", "magenta", "pink");
+
     /** Blocks that cannot be built without a running game (see BlockstatePropertiesTest). */
     private static final java.util.Set<String> UNBUILDABLE_BLOCKS = java.util.Set.of("experience_liquid");
 
@@ -70,6 +75,12 @@ class TranslationKeysTest {
         // Blocks and items are built headless, so both registries must hand out intrusive holders.
         field.set(net.minecraft.core.registries.BuiltInRegistries.BLOCK, value);
         field.set(net.minecraft.core.registries.BuiltInRegistries.ITEM, value instanceof java.util.IdentityHashMap<?, ?> ? new java.util.IdentityHashMap<>() : value);
+    }
+
+    private static boolean isLightBulb(String id) {
+        if (!id.endsWith("_bulb")) return false;
+        String colour = id.substring(id.startsWith("inverted_") ? "inverted_".length() : 0, id.length() - "_bulb".length());
+        return LIGHT_BULB_COLOURS.contains(colour);
     }
 
     private static boolean known(JsonObject lang, String key) {
@@ -130,7 +141,8 @@ class TranslationKeysTest {
                     ? ItemFactory.createBlockItem(def.getId(), matching, def.getProperties())
                     : ItemFactory.createItem(def);
             itemCount++;
-            boolean addedContent = def.getId().equals("ice_crystal") || def.getId().endsWith("_haze_bush");
+            boolean addedContent = def.getId().equals("ice_crystal") || def.getId().endsWith("_haze_bush")
+                    || def.getId().equals("classic_creeper_jar") || isLightBulb(def.getId());
             if (addedContent) addedItems++;
             if (matching != null) {
                 blockItems++;
@@ -147,7 +159,7 @@ class TranslationKeysTest {
         // Retained inventory after the two vanilla replacement passes. Exact counts
         // catch accidental omissions while allowing the intentionally removed items.
         // 3565 = the 2922 retained items plus the 643 added since (vertical stairs, stacked cakes, ice variants, ...).
-        assertEquals(3565 + addedItems, itemCount, "expected the retained item list plus haze bushes and ice crystal");
+        assertEquals(3565 + addedItems, itemCount, "expected the retained item list plus haze bushes, ice crystal, light bulbs and classic creeper jar");
         assertEquals(3508 + addedBlockItems, blockItems, "expected the retained block item list plus new content");
 
         // Trophy blocks and their items use the block key (their block is built by the loader adapter, so check the key by id)

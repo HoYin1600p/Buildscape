@@ -265,7 +265,6 @@
     "buildscape:copper_grate",
     "buildscape:copper_mesh",
     "buildscape:copper_pressure_plate",
-    "buildscape:copper_rod",
     "buildscape:copper_trapdoor",
     "buildscape:crossed_steel_panels",
     "buildscape:crossed_steel_panels_slab",
@@ -1061,6 +1060,7 @@
     "buildscape:yellow_smooth_sandstone_vertical_stairs",
     "buildscape:yellow_stained_bricks_vertical_stairs",
     "buildscape:yellow_tiles_vertical_stairs",
-    "buildscape:quartz_pillar_vertical_stairs"
+    "buildscape:quartz_pillar_vertical_stairs",
+    "buildscape:obsidian_vertical_stairs"
   ]
 }

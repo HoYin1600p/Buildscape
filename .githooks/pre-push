@@ -4,12 +4,32 @@
 # pushing main. Tag pushes and branch deletions are skipped.
 set -e
 
+# $1 is a remote name or a URL; both work directly with ls-remote, fetch and push.
 remote="${1:-origin}"
 [ -f .gitmodules ] || exit 0
 [ "${BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH:-0}" = "1" ] && exit 0
 
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
 mods=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}')
+
+# Authoritative remote tip of a branch (empty when the branch does not exist).
+remote_tip() {
+    git -C "$1" ls-remote "$remote" "refs/heads/$2" </dev/null | awk 'NR == 1 {print $1}'
+}
+
+# True when commit $2 is reachable from some branch on the remote.
+on_remote() {
+    heads=$(git -C "$1" ls-remote --heads "$remote" </dev/null) || return 1
+    for ref in $(printf '%s\n' "$heads" | awk '{print $2}'); do
+        tip=$(printf '%s\n' "$heads" | awk -v r="$ref" '$2 == r {print $1}')
+        [ "$tip" = "$2" ] && return 0
+        if ! git -C "$1" cat-file -e "${tip}^{commit}" 2>/dev/null; then
+            git -C "$1" fetch -q "$remote" "$ref" </dev/null 2>/dev/null || continue
+        fi
+        git -C "$1" merge-base --is-ancestor "$2" "$tip" 2>/dev/null && return 0
+    done
+    return 1
+}
 
 # stdin: <local ref> <local sha> <remote ref> <remote sha>, one line per pushed ref.
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -47,22 +67,27 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             echo "[pre-push] Warning: $mod commit $sha recorded in $local_ref is not in the local submodule; not pushing it." >&2
             continue
         fi
-        # Refresh the tracking ref so a remote branch that is already ahead is not rewound.
-        git -C "$mod" fetch -q "$remote" "+refs/heads/${target}:refs/remotes/${remote}/${target}" </dev/null 2>/dev/null || true
-        remote_sub_sha=$(git -C "$mod" rev-parse --verify -q "refs/remotes/${remote}/${target}" || true)
-        if [ "$sha" = "$remote_sub_sha" ]; then
+        tip=$(remote_tip "$mod" "$target")
+        if [ "$sha" = "$tip" ]; then
             continue
         fi
-        if [ -n "$remote_sub_sha" ] && git -C "$mod" merge-base --is-ancestor "$sha" "$remote_sub_sha" 2>/dev/null; then
+        # Never rewind a remote branch that is already ahead of the recorded commit.
+        if [ -n "$tip" ] && git -C "$mod" fetch -q "$remote" "refs/heads/$target" </dev/null 2>/dev/null \
+                && git -C "$mod" merge-base --is-ancestor "$sha" "$tip" 2>/dev/null; then
             continue
         fi
-        canon_sha=$(git -C "$mod" rev-parse --verify -q "refs/remotes/${remote}/${canonical}" || true)
-        if [ "$target" != "$canonical" ] && [ "$sha" = "$canon_sha" ]; then
+        if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
             continue
         fi
         echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
         if ! git -C "$mod" push "$remote" "$sha:refs/heads/$target" </dev/null; then
-            echo "[pre-push] Warning: pushing $mod ($sha) to $target was rejected; continuing with the root push." >&2
+            if on_remote "$mod" "$sha"; then
+                echo "[pre-push] Warning: pushing $mod ($sha) to $target was rejected, but that commit is already on the remote; continuing." >&2
+            else
+                echo "[pre-push] Error: pushing $mod ($sha) to refs/heads/$target was rejected and that commit is not on the remote." >&2
+                echo "[pre-push] Push the submodule yourself, or set BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH=1 to push the root anyway." >&2
+                exit 1
+            fi
         fi
     done
 done

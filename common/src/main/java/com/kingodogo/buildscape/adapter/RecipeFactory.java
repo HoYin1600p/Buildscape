@@ -629,7 +629,8 @@ public final class RecipeFactory {
             if (field != null && field.get(manager) instanceof net.minecraft.core.HolderLookup.Provider provider) {
                 VANILLA_LOOKUP.set(provider);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LOGGER.debug("Failed to discover vanilla recipe lookup provider on {}", manager.getClass().getName(), t);
         }
     }
 

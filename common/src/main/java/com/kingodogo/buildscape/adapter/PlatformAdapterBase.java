@@ -4337,8 +4337,21 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        if (stack == null || stack.isEmpty() || shape == null) return;
         net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            String key = com.kingodogo.buildscape.block.StarBlock.SHAPE.getName();
+            if (props != null && props.properties().containsKey(key)) {
+                java.util.Map<String, String> updated = new java.util.HashMap<>(props.properties());
+                updated.remove(key);
+                if (updated.isEmpty()) {
+                    stack.remove(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+                } else {
+                    stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, new net.minecraft.world.item.component.BlockItemStateProperties(updated));
+                }
+            }
+            return;
+        }
         if (props == null) props = net.minecraft.world.item.component.BlockItemStateProperties.EMPTY;
         stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
     }

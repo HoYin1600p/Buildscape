@@ -24,8 +24,7 @@
     "client.MouseInputMixin",
     "client.AttackInputMixin",
     "client.FogRendererMixin",
-    "client.ModelBakeryMixin",
-    "client.ClientLanguageMixin"
+    "client.ModelBakeryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

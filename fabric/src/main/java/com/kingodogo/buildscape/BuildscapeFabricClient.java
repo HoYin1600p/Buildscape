@@ -66,7 +66,6 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.fluid.ExperienceFluids.flowing(),
                 com.kingodogo.buildscape.adapter.client.ExperienceFluidModel.create());
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerFabric();
-        com.kingodogo.buildscape.adapter.client.ClassicCreeperJarSpecialRenderer.registerFabric();
         GuiProvider.registerMenuScreens(new GuiProvider.Registrar() {
             public void registerWorkbench() {
                 MenuScreens.register(ModMenuTypes.BUILDERS_WORKBENCH_MENU, GuiProvider::createWorkbenchScreen);
@@ -97,10 +96,6 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.client.ClientWorldHooks.collectWorldOverlays(
                         context.poseStack(), context.submitNodeCollector(), context.levelState()));
         com.kingodogo.buildscape.client.ClientEvents.initializeConfigCallback();
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level, chunk) ->
-                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk));
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) ->
-                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos()));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             com.kingodogo.buildscape.client.ClientEvents.onClientTick();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clientTick();

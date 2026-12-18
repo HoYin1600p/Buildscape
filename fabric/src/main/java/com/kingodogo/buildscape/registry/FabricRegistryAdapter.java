@@ -13,7 +13,6 @@ public class FabricRegistryAdapter extends BaseRegistryAdapter {
     public synchronized void init() {
         if (isInitialized()) return;
         com.kingodogo.buildscape.adapter.fluid.ExperienceFluids.register();
-        registerFabricOnlyEntries();
         super.init();
         registerTo(BuiltInRegistries.BLOCK, modBlocks);
         registerTo(BuiltInRegistries.ITEM, modItems);
@@ -34,19 +33,5 @@ public class FabricRegistryAdapter extends BaseRegistryAdapter {
         // Fabric registers custom stats during onInitialize, while the registries are writable.
         com.kingodogo.buildscape.stat.ModStats.registerStats();
         System.out.println("[Buildscape Fabric 26.3] Successfully registered " + modBlocks.size() + " blocks, " + modItems.size() + " items, " + modBlockEntities.size() + " block entities, " + modEntities.size() + " entities, " + modSounds.size() + " sounds, and " + modMenus.size() + " menus.");
-    }
-
-    private void registerFabricOnlyEntries() {
-        registerBlock("classic_creeper_jar", () -> com.kingodogo.buildscape.block.ClassicCreeperJarBlock.create("classic_creeper_jar"));
-        registerItem("classic_creeper_jar", () -> {
-            net.minecraft.world.level.block.Block block = modBlocks.get("classic_creeper_jar");
-            if (block == null) {
-                throw new IllegalStateException("classic_creeper_jar block not initialized");
-            }
-            net.minecraft.world.item.Item.Properties props = com.kingodogo.buildscape.platform.Services.PLATFORM.prepareBlockItemProperties(
-                    com.kingodogo.buildscape.util.CommonId.of(BuildscapeCommon.MOD_ID, "classic_creeper_jar"),
-                    new net.minecraft.world.item.Item.Properties());
-            return com.kingodogo.buildscape.platform.Services.PLATFORM.createGlassJarItem(block, props);
-        });
     }
 }

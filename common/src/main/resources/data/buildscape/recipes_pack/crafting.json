@@ -52200,8 +52200,9 @@
     },
     {
       "id": "classic_creeper_jar",
+      "type": "buildscape:jar_contents_copy",
       "ingredients": [
-        "#buildscape:jars",
+        "#buildscape:classic_creeper_jar_bases",
         "minecraft:creeper_head"
       ],
       "result": {

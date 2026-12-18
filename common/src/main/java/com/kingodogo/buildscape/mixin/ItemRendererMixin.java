@@ -11,29 +11,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * 1.21.4 renders items through ItemStackRenderState (see ItemStackRenderStateMixin, which scopes the buffers to the
+ * stack) and dropped getFoilBufferDirect; every item foil now goes through getFoilBuffer or getCompassFoilBuffer.
+ */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
-
-    @ModifyVariable(method = "render(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/resources/model/BakedModel;)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private MultiBufferSource buildscape$itemStackBuffers(MultiBufferSource source, ItemStack stack) {
-        return FestiveStackBufferSource.forStack(source, stack);
-    }
-
-    @Inject(method = "getFoilBufferDirect", at = @At("HEAD"), cancellable = true)
-    private static void buildscape$festiveFoilBufferDirect(MultiBufferSource bufferSource, RenderType renderType, boolean isItem, boolean withFoil, CallbackInfoReturnable<VertexConsumer> cir) {
-        if (withFoil && FestiveStackBufferSource.isFestive(bufferSource)) {
-            cir.setReturnValue(VertexMultiConsumer.create(
-                    bufferSource.getBuffer(isItem ? FestiveRenderTypes.festiveGlint() : FestiveRenderTypes.festiveEntityGlintDirect()),
-                    bufferSource.getBuffer(renderType)));
-        }
-    }
 
     @Inject(method = "getFoilBuffer", at = @At("HEAD"), cancellable = true)
     private static void buildscape$festiveFoilBuffer(MultiBufferSource bufferSource, RenderType renderType, boolean isItem, boolean withFoil, CallbackInfoReturnable<VertexConsumer> cir) {

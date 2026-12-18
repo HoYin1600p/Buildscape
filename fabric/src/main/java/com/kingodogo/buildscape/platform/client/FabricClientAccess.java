@@ -10,17 +10,10 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 
 /** Loaded only from client entrypoints or guarded platform hooks. */
-@SuppressWarnings("PMD.AvoidAccessibilityAlteration")
 public final class FabricClientAccess {
     private FabricClientAccess() {}
     public static com.mojang.blaze3d.platform.NativeImage spriteImage(net.minecraft.client.renderer.texture.SpriteContents contents) {
-        try {
-            var f = net.minecraft.client.renderer.texture.SpriteContents.class.getDeclaredField("originalImage");
-            f.setAccessible(true);
-            return (com.mojang.blaze3d.platform.NativeImage) f.get(contents);
-        } catch (Throwable t) {
-            throw new IllegalStateException("Cannot access SpriteContents.originalImage", t);
-        }
+        return contents.originalImage;
     }
     public static void registerMenuScreens() {
         GuiProvider.registerMenuScreens(new GuiProvider.Registrar() {

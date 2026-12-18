@@ -316,7 +316,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isWeatheringStair()) {
-            return new ModStairBlock(getBaseState(def), referenceStairProperties(getBaseState(def), props.randomTicks())) {
+            return new ModStairBlock(getBaseState(def), referenceStairProperties(def.getId(), getBaseState(def), props.randomTicks())) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
@@ -331,7 +331,7 @@ public class BlockFactory implements IBlockFactory {
                 // StairBlock's constructor is protected in 1.21.1; an anonymous subclass reaches it.
                 return new net.minecraft.world.level.block.StairBlock(getBaseState(def), props) {};
             }
-            return new ModStairBlock(getBaseState(def), referenceStairProperties(getBaseState(def), props)) {
+            return new ModStairBlock(getBaseState(def), referenceStairProperties(def.getId(), getBaseState(def), props)) {
                 @Override protected boolean propagatesSkylightDown(BlockState state) { return !isTintedBase() && super.propagatesSkylightDown(state); }
                 @Override protected int getLightBlock(BlockState state) { return isTintedBase() ? 15 : super.getLightBlock(state); }
             };
@@ -2401,14 +2401,14 @@ public class BlockFactory implements IBlockFactory {
         // The properties-only reference constructor keeps its supplied properties.
         // Only its base-block constructor applies ModSlabBlock.safeProperties.
         Block base = ReferenceBlockBases.find(def.getId(), RestoredBlockFactory::registeredBlock);
-        return base == null ? properties : referenceStairProperties(base.defaultBlockState(), properties);
+        return base == null ? properties : referenceStairProperties(def.getId(), base.defaultBlockState(), properties);
     }
 
     /**
      * Reference ModSlabBlock and ModStairBlock flatten properties of state-bearing base blocks
      * before delegating to vanilla slabs or stairs. This is specific to the 1.18.2 catalog.
      */
-    private BlockBehaviour.Properties referenceStairProperties(BlockState baseState, BlockBehaviour.Properties properties) {
+    private BlockBehaviour.Properties referenceStairProperties(String id, BlockState baseState, BlockBehaviour.Properties properties) {
         if (baseState.getProperties().isEmpty()) return properties;
         Block base = baseState.getBlock();
         float hardness = 2.0F;
@@ -2420,7 +2420,7 @@ public class BlockFactory implements IBlockFactory {
         BlockBehaviour.Properties result = BlockBehaviour.Properties.of().mapColor(baseState.getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
                 .strength(hardness, base.getExplosionResistance()).sound(baseState.getSoundType());
         if (baseState.requiresCorrectToolForDrops()) result.requiresCorrectToolForDrops();
-        return result;
+        return PlatformAdapterBase.blockProperties(id, result);
     }
     private BlockState getBaseState(BlockDefinition def) {
         return getBaseBlock(def).defaultBlockState();
@@ -2428,9 +2428,9 @@ public class BlockFactory implements IBlockFactory {
 
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
         BlockBehaviour.Properties reference = ReferenceBlockProperties.create(def.getId(), RestoredBlockFactory::registeredBlock);
-        if (reference != null) return reference;
+        if (reference != null) return PlatformAdapterBase.blockProperties(def.getId(), reference);
         CommonBlockProperties cp = def.getProperties();
-        BlockBehaviour.Properties props = BlockBehaviour.Properties.of();
+        BlockBehaviour.Properties props = PlatformAdapterBase.blockProperties(def.getId(), BlockBehaviour.Properties.of());
         props.strength(cp.getHardness(), cp.getResistance());
         if (cp.requiresCorrectTool()) {
             props.requiresCorrectToolForDrops();

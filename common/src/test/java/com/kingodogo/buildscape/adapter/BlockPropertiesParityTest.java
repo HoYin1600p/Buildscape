@@ -22,6 +22,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class BlockPropertiesParityTest {
     // Vanilla changed nether planks from wood to nether_wood sounds after 1.18.2.
     // These four blocks deliberately copy their vanilla plank bases. Allow only
@@ -102,7 +103,7 @@ class BlockPropertiesParityTest {
         }
         for (var entry : reference.entrySet()) {
             String id = entry.getKey();
-            if (ContentRemovalPolicy.MINECRAFT_1211.stream().anyMatch(removal -> removal.block() && removal.id().equals(id))) continue;
+            if (ContentRemovalPolicy.removals(ContentRemovalPolicy.removalScope("minecraft1211")).stream().anyMatch(removal -> removal.block() && removal.id().equals(id))) continue;
             if (!created.contains(id)) {
                 failures.add(id + " was not constructed");
                 continue;
@@ -111,7 +112,7 @@ class BlockPropertiesParityTest {
                 var block = Services.PARITY_BLOCKS.get(id.substring(id.indexOf(':') + 1));
                 BlockState state = block.defaultBlockState();
                 if (block instanceof com.kingodogo.buildscape.block.BigBookBlock) {
-                    assertTrue(state.getOcclusionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty(), id);
+                    assertTrue(state.getOcclusionShape().isEmpty(), id);
                     assertEquals(1.0F, state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), id);
                 }
                 if (id.equals("buildscape:sculk_slab") || id.equals("buildscape:sculk_stairs")
@@ -142,7 +143,7 @@ class BlockPropertiesParityTest {
                 var sounds = Map.of("break", sound.getBreakSound(), "fall", sound.getFallSound(), "hit", sound.getHitSound(),
                         "place", sound.getPlaceSound(), "step", sound.getStepSound());
                 sounds.forEach((kind, event) -> compare(failures, id, "sound." + kind,
-                        expected.getAsJsonObject("sound").get(kind).getAsString(), event.getLocation().toString()));
+                        expected.getAsJsonObject("sound").get(kind).getAsString(), event.location().toString()));
             } catch (Throwable failure) {
                 failures.add(id + " comparison: " + failure);
             }

@@ -2,7 +2,7 @@
   "multipart": [
     {
       "when": {
-        "support": "full"
+        "drop_y": "0|1|2"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_top"
@@ -10,8 +10,8 @@
     },
     {
       "when": {
-        "support": "full",
-        "north": "true"
+        "north": "true",
+        "drop_y": "0|1|2"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_side_north"
@@ -19,8 +19,8 @@
     },
     {
       "when": {
-        "support": "full",
-        "east": "true"
+        "east": "true",
+        "drop_y": "0|1|2"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_side_east"
@@ -28,8 +28,8 @@
     },
     {
       "when": {
-        "support": "full",
-        "south": "true"
+        "south": "true",
+        "drop_y": "0|1|2"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_side_south"
@@ -37,8 +37,8 @@
     },
     {
       "when": {
-        "support": "full",
-        "west": "true"
+        "west": "true",
+        "drop_y": "0|1|2"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_side_west"
@@ -46,7 +46,7 @@
     },
     {
       "when": {
-        "support": "slab"
+        "drop_y": "3|4|5|6|7|8|9|10|11|12|13|14|15"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_slab_top"
@@ -54,8 +54,8 @@
     },
     {
       "when": {
-        "support": "slab",
-        "north": "true"
+        "north": "true",
+        "drop_y": "3|4|5|6|7|8|9|10|11|12|13|14|15"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_slab_side_north"
@@ -63,8 +63,8 @@
     },
     {
       "when": {
-        "support": "slab",
-        "east": "true"
+        "east": "true",
+        "drop_y": "3|4|5|6|7|8|9|10|11|12|13|14|15"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_slab_side_east"
@@ -72,8 +72,8 @@
     },
     {
       "when": {
-        "support": "slab",
-        "south": "true"
+        "south": "true",
+        "drop_y": "3|4|5|6|7|8|9|10|11|12|13|14|15"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_slab_side_south"
@@ -81,167 +81,11 @@
     },
     {
       "when": {
-        "support": "slab",
-        "west": "true"
+        "west": "true",
+        "drop_y": "3|4|5|6|7|8|9|10|11|12|13|14|15"
       },
       "apply": {
         "model": "buildscape:block/pale_moss_overlay_slab_side_west"
-      }
-    },
-    {
-      "when": {
-        "support": "stairs",
-        "facing": "north"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs"
-      }
-    },
-    {
-      "when": {
-        "support": "stairs",
-        "facing": "east"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "support": "stairs",
-        "facing": "south"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "support": "stairs",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_inner",
-        "facing": "north"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_inner"
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_inner",
-        "facing": "east"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_inner",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_inner",
-        "facing": "south"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_inner",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_inner",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_inner",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_outer",
-        "facing": "north"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_outer"
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_outer",
-        "facing": "east"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_outer",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_outer",
-        "facing": "south"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_outer",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "support": "stairs_outer",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_stairs_outer",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "support": "vertical_stairs",
-        "facing": "north"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_vertical_stairs"
-      }
-    },
-    {
-      "when": {
-        "support": "vertical_stairs",
-        "facing": "east"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_vertical_stairs",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "support": "vertical_stairs",
-        "facing": "south"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_vertical_stairs",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "support": "vertical_stairs",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "buildscape:block/pale_moss_overlay_vertical_stairs",
-        "y": 270
       }
     }
   ]

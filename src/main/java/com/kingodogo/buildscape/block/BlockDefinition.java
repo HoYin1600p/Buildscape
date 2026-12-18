@@ -128,6 +128,7 @@ public class BlockDefinition {
     public boolean isMangroveLeaves() { return "MangroveLeavesBlock".equals(blockType) || id.equals("mangrove_leaves"); }
     public boolean isLeaves() { return !isLeafHedge() && !isMangroveLeaves() && !isSnowyLeaves() && typeIn("LeavesBlock"); }
     public boolean isSnowyLeaves() { return "SnowyLeavesBlock".equals(blockType) || (id.contains("snowy") && id.contains("leaves")); }
+    public boolean isShapedOverlay() { return "ShapedOverlayBlock".equals(blockType) || id.endsWith("_overlay_shaped"); }
     public boolean isSnowOverlay() { return "SnowOverlayBlock".equals(blockType) || "snow_overlay".equals(id); }
     public boolean isMangrovePropagule() { return "MangrovePropaguleBlock".equals(blockType) || id.equals("mangrove_propagule"); }
     public boolean isMangroveRoots() { return "MangroveRootsBlock".equals(blockType) || id.contains("mangrove_roots"); }

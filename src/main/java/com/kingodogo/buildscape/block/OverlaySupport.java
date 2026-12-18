@@ -25,9 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class OverlaySupport {
 
-    public enum SupportType implements StringRepresentable {
-        FULL("full"),
-        SLAB("slab"),
+    public enum ShapedSupportType implements StringRepresentable {
         STAIRS("stairs"),
         STAIRS_INNER("stairs_inner"),
         STAIRS_OUTER("stairs_outer"),
@@ -35,7 +33,7 @@ public final class OverlaySupport {
 
         private final String name;
 
-        SupportType(String name) {
+        ShapedSupportType(String name) {
             this.name = name;
         }
 
@@ -45,7 +43,8 @@ public final class OverlaySupport {
         }
     }
 
-    public static final EnumProperty<SupportType> SUPPORT = EnumProperty.create("support", SupportType.class);
+    public static final EnumProperty<ShapedSupportType> SHAPED_SUPPORT =
+            EnumProperty.create("support", ShapedSupportType.class);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty DROP_Y = IntegerProperty.create("drop_y", 0, 15);
     public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
@@ -55,14 +54,11 @@ public final class OverlaySupport {
     public static final BooleanProperty FLUSH = BooleanProperty.create("flush");
 
     public static final VoxelShape SHAPE_FULL = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
-    public static final VoxelShape SHAPE_SLAB = Block.box(0.0D, -8.0D, 0.0D, 16.0D, -7.0D, 16.0D);
     private static final VoxelShape[] DROPPED_FULL_SHAPES = new VoxelShape[16];
-    private static final VoxelShape[] SHIFTED_SLAB_SHAPES = new VoxelShape[16];
 
     static {
         for (int i = 0; i < 16; i++) {
             DROPPED_FULL_SHAPES[i] = SHAPE_FULL.move(0.0D, -i / 16.0D, 0.0D);
-            SHIFTED_SLAB_SHAPES[i] = i == 0 ? SHAPE_SLAB : SHAPE_SLAB.move(0.0D, (i - 8) / 16.0D, 0.0D);
         }
     }
 
@@ -142,94 +138,118 @@ public final class OverlaySupport {
     private OverlaySupport() {}
 
     public static VoxelShape shapeFor(BlockState state) {
-        SupportType support = state.getValue(SUPPORT);
+        if (state.hasProperty(SHAPED_SUPPORT)) {
+            ShapedSupportType support = state.getValue(SHAPED_SUPPORT);
+            Direction facing = state.hasProperty(FACING) ? state.getValue(FACING) : Direction.NORTH;
+            return switch (support) {
+                case STAIRS -> switch (facing) {
+                    case EAST -> SHAPE_STAIRS_EAST;
+                    case SOUTH -> SHAPE_STAIRS_SOUTH;
+                    case WEST -> SHAPE_STAIRS_WEST;
+                    default -> SHAPE_STAIRS_NORTH;
+                };
+                case STAIRS_INNER -> switch (facing) {
+                    case EAST -> SHAPE_STAIRS_INNER_EAST;
+                    case SOUTH -> SHAPE_STAIRS_INNER_SOUTH;
+                    case WEST -> SHAPE_STAIRS_INNER_WEST;
+                    default -> SHAPE_STAIRS_INNER_NORTH;
+                };
+                case STAIRS_OUTER -> switch (facing) {
+                    case EAST -> SHAPE_STAIRS_OUTER_EAST;
+                    case SOUTH -> SHAPE_STAIRS_OUTER_SOUTH;
+                    case WEST -> SHAPE_STAIRS_OUTER_WEST;
+                    default -> SHAPE_STAIRS_OUTER_NORTH;
+                };
+                case VERTICAL_STAIRS -> switch (facing) {
+                    case EAST -> SHAPE_VERTICAL_STAIRS_EAST;
+                    case SOUTH -> SHAPE_VERTICAL_STAIRS_SOUTH;
+                    case WEST -> SHAPE_VERTICAL_STAIRS_WEST;
+                    default -> SHAPE_VERTICAL_STAIRS_NORTH;
+                };
+            };
+        }
         int dropY = state.hasProperty(DROP_Y) ? Math.max(0, Math.min(15, state.getValue(DROP_Y))) : 0;
-        if (support == SupportType.SLAB) {
-            return SHIFTED_SLAB_SHAPES[dropY];
-        }
-        if (support == SupportType.STAIRS) {
-            return switch (state.getValue(FACING)) {
-                case EAST -> SHAPE_STAIRS_EAST;
-                case SOUTH -> SHAPE_STAIRS_SOUTH;
-                case WEST -> SHAPE_STAIRS_WEST;
-                default -> SHAPE_STAIRS_NORTH;
-            };
-        }
-        if (support == SupportType.STAIRS_INNER) {
-            return switch (state.getValue(FACING)) {
-                case EAST -> SHAPE_STAIRS_INNER_EAST;
-                case SOUTH -> SHAPE_STAIRS_INNER_SOUTH;
-                case WEST -> SHAPE_STAIRS_INNER_WEST;
-                default -> SHAPE_STAIRS_INNER_NORTH;
-            };
-        }
-        if (support == SupportType.STAIRS_OUTER) {
-            return switch (state.getValue(FACING)) {
-                case EAST -> SHAPE_STAIRS_OUTER_EAST;
-                case SOUTH -> SHAPE_STAIRS_OUTER_SOUTH;
-                case WEST -> SHAPE_STAIRS_OUTER_WEST;
-                default -> SHAPE_STAIRS_OUTER_NORTH;
-            };
-        }
-        if (support == SupportType.VERTICAL_STAIRS) {
-            return switch (state.getValue(FACING)) {
-                case EAST -> SHAPE_VERTICAL_STAIRS_EAST;
-                case SOUTH -> SHAPE_VERTICAL_STAIRS_SOUTH;
-                case WEST -> SHAPE_VERTICAL_STAIRS_WEST;
-                default -> SHAPE_VERTICAL_STAIRS_NORTH;
-            };
-        }
         return DROPPED_FULL_SHAPES[dropY];
     }
 
-    private static boolean isOverlayBlock(BlockState s) {
-        return s.getBlock() instanceof MossOverlayBlock || s.getBlock() instanceof SnowOverlayBlock;
+    public static boolean isOverlayBlock(BlockState s) {
+        if (s == null) return false;
+        Block b = s.getBlock();
+        return b instanceof MossOverlayBlock || b instanceof SnowOverlayBlock || b instanceof ShapedOverlayBlock;
     }
 
-    private static boolean isSideOpen(BlockGetter level, BlockPos pos, SupportType support, int dropY, Direction dir) {
+    public static Block getFlatBlockById(String id) {
+        if (id == null) return null;
+        return switch (id) {
+            case "moss_overlay" -> ModBlocks.get(ModBlocks.MOSS_OVERLAY);
+            case "snow_overlay" -> ModBlocks.get(ModBlocks.SNOW_OVERLAY);
+            case "red_moss_overlay" -> ModBlocks.get(ModBlocks.RED_MOSS_OVERLAY);
+            case "orange_moss_overlay" -> ModBlocks.get(ModBlocks.ORANGE_MOSS_OVERLAY);
+            case "yellow_moss_overlay" -> ModBlocks.get(ModBlocks.YELLOW_MOSS_OVERLAY);
+            case "pale_moss_overlay" -> ModBlocks.get(ModBlocks.PALE_MOSS_OVERLAY);
+            default -> null;
+        };
+    }
+
+    private static Block toFlatBlock(Block block) {
+        if (block instanceof ShapedOverlayBlock shaped) {
+            Block flat = getFlatBlockById(shaped.getParentOverlayId());
+            if (flat != null) return flat;
+        }
+        return block;
+    }
+
+    private static Block toShapedBlock(Block block) {
+        if (block instanceof ShapedOverlayBlock) {
+            return block;
+        }
+        if (block == ModBlocks.get(ModBlocks.MOSS_OVERLAY)) return ModBlocks.get(ModBlocks.MOSS_OVERLAY_SHAPED);
+        if (block == ModBlocks.get(ModBlocks.SNOW_OVERLAY)) return ModBlocks.get(ModBlocks.SNOW_OVERLAY_SHAPED);
+        if (block == ModBlocks.get(ModBlocks.RED_MOSS_OVERLAY)) return ModBlocks.get(ModBlocks.RED_MOSS_OVERLAY_SHAPED);
+        if (block == ModBlocks.get(ModBlocks.ORANGE_MOSS_OVERLAY)) return ModBlocks.get(ModBlocks.ORANGE_MOSS_OVERLAY_SHAPED);
+        if (block == ModBlocks.get(ModBlocks.YELLOW_MOSS_OVERLAY)) return ModBlocks.get(ModBlocks.YELLOW_MOSS_OVERLAY_SHAPED);
+        if (block == ModBlocks.get(ModBlocks.PALE_MOSS_OVERLAY)) return ModBlocks.get(ModBlocks.PALE_MOSS_OVERLAY_SHAPED);
+        return null;
+    }
+
+    private static boolean isSideOpen(BlockGetter level, BlockPos pos, int dropY, Direction dir) {
         BlockPos adjPos = pos.relative(dir);
         BlockState adj = level.getBlockState(adjPos);
         if (adj.isFaceSturdy(level, adjPos, dir.getOpposite())) {
             return false;
         }
         if (isOverlayBlock(adj)) {
-            SupportType adjSupport = adj.hasProperty(SUPPORT) ? adj.getValue(SUPPORT) : SupportType.FULL;
+            if (adj.hasProperty(SHAPED_SUPPORT)) {
+                return dropY != 0 || adj.getValue(SHAPED_SUPPORT) != ShapedSupportType.VERTICAL_STAIRS;
+            }
             int adjDrop = adj.hasProperty(DROP_Y) ? adj.getValue(DROP_Y) : 0;
-            if (support == SupportType.FULL && dropY == 0) {
-                if ((adjSupport == SupportType.FULL && adjDrop == 0) || adjSupport == SupportType.VERTICAL_STAIRS) {
-                    return false;
-                }
-            } else if (support == SupportType.SLAB) {
-                if (adjSupport == SupportType.SLAB && adjDrop == dropY) {
-                    return false;
-                }
-                if (adjSupport == SupportType.FULL && adjDrop == 0) {
-                    return false;
-                }
+            if (dropY == 0) {
+                return adjDrop != 0;
+            }
+            if (dropY == 8) {
+                return adjDrop != 8 && adjDrop != 0;
             }
         }
         return true;
     }
 
-    private static BlockState withSides(BlockState state, BlockGetter level, BlockPos pos, SupportType support, int dropY) {
+    private static BlockState withSides(BlockState state, BlockGetter level, BlockPos pos, int dropY) {
         if (level == null || pos == null) {
             return state.setValue(NORTH, true).setValue(EAST, true).setValue(SOUTH, true).setValue(WEST, true);
         }
         return state
-                .setValue(NORTH, isSideOpen(level, pos, support, dropY, Direction.NORTH))
-                .setValue(EAST, isSideOpen(level, pos, support, dropY, Direction.EAST))
-                .setValue(SOUTH, isSideOpen(level, pos, support, dropY, Direction.SOUTH))
-                .setValue(WEST, isSideOpen(level, pos, support, dropY, Direction.WEST));
+                .setValue(NORTH, isSideOpen(level, pos, dropY, Direction.NORTH))
+                .setValue(EAST, isSideOpen(level, pos, dropY, Direction.EAST))
+                .setValue(SOUTH, isSideOpen(level, pos, dropY, Direction.SOUTH))
+                .setValue(WEST, isSideOpen(level, pos, dropY, Direction.WEST));
     }
 
     public static double getVisualOffsetY(BlockState state) {
         if (state == null || !state.hasProperty(DROP_Y)) return 0.0D;
         int dropY = state.getValue(DROP_Y);
-        if (dropY <= 0) return 0.0D;
-        SupportType support = state.getValue(SUPPORT);
-        if (support == SupportType.FULL) return -dropY / 16.0D;
-        if (support == SupportType.SLAB) return (dropY - 8) / 16.0D;
-        return 0.0D;
+        if (dropY <= 0 || dropY == 8) return 0.0D;
+        if (dropY <= 2) return -dropY / 16.0D;
+        return (8 - dropY) / 16.0D;
     }
 
     public static net.minecraft.world.item.context.BlockPlaceContext adjustPlacementContext(
@@ -259,39 +279,51 @@ public final class OverlaySupport {
     }
 
     public static BlockState resolve(BlockState state, BlockGetter level, BlockPos pos) {
+        Block flatBlock = toFlatBlock(state.getBlock());
+        Block shapedBlock = toShapedBlock(state.getBlock());
         boolean flush = !state.hasProperty(FLUSH) || state.getValue(FLUSH);
         if (!flush || level == null || pos == null || !com.kingodogo.buildscape.world.ModGameRules.isFlushOverlaysEnabled()) {
-            return withSides(state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0), level, pos, SupportType.FULL, 0);
+            BlockState flatState = flatBlock.defaultBlockState()
+                    .setValue(FLUSH, flush)
+                    .setValue(DROP_Y, 0);
+            return withSides(flatState, level, pos, 0);
         }
         BlockPos belowPos = pos.below();
         BlockState below = level.getBlockState(belowPos);
 
-        if (below.getBlock() instanceof VerticalStairBlock && below.hasProperty(VerticalStairBlock.FACING)) {
+        if (shapedBlock != null && below.getBlock() instanceof VerticalStairBlock && below.hasProperty(VerticalStairBlock.FACING)) {
             Direction dir = below.getValue(VerticalStairBlock.FACING);
             if (dir.getAxis().isHorizontal()) {
-                return withSides(state.setValue(SUPPORT, SupportType.VERTICAL_STAIRS).setValue(FACING, dir).setValue(DROP_Y, 0), level, pos, SupportType.VERTICAL_STAIRS, 0);
+                return shapedBlock.defaultBlockState()
+                        .setValue(SHAPED_SUPPORT, ShapedSupportType.VERTICAL_STAIRS)
+                        .setValue(FACING, dir);
             }
         }
 
-        if (below.getBlock() instanceof StairBlock && below.hasProperty(StairBlock.HALF)
+        if (shapedBlock != null && below.getBlock() instanceof StairBlock && below.hasProperty(StairBlock.HALF)
                 && below.getValue(StairBlock.HALF) == Half.BOTTOM && below.hasProperty(StairBlock.FACING)) {
             Direction dir = below.getValue(StairBlock.FACING);
             if (dir.getAxis().isHorizontal()) {
                 StairsShape shape = below.hasProperty(StairBlock.SHAPE) ? below.getValue(StairBlock.SHAPE) : StairsShape.STRAIGHT;
-                SupportType type = switch (shape) {
-                    case INNER_LEFT, INNER_RIGHT -> SupportType.STAIRS_INNER;
-                    case OUTER_LEFT, OUTER_RIGHT -> SupportType.STAIRS_OUTER;
-                    default -> SupportType.STAIRS;
+                ShapedSupportType type = switch (shape) {
+                    case INNER_LEFT, INNER_RIGHT -> ShapedSupportType.STAIRS_INNER;
+                    case OUTER_LEFT, OUTER_RIGHT -> ShapedSupportType.STAIRS_OUTER;
+                    default -> ShapedSupportType.STAIRS;
                 };
                 Direction facing = (shape == StairsShape.INNER_RIGHT || shape == StairsShape.OUTER_RIGHT)
                         ? dir.getClockWise() : dir;
-                return withSides(state.setValue(SUPPORT, type).setValue(FACING, facing).setValue(DROP_Y, 0), level, pos, type, 0);
+                return shapedBlock.defaultBlockState()
+                        .setValue(SHAPED_SUPPORT, type)
+                        .setValue(FACING, facing);
             }
         }
 
         if (below.getBlock() instanceof SlabBlock && below.hasProperty(SlabBlock.TYPE)
                 && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
-            return withSides(state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0), level, pos, SupportType.SLAB, 0);
+            BlockState flatState = flatBlock.defaultBlockState()
+                    .setValue(FLUSH, true)
+                    .setValue(DROP_Y, 8);
+            return withSides(flatState, level, pos, 8);
         }
 
         if (!(below.getBlock() instanceof StairBlock)) {
@@ -303,17 +335,19 @@ public final class OverlaySupport {
                 double maxY = belowShape.max(Direction.Axis.Y);
                 if (maxY > 0.01D && maxY < 0.999D) {
                     int heightPx = Math.max(1, Math.min(15, (int) Math.round(maxY * 16.0D)));
-                    if (heightPx >= 14) {
-                        int drop = 16 - heightPx;
-                        return withSides(state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, drop), level, pos, SupportType.FULL, drop);
-                    }
-                    int dropProp = (heightPx == 8) ? 0 : heightPx;
-                    return withSides(state.setValue(SUPPORT, SupportType.SLAB).setValue(FACING, Direction.NORTH).setValue(DROP_Y, dropProp), level, pos, SupportType.SLAB, dropProp);
+                    int dropY = 16 - heightPx;
+                    BlockState flatState = flatBlock.defaultBlockState()
+                            .setValue(FLUSH, true)
+                            .setValue(DROP_Y, dropY);
+                    return withSides(flatState, level, pos, dropY);
                 }
             }
         }
 
-        return withSides(state.setValue(SUPPORT, SupportType.FULL).setValue(FACING, Direction.NORTH).setValue(DROP_Y, 0), level, pos, SupportType.FULL, 0);
+        BlockState flatState = flatBlock.defaultBlockState()
+                .setValue(FLUSH, true)
+                .setValue(DROP_Y, 0);
+        return withSides(flatState, level, pos, 0);
     }
 
     public static BlockState resolve(BlockState state, LevelReader level, BlockPos pos) {
@@ -327,8 +361,7 @@ public final class OverlaySupport {
         }
         BlockPos abovePos = pos.above();
         BlockState aboveState = level.getBlockState(abovePos);
-        if (!(aboveState.getBlock() instanceof SnowOverlayBlock)
-                && !(aboveState.getBlock() instanceof MossOverlayBlock)) {
+        if (!isOverlayBlock(aboveState)) {
             return false;
         }
         VoxelShape overlayShape = shapeFor(aboveState);

@@ -415,7 +415,9 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> BIT_OXIDIZED_CUT_COPPER_WALL;
     public static RegistrySupplier<BlockDefinition> MOSS_LAYERS;
     public static RegistrySupplier<BlockDefinition> MOSS_OVERLAY;
+    public static RegistrySupplier<BlockDefinition> MOSS_OVERLAY_SHAPED;
     public static RegistrySupplier<BlockDefinition> SNOW_OVERLAY;
+    public static RegistrySupplier<BlockDefinition> SNOW_OVERLAY_SHAPED;
     public static RegistrySupplier<BlockDefinition> BLACK_CONCRETE_STAIRS;
     public static RegistrySupplier<BlockDefinition> BLUE_CONCRETE_STAIRS;
     public static RegistrySupplier<BlockDefinition> BROWN_CONCRETE_STAIRS;
@@ -1850,18 +1852,21 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> BLACK_WOOL_WALL;
     public static RegistrySupplier<BlockDefinition> RED_MOSS_CARPET;
     public static RegistrySupplier<BlockDefinition> RED_MOSS_OVERLAY;
+    public static RegistrySupplier<BlockDefinition> RED_MOSS_OVERLAY_SHAPED;
     public static RegistrySupplier<BlockDefinition> RED_MOSS_LAYERS;
     public static RegistrySupplier<BlockDefinition> RED_MOSS_BLOCK;
     public static RegistrySupplier<BlockDefinition> RED_MOSS_BLOCK_SLAB;
     public static RegistrySupplier<BlockDefinition> RED_MOSS_BLOCK_STAIRS;
     public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_CARPET;
     public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_OVERLAY;
+    public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_OVERLAY_SHAPED;
     public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_LAYERS;
     public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_BLOCK;
     public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_BLOCK_SLAB;
     public static RegistrySupplier<BlockDefinition> ORANGE_MOSS_BLOCK_STAIRS;
     public static RegistrySupplier<BlockDefinition> YELLOW_MOSS_CARPET;
     public static RegistrySupplier<BlockDefinition> YELLOW_MOSS_OVERLAY;
+    public static RegistrySupplier<BlockDefinition> YELLOW_MOSS_OVERLAY_SHAPED;
     public static RegistrySupplier<BlockDefinition> YELLOW_MOSS_LAYERS;
     public static RegistrySupplier<BlockDefinition> YELLOW_MOSS_BLOCK;
     public static RegistrySupplier<BlockDefinition> YELLOW_MOSS_BLOCK_SLAB;
@@ -2201,6 +2206,7 @@ public class ModBlocks {
     public static RegistrySupplier<BlockDefinition> STRIPPED_CHERRY_WOOD_VERTICAL_SLAB;
     public static RegistrySupplier<BlockDefinition> PALE_MOSS_CARPET;
     public static RegistrySupplier<BlockDefinition> PALE_MOSS_OVERLAY;
+    public static RegistrySupplier<BlockDefinition> PALE_MOSS_OVERLAY_SHAPED;
     public static RegistrySupplier<BlockDefinition> PALE_MOSS_LAYERS;
     public static RegistrySupplier<BlockDefinition> PALE_MOSS_BLOCK;
     public static RegistrySupplier<BlockDefinition> PALE_MOSS_BLOCK_SLAB;
@@ -3689,7 +3695,9 @@ public class ModBlocks {
         BIT_OXIDIZED_CUT_COPPER_WALL = reg("bit_oxidized_cut_copper_wall", "WallBlock", 3.0f, 6.0f, "COPPER", "METAL", "WARPED_STEM", true, false, false, 0, null, null);
         MOSS_LAYERS = reg("moss_layers", "MossLayersBlock", 0.4f, 0.4f, "MOSS", "REPLACEABLE_PLANT", "COLOR_GREEN", false, false, true, 0, null, null);
         MOSS_OVERLAY = reg("moss_overlay", "MossOverlayBlock", 0.4f, 0.4f, "MOSS", "REPLACEABLE_PLANT", "COLOR_GREEN", false, false, true, 0, null, null);
+        MOSS_OVERLAY_SHAPED = reg("moss_overlay_shaped", "ShapedOverlayBlock", 0.4f, 0.4f, "MOSS", "REPLACEABLE_PLANT", "COLOR_GREEN", false, false, true, 0, null, null);
         SNOW_OVERLAY = reg("snow_overlay", "SnowOverlayBlock", 0.4f, 0.4f, "SNOW", "REPLACEABLE_PLANT", "SNOW", false, false, true, 0, null, null);
+        SNOW_OVERLAY_SHAPED = reg("snow_overlay_shaped", "ShapedOverlayBlock", 0.4f, 0.4f, "SNOW", "REPLACEABLE_PLANT", "SNOW", false, false, true, 0, null, null);
         BLACK_CONCRETE_STAIRS = reg("black_concrete_stairs", "ModStairBlock", 1.8f, 1.8f, "STONE", "STONE", "COLOR_BLACK", true, false, false, 0, null, null);
         BLUE_CONCRETE_STAIRS = reg("blue_concrete_stairs", "ModStairBlock", 1.8f, 1.8f, "STONE", "STONE", "COLOR_BLUE", true, false, false, 0, null, null);
         BROWN_CONCRETE_STAIRS = reg("brown_concrete_stairs", "ModStairBlock", 1.8f, 1.8f, "STONE", "STONE", "COLOR_BROWN", true, false, false, 0, null, null);
@@ -5194,6 +5202,7 @@ public class ModBlocks {
         BLACK_WOOL_WALL = reg("black_wool_wall", "ModWallBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.BLACK_WOOL", null);
         RED_MOSS_CARPET = reg("red_moss_carpet", "CarpetBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         RED_MOSS_OVERLAY = reg("red_moss_overlay", "MossOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
+        RED_MOSS_OVERLAY_SHAPED = reg("red_moss_overlay_shaped", "ShapedOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         RED_MOSS_LAYERS = reg("red_moss_layers", "ColoredMossLayersBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", "RED_MOSS_LAYERS");
         RED_MOSS_BLOCK = reg("red_moss_block", "ColoredMossBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "POPLAR_SAPLING");
     }
@@ -5203,12 +5212,14 @@ public class ModBlocks {
         RED_MOSS_BLOCK_STAIRS = reg("red_moss_block_stairs", "ModStairBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "RED_MOSS_BLOCK");
         ORANGE_MOSS_CARPET = reg("orange_moss_carpet", "CarpetBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         ORANGE_MOSS_OVERLAY = reg("orange_moss_overlay", "MossOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
+        ORANGE_MOSS_OVERLAY_SHAPED = reg("orange_moss_overlay_shaped", "ShapedOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         ORANGE_MOSS_LAYERS = reg("orange_moss_layers", "ColoredMossLayersBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", "ORANGE_MOSS_LAYERS");
         ORANGE_MOSS_BLOCK = reg("orange_moss_block", "ColoredMossBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "POPLAR_SAPLING");
         ORANGE_MOSS_BLOCK_SLAB = reg("orange_moss_block_slab", "ModSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "ORANGE_MOSS_BLOCK");
         ORANGE_MOSS_BLOCK_STAIRS = reg("orange_moss_block_stairs", "ModStairBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "ORANGE_MOSS_BLOCK");
         YELLOW_MOSS_CARPET = reg("yellow_moss_carpet", "CarpetBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         YELLOW_MOSS_OVERLAY = reg("yellow_moss_overlay", "MossOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
+        YELLOW_MOSS_OVERLAY_SHAPED = reg("yellow_moss_overlay_shaped", "ShapedOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         YELLOW_MOSS_LAYERS = reg("yellow_moss_layers", "ColoredMossLayersBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", "YELLOW_MOSS_LAYERS");
         YELLOW_MOSS_BLOCK = reg("yellow_moss_block", "ColoredMossBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "POPLAR_SAPLING");
         YELLOW_MOSS_BLOCK_SLAB = reg("yellow_moss_block_slab", "ModSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "YELLOW_MOSS_BLOCK");
@@ -5591,6 +5602,7 @@ public class ModBlocks {
         STRIPPED_CHERRY_WOOD_VERTICAL_SLAB = reg("stripped_cherry_wood_vertical_slab", "VerticalSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.OAK_SLAB", "minecraft:stripped_cherry_wood");
         PALE_MOSS_CARPET = registerLegacyBlock("pale_moss_carpet", "CarpetBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         PALE_MOSS_OVERLAY = reg("pale_moss_overlay", "MossOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
+        PALE_MOSS_OVERLAY_SHAPED = reg("pale_moss_overlay_shaped", "ShapedOverlayBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", null);
         PALE_MOSS_LAYERS = reg("pale_moss_layers", "ColoredMossLayersBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_CARPET", "PALE_MOSS_LAYERS");
         PALE_MOSS_BLOCK = registerLegacyBlock("pale_moss_block", "ColoredMossBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "minecraft:pale_oak_sapling");
         PALE_MOSS_BLOCK_SLAB = reg("pale_moss_block_slab", "ModSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.MOSS_BLOCK", "PALE_MOSS_BLOCK");

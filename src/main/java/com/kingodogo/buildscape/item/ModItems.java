@@ -3312,8 +3312,10 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> MUSIC_DISC_BUILDER = register("music_disc_builder");
 
     private static RegistrySupplier<ItemDefinition> registerLegacy(String id) {
-        if (!Services.isVersionCluster("minecraft1182") && (!Services.isVersionCluster("minecraft1211")
-                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id))) return null;
+        if (Services.isVersionCluster("minecraft1182")
+                ? com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1182", id)
+                : !Services.isVersionCluster("minecraft1211")
+                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id)) return null;
         var result = new java.util.concurrent.atomic.AtomicReference<RegistrySupplier<ItemDefinition>>();
         Services.PLATFORM.wrapRegistryAction(() -> result.set(register(id)));
         return result.get();

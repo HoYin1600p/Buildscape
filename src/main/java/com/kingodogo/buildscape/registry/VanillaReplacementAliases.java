@@ -13,7 +13,11 @@ public final class VanillaReplacementAliases {
     private VanillaReplacementAliases() {}
 
     public static List<Alias> forCluster(String cluster) {
-        if ("minecraft1182".equals(cluster)) return List.of();
+        if ("minecraft1182".equals(cluster)) {
+            return ContentRemovalPolicy.MINECRAFT_1182.stream()
+                    .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(), removal.block(), removal.item()))
+                    .toList();
+        }
         if ("minecraft262".equals(cluster)) return ALL;
         if ("minecraft263".equals(cluster)) return MINECRAFT_263;
         var aliases = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()

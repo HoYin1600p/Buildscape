@@ -56,6 +56,7 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:copper_bulb", "block+item", "minecraft:copper_bulb"),
             new Removal("buildscape:copper_door", "block+item", "minecraft:copper_door"),
             new Removal("buildscape:copper_grate", "block+item", "minecraft:copper_grate"),
+            new Removal("buildscape:copper_rod", "block+item", "minecraft:lightning_rod"),
             new Removal("buildscape:copper_trapdoor", "block+item", "minecraft:copper_trapdoor"),
             new Removal("buildscape:decorated_pot", "block+item", "minecraft:decorated_pot"),
             new Removal("buildscape:exposed_chiseled_copper", "block+item", "minecraft:exposed_chiseled_copper"),
@@ -460,9 +461,17 @@ public final class ContentRemovalPolicy {
         }
     }
 
+    /**
+     * 1.18.2/1.19.2 keep the 4.1.3 content and only retire the base copper rod, a duplicate of the vanilla
+     * lightning rod. Vanilla-name auto-detection does not apply to this cluster.
+     */
+    public static final List<Removal> MINECRAFT_1182 = List.of(
+            new Removal("buildscape:copper_rod", "block+item", "minecraft:lightning_rod")
+    );
+
     public static List<Removal> removals(String cluster) {
         return switch (cluster) {
-            case "minecraft1182" -> List.of();
+            case "minecraft1182" -> MINECRAFT_1182;
             case "minecraft1201" -> MINECRAFT_1201;
             case "minecraft1211" -> MINECRAFT_1211;
             case "minecraft262" -> MINECRAFT_262;
@@ -482,7 +491,8 @@ public final class ContentRemovalPolicy {
 
     public static boolean removes(String cluster, String path) {
         if ("minecraft1182".equals(cluster)) {
-            return false;
+            String legacyId = path.contains(":") ? path : "buildscape:" + path;
+            return MINECRAFT_1182.stream().anyMatch(removal -> removal.id().equals(legacyId));
         }
         String rawPath = path.contains(":") ? path.substring(path.indexOf(':') + 1) : path;
         if (KEEP_CUSTOM_VANILLA_NAME_COLLISIONS.contains(rawPath)) {

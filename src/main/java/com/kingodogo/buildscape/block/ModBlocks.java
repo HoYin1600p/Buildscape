@@ -6610,8 +6610,10 @@ public class ModBlocks {
     private static RegistrySupplier<BlockDefinition> registerLegacyBlock(
             String id, String type, float h, float r, String sound, String mat, String col,
             boolean tool, boolean noCol, boolean noOcc, int light, String copy, String parent) {
-        if (!Services.isVersionCluster("minecraft1182") && (!Services.isVersionCluster("minecraft1211")
-                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id))) return null;
+        if (Services.isVersionCluster("minecraft1182")
+                ? com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1182", id)
+                : !Services.isVersionCluster("minecraft1211")
+                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id)) return null;
         var result = new java.util.concurrent.atomic.AtomicReference<RegistrySupplier<BlockDefinition>>();
         Services.PLATFORM.wrapRegistryAction(() -> result.set(
                 reg(id, type, h, r, sound, mat, col, tool, noCol, noOcc, light, copy, parent)));

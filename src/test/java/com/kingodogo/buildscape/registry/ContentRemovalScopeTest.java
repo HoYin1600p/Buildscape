@@ -47,6 +47,20 @@ class ContentRemovalScopeTest {
     }
 
     @Test
+    void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
+        for (String cluster : List.of("minecraft1182", "minecraft1201", "minecraft1211", "minecraft262", "minecraft263")) {
+            assertTrue(ids(ContentRemovalPolicy.removals(cluster)).contains("buildscape:copper_rod"), cluster);
+            assertTrue(VanillaReplacementAliases.forCluster(cluster).contains(new VanillaReplacementAliases.Alias(
+                    "buildscape:copper_rod", "minecraft:lightning_rod", true, true)), cluster);
+        }
+        assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
+        // The rest of the rod family and the other 4.1.3 content stay on 1.18.2/1.19.2.
+        for (String path : List.of("waxed_copper_rod", "exposed_copper_rod", "waxed_oxidized_copper_rod", "cherry_log")) {
+            assertFalse(ContentRemovalPolicy.removes("minecraft1182", path), path);
+        }
+    }
+
+    @Test
     void buildscapeOriginalBlocksStayRegisteredOn26x() {
         for (String id : List.of("buildscape:sculk_pillar", "buildscape:sculk_slab", "buildscape:sculk_stairs",
                 "buildscape:sculk_wall", "buildscape:sculk_vertical_slab", "buildscape:snowy_leaves")) {

@@ -632,7 +632,8 @@ public final class RecipeFactory {
             if (field != null && field.get(manager) instanceof net.minecraft.core.HolderLookup.Provider provider) {
                 VANILLA_LOOKUP.set(provider);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Buildscape: vanilla recipe lookup reflection unavailable", t);
         }
     }
 

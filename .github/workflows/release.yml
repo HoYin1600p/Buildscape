@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -73,19 +74,41 @@ jobs:
         if: steps.vars.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --status success --json databaseId --jq '.[0].databaseId // empty' || true)
+          # Only reuse jars from push builds of the release branch (tags release from main).
+          # Pull request runs build a merge commit, not this SHA, so they are never reused.
+          RELEASE_BRANCH=main
+          if [ "$REF_TYPE" = "branch" ]; then
+            RELEASE_BRANCH="$REF_NAME"
+          fi
+          fallback() {
+            echo "$1; falling back to full build."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          list_runs() {
+            gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" \
+              --event push --branch "$RELEASE_BRANCH" "$@"
+          }
+          ACTIVE_JQ='[.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting")][0].databaseId // empty'
+          RUN_ID=$(list_runs --status success --json databaseId --jq '.[0].databaseId // empty') || fallback "Listing build.yml runs failed (see error above)"
           if [ -z "$RUN_ID" ]; then
-            ACTIVE_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --json databaseId,status --jq '.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting") | .databaseId' | head -n 1 || true)
+            ACTIVE_ID=$(list_runs --json databaseId,status --jq "$ACTIVE_JQ") || fallback "Listing active build.yml runs failed (see error above)"
             if [ -z "$ACTIVE_ID" ]; then
               sleep 10
-              ACTIVE_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --json databaseId,status --jq '.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting") | .databaseId' | head -n 1 || true)
+              ACTIVE_ID=$(list_runs --json databaseId,status --jq "$ACTIVE_JQ") || fallback "Listing active build.yml runs failed (see error above)"
             fi
             if [ -n "$ACTIVE_ID" ]; then
-              echo "Waiting for active build.yml run ${ACTIVE_ID} to finish..."
-              gh run watch "$ACTIVE_ID" --repo "${{ github.repository }}" --exit-status >/dev/null 2>&1 || true
+              echo "Waiting up to 60 minutes for active build.yml run ${ACTIVE_ID} to finish..."
+              WATCH_RC=0
+              timeout 3600 gh run watch "$ACTIVE_ID" --repo "${{ github.repository }}" --exit-status >/dev/null || WATCH_RC=$?
+              if [ "$WATCH_RC" -ne 0 ]; then
+                echo "build.yml run ${ACTIVE_ID} did not finish successfully (exit ${WATCH_RC}; 124 = timed out)."
+              fi
             fi
-            RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --status success --json databaseId --jq '.[0].databaseId // empty' || true)
+            RUN_ID=$(list_runs --status success --json databaseId --jq '.[0].databaseId // empty') || fallback "Listing build.yml runs failed (see error above)"
           fi
           if [ -z "$RUN_ID" ]; then
             echo "No completed build.yml run found for ${{ github.sha }}; falling back to full build."

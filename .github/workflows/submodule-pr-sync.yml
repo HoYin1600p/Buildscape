@@ -83,17 +83,9 @@ jobs:
                   return head, base
               return None, None
 
-          def all_submodules():
-              res = run(["git", "config", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$"], check=False)
-              mods = []
-              for line in res.stdout.splitlines():
-                  parts = line.split()
-                  if len(parts) >= 2:
-                      mods.append(parts[1])
-              return mods
-
           def changed_submodules():
-              res = run(["git", "diff", "--raw", BASE_SHA, HEAD_SHA, "--", "shared", "versions"], check=False)
+              # Three-dot: only what the PR changed since its merge base, not later base-branch bumps.
+              res = run(["git", "diff", "--raw", f"{BASE_SHA}...{HEAD_SHA}", "--", "shared", "versions"], check=False)
               changed = []
               for line in res.stdout.splitlines():
                   if "\t" in line:
@@ -101,6 +93,10 @@ jobs:
                       if path == "shared" or path.startswith("versions/"):
                           changed.append(path)
               return sorted(set(changed))
+
+          def recorded_sha(mod):
+              res = run(["git", "rev-parse", "--verify", "-q", f"{HEAD_SHA}:{mod}"], check=False)
+              return res.stdout.strip() if res.returncode == 0 else ""
 
           def find_prs(head_branch, state="all"):
               return gh_json([
@@ -130,6 +126,9 @@ jobs:
           def commits_ahead(base_branch, head_branch):
               data = gh_json(["api", f"repos/{REPO}/compare/{base_branch}...{head_branch}"])
               return int(data.get("ahead_by", 0)) if data else 0
+
+          # Make sure the PR head commit is present (squash merges and deleted head branches).
+          run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
 
           if ACTION in ("opened", "synchronize"):
               mods = changed_submodules()
@@ -167,16 +166,25 @@ jobs:
               upsert_root_comment("\n".join(lines))
 
           elif ACTION == "closed":
-              mods = all_submodules()
+              mods = changed_submodules()
               notes = []
               for mod in mods:
-                  head_b, _ = companion_branches(mod)
+                  head_b, base_b = companion_branches(mod)
                   if not head_b:
                       continue
                   for p in find_prs(head_b, "open"):
+                      if p["baseRefName"] != base_b:
+                          continue
                       num = str(p["number"])
                       if MERGED:
-                          res = run(["gh", "pr", "merge", num, "--repo", REPO, "--merge", "--delete-branch"], check=False)
+                          expected = recorded_sha(mod)
+                          if not expected:
+                              notes.append(f"- `{mod}`: not merging #{num} (recorded submodule commit not found)")
+                              continue
+                          res = run([
+                              "gh", "pr", "merge", num, "--repo", REPO, "--merge", "--delete-branch",
+                              "--match-head-commit", expected,
+                          ], check=False)
                           if res.returncode == 0:
                               notes.append(f"- `{mod}`: merged #{num} and deleted `{head_b}`")
                           else:
@@ -189,14 +197,14 @@ jobs:
                   upsert_root_comment(f"{header}\n\n" + "\n".join(notes))
 
           elif ACTION == "reopened":
-              mods = all_submodules()
+              mods = changed_submodules()
               notes = []
               for mod in mods:
-                  head_b, _ = companion_branches(mod)
+                  head_b, base_b = companion_branches(mod)
                   if not head_b or not remote_branch_exists(head_b):
                       continue
                   for p in find_prs(head_b, "closed"):
-                      if p.get("mergedAt"):
+                      if p.get("mergedAt") or p["baseRefName"] != base_b:
                           continue
                       num = str(p["number"])
                       res = run(["gh", "pr", "reopen", num, "--repo", REPO, "--comment", f"Reopened with #{PR_NUMBER}."], check=False)

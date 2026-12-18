@@ -67,6 +67,25 @@ repositories {
             excludeGroup 'net.minecraft'
         }
     }
+    // Mod-hosting mavens: these groups exist only there, so no other repository is asked for them.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'CurseMaven'
+                url = 'https://cursemaven.com'
+            }
+        }
+        filter { includeGroup 'curse.maven' }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 def jvmTarget = targetPins.getProperty('java.release').toInteger()

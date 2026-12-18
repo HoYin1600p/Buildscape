@@ -29,7 +29,7 @@ public final class RewardsTabHelper {
     public static final int SECTION_GAP = 6;
     private static final int CLAIM_BTN_W = 58;
     private static final int REFRESH_BTN_W = 36;
-    private static final long AUTO_REFRESH_COOLDOWN_MS = 15_000L;
+    private static final long AUTO_REFRESH_COOLDOWN_MS = 2_000L;
 
     private static final Map<String, ItemStack> DISPLAY_STACK_CACHE = new HashMap<>();
     private static int cachedCatalogVersion = -1;
@@ -80,6 +80,7 @@ public final class RewardsTabHelper {
     private RewardsTabHelper() {}
 
     public static void onTabOpened() {
+        PlayerUnlockManager.checkForRemoteUpdatesOnUiOpen();
         long now = System.currentTimeMillis();
         if (!refreshing && !claiming && (now - lastAutoRefreshMs > AUTO_REFRESH_COOLDOWN_MS)) {
             lastAutoRefreshMs = now;
@@ -181,12 +182,11 @@ public final class RewardsTabHelper {
 
         // Reward list
         boolean isDev = PlayerUnlockManager.clientHasDevAccess();
-        PlayerUnlockManager.PlayerUnlockState state = PlayerUnlockManager.getClientState();
         List<RewardDefinition> rewards = RewardRegistry.getVisibleRewards(isDev);
 
         for (RewardDefinition def : rewards) {
             if (curY + REWARD_ROW_H >= clipY && curY <= clipY + clipH) {
-                boolean unlocked = def.devOnly() ? isDev : state.hasUnlock(def.unlockId());
+                boolean unlocked = PlayerUnlockManager.clientCanAccess(def);
                 boolean hoverRow = mouseX >= x && mouseX <= x + w && mouseY >= curY && mouseY <= curY + REWARD_ROW_H;
 
                 drawBeveledComponent(graphics, x, curY, w, REWARD_ROW_H,

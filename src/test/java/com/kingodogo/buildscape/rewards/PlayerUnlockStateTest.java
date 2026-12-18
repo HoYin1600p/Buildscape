@@ -40,6 +40,17 @@ class PlayerUnlockStateTest {
                 Set.of(), Set.of("*"), true, 1L);
         assertTrue(starDev.hasAllUnlockTag());
         assertTrue(starDev.hasUnlock("decor_test_2"));
+
+        // Dev in Claimed Only mode (empty devUnlocks, updatedAt > 0) only unlocks claimed items.
+        PlayerUnlockManager.PlayerUnlockState claimedOnlyDev = new PlayerUnlockManager.PlayerUnlockState(
+                Set.of("decor_test_1"), Set.of(), true, 1L);
+        assertFalse(claimedOnlyDev.hasAllUnlockTag());
+        assertTrue(claimedOnlyDev.hasUnlock("decor_test_1"));
+        assertFalse(claimedOnlyDev.hasDevUnlock("decor_test_3", UUID.randomUUID()));
+
+        PlayerUnlockManager.PlayerUnlockState claimedDevItem = new PlayerUnlockManager.PlayerUnlockState(
+                Set.of("decor_test_3"), Set.of(), true, 1L);
+        assertTrue(claimedDevItem.hasDevUnlock("decor_test_3", UUID.randomUUID()));
     }
 
     @Test

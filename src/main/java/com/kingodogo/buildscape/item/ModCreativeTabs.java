@@ -392,7 +392,7 @@ public final class ModCreativeTabs {
                 "burnt_smooth_cardboard_slab", "burnt_smooth_cardboard_vertical_slab", "burnt_smooth_cardboard_wall", "burnt_bundled_cardboard", "burnt_bundled_cardboard_stairs", "burnt_bundled_cardboard_slab", "burnt_bundled_cardboard_vertical_slab", "burnt_bundled_cardboard_wall",
                 "burnt_pressed_cardboard", "burnt_pressed_cardboard_stairs", "burnt_pressed_cardboard_slab", "burnt_pressed_cardboard_vertical_slab", "burnt_pressed_cardboard_wall", "burnt_thick_cardboard_block", "burnt_thick_cardboard_stairs", "burnt_thick_cardboard_slab",
                 "burnt_thick_cardboard_vertical_slab", "burnt_thick_cardboard_wall", "bush", "red_bush", "firefly_bush", "dry_grass", "tall_dry_grass", "frost_rose",
-                "snowy_short_grass", "snowy_tall_grass", "snowy_fern", "snowy_large_fern", "snowy_bush", "snowy_oak_leaves", "snowy_spruce_leaves", "snowy_birch_leaves",
+                "snowy_short_grass", "snowy_tall_grass", "snowy_fern", "snowy_large_fern", "snowy_bush", "snowy_leaves", "snowy_oak_leaves", "snowy_spruce_leaves", "snowy_birch_leaves",
                 "snowy_jungle_leaves", "snowy_acacia_leaves", "snowy_dark_oak_leaves", "snowy_mangrove_leaves", "snowy_azalea_leaves", "snowy_flowering_azalea_leaves", "snowy_cherry_leaves", "snowy_pale_oak_leaves",
                 "snowy_orange_poplar_leaves", "snowy_red_poplar_leaves", "snowy_yellow_poplar_leaves", "oak_leaf_layers", "spruce_leaf_layers", "birch_leaf_layers", "jungle_leaf_layers", "acacia_leaf_layers",
                 "dark_oak_leaf_layers", "azalea_leaf_layers", "flowering_azalea_leaf_layers", "mangrove_leaf_layers", "orange_poplar_leaf_layers", "red_poplar_leaf_layers", "yellow_poplar_leaf_layers", "cherry_leaf_layers",

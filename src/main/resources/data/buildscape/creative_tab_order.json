@@ -3385,6 +3385,9 @@
     "dark_prismarine_pillar"
   ],
   [
+    "sculk_pillar"
+  ],
+  [
     "ashenking_gold_pillar"
   ],
   [
@@ -4669,6 +4672,9 @@
     "snowy_bush"
   ],
   [
+    "snowy_leaves"
+  ],
+  [
     "snowy_oak_leaves"
   ],
   [
@@ -5113,6 +5119,12 @@
   ],
   [
     "bedrock_pane"
+  ],
+  [
+    "sculk_stairs",
+    "sculk_slab",
+    "sculk_vertical_slab",
+    "sculk_wall"
   ],
   [
     "snow_stairs",

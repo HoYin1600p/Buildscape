@@ -37,8 +37,7 @@ public final class LightningCopperCleaning {
             CommonId id = Services.PLATFORM.getBlockId(state.getBlock());
             if (id != null && id.getNamespace().equals("buildscape")
                     && Set.of("exposed_copper_rod", "weathered_copper_rod", "oxidized_copper_rod").contains(id.getPath())) {
-                Block cleaned = Services.PLATFORM.getBlock(new CommonId("buildscape", "copper_rod"));
-                if (cleaned != null && cleaned != Blocks.AIR) replace(level, strikePos, state, cleaned);
+                replace(level, strikePos, state, Blocks.LIGHTNING_ROD);
             }
             basePos = strikePos.relative(state.getValue(LightningRodBlock.FACING).getOpposite());
         }
@@ -103,6 +102,7 @@ public final class LightningCopperCleaning {
         String family = (large ? "large_" : "") + name;
         if (!FAMILIES.contains(family) || (!first && stage == 0)) return null;
         int targetStage = first ? 0 : stage - 1;
+        if (family.equals("copper_rod") && targetStage == 0) return Blocks.LIGHTNING_ROD;
         Block target = Services.PLATFORM.getBlock(new CommonId("buildscape",
                 (large ? "large_" : "") + STAGES[targetStage] + name));
         return target == null || target == Blocks.AIR ? null : target;

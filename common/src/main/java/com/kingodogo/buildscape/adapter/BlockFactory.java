@@ -683,7 +683,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isLightBulb()) {
-            return new LightBulbBlock(props) {
+            return new LightBulbBlock(props, def.isInvertedLightBulb()) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
                     if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));

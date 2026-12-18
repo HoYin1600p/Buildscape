@@ -47,8 +47,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             echo "[pre-push] Warning: $mod commit $sha recorded in $local_ref is not in the local submodule; not pushing it." >&2
             continue
         fi
+        # Refresh the tracking ref so a remote branch that is already ahead is not rewound.
+        git -C "$mod" fetch -q "$remote" "+refs/heads/${target}:refs/remotes/${remote}/${target}" </dev/null 2>/dev/null || true
         remote_sub_sha=$(git -C "$mod" rev-parse --verify -q "refs/remotes/${remote}/${target}" || true)
         if [ "$sha" = "$remote_sub_sha" ]; then
+            continue
+        fi
+        if [ -n "$remote_sub_sha" ] && git -C "$mod" merge-base --is-ancestor "$sha" "$remote_sub_sha" 2>/dev/null; then
             continue
         fi
         canon_sha=$(git -C "$mod" rev-parse --verify -q "refs/remotes/${remote}/${canonical}" || true)
@@ -56,6 +61,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             continue
         fi
         echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
-        git -C "$mod" push "$remote" "$sha:refs/heads/$target" </dev/null
+        if ! git -C "$mod" push "$remote" "$sha:refs/heads/$target" </dev/null; then
+            echo "[pre-push] Warning: pushing $mod ($sha) to $target was rejected; continuing with the root push." >&2
+        fi
     done
 done

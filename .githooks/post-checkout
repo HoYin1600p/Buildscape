@@ -10,8 +10,8 @@ root_branch=$(git symbolic-ref --short HEAD 2>/dev/null || true)
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
 git submodule sync --recursive >/dev/null 2>&1 || true
 if ! git submodule update --init --recursive; then
-    echo "[post-checkout] git submodule update failed; leaving submodule branches untouched." >&2
-    exit 1
+    echo "[post-checkout] Warning: git submodule update failed; leaving submodule branches untouched." >&2
+    exit 0
 fi
 
 case "$root_branch" in

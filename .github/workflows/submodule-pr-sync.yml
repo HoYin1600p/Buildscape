@@ -6,8 +6,8 @@ on:
     branches-ignore:
       - 'shared'
       - 'versions/**'
-      - '*-shared'
-      - '*-v[0-9]*'
+      - '**-shared'
+      - '**-v[0-9]*'
 
 permissions:
   contents: write
@@ -83,20 +83,32 @@ jobs:
                   return head, base
               return None, None
 
-          def changed_submodules():
-              # Three-dot: only what the PR changed since its merge base, not later base-branch bumps.
-              res = run(["git", "diff", "--raw", f"{BASE_SHA}...{HEAD_SHA}", "--", "shared", "versions"], check=False)
-              changed = []
+          def all_submodules():
+              res = run(["git", "config", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$"], check=False)
+              mods = []
               for line in res.stdout.splitlines():
-                  if "\t" in line:
-                      path = line.split("\t", 1)[1].strip()
-                      if path == "shared" or path.startswith("versions/"):
-                          changed.append(path)
-              return sorted(set(changed))
+                  parts = line.split()
+                  if len(parts) >= 2:
+                      mods.append(parts[1])
+              return mods
+
+          def changed_submodules():
+              # The PR files API lists what the PR itself changed (merge-base diff) for every event,
+              # including closed ones, where base.sha may already contain the merge.
+              res = run([
+                  "gh", "api", "--paginate", f"repos/{REPO}/pulls/{PR_NUMBER}/files", "--jq", ".[].filename",
+              ])
+              mods = set(all_submodules())
+              return sorted({p.strip() for p in res.stdout.splitlines() if p.strip() in mods})
 
           def recorded_sha(mod):
-              res = run(["git", "rev-parse", "--verify", "-q", f"{HEAD_SHA}:{mod}"], check=False)
-              return res.stdout.strip() if res.returncode == 0 else ""
+              res = run(["git", "ls-tree", HEAD_SHA, "--", mod], check=False)
+              for line in res.stdout.splitlines():
+                  meta, _, path = line.partition("\t")
+                  parts = meta.split()
+                  if path == mod and len(parts) == 3 and parts[1] == "commit":
+                      return parts[2]
+              return ""
 
           def find_prs(head_branch, state="all"):
               return gh_json([
@@ -167,6 +179,9 @@ jobs:
 
           elif ACTION == "closed":
               mods = changed_submodules()
+              if MERGED and not mods:
+                  upsert_root_comment("### Companion Submodule PRs\n\nNo changed submodules found in this PR; no companion PRs were merged.")
+                  sys.exit(0)
               notes = []
               for mod in mods:
                   head_b, base_b = companion_branches(mod)

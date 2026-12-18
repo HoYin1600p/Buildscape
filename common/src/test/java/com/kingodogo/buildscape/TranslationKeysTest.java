@@ -134,6 +134,7 @@ class TranslationKeysTest {
         int addedItems = 0;
         int addedBlockItems = 0;
         List<String> wrongPrefix = new ArrayList<>();
+        java.util.Set<String> lightBulbItems = new java.util.TreeSet<>();
         for (RegistrySupplier<?> supplier : new ArrayList<>(Services.REGISTERED_ITEMS)) {
             if (!(supplier.get() instanceof ItemDefinition def)) continue;
             Block matching = blocks.get(def.getId());
@@ -141,6 +142,7 @@ class TranslationKeysTest {
                     ? ItemFactory.createBlockItem(def.getId(), matching, def.getProperties())
                     : ItemFactory.createItem(def);
             itemCount++;
+            if (isLightBulb(def.getId())) lightBulbItems.add(def.getId());
             boolean addedContent = def.getId().equals("ice_crystal") || def.getId().endsWith("_haze_bush")
                     || def.getId().equals("classic_creeper_jar") || isLightBulb(def.getId());
             if (addedContent) addedItems++;
@@ -156,6 +158,14 @@ class TranslationKeysTest {
             if (!known(lang, key)) missing.put(key, "item " + def.getId());
 
         }
+        // Each of the 18 colours has a normal and an inverted_ bulb: check every id, not just the observed count.
+        java.util.Set<String> expectedLightBulbs = new java.util.TreeSet<>();
+        for (String colour : LIGHT_BULB_COLOURS) {
+            expectedLightBulbs.add(colour + "_bulb");
+            expectedLightBulbs.add("inverted_" + colour + "_bulb");
+        }
+        assertEquals(36, expectedLightBulbs.size(), "expected 18 normal and 18 inverted light bulb ids");
+        assertEquals(expectedLightBulbs, lightBulbItems, "expected all 36 light bulb items");
         // Retained inventory after the two vanilla replacement passes. Exact counts
         // catch accidental omissions while allowing the intentionally removed items.
         // 3565 = the 2922 retained items plus the 643 added since (vertical stairs, stacked cakes, ice variants, ...).

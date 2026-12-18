@@ -359,7 +359,37 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public Item getItem(CommonId id) {
         if (id == null) return null;
         Identifier rl = Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
+        if (!BuiltInRegistries.ITEM.containsKey(rl)) {
+            // Ids removed in favour of vanilla (26.3+) still appear in the shared recipe packs: resolve them
+            // through the replacement alias, then to the same path in the other namespace, as 1.20/1.21 do.
+            Item replaced = removedItemReplacement(id);
+            if (replaced != null) return replaced;
+        }
         return BuiltInRegistries.ITEM.getValue(rl);
+    }
+
+    private static java.util.Map<String, String> itemReplacements;
+
+    private static synchronized Item removedItemReplacement(CommonId id) {
+        if (itemReplacements == null) {
+            var map = new java.util.HashMap<String, String>();
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft263")) {
+                if (alias.item()) map.put(alias.source(), alias.target());
+            }
+            itemReplacements = map;
+        }
+        String target = itemReplacements.get(id.toString());
+        if (target == null) {
+            String counterpart = switch (id.getNamespace()) {
+                case "buildscape" -> "minecraft";
+                case "minecraft" -> "buildscape";
+                default -> null;
+            };
+            if (counterpart == null) return null;
+            target = counterpart + ":" + id.getPath();
+        }
+        Identifier replacement = Identifier.parse(target);
+        return BuiltInRegistries.ITEM.containsKey(replacement) ? BuiltInRegistries.ITEM.getValue(replacement) : null;
     }
 
     @Override
@@ -2536,7 +2566,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 float volume = 0.25f;
                 float pitch = 1.2f;
                 if (sounds instanceof com.kingodogo.buildscape.block.CustomSoundType customSounds) {
-                    volume = customSounds.getStepVolume();
+                    volume = customSounds.isBlockDerived() ? 0.25f * customSounds.getStepVolume() : customSounds.getStepVolume();
                     pitch = customSounds.getStepPitch();
                 }
 
@@ -3123,7 +3153,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             itemEntity.setDefaultPickUpDelay();
             this.level().addFreshEntity(itemEntity);
 
-            this.level().playSound(null, this.blockPosition(), com.kingodogo.buildscape.block.CustomSoundType.STONE.getBreakSound(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+            this.level().playSound(null, this.blockPosition(), com.kingodogo.buildscape.block.CustomSoundType.of(blockState, this.level()).getBreakSound(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
             this.level().levelEvent(2001, this.blockPosition(), Block.getId(blockState));
         }
 

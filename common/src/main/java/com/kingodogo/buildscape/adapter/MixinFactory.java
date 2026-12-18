@@ -282,7 +282,7 @@ public class MixinFactory implements IMixinFactory {
 
     @Override
     public void playComposterPlanterSound(net.minecraft.world.level.Level level, BlockPos pos, Block block) {
-        com.kingodogo.buildscape.block.CustomSoundType soundType = com.kingodogo.buildscape.block.CustomSoundType.STONE;
+        com.kingodogo.buildscape.block.CustomSoundType soundType = com.kingodogo.buildscape.block.CustomSoundType.of(block.defaultBlockState(), level);
         level.playSound(null, pos, soundType.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
     }
 

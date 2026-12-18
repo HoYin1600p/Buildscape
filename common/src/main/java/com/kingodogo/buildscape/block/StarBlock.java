@@ -144,6 +144,14 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null) {
+            ItemStack heldItem = player.getItemInHand(hand);
+            if ((!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.SawItem)
+                    || player.getMainHandItem().getItem() instanceof com.kingodogo.buildscape.item.SawItem
+                    || player.getOffhandItem().getItem() instanceof com.kingodogo.buildscape.item.SawItem) {
+                return InteractionResult.PASS;
+            }
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }

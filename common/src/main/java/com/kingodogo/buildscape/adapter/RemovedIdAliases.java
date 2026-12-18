@@ -21,7 +21,7 @@ public final class RemovedIdAliases {
             throw new IllegalArgumentException("Replacement aliases require the block, item or entity type registry");
         }
         Services.PLATFORM.wrapRegistryAction(() -> {
-            for (var alias : VanillaReplacementAliases.ALL) {
+            for (var alias : VanillaReplacementAliases.forCluster("minecraft263")) {
                 if (!(blocks ? alias.block() : items ? alias.item() : alias.entity())) continue;
                 Identifier source = Identifier.parse(alias.source());
                 // A still-registered ID retains its meaning until its removal is applied.

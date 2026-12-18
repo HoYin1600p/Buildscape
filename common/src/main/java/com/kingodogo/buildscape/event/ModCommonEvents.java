@@ -169,7 +169,17 @@ public final class ModCommonEvents {
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
         if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
+        if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
+            return InteractionResult.SUCCESS;
+        }
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
+        if (held.getItem() instanceof com.kingodogo.buildscape.item.SawItem saw && player.isShiftKeyDown()) {
+            saw.handleLeftClickBlock(held, level, pos, player);
+            return InteractionResult.SUCCESS;
+        }
         if (held.getItem() instanceof com.kingodogo.buildscape.item.BiomeBrushItem brush) {
             if (!level.isClientSide()) {
                 if (held.getDamageValue() >= held.getMaxDamage()) {
@@ -190,16 +200,14 @@ public final class ModCommonEvents {
         if (block instanceof com.kingodogo.buildscape.block.PetalBlock
                 || block instanceof com.kingodogo.buildscape.block.CloverBlock
                 || block instanceof com.kingodogo.buildscape.block.RoseVinesBlock) {
-            CustomSoundType CustomSoundType = com.kingodogo.buildscape.block.CustomSoundType.STONE;
-            if (CustomSoundType instanceof com.kingodogo.buildscape.block.CustomSoundType customSound) {
-                level.playSound(
-                        null,
-                        pos,
-                        CustomSoundType.getHitSound(),
-                        SoundSource.BLOCKS,
-                        customSound.getHitVolume(),
-                        customSound.getHitPitch());
-            }
+            CustomSoundType soundType = CustomSoundType.of(state, level);
+            level.playSound(
+                    null,
+                    pos,
+                    soundType.getHitSound(),
+                    SoundSource.BLOCKS,
+                    soundType.getHitVolume(),
+                    soundType.getHitPitch());
         }
         return InteractionResult.PASS;
     }
@@ -299,8 +307,14 @@ public final class ModCommonEvents {
                 var start = player.getEyePosition().add(look.scale(.9D));
                 var data = Services.PLATFORM.getCustomData(held, false);
                 int burst = data == null ? 1 : Math.max(1, Math.min(5, Services.PLATFORM.getTagInt(data, "BurstLevel", 1)));
-                PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
-                        start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong()));
+                if (held.getItem() instanceof com.kingodogo.buildscape.item.CustomizableConfettiItem) {
+                    int[] colors = com.kingodogo.buildscape.item.CustomizableConfettiItem.getColors(held);
+                    PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong(), true, colors));
+                } else {
+                    PacketFactory.sendToTracking(level, player.blockPosition(), new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                            start.x, start.y, start.z, (float) look.x, (float) look.y, (float) look.z, burst, level.getRandom().nextLong()));
+                }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST,
                         SoundSource.PLAYERS, .8F, 1.4F);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_TWINKLE,
@@ -343,6 +357,8 @@ public final class ModCommonEvents {
         if (player instanceof ServerPlayer serverPlayer && player.tickCount % 20 == 0) {
             stripUnauthorizedDevItems(serverPlayer);
         }
+
+        WanderingHomemakerSpawningLogic.tickAutoRespawn(player);
         CompoundTag playerData = Services.PLATFORM.getEntityData(player);
         int damageTicks = Services.PLATFORM.getTagInt(playerData, "FrostRoseStewDamageTicks", 0);
         if (damageTicks > 0) {
@@ -531,6 +547,7 @@ public final class ModCommonEvents {
     public static void onPlayerLeave(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.remove(player.getUUID());
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());
     }

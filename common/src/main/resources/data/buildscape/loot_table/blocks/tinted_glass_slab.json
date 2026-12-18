@@ -6,7 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:tinted_glass_slab"
+          "name": "buildscape:tinted_glass_slab",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "condition": {
+              "type": "minecraft:match_block",
+              "blocks": "buildscape:tinted_glass_slab",
+              "state": {
+                "type": "double"
+              }
+            },
+            "count": 2,
+            "add": false
+          }
         }
       ],
       "condition": {

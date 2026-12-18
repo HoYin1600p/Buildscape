@@ -1,12 +1,17 @@
 package com.kingodogo.buildscape.block;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
+
+import java.util.Optional;
 
 public class CustomSoundType {
     public static final CustomSoundType EMPTY = named(BlockSoundSets.STONE, 1f, 1f, "intentionally_empty", "intentionally_empty", "intentionally_empty", "intentionally_empty", "intentionally_empty");
@@ -82,7 +87,31 @@ public class CustomSoundType {
         this.fallVolume = fallVolume; this.fallPitch = fallPitch;
     }
 
+    private boolean blockDerived;
+
     public ResourceKey<BlockSoundSet> soundSetKey() { return soundSetKey; }
+
+    /** Block-dependent sounds: the sound set (volume, pitch and events) the given state actually uses. Empty slots fall back to stone. */
+    public static CustomSoundType of(BlockState state, LevelReader level) {
+        BlockSoundSet set = state.getSounds(level);
+        float v = set.volume();
+        float p = set.pitch();
+        CustomSoundType type = new CustomSoundType(v, p, v, p, v, p, v, p, v, p,
+                eventOrStone(set.breakSound(), STONE.getBreakSound()),
+                eventOrStone(set.stepSound(), STONE.getStepSound()),
+                eventOrStone(set.placeSound(), STONE.getPlaceSound()),
+                eventOrStone(set.hitSound(), STONE.getHitSound()),
+                eventOrStone(set.fallSound(), STONE.getFallSound()));
+        type.blockDerived = true;
+        return type;
+    }
+
+    /** True for instances built from a block's sound set (vanilla-style volumes) rather than a BuildScape constant. */
+    public boolean isBlockDerived() { return blockDerived; }
+
+    private static SoundEvent eventOrStone(Optional<Holder<SoundEvent>> holder, SoundEvent fallback) {
+        return holder.map(Holder::value).orElse(fallback);
+    }
 
     private static SoundEvent resolve(SoundEvent direct, String id) {
         if (direct != null) return direct;

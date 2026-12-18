@@ -49,7 +49,7 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
     public StringLightBlock(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
-                .setValue(STRING_COLOR, OrnamentBlock.StringColor.BLACK)
+                .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                 .setValue(LIT, false)
                 .setValue(FACING, Direction.NORTH)
                 .setValue(WATERLOGGED, false)
@@ -85,14 +85,14 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
 
         if (clickedFace.getAxis().isHorizontal()) {
             return this.defaultBlockState()
-                    .setValue(STRING_COLOR, OrnamentBlock.StringColor.BLACK)
+                    .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                     .setValue(LIT, false)
                     .setValue(FACING, clickedFace.getOpposite())
                     .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
         }
 
         return this.defaultBlockState()
-                .setValue(STRING_COLOR, OrnamentBlock.StringColor.BLACK)
+                .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                 .setValue(LIT, false)
                 .setValue(FACING, context.getHorizontalDirection())
                 .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);

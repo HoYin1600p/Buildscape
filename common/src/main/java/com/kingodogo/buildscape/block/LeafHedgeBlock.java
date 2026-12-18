@@ -26,7 +26,7 @@ public class LeafHedgeBlock extends WallBlock {
             BlockPos blockBelowPlayer = playerBlockPos.below();
             BlockState blockBelow = level.getBlockState(blockBelowPlayer);
             if (blockBelow.getBlock() == this) {
-                Services.PLATFORM.playVegetationStepSound(level, blockBelowPlayer, entity, CustomSoundType.GRASS);
+                Services.PLATFORM.playVegetationStepSound(level, blockBelowPlayer, entity, CustomSoundType.of(blockBelow, level));
             }
         }
         super.stepOn(level, pos, state, entity);
@@ -60,7 +60,7 @@ public class LeafHedgeBlock extends WallBlock {
             if (isOnTop || isInside) {
                 BlockPos soundPos = isOnTop ? blockBelowPlayer : pos;
                 BlockState soundState = isOnTop ? blockBelow : state;
-                Services.PLATFORM.playVegetationStepSound(level, soundPos, entity, CustomSoundType.GRASS);
+                Services.PLATFORM.playVegetationStepSound(level, soundPos, entity, CustomSoundType.of(soundState, level));
             }
         }
     }

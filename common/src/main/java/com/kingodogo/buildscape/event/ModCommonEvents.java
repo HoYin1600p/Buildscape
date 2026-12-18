@@ -76,7 +76,19 @@ public final class ModCommonEvents {
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
         // A held locked reward must not block using chests, doors, buttons etc.; onBlockPlaced removes
-        // the block if a locked reward actually gets placed.
+        // the block if a locked reward actually gets placed. DEV-only items are still taken away here.
+        if (!level.isClientSide()) {
+            ItemStack held = player.getItemInHand(hand);
+            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(held)
+                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    stripUnauthorizedDevItems(serverPlayer);
+                } else {
+                    player.setItemInHand(hand, ItemStack.EMPTY);
+                }
+                return InteractionResult.FAIL;
+            }
+        }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
         if (cakeResult != InteractionResult.PASS) return cakeResult;

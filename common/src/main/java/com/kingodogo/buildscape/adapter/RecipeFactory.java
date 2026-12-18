@@ -228,6 +228,7 @@ public final class RecipeFactory {
 
         @Override public ItemStack assemble(CraftingInput input) {
             ItemStack result = super.assemble(input);
+            if (recipeIngredients.isEmpty()) return result;
             for (int i = 0; i < input.size(); i++) {
                 ItemStack jar = input.getItem(i);
                 if (recipeIngredients.get(0).test(jar)) {

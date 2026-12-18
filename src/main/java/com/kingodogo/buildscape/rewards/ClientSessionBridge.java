@@ -135,6 +135,12 @@ public final class ClientSessionBridge {
     }
 
     private static Object resolveSessionService(Minecraft mc) {
+        // Compiled lookup first: the reflective names below only exist in Mojang-named runtimes.
+        try {
+            Object res = Services.PLATFORM.getMinecraftSessionService();
+            if (res != null) return res;
+        } catch (Throwable ignored) {
+        }
         try {
             Method m = mc.getClass().getMethod("getMinecraftSessionService");
             Object res = m.invoke(mc);

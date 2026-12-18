@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "buildscape:sculk_slab",
     "buildscape:acacia_log_slab",
     "buildscape:acacia_log_vertical_slab",
     "buildscape:acacia_vertical_slab",

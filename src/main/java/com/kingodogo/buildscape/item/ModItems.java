@@ -458,7 +458,7 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> OXIDIZED_COPPER_PILLAR = register("oxidized_copper_pillar");
     public static final RegistrySupplier<ItemDefinition> PACKED_MUD_PILLAR = register("packed_mud_pillar");
     public static final RegistrySupplier<ItemDefinition> PRISMARINE_PILLAR = register("prismarine_pillar");
-    public static final RegistrySupplier<ItemDefinition> SCULK_PILLAR = registerLegacy("sculk_pillar");
+    public static final RegistrySupplier<ItemDefinition> SCULK_PILLAR = register("sculk_pillar");
     public static final RegistrySupplier<ItemDefinition> SULFUR_PILLAR = register("sulfur_pillar");
     public static final RegistrySupplier<ItemDefinition> TUFF_PILLAR = register("tuff_pillar");
     public static final RegistrySupplier<ItemDefinition> WEATHERED_COPPER_PILLAR = register("weathered_copper_pillar");
@@ -855,7 +855,7 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> RED_STAR = register("red_star");
     public static final RegistrySupplier<ItemDefinition> BLACK_STAR = register("black_star");
     public static final RegistrySupplier<ItemDefinition> GLOW_STAR = register("glow_star");
-    public static final RegistrySupplier<ItemDefinition> SNOWY_LEAVES = registerLegacy("snowy_leaves");
+    public static final RegistrySupplier<ItemDefinition> SNOWY_LEAVES = register("snowy_leaves");
     public static final RegistrySupplier<ItemDefinition> SNOWY_OAK_LEAVES = register("snowy_oak_leaves");
     public static final RegistrySupplier<ItemDefinition> SNOWY_SPRUCE_LEAVES = register("snowy_spruce_leaves");
     public static final RegistrySupplier<ItemDefinition> SNOWY_BIRCH_LEAVES = register("snowy_birch_leaves");
@@ -2460,10 +2460,10 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> IRIDESCENT_FROGLIGHT = register("iridescent_froglight");
     public static final RegistrySupplier<ItemDefinition> CORALINE_FROGLIGHT = register("coraline_froglight");
     public static final RegistrySupplier<ItemDefinition> SCULK = registerLegacy("sculk");
-    public static final RegistrySupplier<ItemDefinition> SCULK_SLAB = registerLegacy("sculk_slab");
-    public static final RegistrySupplier<ItemDefinition> SCULK_STAIRS = registerLegacy("sculk_stairs");
-    public static final RegistrySupplier<ItemDefinition> SCULK_WALL = registerLegacy("sculk_wall");
-    public static final RegistrySupplier<ItemDefinition> SCULK_VERTICAL_SLAB = registerLegacy("sculk_vertical_slab");
+    public static final RegistrySupplier<ItemDefinition> SCULK_SLAB = register("sculk_slab");
+    public static final RegistrySupplier<ItemDefinition> SCULK_STAIRS = register("sculk_stairs");
+    public static final RegistrySupplier<ItemDefinition> SCULK_WALL = register("sculk_wall");
+    public static final RegistrySupplier<ItemDefinition> SCULK_VERTICAL_SLAB = register("sculk_vertical_slab");
     public static final RegistrySupplier<ItemDefinition> SCULK_VEIN = registerLegacy("sculk_vein");
     public static final RegistrySupplier<ItemDefinition> SCULK_CATALYST = registerLegacy("sculk_catalyst");
     public static final RegistrySupplier<ItemDefinition> SCULK_SHRIEKER = registerLegacy("sculk_shrieker");
@@ -3351,8 +3351,10 @@ public class ModItems {
     public static final RegistrySupplier<ItemDefinition> MUSIC_DISC_BUILDER = register("music_disc_builder");
 
     private static RegistrySupplier<ItemDefinition> registerLegacy(String id) {
-        if (!Services.isVersionCluster("minecraft1182") && (!Services.isVersionCluster("minecraft1211")
-                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id))) return null;
+        if (Services.isVersionCluster("minecraft1182")
+                ? com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1182", id)
+                : !Services.isVersionCluster("minecraft1211")
+                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id)) return null;
         var result = new java.util.concurrent.atomic.AtomicReference<RegistrySupplier<ItemDefinition>>();
         Services.PLATFORM.wrapRegistryAction(() -> result.set(register(id)));
         return result.get();

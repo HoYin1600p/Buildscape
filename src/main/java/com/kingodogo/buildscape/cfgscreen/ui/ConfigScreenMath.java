@@ -111,24 +111,11 @@ public final class ConfigScreenMath {
         return elapsed >= 600L ? 0.0F : 1.0F - elapsed / 600.0F;
     }
 
-    public static boolean matchesConfigSearch(String id, String displayName, String query) {
-        String normalizedQuery = normalizeSearchText(query);
-        if (normalizedQuery.isEmpty()) return true;
-        return normalizeSearchText(id).contains(normalizedQuery)
-                || normalizeSearchText(displayName).contains(normalizedQuery);
-    }
-
     public static String normalizeSearchText(String value) {
         if (value == null) return "";
         String lower = value.toLowerCase(Locale.ROOT);
         if (lower.startsWith("#")) lower = lower.substring(1);
         return lower.replace('_', ' ').trim();
-    }
-
-    public static double adjustConfigValue(double value, int direction, double fineStep, boolean accelerate, double min, double max) {
-        double step = accelerate ? fineStep * 5.0D : fineStep;
-        double adjusted = Math.round((value + (direction * step)) * 100.0D) / 100.0D;
-        return Math.max(min, Math.min(max, adjusted));
     }
 
     public static int lerpColor(int c1, int c2, float t) {

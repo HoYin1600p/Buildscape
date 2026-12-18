@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "buildscape:sculk_wall",
     "buildscape:black_flaming_cut_steel_wall",
     "buildscape:black_flaming_polished_steel_wall",
     "buildscape:black_flaming_pressed_steel_wall",

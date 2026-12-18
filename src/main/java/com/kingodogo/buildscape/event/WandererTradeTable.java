@@ -29,4 +29,17 @@ public final class WandererTradeTable {
         trades.add(new Trade("poplar_sapling", 1, 2, 8));
         return List.copyOf(trades);
     }
+
+    /**
+     * Additions for 26.3+ where poplar saplings are a vanilla item: each item appears once, so the offer is not
+     * double-weighted and matches the NeoForge data-driven pool (one trade per item).
+     */
+    public static List<Trade> genericUnique() {
+        var seen = new java.util.HashSet<String>();
+        var trades = new ArrayList<Trade>();
+        for (Trade trade : generic()) {
+            if (seen.add(trade.item())) trades.add(trade);
+        }
+        return List.copyOf(trades);
+    }
 }

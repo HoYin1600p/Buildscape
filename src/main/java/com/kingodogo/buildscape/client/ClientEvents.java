@@ -245,6 +245,7 @@ public class ClientEvents {
 
     public static void onClientTick() {
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.expireClientState();
+        com.kingodogo.buildscape.rewards.RewardClaimService.refreshClientCacheOnce();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.isItemsCached()) {
             com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();

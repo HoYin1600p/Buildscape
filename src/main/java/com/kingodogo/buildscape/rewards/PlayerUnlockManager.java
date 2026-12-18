@@ -22,7 +22,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,18 +33,39 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Manages server-side and client-side DGA Code unlocks, DEV-only access, and signed local fallback cache.
+ * Manages server-side and client-side DGA Code unlocks, DEV-only access, and a local fallback cache.
+ * The cache carries a per-install checksum that only detects corrupted or copied cache files; it is not tamper-proof.
+ * Clients keep their own copy of their account's normal unlocks (rewards_client_unlocks_cache.json); a server that
+ * cannot reach the API and has no record of a player uses that copy, unverified and never for DEV access.
  */
 public final class PlayerUnlockManager {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String CACHE_FILE_NAME = "rewards_unlocks_cache.json";
-    private static final byte[] CACHE_HMAC_KEY = "buildscape:rewards_unlocks:v1:integrity".getBytes(StandardCharsets.UTF_8);
+    private static final String CACHE_KEY_FILE_NAME = "rewards_unlocks_cache.key";
+    /** The client's own copy of its account unlocks; a separate file so it never mixes with a server cache. */
+    private static final String CLIENT_CACHE_FILE_NAME = "rewards_client_unlocks_cache.json";
+    private static final String CLIENT_SIGNATURE_PREFIX = "client:";
+    private static final long API_RETRY_DELAY_MINUTES = 5L;
+    /**
+     * Static key that signed server cache entries before the per-install key (4.1.x). An entry that still carries
+     * it is accepted once and re-signed with the per-install key, so an upgrade keeps the API-down fallback.
+     */
+    private static final byte[] LEGACY_CACHE_HMAC_KEY =
+            "buildscape:rewards_unlocks:v1:integrity".getBytes(StandardCharsets.UTF_8);
+    private static final AtomicBoolean LEGACY_RESIGN_LOGGED = new AtomicBoolean();
+    private static volatile byte[] cacheKey;
 
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
+    /** Players asked to report their client cache because the API failed and this server has no record of them. */
+    private static final Set<UUID> AWAITING_CLIENT_REPORT = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> API_RETRY_SCHEDULED = ConcurrentHashMap.newKeySet();
     private static final Object CACHE_LOCK = new Object();
     private static final long VERSION_CHECK_INTERVAL_MS = 20_000L;
     private static volatile PlayerUnlockState clientState = PlayerUnlockState.EMPTY;
@@ -57,12 +81,41 @@ public final class PlayerUnlockManager {
         private final Set<String> devUnlocks;
         private final boolean isDev;
         private final long updatedAt;
+        private final boolean clientReported;
 
         public PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt) {
+            this(unlocks, devUnlocks, isDev, updatedAt, false);
+        }
+
+        private PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt,
+                                  boolean clientReported) {
             this.unlocks = Collections.unmodifiableSet(normalizeSet(unlocks));
             this.devUnlocks = Collections.unmodifiableSet(normalizeSet(devUnlocks));
             this.isDev = isDev;
             this.updatedAt = updatedAt;
+            this.clientReported = clientReported;
+        }
+
+        /**
+         * Unverified state taken from the client's local cache while the API is unreachable. It carries normal
+         * reward unlocks only: DEV access (isDev, devUnlocks) is never taken from a client.
+         */
+        public static PlayerUnlockState fromClientReport(Collection<String> unlocks, long updatedAt) {
+            Set<String> kept = new LinkedHashSet<>();
+            if (unlocks != null) {
+                for (String id : unlocks) {
+                    // Wildcards would unlock rewards the player never claimed; only named unlocks carry over.
+                    if (id != null && !"all".equalsIgnoreCase(id.trim()) && !"*".equals(id.trim())) {
+                        kept.add(id);
+                    }
+                }
+            }
+            return new PlayerUnlockState(kept, Set.of(), false, updatedAt, true);
+        }
+
+        /** True when this state came from a client report rather than the API or this server's own cache. */
+        public boolean isClientReported() {
+            return clientReported;
         }
 
         public Set<String> getUnlocks() {
@@ -155,6 +208,40 @@ public final class PlayerUnlockManager {
         }
     }
 
+    /**
+     * Applies unlock state from this client's own rewards-API answer (its claim or refresh) and saves its normal
+     * unlocks to the client cache. Never call it with state a server sent: a modified server could then wipe or
+     * plant cached unlocks that are later reported to other servers.
+     */
+    public static void updateClientStateFromApi(UUID ownerUuid, Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
+        updateClientState(unlocks, devUnlocks, isDev);
+        saveClientCacheFromApi(ownerUuid, unlocks);
+    }
+
+    /**
+     * Saves the normal unlocks of this client's own rewards-API answer to the client cache under the account UUID,
+     * so a server that cannot reach the API can still honour them. {@code ownerUuid} is the UUID the API answered
+     * for; nothing is saved unless it is the logged-in account.
+     */
+    public static void saveClientCacheFromApi(UUID ownerUuid, Set<String> unlocks) {
+        UUID account = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        if (account == null || !account.equals(ownerUuid)) return;
+        // DEV access is never read back from this cache, so only normal unlocks are stored.
+        saveSignedCacheEntry(getClientCacheFile(), CLIENT_SIGNATURE_PREFIX, account,
+                new PlayerUnlockState(unlocks, Set.of(), false, System.currentTimeMillis()));
+    }
+
+    /**
+     * Normal unlocks this client saved for {@code ownerUuid} while the API was reachable, or an empty set when it is
+     * not the logged-in account or nothing valid is cached.
+     */
+    public static Set<String> getClientCachedUnlocks(UUID ownerUuid) {
+        UUID account = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        if (account == null || !account.equals(ownerUuid)) return Set.of();
+        PlayerUnlockState cached = loadSignedCacheEntry(getClientCacheFile(), CLIENT_SIGNATURE_PREFIX, account);
+        return cached == null ? Set.of() : cached.getUnlocks();
+    }
+
     public static void clearClientState() {
         boolean hadState = clientState != PlayerUnlockState.EMPTY;
         clientState = PlayerUnlockState.EMPTY;
@@ -165,18 +252,9 @@ public final class PlayerUnlockManager {
 
     public static void invalidateCreativeTabsCache() {
         if (!Services.PLATFORM.isClient()) return;
+        // Client-only types live in CreativeTabsCacheClientHandler so dedicated servers never load them here.
         try {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc == null) return;
-            mc.execute(() -> {
-                try {
-                    Class<?> tabsClass = Class.forName("net.minecraft.world.item.CreativeModeTabs");
-                    java.lang.reflect.Field f = tabsClass.getDeclaredField("CACHED_PARAMETERS");
-                    f.setAccessible(true);
-                    f.set(null, null);
-                } catch (Throwable ignored) {
-                }
-            });
+            com.kingodogo.buildscape.client.CreativeTabsCacheClientHandler.invalidate();
         } catch (Throwable ignored) {
         }
     }
@@ -186,13 +264,18 @@ public final class PlayerUnlockManager {
         if (RewardRegistry.isCoreDev(clientUuid)) {
             return true;
         }
-        return clientState.isDev() || !clientState.getDevUnlocks().isEmpty();
+        return clientState.isDev();
+    }
+
+    private static boolean clientHasDevAccessFor(RewardDefinition def) {
+        UUID clientUuid = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        return clientState.hasDevUnlock(def.unlockId(), clientUuid);
     }
 
     public static boolean clientCanAccess(RewardDefinition def) {
         if (def == null) return true;
         if (def.devOnly()) {
-            return clientHasDevAccess();
+            return clientHasDevAccessFor(def);
         }
         return clientState.hasUnlock(def.unlockId());
     }
@@ -209,18 +292,122 @@ public final class PlayerUnlockManager {
         return clientCanAccess(def);
     }
 
+    /** Server state without a server context: nothing is remembered for a UUID with no stored state. */
     public static PlayerUnlockState getServerState(UUID uuid) {
+        return getServerState(uuid, null);
+    }
+
+    /**
+     * Server state for {@code uuid}. State is kept in memory only for players online on {@code server}, so UUIDs
+     * that never leave (fake players, offline lookups) do not stay for the server's lifetime.
+     */
+    public static PlayerUnlockState getServerState(UUID uuid, MinecraftServer server) {
         if (uuid == null) return PlayerUnlockState.EMPTY;
         PlayerUnlockState cached = SERVER_STATES.get(uuid);
         if (cached != null) {
             return cached;
         }
-        PlayerUnlockState disk = loadSignedCacheEntry(uuid);
+        boolean online = isOnline(server, uuid);
+        PlayerUnlockState disk = loadSignedCacheEntry(getCacheFile(), "", uuid);
         if (disk != null) {
-            SERVER_STATES.put(uuid, disk);
-            return disk;
+            if (!online) return disk;
+            PlayerUnlockState raced = SERVER_STATES.putIfAbsent(uuid, disk);
+            return raced != null ? raced : disk;
+        }
+        // Remember the miss so per-tick callers do not re-read the cache file; the async API refresh replaces it.
+        if (online) {
+            SERVER_STATES.putIfAbsent(uuid, PlayerUnlockState.EMPTY);
         }
         return PlayerUnlockState.EMPTY;
+    }
+
+    private static PlayerUnlockState getServerState(Player player) {
+        return getServerState(player.getUUID(), Services.PLATFORM.getServer(player));
+    }
+
+    private static boolean isOnline(MinecraftServer server, UUID uuid) {
+        try {
+            return server != null && server.getPlayerList() != null && server.getPlayerList().getPlayer(uuid) != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Drops a player's in-memory server state when they leave the server. */
+    public static void onServerPlayerLeave(UUID uuid) {
+        if (uuid != null) {
+            SERVER_STATES.remove(uuid);
+            AWAITING_CLIENT_REPORT.remove(uuid);
+            API_RETRY_SCHEDULED.remove(uuid);
+        }
+    }
+
+    /**
+     * True when the server holds no record of its own for the player: nothing from the API or its signed cache,
+     * only the remembered miss or an earlier client report.
+     */
+    static boolean lacksServerRecord(PlayerUnlockState state) {
+        return state == null || state == PlayerUnlockState.EMPTY || state.isClientReported();
+    }
+
+    /** A client report fills in only where the server has no record of its own; API and cache state always win. */
+    static PlayerUnlockState mergeClientReport(PlayerUnlockState current, PlayerUnlockState reported) {
+        return lacksServerRecord(current) ? reported : current;
+    }
+
+    /**
+     * Applies the unlocks a client reported from its local cache, if this server asked for them (API unreachable
+     * and no record of its own). The state is unverified, never grants DEV access, is not written to the server
+     * cache, and is replaced by the next successful API fetch.
+     */
+    public static void acceptClientReport(ServerPlayer player, Collection<String> unlocks) {
+        if (player == null) return;
+        UUID uuid = player.getUUID();
+        if (!AWAITING_CLIENT_REPORT.remove(uuid)) return;
+        PlayerUnlockState reported = PlayerUnlockState.fromClientReport(unlocks, System.currentTimeMillis());
+        PlayerUnlockState applied = SERVER_STATES.compute(uuid, (key, current) -> mergeClientReport(current, reported));
+        if (applied != reported) return;
+        BuildscapeCommon.LOGGER.info("Rewards API unreachable: using {} unverified client-reported unlock(s) for {}",
+                applied.getUnlocks().size(), uuid);
+        sendState(player, applied, false, false);
+    }
+
+    private static void sendState(ServerPlayer player, PlayerUnlockState state, boolean fromApi, boolean requestReport) {
+        PacketFactory.sendToPlayer(player, new SyncPlayerUnlocksPacket(
+                state.getUnlocks(),
+                state.getDevUnlocks(),
+                state.isDev() || RewardRegistry.isCoreDev(player.getUUID()),
+                fromApi,
+                requestReport
+        ));
+    }
+
+    /** Asks the client for its cached unlocks and retries the API later while the player has no verified state. */
+    private static void onApiFetchFailed(MinecraftServer server, UUID uuid) {
+        if (server == null || !server.isRunning()) return;
+        server.execute(() -> {
+            ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+            if (live == null) return;
+            PlayerUnlockState current = getServerState(uuid, server);
+            if (!lacksServerRecord(current)) return;
+            AWAITING_CLIENT_REPORT.add(uuid);
+            sendState(live, current, false, true);
+            if (API_RETRY_SCHEDULED.add(uuid)) {
+                CompletableFuture.delayedExecutor(API_RETRY_DELAY_MINUTES, TimeUnit.MINUTES).execute(() -> {
+                    if (!server.isRunning()) {
+                        API_RETRY_SCHEDULED.remove(uuid);
+                        return;
+                    }
+                    server.execute(() -> {
+                        API_RETRY_SCHEDULED.remove(uuid);
+                        ServerPlayer again = server.getPlayerList().getPlayer(uuid);
+                        if (again != null && lacksServerRecord(SERVER_STATES.get(uuid))) {
+                            refreshServerPlayerAsync(again, false);
+                        }
+                    });
+                });
+            }
+        });
     }
 
     public static void refreshServerPlayerAsync(ServerPlayer player) {
@@ -233,20 +420,15 @@ public final class PlayerUnlockManager {
         String username = Services.PLATFORM.getPlayerProfileName(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
 
-        // Immediately push cached/disk state on join so recipes work right away
+        // Immediately push the state this server honours on join (empty included) so the client never shows
+        // unlocks from an earlier session that this server would refuse.
         if (sendInitialCache) {
-            PlayerUnlockState initial = getServerState(uuid);
-            if (initial != PlayerUnlockState.EMPTY || RewardRegistry.isCoreDev(uuid)) {
-                PacketFactory.sendToPlayer(player, new SyncPlayerUnlocksPacket(
-                        initial.getUnlocks(),
-                        initial.getDevUnlocks(),
-                        initial.isDev() || RewardRegistry.isCoreDev(uuid)
-                ));
-            }
+            sendState(player, getServerState(uuid, server), false, false);
         }
 
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
             if (result == null || !result.ok()) {
+                onApiFetchFailed(server, uuid);
                 return;
             }
             if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
@@ -263,18 +445,17 @@ public final class PlayerUnlockManager {
                     isDev,
                     System.currentTimeMillis()
             );
-            SERVER_STATES.put(uuid, updated);
-            saveSignedCacheEntry(uuid, updated);
+            saveSignedCacheEntry(getCacheFile(), "", uuid, updated);
 
             if (server != null && server.isRunning()) {
                 server.execute(() -> {
+                    // Only keep the state in memory while the player is still here; a fetch that completes after
+                    // they left must not re-add state that onServerPlayerLeave already dropped.
                     ServerPlayer live = server.getPlayerList().getPlayer(uuid);
                     if (live != null) {
-                        PacketFactory.sendToPlayer(live, new SyncPlayerUnlocksPacket(
-                                updated.getUnlocks(),
-                                updated.getDevUnlocks(),
-                                updated.isDev()
-                        ));
+                        SERVER_STATES.put(uuid, updated);
+                        AWAITING_CLIENT_REPORT.remove(uuid);
+                        sendState(live, updated, true, false);
                     }
                 });
             }
@@ -292,7 +473,7 @@ public final class PlayerUnlockManager {
         }
         UUID uuid = player.getUUID();
         Level level = Services.PLATFORM.getEntityLevel(player);
-        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(uuid);
+        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(player);
 
         if (def.devOnly()) {
             return state.hasDevUnlock(def.unlockId(), uuid);
@@ -311,7 +492,7 @@ public final class PlayerUnlockManager {
         }
         UUID uuid = player.getUUID();
         Level level = Services.PLATFORM.getEntityLevel(player);
-        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(uuid);
+        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(player);
         return def.devOnly() ? state.hasDevUnlock(def.unlockId(), uuid) : state.hasUnlock(def.unlockId());
     }
 
@@ -326,7 +507,7 @@ public final class PlayerUnlockManager {
         }
         UUID uuid = player.getUUID();
         Level level = Services.PLATFORM.getEntityLevel(player);
-        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(uuid);
+        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(player);
         return def.devOnly() ? state.hasDevUnlock(def.unlockId(), uuid) : state.hasUnlock(def.unlockId());
     }
 
@@ -361,10 +542,14 @@ public final class PlayerUnlockManager {
         return Services.PLATFORM.getConfigDir().resolve("buildscape").resolve(CACHE_FILE_NAME);
     }
 
-    private static PlayerUnlockState loadSignedCacheEntry(UUID uuid) {
+    private static Path getClientCacheFile() {
+        return getCacheFile().resolveSibling(CLIENT_CACHE_FILE_NAME);
+    }
+
+    /** {@code sigPrefix} separates the client cache's checksums from the server cache's (empty for the server). */
+    private static PlayerUnlockState loadSignedCacheEntry(Path file, String sigPrefix, UUID uuid) {
         synchronized (CACHE_LOCK) {
             try {
-                Path file = getCacheFile();
                 if (!Files.exists(file)) return null;
                 String raw = Files.readString(file, StandardCharsets.UTF_8);
                 JsonElement parsed = JsonParser.parseString(raw);
@@ -380,10 +565,23 @@ public final class PlayerUnlockManager {
                 long updatedAt = entry.has("updatedAt") ? entry.get("updatedAt").getAsLong() : 0L;
                 String sig = entry.has("sig") ? entry.get("sig").getAsString() : "";
 
-                String expectedSig = computeSignature(key, unlocks, devUnlocks, isDev, updatedAt);
-                if (!MessageDigest.isEqual(sig.getBytes(StandardCharsets.UTF_8), expectedSig.getBytes(StandardCharsets.UTF_8))) {
-                    BuildscapeCommon.LOGGER.warn("Ignoring tampered DGA unlocks cache entry for {}", key);
-                    return null;
+                String expectedSig = computeSignature(getCacheKey(), sigPrefix + key, unlocks, devUnlocks, isDev, updatedAt);
+                if (!signatureMatches(sig, expectedSig)) {
+                    // Server cache entries written before the per-install key (4.1.x) carry the old static key:
+                    // accept such an entry once and re-sign it below. The client cache never used that key.
+                    boolean legacy = sigPrefix.isEmpty() && signatureMatches(sig,
+                            computeSignature(LEGACY_CACHE_HMAC_KEY, key, unlocks, devUnlocks, isDev, updatedAt));
+                    if (!legacy) {
+                        BuildscapeCommon.LOGGER.warn("Ignoring DGA unlocks cache entry that failed its checksum for {}", key);
+                        return null;
+                    }
+                    PlayerUnlockState upgraded = new PlayerUnlockState(
+                            new LinkedHashSet<>(unlocks), new LinkedHashSet<>(devUnlocks), isDev, updatedAt);
+                    saveSignedCacheEntry(file, sigPrefix, uuid, upgraded);
+                    if (LEGACY_RESIGN_LOGGED.compareAndSet(false, true)) {
+                        BuildscapeCommon.LOGGER.info("Re-signing DGA unlocks cache entries from an older Buildscape version with this install's key");
+                    }
+                    return upgraded;
                 }
 
                 return new PlayerUnlockState(new LinkedHashSet<>(unlocks), new LinkedHashSet<>(devUnlocks), isDev, updatedAt);
@@ -394,10 +592,9 @@ public final class PlayerUnlockManager {
         }
     }
 
-    private static void saveSignedCacheEntry(UUID uuid, PlayerUnlockState state) {
+    private static void saveSignedCacheEntry(Path file, String sigPrefix, UUID uuid, PlayerUnlockState state) {
         synchronized (CACHE_LOCK) {
             try {
-                Path file = getCacheFile();
                 Files.createDirectories(file.getParent());
                 JsonObject root = new JsonObject();
                 if (Files.exists(file)) {
@@ -421,7 +618,7 @@ public final class PlayerUnlockManager {
                 entry.add("devUnlocks", toJsonArray(devUnlocks));
                 entry.addProperty("isDev", state.isDev());
                 entry.addProperty("updatedAt", state.getUpdatedAt());
-                entry.addProperty("sig", computeSignature(key, unlocks, devUnlocks, state.isDev(), state.getUpdatedAt()));
+                entry.addProperty("sig", computeSignature(getCacheKey(), sigPrefix + key, unlocks, devUnlocks, state.isDev(), state.getUpdatedAt()));
                 root.add(key, entry);
 
                 Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
@@ -431,10 +628,48 @@ public final class PlayerUnlockManager {
         }
     }
 
-    private static String computeSignature(String uuid, List<String> unlocks, List<String> devUnlocks, boolean isDev, long updatedAt) throws Exception {
+    /**
+     * Per-install random key, generated on first use and stored next to the cache file. A missing or corrupt
+     * key file is regenerated (older cache entries then fail the checksum and are ignored).
+     */
+    private static byte[] getCacheKey() {
+        byte[] key = cacheKey;
+        if (key != null) return key;
+        synchronized (CACHE_LOCK) {
+            if (cacheKey != null) return cacheKey;
+            Path keyFile = getCacheFile().resolveSibling(CACHE_KEY_FILE_NAME);
+            byte[] loaded = null;
+            try {
+                if (Files.exists(keyFile)) {
+                    byte[] decoded = Base64.getDecoder().decode(Files.readString(keyFile, StandardCharsets.UTF_8).trim());
+                    if (decoded.length == 32) loaded = decoded;
+                }
+            } catch (Exception ignored) {
+            }
+            if (loaded == null) {
+                loaded = new byte[32];
+                new SecureRandom().nextBytes(loaded);
+                try {
+                    Files.createDirectories(keyFile.getParent());
+                    Files.writeString(keyFile, Base64.getEncoder().encodeToString(loaded), StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache key: {}", e.getMessage());
+                }
+            }
+            cacheKey = loaded;
+            return loaded;
+        }
+    }
+
+    private static boolean signatureMatches(String sig, String expected) {
+        return MessageDigest.isEqual(sig.getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String computeSignature(byte[] hmacKey, String uuid, List<String> unlocks, List<String> devUnlocks,
+                                           boolean isDev, long updatedAt) throws Exception {
         String payload = uuid + "|" + String.join(",", unlocks) + "|" + String.join(",", devUnlocks) + "|" + isDev + "|" + updatedAt;
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(CACHE_HMAC_KEY, "HmacSHA256"));
+        mac.init(new SecretKeySpec(hmacKey, "HmacSHA256"));
         byte[] bytes = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
         StringBuilder sb = new StringBuilder(bytes.length * 2);
         for (byte b : bytes) {

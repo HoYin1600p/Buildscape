@@ -82,6 +82,11 @@
     "#buildscape:hedges",
     "#buildscape:leaf_layers",
     "buildscape:moss_block_slab",
-    "buildscape:moss_block_vertical_slab"
+    "buildscape:moss_block_vertical_slab",
+    "buildscape:pale_moss_block_vertical_stairs",
+    "buildscape:orange_moss_block_vertical_stairs",
+    "buildscape:red_moss_block_vertical_stairs",
+    "buildscape:yellow_moss_block_vertical_stairs",
+    "buildscape:moss_block_vertical_stairs"
   ]
 }

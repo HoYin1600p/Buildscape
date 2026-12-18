@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LiquidBlockRenderer.class)
@@ -34,10 +35,11 @@ public class LiquidBlockRendererMixin {
             VertexConsumer buffer,
             BlockState state,
             FluidState fluidState,
-            CallbackInfoReturnable<Boolean> cir
+            CallbackInfo ci
     ) {
+        // 1.19.2's tesselate returns void (the boolean result was dropped in 1.19).
         if (state.getBlock() instanceof HollowPipeBlock || state.getBlock() instanceof HollowLogBlock) {
-            cir.setReturnValue(false);
+            ci.cancel();
         }
     }
 

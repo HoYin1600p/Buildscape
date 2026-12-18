@@ -89,15 +89,16 @@ public final class CopperRodLogicTest {
         for (JsonElement value : tag.getAsJsonArray("values")) {
             values.add(value.getAsString());
         }
-        List<String> rodIds = List.of("copper_rod", "exposed_copper_rod", "weathered_copper_rod",
+        // The base copper rod is retired in favour of the vanilla lightning rod.
+        List<String> rodIds = List.of("exposed_copper_rod", "weathered_copper_rod",
                 "oxidized_copper_rod", "waxed_copper_rod", "waxed_exposed_copper_rod",
                 "waxed_weathered_copper_rod", "waxed_oxidized_copper_rod");
         for (String rodId : rodIds) {
             check(values.contains("buildscape:" + rodId), "stone tool requirement for " + rodId);
         }
         check(values.stream().filter(value -> value.startsWith("buildscape:") && value.endsWith("copper_rod"))
-                        .count() == 8,
-                "tool tag includes exactly the eight copper rod variants");
+                        .count() == 7,
+                "tool tag includes exactly the seven copper rod variants");
     }
 
     private static void check(boolean condition, String description) {

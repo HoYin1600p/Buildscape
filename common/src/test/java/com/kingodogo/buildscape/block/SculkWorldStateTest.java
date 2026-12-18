@@ -25,7 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sculk growth, vein placement and cursor saves, with vanilla stand-ins for the restored blocks. */
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class SculkWorldStateTest {
+    // Minecraft must be bootstrapped before the Blocks constants below are first read.
+    static {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     // Distinct vanilla blocks stand in for buildscape:sculk, sculk_catalyst, sculk_vein and sculk_shrieker.
     private static final Block SCULK = Blocks.BLACK_WOOL;
     private static final Block CATALYST = Blocks.OBSIDIAN;

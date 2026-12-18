@@ -41,6 +41,16 @@ final class BuildscapeForgeClient {
         net.minecraftforge.client.event.RenderHighlightEvent.Block.BUS.addListener(BuildscapeForgeClient::highlight);
         net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(BuildscapeForgeClient::disconnect);
         net.minecraftforge.event.level.LevelEvent.Unload.BUS.addListener(BuildscapeForgeClient::unload);
+        net.minecraftforge.event.level.ChunkEvent.Load.BUS.addListener(event -> {
+            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
+            }
+        });
+        net.minecraftforge.event.level.ChunkEvent.Unload.BUS.addListener(event -> {
+            if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos());
+            }
+        });
     }
     private static void blockColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         com.kingodogo.buildscape.client.FoliageColors.register(event.getBlockColors());

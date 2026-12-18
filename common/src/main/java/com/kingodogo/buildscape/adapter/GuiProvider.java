@@ -138,6 +138,9 @@ public final class GuiProvider {
             @Override
             protected void init() {
                 super.init();
+                if (this.minecraft != null) {
+                    this.minecraft.textInputManager().startTextInput(this);
+                }
                 delegate.init(this.minecraft, this.width, this.height, this::addRenderableWidget, this::removeWidget);
             }
 
@@ -176,8 +179,7 @@ public final class GuiProvider {
 
             @Override
             public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                int key = event.isEscape() ? 256 : event.key();
-                if (delegate.keyPressed(key, event.keycode(), event.modifiers())) return true;
+                if (delegate.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
                 return super.keyPressed(event);
             }
 
@@ -188,7 +190,18 @@ public final class GuiProvider {
             }
 
             @Override
+            public void removed() {
+                if (this.minecraft != null) {
+                    this.minecraft.textInputManager().stopTextInput(this);
+                }
+                super.removed();
+            }
+
+            @Override
             public void onClose() {
+                if (this.minecraft != null) {
+                    this.minecraft.textInputManager().stopTextInput(this);
+                }
                 delegate.onClose();
                 super.onClose();
             }
@@ -298,7 +311,7 @@ public final class GuiProvider {
 
             @Override
             public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                if (customWidget.keyPressed(event.key(), event.keycode(), event.modifiers())) return true;
+                if (customWidget.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
                 return super.keyPressed(event);
             }
 
@@ -311,5 +324,34 @@ public final class GuiProvider {
             @Override
             protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput narrationElementOutput) {}
         };
+    }
+
+    private static int toLegacyModifiers(net.minecraft.client.input.KeyEvent event) {
+        int mods = 0;
+        if (event.hasShiftDown()) mods |= 1;
+        if (event.hasControlDown() || event.hasControlDownWithQuirk()) mods |= 2;
+        if (event.hasAltDown()) mods |= 4;
+        return mods;
+    }
+
+    private static int toLegacyKeyCode(net.minecraft.client.input.KeyEvent event) {
+        int k = event.key();
+        if (event.isEscape() || k == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) return 256;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) return 257;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) return 335;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) return 258;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) return 259;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE) return 261;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT) return 262;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT) return 263;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN) return 264;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_UP) return 265;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_HOME) return 268;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_END) return 269;
+        // SDL3 scancodes A..Z (4..29) -> GLFW A..Z (65..90)
+        if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_A && k <= com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
+            return 65 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_A);
+        }
+        return k;
     }
 }

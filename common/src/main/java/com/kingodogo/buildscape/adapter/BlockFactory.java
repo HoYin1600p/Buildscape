@@ -43,6 +43,8 @@ import com.kingodogo.buildscape.block.FestiveStockingBlock;
 import com.kingodogo.buildscape.block.FroglightBlock;
 import com.kingodogo.buildscape.block.FrostRoseBlock;
 import com.kingodogo.buildscape.block.GlassJarBlock;
+import com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
+import com.kingodogo.buildscape.block.LightBulbBlock;
 import com.kingodogo.buildscape.block.GlazedGlassBlock;
 import com.kingodogo.buildscape.block.GlowLightsBlock;
 import com.kingodogo.buildscape.block.GrassSlabBlock;
@@ -646,6 +648,43 @@ public class BlockFactory implements IBlockFactory {
                 protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
                     onBlockRemoved(level, pos, state);
                     super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+                }
+            };
+        } else if (def.isClassicCreeperJar()) {
+            return new ClassicCreeperJarBlock(props) {
+                @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random);
+                }
+                @Override
+                protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, hand, hit);
+                }
+                @Override
+                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                }
+            };
+        } else if (def.isLightBulb()) {
+            return new LightBulbBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random);
+                }
+                @Override
+                protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, hand, hit);
+                }
+                @Override
+                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                }
+                @Override
+                protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
             };
         } else if (def.isGlassJar()) {

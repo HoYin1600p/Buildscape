@@ -41,13 +41,15 @@ public final class ModCommonEvents {
     }
 
     private static void onBlockPlacedUnchecked(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
-        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
+        if (!level.isClientSide()
                 && com.kingodogo.buildscape.rewards.RewardRegistry.getByBlock(state.getBlock()) != null
                 && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canPlaceDevBlock(player, state.getBlock())) {
             level.removeBlock(pos, false);
-            sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock().asItem()));
-            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())) {
-                stripUnauthorizedDevItems(serverPlayer);
+            if (player instanceof ServerPlayer serverPlayer) {
+                sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock().asItem()));
+                if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())) {
+                    stripUnauthorizedDevItems(serverPlayer);
+                }
             }
             return;
         }
@@ -394,7 +396,8 @@ public final class ModCommonEvents {
 
     private static void stripUnauthorizedDevItems(ServerPlayer player) {
         if (player == null) return;
-        boolean strippedDev = false;
+        // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
+        ItemStack strippedDev = ItemStack.EMPTY;
         net.minecraft.world.entity.player.Inventory inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
@@ -402,7 +405,7 @@ public final class ModCommonEvents {
                     ? com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack) : null;
             if (def != null && def.devOnly() && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, stack)) {
                 inv.setItem(i, ItemStack.EMPTY);
-                strippedDev = true;
+                strippedDev = stack;
             }
         }
         if (player.containerMenu != null) {
@@ -411,12 +414,12 @@ public final class ModCommonEvents {
                     ? com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(carried) : null;
             if (def != null && def.devOnly() && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, carried)) {
                 player.containerMenu.setCarried(ItemStack.EMPTY);
-                strippedDev = true;
+                strippedDev = carried;
             }
         }
-        if (strippedDev) {
+        if (!strippedDev.isEmpty()) {
             inv.setChanged();
-            sendLockedRewardActionBar(player, ItemStack.EMPTY);
+            sendLockedRewardActionBar(player, strippedDev);
         }
     }
 

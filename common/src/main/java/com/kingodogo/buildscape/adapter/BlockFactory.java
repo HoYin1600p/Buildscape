@@ -627,7 +627,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(p -> this); }
             };
         } else if (def.isLightBulb()) {
-            return new LightBulbBlock(props) {
+            return new LightBulbBlock(props, def.isInvertedLightBulb()) {
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));

@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 public final class RecipeFactory {
     private static final RegistrySupplier<RecipeSerializer<HazeBushDyeRecipe>> HAZE_BUSH_DYE =
             Services.REGISTRY.registerRecipeSerializer("haze_bush_dye", HazeBushDyeSerializer::new);
+    private static final RegistrySupplier<RecipeSerializer<JarContentsCopyRecipe>> JAR_CONTENTS_COPY =
+            Services.REGISTRY.registerRecipeSerializer("jar_contents_copy", JarContentsCopySerializer::new);
     private static final RegistrySupplier<RecipeSerializer<ShapedDurabilityRecipe>> SHAPED_DURABILITY =
             Services.REGISTRY.registerRecipeSerializer("shaped_durability", ShapedDurabilitySerializer::new);
     private static final RegistrySupplier<RecipeSerializer<ShapelessDurabilityRecipe>> SHAPELESS_DURABILITY =
@@ -157,6 +159,67 @@ public final class RecipeFactory {
 
         @Override public MapCodec<HazeBushDyeRecipe> codec() { return CODEC; }
         @Override public StreamCodec<RegistryFriendlyByteBuf, HazeBushDyeRecipe> streamCodec() { return STREAM_CODEC; }
+
+        private static NonNullList<Ingredient> toNonNullList(java.util.List<Ingredient> values) {
+            NonNullList<Ingredient> ingredients = NonNullList.create();
+            ingredients.addAll(values);
+            return ingredients;
+        }
+    }
+
+    /** Shapeless recipe that carries the first ingredient's item data (a jar's stored contents) onto the result. */
+    public static final class JarContentsCopyRecipe extends ShapelessRecipe {
+
+        private JarContentsCopyRecipe(String group, CraftingBookCategory category, ItemStack result,
+                                          NonNullList<Ingredient> ingredients) {
+            super(group, category, result, ingredients);
+        }
+
+        @Override public ItemStack assemble(CraftingContainer input, HolderLookup.Provider registries) {
+            ItemStack result = super.assemble(input, registries);
+            if (getIngredients().isEmpty()) return result;
+            for (int i = 0; i < input.getContainerSize(); i++) {
+                ItemStack jar = input.getItem(i);
+                if (getIngredients().get(0).test(jar)) {
+                    result.applyComponents(jar.getComponentsPatch());
+                    return result;
+                }
+            }
+            return result;
+        }
+
+        @Override public RecipeSerializer<?> getSerializer() { return JAR_CONTENTS_COPY.get(); }
+    }
+
+    private static final class JarContentsCopySerializer implements RecipeSerializer<JarContentsCopyRecipe> {
+        private static final MapCodec<JarContentsCopyRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("group", "").forGetter(JarContentsCopyRecipe::getGroup),
+                CraftingBookCategory.CODEC.optionalFieldOf("category", CraftingBookCategory.MISC).forGetter(JarContentsCopyRecipe::category),
+                ItemStack.CODEC.fieldOf("result").forGetter(recipe -> recipe.getResultItem(HolderLookup.Provider.create(java.util.stream.Stream.empty()))),
+                Ingredient.CODEC_NONEMPTY.listOf().fieldOf("ingredients").forGetter(recipe -> java.util.List.copyOf(recipe.getIngredients()))
+        ).apply(instance, (group, category, result, ingredients) ->
+                new JarContentsCopyRecipe(group, category, result, toNonNullList(ingredients))));
+
+        private static final StreamCodec<RegistryFriendlyByteBuf, JarContentsCopyRecipe> STREAM_CODEC = StreamCodec.of(
+                (buffer, recipe) -> {
+                    buffer.writeUtf(recipe.getGroup());
+                    CraftingBookCategory.STREAM_CODEC.encode(buffer, recipe.category());
+                    ItemStack.STREAM_CODEC.encode(buffer, recipe.getResultItem(buffer.registryAccess()));
+                    buffer.writeVarInt(recipe.getIngredients().size());
+                    for (Ingredient ingredient : recipe.getIngredients()) Ingredient.CONTENTS_STREAM_CODEC.encode(buffer, ingredient);
+                },
+                buffer -> {
+                    String group = buffer.readUtf();
+                    CraftingBookCategory category = CraftingBookCategory.STREAM_CODEC.decode(buffer);
+                    ItemStack result = ItemStack.STREAM_CODEC.decode(buffer);
+                    int count = buffer.readVarInt();
+                    NonNullList<Ingredient> ingredients = NonNullList.withSize(count, Ingredient.EMPTY);
+                    for (int i = 0; i < count; i++) ingredients.set(i, Ingredient.CONTENTS_STREAM_CODEC.decode(buffer));
+                    return new JarContentsCopyRecipe(group, category, result, ingredients);
+                });
+
+        @Override public MapCodec<JarContentsCopyRecipe> codec() { return CODEC; }
+        @Override public StreamCodec<RegistryFriendlyByteBuf, JarContentsCopyRecipe> streamCodec() { return STREAM_CODEC; }
 
         private static NonNullList<Ingredient> toNonNullList(java.util.List<Ingredient> values) {
             NonNullList<Ingredient> ingredients = NonNullList.create();
@@ -550,6 +613,15 @@ public final class RecipeFactory {
                     if (!ing.isEmpty()) ings.add(ing);
                 }
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new HazeBushDyeRecipe(group, CraftingBookCategory.MISC, result, ings));
+            }
+            case "jar_contents_copy" -> {
+                NonNullList<Ingredient> ings = NonNullList.create();
+                for (String s : cr.ingredients()) {
+                    Ingredient ing = parseIngredient(s);
+                    if (ing.isEmpty()) return null;
+                    ings.add(ing);
+                }
+                return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new JarContentsCopyRecipe(group, CraftingBookCategory.MISC, result, ings));
             }
             case "shapeless" -> {
                 NonNullList<Ingredient> ings = NonNullList.create();

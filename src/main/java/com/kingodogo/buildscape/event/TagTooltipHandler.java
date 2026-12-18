@@ -44,6 +44,24 @@ public class TagTooltipHandler {
                 com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, tooltips::add);
             }
 
+            com.kingodogo.buildscape.rewards.RewardDefinition rewardDef =
+                    com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack);
+            if (rewardDef != null) {
+                boolean unlocked = com.kingodogo.buildscape.rewards.PlayerUnlockManager
+                        .clientCanAccessItemId(rewardDef.itemId());
+                if (rewardDef.devOnly()) {
+                    tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
+                            unlocked ? "DEV Reward (Unlocked)" : "DEV-Only Reward (Locked)")
+                            .withStyle(unlocked ? net.minecraft.ChatFormatting.LIGHT_PURPLE
+                                    : net.minecraft.ChatFormatting.RED));
+                } else {
+                    tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
+                            unlocked ? "Insider Reward (Unlocked)" : "Locked Reward — Redeem in Buildscape Config -> Rewards")
+                            .withStyle(unlocked ? net.minecraft.ChatFormatting.GREEN
+                                    : net.minecraft.ChatFormatting.RED));
+                }
+            }
+
             if (stack.getItem() instanceof FestiveStockingItem) {
                 CompoundTag tag = Services.PLATFORM.getCustomData(stack, false);
                 if (tag != null) {

@@ -1,6 +1,9 @@
 package com.kingodogo.buildscape.mixin;
 
+import com.kingodogo.buildscape.event.ModCommonEvents;
 import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
+import com.kingodogo.buildscape.rewards.RewardRegistry;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ResultContainer;
@@ -23,10 +26,16 @@ public abstract class SlotPickupGuardMixin {
 
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
     private void buildscape$guardLockedCraftingPickup(Player player, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof ResultSlot || this.container instanceof ResultContainer) {
-            ItemStack stack = this.getItem();
-            if (!stack.isEmpty() && !PlayerUnlockManager.canCraftItem(player, stack)) {
-                cir.setReturnValue(false);
+        ItemStack stack = this.getItem();
+        if (stack.isEmpty() || RewardRegistry.getByItemStack(stack) == null) {
+            return;
+        }
+        boolean isResult = (Object) this instanceof ResultSlot || this.container instanceof ResultContainer;
+        boolean isExternalContainer = player != null && this.container != player.getInventory();
+        if ((isResult || isExternalContainer) && !PlayerUnlockManager.canCraftItem(player, stack)) {
+            cir.setReturnValue(false);
+            if (isExternalContainer && player instanceof ServerPlayer serverPlayer) {
+                ModCommonEvents.sendLockedRewardActionBar(serverPlayer, stack);
             }
         }
     }

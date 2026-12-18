@@ -1,0 +1,36 @@
+package com.kingodogo.buildscape.mixin;
+
+import com.kingodogo.buildscape.event.ModCommonEvents;
+import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
+import com.kingodogo.buildscape.rewards.RewardRegistry;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Player.class)
+public abstract class ItemFrameRewardGuardMixin {
+
+    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
+    private void buildscape$guardLockedRewardItemFrame(Entity target, CallbackInfo ci) {
+        if (!(target instanceof ItemFrame frame)) {
+            return;
+        }
+        ItemStack framed = frame.getItem();
+        if (framed.isEmpty() || RewardRegistry.getByItemStack(framed) == null) {
+            return;
+        }
+        Player self = (Player) (Object) this;
+        if (!PlayerUnlockManager.canHoldOrPlaceDevItem(self, framed)) {
+            ci.cancel();
+            if (self instanceof ServerPlayer serverPlayer) {
+                ModCommonEvents.sendLockedRewardActionBar(serverPlayer, framed);
+            }
+        }
+    }
+}

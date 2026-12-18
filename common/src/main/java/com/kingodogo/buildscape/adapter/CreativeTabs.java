@@ -36,6 +36,7 @@ public final class CreativeTabs {
             NonNullList<ItemStack> raw = NonNullList.create();
             Set<Item> added = new HashSet<>();
             for (String id : orderedIds) {
+                if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)) continue;
                 ResourceLocation key = new ResourceLocation("buildscape", id);
                 Item item = Registry.ITEM.containsKey(key) ? Registry.ITEM.get(key) : modItems.get(id);
                 if (item != null && added.add(item)) {
@@ -56,6 +57,7 @@ public final class CreativeTabs {
             for (ItemStack stack : raw) {
                 ResourceLocation id = Registry.ITEM.getKey(stack.getItem());
                 if (id != null && ("buildscape".equals(id.getNamespace())
+                        && com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id.getPath())
                         || stack.is(Items.FIREWORK_STAR) || stack.is(Items.FIREWORK_ROCKET))) stacks.add(stack);
             }
         }

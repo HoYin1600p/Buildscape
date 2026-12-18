@@ -30,6 +30,9 @@ public abstract class SlotPickupGuardMixin {
         if (stack.isEmpty() || RewardRegistry.getByItemStack(stack) == null) {
             return;
         }
+        if (player != null && player.level().isClientSide()) {
+            PlayerUnlockManager.checkForRemoteUpdatesIfStale();
+        }
         boolean isResult = (Object) this instanceof ResultSlot || this.container instanceof ResultContainer;
         boolean isExternalContainer = player != null && this.container != player.getInventory();
         if ((isResult || isExternalContainer) && !PlayerUnlockManager.canCraftItem(player, stack)) {

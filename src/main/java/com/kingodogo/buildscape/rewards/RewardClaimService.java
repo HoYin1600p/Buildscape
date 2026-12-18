@@ -114,6 +114,7 @@ public final class RewardClaimService {
             if (res.catalog() != null && RewardRegistry.applyRemoteCatalog(res.catalog())) {
                 PlayerUnlockManager.invalidateCreativeTabsCache();
             }
+            PlayerUnlockManager.noteRemoteStateVersion(res.stateVersion());
             boolean dev = res.isDev() || RewardRegistry.isCoreDev(uuid);
             PlayerUnlockManager.updateClientState(res.unlocks(), res.devUnlocks(), dev);
             return new ClaimOutcome(true, "Unlocks refreshed (" + res.unlocks().size() + " claimed).", List.of());

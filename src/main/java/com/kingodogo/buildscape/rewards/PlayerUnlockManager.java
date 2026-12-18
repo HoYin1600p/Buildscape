@@ -43,7 +43,12 @@ public final class PlayerUnlockManager {
 
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
     private static final Object CACHE_LOCK = new Object();
+    private static final long VERSION_CHECK_INTERVAL_MS = 20_000L;
     private static volatile PlayerUnlockState clientState = PlayerUnlockState.EMPTY;
+    private static volatile String lastKnownStateVersion;
+    private static volatile long lastVersionCheckMs;
+    private static final java.util.concurrent.atomic.AtomicBoolean VERSION_CHECK_IN_FLIGHT =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public static final class PlayerUnlockState {
         public static final PlayerUnlockState EMPTY = new PlayerUnlockState(Set.of(), Set.of(), false, 0L);
@@ -103,6 +108,40 @@ public final class PlayerUnlockManager {
 
     public static PlayerUnlockState getClientState() {
         return clientState;
+    }
+
+    public static void noteRemoteStateVersion(String version) {
+        if (version != null && !version.isBlank()) {
+            lastKnownStateVersion = version.trim();
+        }
+    }
+
+    public static void checkForRemoteUpdatesIfStale() {
+        if (!Services.PLATFORM.hasCurrentUser()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastVersionCheckMs < VERSION_CHECK_INTERVAL_MS) {
+            return;
+        }
+        if (!VERSION_CHECK_IN_FLIGHT.compareAndSet(false, true)) {
+            return;
+        }
+        lastVersionCheckMs = now;
+        RewardApiClient.getInstance().fetchStateVersion().whenComplete((remoteVersion, ex) -> {
+            try {
+                if (ex == null && remoteVersion != null && !remoteVersion.isBlank()) {
+                    String trimmed = remoteVersion.trim();
+                    String prev = lastKnownStateVersion;
+                    if (prev == null || !prev.equals(trimmed)) {
+                        lastKnownStateVersion = trimmed;
+                        RewardClaimService.refreshUnlocksAsync();
+                    }
+                }
+            } finally {
+                VERSION_CHECK_IN_FLIGHT.set(false);
+            }
+        });
     }
 
     public static void updateClientState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
@@ -212,6 +251,10 @@ public final class PlayerUnlockManager {
             }
             if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
                 invalidateCreativeTabsCache();
+            }
+            if (Services.PLATFORM.hasCurrentUser()
+                    && uuid.toString().equalsIgnoreCase(Services.PLATFORM.getCurrentUserUuid())) {
+                noteRemoteStateVersion(result.stateVersion());
             }
             boolean isDev = result.isDev() || RewardRegistry.isCoreDev(uuid);
             PlayerUnlockState updated = new PlayerUnlockState(

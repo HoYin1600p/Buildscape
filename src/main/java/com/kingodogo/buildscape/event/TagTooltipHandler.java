@@ -47,6 +47,7 @@ public class TagTooltipHandler {
             com.kingodogo.buildscape.rewards.RewardDefinition rewardDef =
                     com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack);
             if (rewardDef != null) {
+                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
                 boolean alreadyTagged = tooltips.stream().anyMatch(c -> {
                     String s = c.getString();
                     return s.startsWith("Insider Reward") || s.startsWith("Locked Reward")

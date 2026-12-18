@@ -65,6 +65,7 @@ public final class RewardApiClient {
             Set<String> devUnlocks,
             boolean isDev,
             List<RewardDefinition> catalog,
+            String stateVersion,
             String errorCode,
             String errorMessage
     ) {}
@@ -180,7 +181,7 @@ public final class RewardApiClient {
     public CompletableFuture<UnlocksResult> fetchUnlocks(UUID uuid, String username) {
         if (uuid == null) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, "INVALID_REQUEST", "UUID required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required."));
         }
         StringBuilder urlBuilder = new StringBuilder(resolveBaseUrl())
                 .append("/unlocks?uuid=").append(encode(uuid.toString()));
@@ -190,7 +191,7 @@ public final class RewardApiClient {
         String url = urlBuilder.toString();
         if (!isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, "INSECURE_URL", "HTTPS is required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required."));
         }
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -209,15 +210,39 @@ public final class RewardApiClient {
                         Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
                         boolean isDev = getBool(obj, "isDev", false);
                         List<RewardDefinition> catalog = getCatalog(obj);
-                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, null, null);
+                        String stateVersion = getString(obj, "stateVersion");
+                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null);
                     }
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null,
+                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
                             getString(obj, "code"), getString(obj, "error"));
                 })
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, "OFFLINE", ex.getMessage());
+                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "OFFLINE", ex.getMessage());
                 });
+    }
+
+    public CompletableFuture<String> fetchStateVersion() {
+        String url = resolveBaseUrl() + "/version";
+        if (!isAllowedUrl(url)) {
+            return CompletableFuture.completedFuture(null);
+        }
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(5))
+                .header("Accept", "application/json")
+                .header("User-Agent", "BuildScape-Mod/1.0")
+                .GET()
+                .build();
+        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(res -> {
+                    JsonObject obj = parseJsonObject(res.body());
+                    if (res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", true)) {
+                        return getString(obj, "version");
+                    }
+                    return null;
+                })
+                .exceptionally(ex -> null);
     }
 
     private static String encode(String value) {

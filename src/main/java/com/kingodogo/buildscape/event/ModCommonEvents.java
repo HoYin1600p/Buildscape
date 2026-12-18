@@ -76,15 +76,19 @@ public final class ModCommonEvents {
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null) return InteractionResult.PASS;
         ItemStack rewardHeld = player.getItemInHand(hand);
-        if (com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(rewardHeld) != null
-                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, rewardHeld)) {
-            if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                sendLockedRewardActionBar(serverPlayer, rewardHeld);
-                if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(rewardHeld)) {
-                    stripUnauthorizedDevItems(serverPlayer);
-                }
+        if (com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(rewardHeld) != null) {
+            if (level.isClientSide()) {
+                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
             }
-            return InteractionResult.FAIL;
+            if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, rewardHeld)) {
+                if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                    sendLockedRewardActionBar(serverPlayer, rewardHeld);
+                    if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(rewardHeld)) {
+                        stripUnauthorizedDevItems(serverPlayer);
+                    }
+                }
+                return InteractionResult.FAIL;
+            }
         }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
@@ -578,12 +582,16 @@ public final class ModCommonEvents {
                 || target instanceof net.minecraft.world.entity.decoration.ArmorStand) {
             ItemStack held = player.getItemInHand(hand);
             if (!held.isEmpty()
-                    && com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(held) != null
-                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
-                if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-                    sendLockedRewardActionBar(sp, held);
+                    && com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(held) != null) {
+                if (level.isClientSide()) {
+                    com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
                 }
-                return InteractionResult.FAIL;
+                if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
+                    if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                        sendLockedRewardActionBar(sp, held);
+                    }
+                    return InteractionResult.FAIL;
+                }
             }
         }
         if (player instanceof ServerPlayer serverPlayer) {

@@ -41,7 +41,7 @@ public final class FluidConduitSupply {
                 if (exit == Direction.UP || !HollowLogBlock.isOpenEnd(pipe, exit)) continue;
                 Fluid suppliedFluid = HollowPipeBlock.getContainedFluid(pipe, level.getBlockEntity(pipePos));
                 if (suppliedFluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-                if (!(flowingFluid == suppliedFluid) && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(flowingFluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(suppliedFluid))) continue;
+                if (!flowingFluid.isSame(suppliedFluid) && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(flowingFluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(suppliedFluid))) continue;
                 if (!wallPasser.canPass(direction, pos, state, pipePos, pipe)) continue;
                 if (direction == Direction.UP) return flowingFluid.getFlowing(8);
                 amount = Math.max(amount, 7);
@@ -52,7 +52,7 @@ public final class FluidConduitSupply {
             var flow = entity.getPipeFlowState();
             if (flow == null || !flow.hasFluid()) continue;
             Fluid suppliedFluid = WorldPipeTopologyAccess.fluidById(flow.getFluidId());
-            if (!(flowingFluid == suppliedFluid) && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(flowingFluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(suppliedFluid))) continue;
+            if (!flowingFluid.isSame(suppliedFluid) && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(flowingFluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(suppliedFluid))) continue;
             int supply = PipeOutletWater.amount(pipe, flow, direction.getOpposite());
             if (supply == 0 || !wallPasser.canPass(direction, pos, state, pipePos, pipe)) continue;
             if (direction == Direction.UP) return flowingFluid.getFlowing(8);

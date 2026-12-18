@@ -386,11 +386,9 @@ public final class ModCommonEvents {
         LAST_LOCKED_REWARD_MSG_MS.put(player.getUUID(), now);
         boolean devOnly = stack != null && !stack.isEmpty() && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(stack);
         String msg = devOnly
-                ? "\u00a7cDEV-only item \u2014 not unlocked."
-                : "\u00a7cLocked reward \u2014 unlock in Buildscape Config -> Rewards.";
-        com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(player,
-                new com.kingodogo.buildscape.network.ActionBarMessagePacket(
-                        com.kingodogo.buildscape.util.ComponentHelper.literal(msg)));
+                ? "\u00a7cDEV-only item: not unlocked."
+                : "\u00a7cLocked reward: unlock in Buildscape Config -> Rewards.";
+        Services.PLATFORM.sendActionBarMessage(player, com.kingodogo.buildscape.util.ComponentHelper.literal(msg));
     }
 
     private static void stripUnauthorizedDevItems(ServerPlayer player) {

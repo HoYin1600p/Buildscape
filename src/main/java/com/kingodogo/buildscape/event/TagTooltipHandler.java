@@ -47,18 +47,25 @@ public class TagTooltipHandler {
             com.kingodogo.buildscape.rewards.RewardDefinition rewardDef =
                     com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack);
             if (rewardDef != null) {
-                boolean unlocked = com.kingodogo.buildscape.rewards.PlayerUnlockManager
-                        .clientCanAccessItemId(rewardDef.itemId());
-                if (rewardDef.devOnly()) {
-                    tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
-                            unlocked ? "DEV Reward (Unlocked)" : "DEV-Only Reward (Locked)")
-                            .withStyle(unlocked ? net.minecraft.ChatFormatting.LIGHT_PURPLE
-                                    : net.minecraft.ChatFormatting.RED));
-                } else {
-                    tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
-                            unlocked ? "Insider Reward (Unlocked)" : "Locked Reward — Redeem in Buildscape Config -> Rewards")
-                            .withStyle(unlocked ? net.minecraft.ChatFormatting.GREEN
-                                    : net.minecraft.ChatFormatting.RED));
+                boolean alreadyTagged = tooltips.stream().anyMatch(c -> {
+                    String s = c.getString();
+                    return s.startsWith("Insider Reward") || s.startsWith("Locked Reward")
+                            || s.startsWith("DEV Reward") || s.startsWith("DEV-Only Reward");
+                });
+                if (!alreadyTagged) {
+                    boolean unlocked = com.kingodogo.buildscape.rewards.PlayerUnlockManager
+                            .clientCanAccessItemId(rewardDef.itemId());
+                    if (rewardDef.devOnly()) {
+                        tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
+                                unlocked ? "DEV Reward (Unlocked)" : "DEV-Only Reward (Locked)")
+                                .withStyle(unlocked ? net.minecraft.ChatFormatting.LIGHT_PURPLE
+                                        : net.minecraft.ChatFormatting.RED));
+                    } else {
+                        tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
+                                unlocked ? "Insider Reward (Unlocked)" : "Locked Reward: Redeem in Buildscape Config -> Rewards")
+                                .withStyle(unlocked ? net.minecraft.ChatFormatting.GREEN
+                                        : net.minecraft.ChatFormatting.RED));
+                    }
                 }
             }
 

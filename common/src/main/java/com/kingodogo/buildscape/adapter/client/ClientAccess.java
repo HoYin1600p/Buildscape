@@ -58,6 +58,23 @@ public final class ClientAccess {
     }
 
     private ClientAccess() {}
+
+    public static void renderHudScaledItem(Object graphics, ItemStack stack, int x, int y, float scale) {
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            GuiProvider.renderGuiItem(graphics, stack, x, y);
+            return;
+        }
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
+            gfx.pose().pushPose();
+            gfx.pose().translate(x, y, 0);
+            gfx.pose().scale(scale, scale, 1.0f);
+            try {
+                gfx.renderItem(stack, 0, 0);
+            } finally {
+                gfx.pose().popPose();
+            }
+        }
+    }
     private static final net.minecraft.resources.ResourceLocation BIRCH_PLANKS_121 = net.minecraft.resources.ResourceLocation.tryParse("minecraft:textures/block/birch_planks.png");
     private static final int COLOR_MAX_SAMPLES = 32;
 
@@ -148,6 +165,21 @@ public final class ClientAccess {
 
     public static boolean hasCurrentUser() {
         return net.minecraft.client.Minecraft.getInstance().getUser() != null;
+    }
+
+    public static Object getMinecraftSessionService() {
+        return net.minecraft.client.Minecraft.getInstance().getMinecraftSessionService();
+    }
+
+    /** Compiled replacement for reflecting CreativeModeTabs.CACHED_PARAMETERS (not resolvable in remapped runtimes). */
+    public static void invalidateCreativeTabsCache() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.client.multiplayer.ClientPacketListener connection = mc.getConnection();
+        if (connection == null) return;
+        boolean operator = mc.player != null && mc.player.canUseGameMasterBlocks();
+        // Rebuild with the opposite permission flag so the cached parameters no longer match; the creative screen
+        // asks for the real parameters when it opens and rebuilds the tabs (re-running their item filters) then.
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(connection.enabledFeatures(), !operator, connection.registryAccess());
     }
 
     public static String getCurrentUserUuid() {

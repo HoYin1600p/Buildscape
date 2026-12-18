@@ -40,13 +40,13 @@ class DedicatedServerAdapterSafetyTest {
     @Test
     void compiledNeoForgeServerAdaptersDoNotForceClientVerification() throws IOException {
         // Common's test runtime does not include loader classes. Inspect the loader's actual
-        // output after :neoforge:1.21.1:compileJava/build, without adding loader dependencies.
-        Path root = Path.of("").toAbsolutePath();
-        while (root != null && !Files.isDirectory(root.resolve("neoforge/1.21.1"))) root = root.getParent();
-        assertNotNull(root, "Cannot locate repository from the test working directory");
-        Path output = root.resolve("neoforge/1.21.1/build/classes/java/main/com/kingodogo/buildscape");
+        // output (build/<minecraft>/neoforge/classes), once this version's NeoForge target has been compiled.
+        String templateRoot = System.getProperty("templateRoot");
+        assertNotNull(templateRoot, "Cannot locate repository from the test system properties");
+        Path output = Path.of(templateRoot).resolve("build").resolve(System.getProperty("buildscape.targetMinecraft"))
+                .resolve("neoforge/classes/java/main/com/kingodogo/buildscape");
         assumeTrue(Files.isRegularFile(output.resolve("platform/NeoForgePlatformAdapter.class")),
-                "Build NeoForge 1.21.1 before running the loader bytecode audit");
+                "Build this version's NeoForge target before running the loader bytecode audit");
         List<String> problems = new ArrayList<>();
         for (String name : List.of("platform/NeoForgePlatformAdapter", "registry/NeoForgeRegistryAdapter")) {
             Path file = output.resolve(name + ".class");

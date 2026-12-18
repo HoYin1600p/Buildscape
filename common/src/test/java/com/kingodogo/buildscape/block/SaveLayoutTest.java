@@ -22,6 +22,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class SaveLayoutTest {
     @BeforeAll
     static void bootstrap() { TestBootstrap.initialize(); }

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class GlassJarRenderStateTest {
     @Test void liquidNeverExtendsOutsideTheJarAndXpUsesItsOwnCapacity() {
         assertEquals(0.07F, GlassJarRenderer.fillHeight(-1, 16), 0.00001F);

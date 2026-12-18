@@ -16,6 +16,7 @@ import java.util.Set;
 import static com.kingodogo.buildscape.adapter.fluid.ExperienceCauldronInteractions.Transfer.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class ExperienceFluidTest {
     // Read Buildscape's own files: the vanilla jar on the test classpath has
     // resources at the same paths (data/minecraft/tags/fluid/water.json).

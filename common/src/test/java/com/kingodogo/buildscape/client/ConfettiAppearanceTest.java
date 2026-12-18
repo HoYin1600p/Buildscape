@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class ConfettiAppearanceTest {
     @Test void aBurstCanSelectEveryPackagedShapeWithoutAgeBasedSelection() throws Exception {
         Path assets = Path.of(System.getProperty("buildscape.mainResources")).resolve("assets/buildscape");

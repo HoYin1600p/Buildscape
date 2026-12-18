@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class VanillaReplacementAliasesTest {
     @Test
     void everyReplacementExistsInTheCorrespondingVanillaRegistry() {

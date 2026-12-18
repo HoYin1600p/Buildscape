@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * keys of the mod's sounds. The mod registers no enchantments and no mob effects, so those have nothing to check.
  */
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
+@org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
 class TranslationKeysTest {
     private static final Path MAIN_RESOURCES = Path.of(System.getProperty("buildscape.mainResources"));
     private static final Path LANG = MAIN_RESOURCES.resolve("assets/buildscape/lang/en_us.json");
@@ -145,8 +146,9 @@ class TranslationKeysTest {
         }
         // Retained inventory after the two vanilla replacement passes. Exact counts
         // catch accidental omissions while allowing the intentionally removed items.
-        assertEquals(2922 + addedItems, itemCount, "expected the retained item list plus haze bushes and ice crystal");
-        assertEquals(2876 + addedBlockItems, blockItems, "expected the retained block item list plus new content");
+        // 3565 = the 2922 retained items plus the 643 added since (vertical stairs, stacked cakes, ice variants, ...).
+        assertEquals(3565 + addedItems, itemCount, "expected the retained item list plus haze bushes and ice crystal");
+        assertEquals(3508 + addedBlockItems, blockItems, "expected the retained block item list plus new content");
 
         // Trophy blocks and their items use the block key (their block is built by the loader adapter, so check the key by id)
         for (TrophyDefinition trophy : Trophies.getAll()) {

@@ -1671,6 +1671,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isFestiveLamp()) {
+            props.lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 15 : 0);
             return new FestiveLampBlock(props);
         } else if (def.isBigOrnament()) {
             boolean tinted = def.isBigTintedOrnament();

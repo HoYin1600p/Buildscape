@@ -50,7 +50,8 @@ public class SulfurCubeArchetypesTest {
                 assertFalse(values.isEmpty(), "values array must not be empty in " + tagFile);
 
                 for (JsonElement elem : values) {
-                    String itemId = elem.getAsString();
+                    // Optional entries are written as {"id": ..., "required": false}.
+                    String itemId = elem.isJsonObject() ? elem.getAsJsonObject().get("id").getAsString() : elem.getAsString();
                     assertTrue(itemId.startsWith("buildscape:"), "Item ID must start with buildscape: " + itemId);
                     String simpleName = itemId.substring("buildscape:".length());
 

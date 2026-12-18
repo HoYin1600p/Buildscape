@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * build them from the mod's own definitions.
  */
 public class Services {
-    public static boolean isVersionCluster(String cluster) { return false; }
+    public static boolean isVersionCluster(String cluster) { return "minecraft262".equals(cluster); }
 
     /** Block registrations in registration order, filled when ModBlocks initialises. */
     public static final List<RegistrySupplier<?>> REGISTERED_BLOCKS = Collections.synchronizedList(new ArrayList<>());
@@ -30,6 +30,11 @@ public class Services {
 
     public static final IPlatformAdapter PLATFORM = (IPlatformAdapter) Proxy.newProxyInstance(
             Services.class.getClassLoader(), new Class<?>[]{IPlatformAdapter.class}, (proxy, method, args) -> {
+                // Registry actions run directly: blocks are constructed through the same wrapper at runtime.
+                if (method.getName().equals("wrapRegistryAction")) {
+                    ((Runnable) args[0]).run();
+                    return null;
+                }
                 // Item properties get their registry id (and so their description key) exactly as the 26.x adapter does it.
                 if (method.getName().equals("prepareItemProperties")) {
                     return com.kingodogo.buildscape.adapter.PlatformAdapterBase.itemProperties(
@@ -103,7 +108,10 @@ public class Services {
                     }
                 }
             });
-    public static final IBlockFactory BLOCK_FACTORY = inert(IBlockFactory.class);
+    public static final IBlockFactory BLOCK_FACTORY = (IBlockFactory) Proxy.newProxyInstance(
+            Services.class.getClassLoader(), new Class<?>[]{IBlockFactory.class},
+            (proxy, method, args) -> method.getName().equals("versionCluster")
+                    ? "minecraft262" : defaultValue(method.getReturnType()));
     public static final com.kingodogo.buildscape.network.IPacketFactory PACKET_FACTORY =
             inert(com.kingodogo.buildscape.network.IPacketFactory.class);
 

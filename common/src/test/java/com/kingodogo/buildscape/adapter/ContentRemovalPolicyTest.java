@@ -29,7 +29,7 @@ class ContentRemovalPolicyTest {
                 assertTrue(ids.add(removal.id()), "Duplicate removal ID in " + cluster + ": " + removal.id());
             }
         }
-        assertTrue(ContentRemovalPolicy.removals("minecraft1182").isEmpty());
+        assertEquals(ContentRemovalPolicy.MINECRAFT_1182, ContentRemovalPolicy.removals("minecraft1182"));
     }
 
     @Test
@@ -55,7 +55,7 @@ class ContentRemovalPolicyTest {
         expected.add(new VanillaReplacementAliases.Alias("buildscape:mangrove_boat", "minecraft:boat", false, false, true));
         assertEquals(expected, VanillaReplacementAliases.forCluster("minecraft1211"));
         assertSame(VanillaReplacementAliases.ALL, VanillaReplacementAliases.forCluster("minecraft262"));
-        assertTrue(VanillaReplacementAliases.forCluster("minecraft1182").isEmpty());
+        assertEquals(1, VanillaReplacementAliases.forCluster("minecraft1182").size());
     }
 
     @Test
@@ -65,16 +65,18 @@ class ContentRemovalPolicyTest {
             assertFalse(ContentRemovalPolicy.removes("minecraft1211", path), path);
             assertTrue(ContentRemovalPolicy.removes("minecraft262", path), path);
         }
-        assertFalse(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
+        assertTrue(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "buildscape:pink_petal"));
-        assertFalse(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
+        assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
     }
 
     @Test
-    void copperRodIsOnlyRetiredFromTheModernCluster() {
-        assertTrue(ContentRemovalPolicy.removals("minecraft262").stream()
-                .anyMatch(removal -> removal.id().equals("buildscape:copper_rod")));
+    void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
+        for (String cluster : List.of("minecraft1182", "minecraft1201", "minecraft1211", "minecraft262")) {
+            assertTrue(ContentRemovalPolicy.removals(cluster).stream()
+                    .anyMatch(removal -> removal.id().equals("buildscape:copper_rod")), cluster);
+        }
         assertTrue(ContentRemovalPolicy.removals("minecraft1211").stream()
-                .noneMatch(removal -> removal.id().equals("buildscape:copper_rod")));
+                .noneMatch(removal -> removal.id().equals("buildscape:waxed_copper_rod")));
     }
 }

@@ -16,10 +16,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Registers the copper rod block states with the vanilla lightning rod point of interest. */
+/** Registers the retained copper rod block states with the vanilla lightning rod point of interest. */
 public final class CopperRodPoi {
     private static final String[] ROD_IDS = {
-            "copper_rod", "waxed_copper_rod", "exposed_copper_rod", "waxed_exposed_copper_rod", "weathered_copper_rod",
+            "waxed_copper_rod", "exposed_copper_rod", "waxed_exposed_copper_rod", "weathered_copper_rod",
             "waxed_weathered_copper_rod", "oxidized_copper_rod", "waxed_oxidized_copper_rod"
     };
     private static boolean registered;

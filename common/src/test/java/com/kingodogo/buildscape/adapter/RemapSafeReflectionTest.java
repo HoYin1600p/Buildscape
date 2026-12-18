@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class RemapSafeReflectionTest {
+public class RemapSafeReflectionTest {
     // Ban member enumeration too: selecting a remapped member by its name inside
     // a fallback loop is just as unsafe as getDeclaredMethod("mojangName").
     private static final Pattern LOOKUP = Pattern.compile(
@@ -25,24 +25,28 @@ class RemapSafeReflectionTest {
     // here, with a comment explaining why it cannot target Minecraft/Forge members.
     private static final Map<String, Set<String>> ALLOWED_LOOKUPS = Map.of();
 
-    static Path commonRoot() {
-        Path config = Path.of(System.getProperty("buildscape.minecraft1182MixinConfig",
-                "src/1.18.2/resources/buildscape.mixins.json")).toAbsolutePath();
-        return config.getParent().getParent().getParent().getParent();
+    public static Path commonRoot() {
+        String fromProp = System.getProperty("templateRoot");
+        if (fromProp != null && !fromProp.isBlank()) return Path.of(fromProp);
+        Path cur = Path.of("").toAbsolutePath();
+        while (cur != null && !Files.exists(cur.resolve("targets.json"))) {
+            cur = cur.getParent();
+        }
+        return cur != null ? cur : Path.of("").toAbsolutePath();
     }
 
     @Test
     void production1182SourcesContainNoUnapprovedReflectiveLookups() throws IOException {
         Path common = commonRoot();
         List<Path> sources = new ArrayList<>();
-        for (String root : List.of("src/1.18.2")) {
+        for (String root : List.of("versions/1.19.2/common/src/main/java")) {
             Path directory = common.resolve(root);
             assertTrue(Files.isDirectory(directory), "Missing scan root: " + directory);
             try (var paths = Files.walk(directory)) {
                 sources.addAll(paths.filter(path -> path.toString().endsWith(".java")).toList());
             }
         }
-        sources.add(common.resolve("src/main/java/com/kingodogo/buildscape/menu/MenuTypeBridge.java"));
+        sources.add(common.resolve("shared/src/main/java/com/kingodogo/buildscape/menu/MenuTypeBridge.java"));
         List<String> failures = new ArrayList<>();
         for (Path path : sources) {
             String relative = common.relativize(path).toString().replace('\\', '/');

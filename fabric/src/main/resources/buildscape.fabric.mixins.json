@@ -6,6 +6,7 @@
   "refmap": "buildscape.fabric.refmap.json",
   "mixins": [
     "AdvancementCompletionMixin",
+    "RegistryAliasMixin",
     "AnvilUpdateMixin",
     "BlockPlacementMixin",
     "DoublePlantPlacementMixin",
@@ -26,7 +27,6 @@
     "ItemStackSizeAccessor",
     "ItemStackMaxSizeMixin",
     "LivingEntityLadderMixin",
-    "PoiMapAccessor",
     "RecipeManagerMixin",
     "BonemealMixin",
     "BeaconBlockEntityColorMixin",

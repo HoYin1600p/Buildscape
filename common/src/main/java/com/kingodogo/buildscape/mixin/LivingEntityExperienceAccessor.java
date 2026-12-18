@@ -14,8 +14,9 @@ public interface LivingEntityExperienceAccessor {
     @Accessor("lastHurtByPlayer")
     Player buildscape$getLastHurtByPlayer();
 
+    // 1.19 dropped the player parameter; the reward reads lastHurtByPlayer itself.
     @Invoker("getExperienceReward")
-    int buildscape$callGetExperienceReward(@Nullable Player player);
+    int buildscape$callGetExperienceReward();
 
     @Invoker("shouldDropExperience")
     boolean buildscape$callShouldDropExperience();

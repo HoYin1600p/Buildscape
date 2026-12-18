@@ -6,6 +6,7 @@ import com.kingodogo.buildscape.item.ModCreativeTabs;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
@@ -22,12 +23,15 @@ import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorTy
 import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.MissingMappingsEvent;
 import net.minecraftforge.registries.RegisterEvent;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -72,6 +76,28 @@ public final class ForgeRegistryAdapter extends BaseRegistryAdapter {
         bind(bus, TreeDecoratorType.class, Registry.TREE_DECORATOR_TYPES, null);
         bind(bus, FoliagePlacerType.class, Registry.FOLIAGE_PLACER_TYPES, null);
         bind(bus, TrunkPlacerType.class, Registry.TRUNK_PLACER_TYPES, null);
+        // Saved ids of retired Buildscape blocks and items load as their vanilla replacements.
+        MinecraftForge.EVENT_BUS.addListener((MissingMappingsEvent event) -> {
+            remapRetired(event.getAllMappings(Registry.BLOCK_REGISTRY), Registry.BLOCK, true);
+            remapRetired(event.getAllMappings(Registry.ITEM_REGISTRY), Registry.ITEM, false);
+        });
+    }
+
+    private static <T> void remapRetired(List<MissingMappingsEvent.Mapping<T>> mappings, Registry<T> registry,
+                                         boolean blocks) {
+        for (var mapping : mappings) {
+            T target = retiredReplacement(mapping.getKey(), registry, blocks);
+            if (target != null) mapping.remap(target);
+        }
+    }
+
+    private static <T> T retiredReplacement(ResourceLocation key, Registry<T> registry, boolean blocks) {
+        for (var alias : VanillaReplacementAliases.forCluster("minecraft1182")) {
+            if (!(blocks ? alias.block() : alias.item()) || !alias.source().equals(key.toString())) continue;
+            ResourceLocation target = new ResourceLocation(alias.target());
+            return registry.containsKey(target) ? registry.get(target) : null;
+        }
+        return null;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

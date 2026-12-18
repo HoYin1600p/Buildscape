@@ -56,8 +56,9 @@ class MixinTargetCompatibilityTest {
     );
 
     @Test
-    void allConfiguredTargetsMatchMinecraft1182() throws IOException {
-        Path configPath = Path.of(System.getProperty("buildscape.minecraft1182MixinConfig"));
+    void allConfiguredTargetsMatchMinecraft1192() throws IOException {
+        String sys = System.getProperty("buildscape.minecraft1192MixinConfig");
+        Path configPath = sys != null ? Path.of(sys) : com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot().resolve("versions/1.19.2/common/src/main/resources/buildscape.mixins.json");
         JsonObject config;
         try (var reader = Files.newBufferedReader(configPath)) {
             config = JsonParser.parseReader(reader).getAsJsonObject();
@@ -83,7 +84,7 @@ class MixinTargetCompatibilityTest {
         }
         audit.warnings.forEach(warning -> System.err.println("Optional mixin target warning: " + warning));
         assertTrue(count > 0, "No mixins were audited");
-        assertTrue(audit.failures.isEmpty(), "Minecraft 1.18.2 mixin mismatches (" + audit.failures.size()
+        assertTrue(audit.failures.isEmpty(), "Minecraft 1.19.2 mixin mismatches (" + audit.failures.size()
                 + "):\n" + String.join("\n", audit.failures));
     }
 

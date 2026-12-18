@@ -44,7 +44,7 @@ public final class SculkCatalystHandler {
             debug("death ineligible entity={} playerCredit={}", entity.getUUID(), player != null);
             return;
         }
-        int reward = experience.buildscape$callGetExperienceReward(player);
+        int reward = experience.buildscape$callGetExperienceReward();
         debug("XP read entity={} reward={}", entity.getUUID(), reward);
         if (reward <= 0) {
             return;

@@ -14,11 +14,6 @@ public interface PoiTypeAccessor {
     @Accessor("matchingStates")
     Set<BlockState> getMatchingStates();
 
-    @Accessor("ALL_STATES")
-    static Set<BlockState> getAllStates() {
-        throw new AssertionError();
-    }
-
     @Accessor("matchingStates")
     @Mutable
     void setMatchingStates(Set<BlockState> matchingStates);

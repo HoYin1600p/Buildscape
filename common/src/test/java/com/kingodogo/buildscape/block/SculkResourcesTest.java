@@ -37,8 +37,8 @@ class SculkResourcesTest {
 
     @Test
     void soundEventNamesMatchTheRegisteredSanitizedIds() throws Exception {
-        String source = Files.readString(resources().getParent().getParent().getParent()
-                .resolve("src/main/java/com/kingodogo/buildscape/sound/ModSounds.java"));
+        String source = Files.readString(com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot()
+                .resolve("shared/src/main/java/com/kingodogo/buildscape/sound/ModSounds.java"));
         for (String dotted : new String[]{"block.sculk_catalyst.bloom", "block.sculk.spread", "block.sculk.charge"}) {
             assertTrue(source.contains("registerLegacySound(\"" + dotted + "\")"), dotted);
         }
@@ -59,7 +59,6 @@ class SculkResourcesTest {
     }
 
     private static Path resources() {
-        return Path.of(System.getProperty("buildscape.minecraft1182MixinConfig", "src/1.18.2/resources/buildscape.mixins.json"))
-                .toAbsolutePath().getParent();
+        return com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot().resolve("versions/1.19.2/common/src/main/resources");
     }
 }

@@ -3,11 +3,10 @@
   "pools": [
     {
       "rolls": 1,
-      "bonus_rolls": 0,
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:copper_rod"
+          "name": "buildscape:polished_blackstone_vertical_stairs"
         }
       ],
       "conditions": [

@@ -57,6 +57,23 @@ public final class ClientAccess {
     }
 
     private ClientAccess() {}
+
+    public static void renderHudScaledItem(Object graphics, ItemStack stack, int x, int y, float scale) {
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            GuiProvider.renderGuiItem(graphics, stack, x, y);
+            return;
+        }
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
+            gfx.pose().pushPose();
+            gfx.pose().translate(x, y, 0);
+            gfx.pose().scale(scale, scale, 1.0f);
+            try {
+                gfx.renderItem(stack, 0, 0);
+            } finally {
+                gfx.pose().popPose();
+            }
+        }
+    }
     public static void handleOnClientThread(com.kingodogo.buildscape.network.CommonPacket packet, Player player) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         mc.execute(() -> packet.handle(player != null ? player : mc.player));

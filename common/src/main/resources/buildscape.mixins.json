@@ -85,7 +85,6 @@
     "ScreenMixin",
     "SignRendererMixin",
     "ThrownTridentRendererMixin",
-    "client.AdvancementsScreenMixin",
     "client.AdvancementsScreenLegacyScrollMixin",
     "client.ClientTooltipComponentMixin",
     "client.FireworkRocketContextMixin",

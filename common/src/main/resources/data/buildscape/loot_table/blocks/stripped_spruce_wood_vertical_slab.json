@@ -6,7 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:stripped_spruce_wood_vertical_slab"
+          "name": "buildscape:stripped_spruce_wood_vertical_slab",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "condition": {
+              "type": "minecraft:match_block",
+              "blocks": "buildscape:stripped_spruce_wood_vertical_slab",
+              "state": {
+                "type": "double"
+              }
+            },
+            "count": 2,
+            "add": false
+          }
         }
       ],
       "condition": {

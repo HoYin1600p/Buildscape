@@ -10,37 +10,31 @@
             {
               "type": "minecraft:item",
               "name": "buildscape:cyan_star",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "buildscape:cyan_star",
-                  "properties": {
-                    "shape": "classic"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "buildscape:cyan_star",
+                "state": {
+                  "shape": "classic"
                 }
-              ]
+              }
             },
             {
               "type": "minecraft:item",
               "name": "buildscape:cyan_star",
-              "functions": [
-                {
-                  "function": "minecraft:copy_state",
-                  "block": "buildscape:cyan_star",
-                  "properties": [
-                    "shape"
-                  ]
-                }
-              ]
+              "modifier": {
+                "type": "minecraft:copy_state",
+                "block": "buildscape:cyan_star",
+                "properties": [
+                  "shape"
+                ]
+              }
             }
           ]
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

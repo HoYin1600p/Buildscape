@@ -3,6 +3,9 @@ package com.kingodogo.buildscape.client.renderer;
 import com.kingodogo.buildscape.block.HollowLogBlock;
 import com.kingodogo.buildscape.block.HollowLogBlockEntity;
 import com.kingodogo.buildscape.block.HollowPipeBlock;
+import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.block.hollow.HollowLogDisplayHandler;
+import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
 import com.kingodogo.buildscape.pipe.transport.BubbleColumnState;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
 import com.kingodogo.buildscape.platform.Services;
@@ -12,9 +15,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -45,10 +50,15 @@ public class HollowLogBlockEntityRenderer {
         int light = (level != null) ? Services.PLATFORM.getLightColor(level, pos) : combinedLight;
 
         BlockState decoration = blockEntity.getDecorationState();
+        HollowLogArmorStandData standData = blockEntity.getArmorStandData();
+        ItemStack displayItem = blockEntity.getDisplayItem();
+        HollowLogRenderConfig renderConfig = blockEntity.getRenderConfig();
         BlockState glassNeg = blockEntity.getGlassCoverNeg();
         BlockState glassPos = blockEntity.getGlassCoverPos();
 
-        boolean hasDecoration = decoration != null && !decoration.isAir();
+        boolean hasBlockDec = decoration != null && !decoration.isAir();
+        boolean hasArmorStand = standData != null && standData.isPresent();
+        boolean hasDisplayItem = displayItem != null && !displayItem.isEmpty();
         boolean hasGlassNeg = (glassNeg != null && !glassNeg.isAir())
                 || (blockState.hasProperty(HollowLogBlock.HAS_GLASS_NEG) && blockState.getValue(HollowLogBlock.HAS_GLASS_NEG));
         boolean hasGlassPos = (glassPos != null && !glassPos.isAir())
@@ -60,28 +70,53 @@ public class HollowLogBlockEntityRenderer {
             renderLogFluid(level, pos, blockState, blockEntity, poseStack, bufferSource, light, combinedOverlay, hasGlassNeg, hasGlassPos);
         }
 
-        if (!hasDecoration && !hasGlassNeg && !hasGlassPos) {
+        if (!hasBlockDec && !hasArmorStand && !hasDisplayItem && !hasGlassNeg && !hasGlassPos) {
             return;
         }
 
-        if (hasDecoration) {
+        Direction.Axis axis = blockState.hasProperty(HollowLogBlock.AXIS) ? blockState.getValue(HollowLogBlock.AXIS) : Direction.Axis.Y;
+        int interiorLight = HollowLogDisplayHandler.resolveInteriorLight(level, pos, blockState, light);
+        int displayLight = renderConfig.resolveLight(interiorLight);
+
+        if (hasBlockDec) {
             poseStack.pushPose();
-            if (decoration.getBlock() instanceof FlowerPotBlock) {
-                poseStack.translate(0.5D, 0.125D, 0.5D);
-                poseStack.scale(0.85F, 0.85F, 0.85F);
-                poseStack.translate(-0.5D, 0.0D, -0.5D);
-                renderBlockState(decoration, pos, level, poseStack, bufferSource, light, combinedOverlay);
-            } else if (decoration.getBlock() instanceof HollowLogBlock) {
-                renderBlockState(decoration, pos, level, poseStack, bufferSource, light, combinedOverlay);
+            if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+                float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                HollowLogDisplayHandler.applyAmethystTransform(poseStack,
+                        decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
             } else {
-                poseStack.translate(0.0625D, 0.0625D, 0.0625D);
-                poseStack.scale(0.875F, 0.875F, 0.875F);
-                renderBlockState(decoration, pos, level, poseStack, bufferSource, light, combinedOverlay);
+                float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
+                renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
             }
+            renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
             poseStack.popPose();
         }
 
-        Direction.Axis axis = blockState.hasProperty(HollowLogBlock.AXIS) ? blockState.getValue(HollowLogBlock.AXIS) : Direction.Axis.Y;
+        if (hasArmorStand && level != null) {
+            ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
+            if (stand != null) {
+                poseStack.pushPose();
+                renderConfig.applyTransform(poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
+                HollowLogDisplayClient.zeroEntityRotations(stand);
+                Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+                poseStack.popPose();
+            }
+        }
+
+        if (hasDisplayItem && level != null && Services.PLATFORM.isSpawnEgg(displayItem)) {
+            Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
+            if (entity != null) {
+                poseStack.pushPose();
+                renderConfig.applyTransformWithScale(poseStack, axis,
+                        HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
+                        HollowLogRenderConfig.INTERIOR_MIN, false);
+                HollowLogDisplayClient.zeroEntityRotations(entity);
+                Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+                poseStack.popPose();
+            }
+        }
 
         if (hasGlassNeg && glassNeg != null && !glassNeg.isAir()) {
             poseStack.pushPose();
@@ -136,7 +171,7 @@ public class HollowLogBlockEntityRenderer {
                         pipe ? state.getValue(HollowPipeBlock.DOWN) : axis == Direction.Axis.Y, flow)
                 : new PipeWaterSurface.Heights(HollowPipeBlock.WATER_SOURCE_VISUAL_HEIGHT, HollowPipeBlock.WATER_SOURCE_VISUAL_HEIGHT);
         boolean flowing = network && !outlets.isEmpty();
-        if (pipe && fluid == Fluids.WATER) {
+        if (fluid == Fluids.WATER) {
             boolean stationarySource = flow != null && flow.isSource() && inlet == null && outlets.size() != 1;
             flowing = flow != null && flow.hasWater() && !outlets.isEmpty() && !stationarySource;
         }
@@ -743,13 +778,13 @@ public class HollowLogBlockEntityRenderer {
                     || (inDir == null && outDirs.contains(Direction.SOUTH) && !outDirs.contains(Direction.NORTH));
             boolean northbound = inDir == Direction.SOUTH
                     || (inDir == null && outDirs.contains(Direction.NORTH) && !outDirs.contains(Direction.SOUTH));
-            float yNorth = southbound ? surface.inlet() : northbound ? surface.outlet() : surface.center();
-            float ySouth = southbound ? surface.outlet() : northbound ? surface.inlet() : surface.center();
+            float yNorth = southbound ? surface.inlet() : northbound ? surface.outlet() : surface.inlet();
+            float ySouth = southbound ? surface.outlet() : northbound ? surface.inlet() : surface.inlet();
 
             float uX1 = getSpriteU(sprite, x1);
             float uX2 = getSpriteU(sprite, x2);
-            float vZ1 = getSpriteV(sprite, z1);
-            float vZ2 = getSpriteV(sprite, z2);
+            float vZ1 = getSpriteV(sprite, northbound ? (1.0F - z1) : z1);
+            float vZ2 = getSpriteV(sprite, northbound ? (1.0F - z2) : z2);
 
             renderQuad(poseStack, buffer,
                     x1, yNorth, z1,
@@ -762,6 +797,18 @@ public class HollowLogBlockEntityRenderer {
                     uX2, vZ2,
                     uX2, vZ1,
                     light, overlay, 0, 1, 0);
+
+            renderQuad(poseStack, buffer,
+                    x1, y1, z1,
+                    x2, y1, z1,
+                    x2, y1, z2,
+                    x1, y1, z2,
+                    r, g, b, a,
+                    uX1, vZ1,
+                    uX2, vZ1,
+                    uX2, vZ2,
+                    uX1, vZ2,
+                    light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.NORTH)) {
                 float vY1 = getSpriteV(sprite, y1);
@@ -783,13 +830,13 @@ public class HollowLogBlockEntityRenderer {
                     || (inDir == null && outDirs.contains(Direction.EAST) && !outDirs.contains(Direction.WEST));
             boolean westbound = inDir == Direction.EAST
                     || (inDir == null && outDirs.contains(Direction.WEST) && !outDirs.contains(Direction.EAST));
-            float yWest = eastbound ? surface.inlet() : westbound ? surface.outlet() : surface.center();
-            float yEast = eastbound ? surface.outlet() : westbound ? surface.inlet() : surface.center();
+            float yWest = eastbound ? surface.inlet() : westbound ? surface.outlet() : surface.inlet();
+            float yEast = eastbound ? surface.outlet() : westbound ? surface.inlet() : surface.inlet();
 
             float uZ1 = getSpriteU(sprite, z1);
             float uZ2 = getSpriteU(sprite, z2);
-            float vX1 = getSpriteV(sprite, x1);
-            float vX2 = getSpriteV(sprite, x2);
+            float vX1 = getSpriteV(sprite, westbound ? (1.0F - x1) : x1);
+            float vX2 = getSpriteV(sprite, westbound ? (1.0F - x2) : x2);
 
             renderQuad(poseStack, buffer,
                     x1, yWest, z1,
@@ -802,6 +849,18 @@ public class HollowLogBlockEntityRenderer {
                     uZ2, vX2,
                     uZ1, vX2,
                     light, overlay, 0, 1, 0);
+
+            renderQuad(poseStack, buffer,
+                    x1, y1, z1,
+                    x2, y1, z1,
+                    x2, y1, z2,
+                    x1, y1, z2,
+                    r, g, b, a,
+                    uZ1, vX1,
+                    uZ2, vX1,
+                    uZ2, vX2,
+                    uZ1, vX2,
+                    light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.WEST)) {
                 float vY1 = getSpriteV(sprite, y1);

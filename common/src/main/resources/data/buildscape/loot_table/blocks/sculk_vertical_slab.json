@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "buildscape:sculk_vertical_slab",
+                "state": {
+                  "type": "double"
+                }
+              },
+              "count": 2,
+              "add": false
+            },
+            {
+              "type": "minecraft:explosion_decay"
+            }
+          ],
+          "name": "buildscape:sculk_vertical_slab",
+          "condition": "minecraft:tool/can_silk_touch"
+        }
+      ]
+    }
+  ]
+}

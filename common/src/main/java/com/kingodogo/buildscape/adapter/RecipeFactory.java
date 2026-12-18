@@ -553,6 +553,7 @@ public final class RecipeFactory {
         var external = EXTERNAL_LOOKUP.get();
         if (external != null) {
             external.lookup(Registries.ITEM).ifPresent(ACTIVE_ITEM_LOOKUP::set);
+            VANILLA_LOOKUP.set(external);
             if (ACTIVE_ITEM_LOOKUP.get() != null) return;
         }
         if (recipeManager == null) return;
@@ -570,8 +571,10 @@ public final class RecipeFactory {
             }
             if (field != null && field.get(recipeManager) instanceof net.minecraft.core.HolderLookup.Provider provider) {
                 provider.lookup(Registries.ITEM).ifPresent(ACTIVE_ITEM_LOOKUP::set);
+                VANILLA_LOOKUP.set(provider);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Failed to discover vanilla recipe lookup provider on {}", recipeManager.getClass().getName(), t);
         }
     }
 
@@ -717,6 +720,7 @@ public final class RecipeFactory {
         if (type.equals("confetti_configure")) return new RecipeHolder<>(key, CONFETTI_CONFIGURE_RECIPE);
         if (type.equals("clear_shulker_filters")) return new RecipeHolder<>(key, CLEAR_SHULKER_FILTERS_RECIPE);
         if (type.equals("saw_template_attach")) return new RecipeHolder<>(key, SAW_TEMPLATE_ATTACH_RECIPE);
+        if (type.equals("vanilla_json")) return vanillaRecipe(key, cr.input());
         ItemStackTemplate result = parseResult(cr.id(), cr.resultItem(), cr.resultCount(), cr.resultNbt());
         if (result == null) return null;
 
@@ -836,6 +840,27 @@ public final class RecipeFactory {
         }
     }
 
+    private static final ThreadLocal<net.minecraft.core.HolderLookup.Provider> VANILLA_LOOKUP = new ThreadLocal<>();
+
+    /** Recipe types BDRE does not compile (for example botanypots:crop) go through the vanilla recipe codec. */
+    private static net.minecraft.world.item.crafting.RecipeHolder<?> vanillaRecipe(net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>> id, String json) {
+        try {
+            var provider = VANILLA_LOOKUP.get();
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops = provider != null
+                    ? net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, provider)
+                    : com.mojang.serialization.JsonOps.INSTANCE;
+            var parsed = net.minecraft.world.item.crafting.Recipe.DIRECT_CODEC.parse(ops, com.google.gson.JsonParser.parseString(json));
+            if (parsed.result().isEmpty()) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}: {}", id, parsed.error().map(e -> e.message()).orElse("unknown"));
+                return null;
+            }
+            return new net.minecraft.world.item.crafting.RecipeHolder<>(id, parsed.result().get());
+        } catch (Throwable t) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}", id, t);
+            return null;
+        }
+    }
+
     public static void injectRecipes(net.minecraft.world.item.crafting.RecipeManager recipeManager,
                                      java.util.List<com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe> recipes) {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
@@ -852,6 +877,7 @@ public final class RecipeFactory {
             }
         } finally {
             ACTIVE_ITEM_LOOKUP.remove();
+            VANILLA_LOOKUP.remove();
         }
         var merged = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
                 .mergeById(recipeManager.getRecipes(), nativeRecipes, holder -> holder.id());

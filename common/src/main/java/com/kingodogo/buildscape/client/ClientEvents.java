@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.client;
 
+import com.kingodogo.buildscape.block.CustomSoundType;
 import com.kingodogo.buildscape.block.LeafHedgeBlock;
 import com.kingodogo.buildscape.block.PillarBlockEntity;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
@@ -10,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import com.kingodogo.buildscape.block.CustomSoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -125,10 +125,14 @@ public class ClientEvents {
         }
         net.minecraft.world.item.context.BlockPlaceContext placeContext =
                 new net.minecraft.world.item.context.BlockPlaceContext(mc.player, hand, held, blockHit);
+        net.minecraft.world.level.block.Block block = ((net.minecraft.world.item.BlockItem) held.getItem()).getBlock();
+        if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
+            placeContext = com.kingodogo.buildscape.block.OverlaySupport.adjustPlacementContext(placeContext);
+        }
         if (!placeContext.canPlace()) {
             return;
         }
-        net.minecraft.world.level.block.Block block = ((net.minecraft.world.item.BlockItem) held.getItem()).getBlock();
         BlockPos placePos = placeContext.getClickedPos();
         BlockState previewState;
         if (block instanceof com.kingodogo.buildscape.block.VerticalStairBlock stairBlock) {
@@ -142,16 +146,25 @@ public class ClientEvents {
             if (previewState.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
                 previewState = previewState.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false);
             }
+        } else if (block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock) {
+            previewState = block.getStateForPlacement(placeContext);
+            if (previewState == null || !previewState.canSurvive(mc.level, placePos)) return;
         } else {
             return;
         }
 
+        boolean isOverlay = block instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || block instanceof com.kingodogo.buildscape.block.SnowOverlayBlock;
+        double offsetY = isOverlay ? com.kingodogo.buildscape.block.OverlaySupport.getVisualOffsetY(previewState) : 0.0D;
         net.minecraft.world.phys.Vec3 cameraPos = com.kingodogo.buildscape.platform.Services.PLATFORM.getCameraPosition(camera);
         poseStack.pushPose();
-        poseStack.translate(placePos.getX() - cameraPos.x, placePos.getY() - cameraPos.y, placePos.getZ() - cameraPos.z);
-        poseStack.translate(0.5, 0.5, 0.5);
-        poseStack.scale(0.96875f, 0.96875f, 0.96875f);
-        poseStack.translate(-0.5, -0.5, -0.5);
+        poseStack.translate(placePos.getX() - cameraPos.x, placePos.getY() - cameraPos.y + offsetY, placePos.getZ() - cameraPos.z);
+        if (!isOverlay) {
+            poseStack.translate(0.5, 0.5, 0.5);
+            poseStack.scale(0.96875f, 0.96875f, 0.96875f);
+            poseStack.translate(-0.5, -0.5, -0.5);
+        }
         activePreviewAlpha = computePreviewAlpha(opacityPct);
         try {
             com.kingodogo.buildscape.platform.Services.PLATFORM.renderFallingIcicleBlock(
@@ -185,7 +198,9 @@ public class ClientEvents {
         }
         net.minecraft.world.level.block.Block b = blockItem.getBlock();
         return b instanceof com.kingodogo.buildscape.block.VerticalStairBlock
-                || b instanceof com.kingodogo.buildscape.block.VerticalSlabBlock;
+                || b instanceof com.kingodogo.buildscape.block.VerticalSlabBlock
+                || b instanceof com.kingodogo.buildscape.block.MossOverlayBlock
+                || b instanceof com.kingodogo.buildscape.block.SnowOverlayBlock;
     }
 
     public static boolean onKeyInput(int key, int action) {
@@ -225,10 +240,12 @@ public class ClientEvents {
             }
         });
         com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
+        com.kingodogo.buildscape.block.AuroriteCrystalBlock.setClientListener(AuroraSkyManager::onCrystalChanged);
     }
 
     public static void onClientTick() {
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.expireClientState();
+        com.kingodogo.buildscape.rewards.RewardClaimService.refreshClientCacheOnce();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.isItemsCached()) {
             com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
@@ -237,12 +254,14 @@ public class ClientEvents {
             return;
         }
         ModKeyBinds.tick();
+        WrenchClientHandler.clientTick();
         if (mc.level == null || mc.player == null || mc.isPaused()) {
             return;
         }
 
         TreeChopHandler.clientTick();
         SmokeVentParticleHandler.clientTick();
+        AuroraSkyManager.tick(mc);
         ItemFrameParticleHandler.clientTick(mc.level, mc.player, mc.level.getGameTime());
         BiomeBrushClientHandler.tickClient(mc.player);
 
@@ -263,15 +282,11 @@ public class ClientEvents {
                     if (currentStep != lastHedgeStep && Services.PLATFORM.isWalkAnimationMoving(player)) {
                         lastHedgeStep = currentStep;
 
-                        CustomSoundType sounds = CustomSoundType.GRASS;
+                        CustomSoundType sounds = CustomSoundType.of(blockBelow, mc.level);
                         net.minecraft.sounds.SoundEvent stepSound = sounds.getStepSound();
-                        float volume = 0.15f;
-                        float pitch = 1.0f;
-
-                        if (sounds instanceof com.kingodogo.buildscape.block.CustomSoundType customSounds) {
-                            volume = customSounds.getStepVolume();
-                            pitch = customSounds.getStepPitch();
-                        }
+                        // Block sound sets carry the raw volume; vanilla step sounds play at 0.15 of it (as on 1.18.2-26.3).
+                        float volume = sounds.isBlockDerived() ? 0.15f * sounds.getStepVolume() : sounds.getStepVolume();
+                        float pitch = sounds.getStepPitch();
 
                         mc.level.playLocalSound(
                                 blockBelowPlayer.getX() + 0.5,
@@ -303,6 +318,7 @@ public class ClientEvents {
         com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.clearClientState();
         MuffBlockManager.clear();
+        AuroraSkyManager.clear();
     }
 
     public static void onClientWorldUnload() {
@@ -318,6 +334,7 @@ public class ClientEvents {
             com.kingodogo.buildscape.particle.TintedParticleColorTracker.clear();
             com.kingodogo.buildscape.event.ItemFrameParticleHandler.clearCaches();
             MuffBlockManager.clear();
+            AuroraSkyManager.clear();
         } catch (Exception e) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Error clearing client caches on world unload", e);
         }

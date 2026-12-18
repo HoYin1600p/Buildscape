@@ -4883,7 +4883,22 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            if (!stack.hasTag()) return;
+            net.minecraft.nbt.CompoundTag tag = stack.getTag();
+            if (tag != null && tag.contains("BlockStateTag", 10)) {
+                net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
+                bsTag.remove("shape");
+                if (bsTag.isEmpty()) {
+                    tag.remove("BlockStateTag");
+                }
+                if (tag.isEmpty()) {
+                    stack.setTag(null);
+                }
+            }
+            return;
+        }
         net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
         net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
         bsTag.putString("shape", shape.getSerializedName());

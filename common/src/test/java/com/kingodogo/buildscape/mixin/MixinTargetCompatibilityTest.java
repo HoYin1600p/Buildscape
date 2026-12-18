@@ -57,8 +57,8 @@ class MixinTargetCompatibilityTest {
 
     @Test
     void allConfiguredTargetsMatchMinecraft1192() throws IOException {
-        String sys = System.getProperty("buildscape.minecraft1182MixinConfig");
-        Path configPath = sys != null ? Path.of(sys) : com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot().resolve("versions/1.18.2/common/src/main/resources/buildscape.mixins.json");
+        String sys = System.getProperty("buildscape.minecraft1192MixinConfig");
+        Path configPath = sys != null ? Path.of(sys) : com.kingodogo.buildscape.adapter.RemapSafeReflectionTest.commonRoot().resolve("versions/1.19.2/common/src/main/resources/buildscape.mixins.json");
         JsonObject config;
         try (var reader = Files.newBufferedReader(configPath)) {
             config = JsonParser.parseReader(reader).getAsJsonObject();

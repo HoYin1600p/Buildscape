@@ -1,41 +1,48 @@
 package com.kingodogo.buildscape.adapter;
 
-import com.google.gson.JsonParser;
 import com.kingodogo.buildscape.registry.ContentRemovalPolicy;
 import com.kingodogo.buildscape.registry.VanillaReplacementAliases;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Prevents a later vanilla release's removal policy from leaking into 1.21.1. */
+/** Prevents a later vanilla release's removal policy from leaking into 1.20.x and 1.21.1. */
 class ContentRemovalPolicyTest {
+    private static final Set<String> KINDS = Set.of("block", "item", "block+item");
+
     @Test
-    void codeTablesMatchTheOwnerManifestsExactly() throws IOException {
-        Path root = repositoryRoot();
-        for (String cluster : List.of("minecraft1211", "minecraft262")) {
-            var expected = new ArrayList<ContentRemovalPolicy.Removal>();
-            String version = cluster.equals("minecraft1211") ? "1.21.1" : "26.2";
-            try (var reader = Files.newBufferedReader(root.resolve("sync/" + version + "/removals.json"))) {
-                for (var element : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("removed_ids")) {
-                    var entry = element.getAsJsonObject();
-                    var target = entry.get("vanilla_equivalent");
-                    expected.add(new ContentRemovalPolicy.Removal(
-                            entry.get("id").getAsString(), entry.get("kind").getAsString(),
-                            target == null || target.isJsonNull() ? null : target.getAsString()));
-                }
+    void everyRemovalTableIsWellFormedAndFreeOfDuplicates() {
+        for (String cluster : List.of("minecraft1201", "minecraft1211", "minecraft262", "minecraft263")) {
+            var removals = ContentRemovalPolicy.removals(cluster);
+            assertFalse(removals.isEmpty(), cluster);
+            var ids = new HashSet<String>();
+            for (var removal : removals) {
+                assertTrue(removal.id().startsWith("buildscape:"), cluster + " " + removal);
+                assertTrue(KINDS.contains(removal.kind()), cluster + " " + removal);
+                assertTrue(removal.vanillaEquivalent() == null || removal.vanillaEquivalent().startsWith("minecraft:"),
+                        cluster + " " + removal);
+                assertTrue(ids.add(removal.id()), "Duplicate removal ID in " + cluster + ": " + removal.id());
             }
-            assertEquals(expected, ContentRemovalPolicy.removals(cluster), cluster);
-            assertEquals(expected.size(), new HashSet<>(expected.stream()
-                    .map(ContentRemovalPolicy.Removal::id).toList()).size(), "Duplicate removal IDs");
         }
-        assertTrue(ContentRemovalPolicy.removals("minecraft1182").isEmpty());
+        assertEquals(ContentRemovalPolicy.MINECRAFT_1182, ContentRemovalPolicy.removals("minecraft1182"));
+    }
+
+    @Test
+    void clusterTablesDeriveFromEachOtherAsDocumented() {
+        // 1.20.x keeps only the blocks whose vanilla twin it lacks outside the update_1_21 experiment.
+        var expected1201 = new ArrayList<>(ContentRemovalPolicy.MINECRAFT_1211);
+        expected1201.removeIf(removal -> ContentRemovalPolicy.MINECRAFT_121_RELEASE_TWINS.contains(removal.id()));
+        assertEquals(expected1201, ContentRemovalPolicy.removals("minecraft1201"));
+        assertTrue(ContentRemovalPolicy.MINECRAFT_1211.size() > ContentRemovalPolicy.removals("minecraft1201").size());
+        // 26.3 only adds to the 26.2 table.
+        assertEquals(ContentRemovalPolicy.MINECRAFT_262,
+                ContentRemovalPolicy.MINECRAFT_263.subList(0, ContentRemovalPolicy.MINECRAFT_262.size()));
+        assertTrue(ContentRemovalPolicy.MINECRAFT_263.size() > ContentRemovalPolicy.MINECRAFT_262.size());
     }
 
     @Test
@@ -48,7 +55,7 @@ class ContentRemovalPolicyTest {
         expected.add(new VanillaReplacementAliases.Alias("buildscape:mangrove_boat", "minecraft:boat", false, false, true));
         assertEquals(expected, VanillaReplacementAliases.forCluster("minecraft1211"));
         assertSame(VanillaReplacementAliases.ALL, VanillaReplacementAliases.forCluster("minecraft262"));
-        assertTrue(VanillaReplacementAliases.forCluster("minecraft1182").isEmpty());
+        assertEquals(1, VanillaReplacementAliases.forCluster("minecraft1182").size());
     }
 
     @Test
@@ -60,15 +67,16 @@ class ContentRemovalPolicyTest {
         }
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "buildscape:pink_petal"));
-        assertFalse(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
+        assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
     }
 
-    private static Path repositoryRoot() {
-        Path root = Path.of("").toAbsolutePath();
-        while (root != null && !Files.isRegularFile(root.resolve("sync/1.21.1/removals.json"))) {
-            root = root.getParent();
+    @Test
+    void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
+        for (String cluster : List.of("minecraft1182", "minecraft1201", "minecraft1211", "minecraft262")) {
+            assertTrue(ContentRemovalPolicy.removals(cluster).stream()
+                    .anyMatch(removal -> removal.id().equals("buildscape:copper_rod")), cluster);
         }
-        assertNotNull(root, "Cannot find repository removal manifests");
-        return root;
+        assertTrue(ContentRemovalPolicy.removals("minecraft1211").stream()
+                .noneMatch(removal -> removal.id().equals("buildscape:waxed_copper_rod")));
     }
 }

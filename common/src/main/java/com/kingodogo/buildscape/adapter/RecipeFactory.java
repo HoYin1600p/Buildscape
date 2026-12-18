@@ -508,6 +508,7 @@ public final class RecipeFactory {
         ItemStack result = parseResult(cr.resultItem(), cr.resultCount(), cr.resultNbt());
         String type = cr.type().toLowerCase(java.util.Locale.ROOT);
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
+        if (type.equals("vanilla_json")) return vanillaRecipe(id, cr.input());
 
         switch (type) {
             case "confetti_configure" -> {
@@ -594,29 +595,36 @@ public final class RecipeFactory {
         }
     }
 
+    /** Recipe types BDRE does not compile (for example botanypots:crop) go through the vanilla recipe codec. */
+    private static net.minecraft.world.item.crafting.RecipeHolder<?> vanillaRecipe(ResourceLocation id, String json) {
+        try {
+            var parsed = net.minecraft.world.item.crafting.Recipe.CODEC.parse(
+                    com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(json));
+            if (parsed.result().isEmpty()) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}: {}", id, parsed.error().map(e -> e.message()).orElse("unknown"));
+                return null;
+            }
+            return new net.minecraft.world.item.crafting.RecipeHolder<>(id, parsed.result().get());
+        } catch (Throwable t) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Could not load vanilla recipe {}", id, t);
+            return null;
+        }
+    }
+
     public static void injectRecipes(net.minecraft.world.item.crafting.RecipeManager recipeManager,
                                      java.util.List<com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe> recipes) {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
         var accessor = (com.kingodogo.buildscape.mixin.RecipeManagerAccessor) recipeManager;
-        java.util.Map<net.minecraft.world.item.crafting.RecipeType<?>,
-                java.util.Map<ResourceLocation, net.minecraft.world.item.crafting.RecipeHolder<?>>> byType =
-                new java.util.LinkedHashMap<>();
-        accessor.buildscape$getByType().entries().forEach(entry ->
-                byType.computeIfAbsent(entry.getKey(), ignored -> new java.util.LinkedHashMap<>())
-                        .put(entry.getValue().id(), entry.getValue()));
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> nativeRecipes = new java.util.ArrayList<>();
         for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
             net.minecraft.world.item.crafting.RecipeHolder<?> holder = createRecipe(cr);
             if (holder != null) nativeRecipes.add(holder);
         }
+        // 1.20.4 keeps the by-type index as a nested map in 'recipes' (no byType multimap until 1.20.5).
         var indexes = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
-                .mergeIndexesGeneric(byType, accessor.buildscape$getByName(), nativeRecipes,
+                .mergeIndexesGeneric(accessor.buildscape$getRecipes(), accessor.buildscape$getByName(), nativeRecipes,
                         holder -> holder.value().getType(), holder -> holder.id());
-        var immutableByType = com.google.common.collect.ImmutableMultimap
-                .<net.minecraft.world.item.crafting.RecipeType<?>, net.minecraft.world.item.crafting.RecipeHolder<?>>builder();
-        indexes.byType().forEach((type, holders) -> immutableByType.putAll(type, holders.values()));
-        var mergedByType = immutableByType.build();
-        accessor.buildscape$setByType(mergedByType);
+        accessor.buildscape$setRecipes(indexes.byType());
         accessor.buildscape$setByName(indexes.byName());
     }
 }

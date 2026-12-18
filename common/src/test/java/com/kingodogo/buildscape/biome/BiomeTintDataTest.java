@@ -40,6 +40,6 @@ class BiomeTintDataTest {
         assertFalse(data.isDirty());
         assertTrue(data.putColumn(-1, 32, CommonId.of("minecraft", "plains")));
         assertTrue(data.isDirty());
-        assertEquals(data.getChunk(chunkKey), BiomeTintData.load(data.save(new CompoundTag(), null)).getChunk(chunkKey));
+        assertEquals(data.getChunk(chunkKey), BiomeTintData.load(data.save(new CompoundTag())).getChunk(chunkKey));
     }
 }

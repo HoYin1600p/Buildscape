@@ -53,10 +53,10 @@ public final class ForgeGameplayEvents {
             return result != InteractionResult.PASS;
         });
         BlockEvent.EntityPlaceEvent.BUS.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            if (event.getLevel() instanceof Level level) {
-                ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(),
-                        event.getEntity() instanceof Player player ? player : null);
-            }
+            return entityPlace(event);
+        });
+        BlockEvent.EntityMultiPlaceEvent.BUS.addListener((BlockEvent.EntityMultiPlaceEvent event) -> {
+            return entityPlace(event);
         });
         LivingDeathEvent.BUS.addListener((LivingDeathEvent event) -> ModCommonEvents.onLivingDeath(event.getEntity(), event.getSource()));
         PlayerEvent.ItemCraftedEvent.BUS.addListener((PlayerEvent.ItemCraftedEvent event) ->
@@ -103,6 +103,17 @@ public final class ForgeGameplayEvents {
             ModCommonEvents.onServerTick(event.server());
             com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.server().overworld());
         });
+    }
+
+    /** Returns true to cancel: the loader then restores the replaced blocks and the exact held stack. */
+    private static boolean entityPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getLevel() instanceof Level level)) return false;
+        Player placer = event.getEntity() instanceof Player player ? player : null;
+        if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
+            return true;
+        }
+        ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
+        return false;
     }
 
     private static boolean rightClickBlock(PlayerInteractEvent.RightClickBlock event) {

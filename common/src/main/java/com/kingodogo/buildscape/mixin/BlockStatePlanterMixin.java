@@ -29,29 +29,17 @@ public class BlockStatePlanterMixin {
     @Inject(method = "hasOffsetFunction", at = @At("HEAD"), cancellable = true, require = 0)
     private void buildscape$hasOffsetFunction(CallbackInfoReturnable<Boolean> cir) {
         BlockState state = (BlockState) (Object) this;
-        if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)
-                && state.getValue(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y) > 0) {
-            var support = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT);
-            if (support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL
-                    || support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.SLAB) {
-                cir.setReturnValue(true);
-            }
+        if (com.kingodogo.buildscape.block.OverlaySupport.getVisualOffsetY(state) != 0.0D) {
+            cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "getOffset", at = @At("HEAD"), cancellable = true, require = 0)
     private void buildscape$centerFlowers(BlockPos pos, CallbackInfoReturnable<net.minecraft.world.phys.Vec3> cir) {
         BlockState state = (BlockState) (Object) this;
-        if (state.hasProperty(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y)) {
-            int dropY = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.DROP_Y);
-            if (dropY > 0) {
-                var support = state.getValue(com.kingodogo.buildscape.block.OverlaySupport.SUPPORT);
-                if (support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.FULL) {
-                    cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, -dropY / 16.0D, 0.0D));
-                } else if (support == com.kingodogo.buildscape.block.OverlaySupport.SupportType.SLAB) {
-                    cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, (dropY - 8) / 16.0D, 0.0D));
-                }
-            }
+        double offsetY = com.kingodogo.buildscape.block.OverlaySupport.getVisualOffsetY(state);
+        if (offsetY != 0.0D) {
+            cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, offsetY, 0.0D));
         }
     }
 

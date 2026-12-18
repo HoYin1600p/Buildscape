@@ -559,9 +559,7 @@ public final class ClientAccess {
 
         int maxLevel = com.kingodogo.buildscape.block.GlassJarBlockEntity.isXpLiquid(liquidItem) ? com.kingodogo.buildscape.block.GlassJarBlockEntity.XP_BOTTLE_MAX : 16;
         float fillRatio = Math.min(maxLevel, level) / (float) maxLevel;
-        float y1 = 0.07F;
-        float y2 = y1 + (fillRatio * 0.65F);
-        float x1 = 0.27F, x2 = 0.73F, z1 = 0.27F, z2 = 0.73F;
+        boolean isCreeperJar = blockEntity.getBlockState().getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 
         float r = ((color >> 16) & 0xFF) / 255.0F;
         float g = ((color >> 8) & 0xFF) / 255.0F;
@@ -573,6 +571,31 @@ public final class ClientAccess {
         org.joml.Matrix4f matrix = poseStack.last().pose();
         com.mojang.blaze3d.vertex.PoseStack.Pose lastPose = poseStack.last();
 
+        if (isCreeperJar) {
+            float torsoBottom = 0.03F;
+            float splitY = 0.502F;
+            float headTop = 0.92F;
+            float top = torsoBottom + fillRatio * (headTop - torsoBottom);
+            if (top <= splitY) {
+                emitJarFluidBox(vc, matrix, lastPose, 0.33F, 0.67F, torsoBottom, top, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
+            } else {
+                emitJarFluidBox(vc, matrix, lastPose, 0.33F, 0.67F, torsoBottom, splitY, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
+                emitJarFluidBox(vc, matrix, lastPose, 0.275F, 0.725F, splitY, top, 0.275F, 0.725F, r, g, b, a, u0, u1, v0, v1, light, overlay);
+            }
+        } else {
+            float y1 = 0.07F;
+            float y2 = y1 + (fillRatio * 0.65F);
+            emitJarFluidBox(vc, matrix, lastPose, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
+        }
+    }
+
+    private static void emitJarFluidBox(
+            com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f matrix,
+            com.mojang.blaze3d.vertex.PoseStack.Pose lastPose,
+            float x1, float x2, float y1, float y2, float z1, float z2,
+            float r, float g, float b, float a,
+            float u0, float u1, float v0, float v1,
+            int light, int overlay) {
         vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose.normal(), 0, 1, 0).endVertex();
         vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose.normal(), 0, 1, 0).endVertex();
         vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose.normal(), 0, 1, 0).endVertex();
@@ -640,8 +663,9 @@ public final class ClientAccess {
                 int count = storedItem.getCount();
                 int renderCount = Math.min(32, count);
 
-                float startY = 0.07F;
-                float yStep = 0.019F;
+                boolean isCreeperJar = blockState.getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
+                float startY = isCreeperJar ? 0.06F : 0.07F;
+                float yStep = isCreeperJar ? 0.024F : 0.019F;
                 net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
                 net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
 
@@ -671,7 +695,8 @@ public final class ClientAccess {
                     poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
                     poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(randomAngle));
                     poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90.0F));
-                    poseStack.scale(0.42F, 0.42F, 0.42F);
+                    float itemScale = isCreeperJar ? (currentY < 0.502F ? 0.26F : 0.32F) : 0.42F;
+                    poseStack.scale(itemScale, itemScale, itemScale);
 
                     itemRenderer.render(storedItem, net.minecraft.world.item.ItemDisplayContext.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
                     poseStack.popPose();

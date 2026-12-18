@@ -1623,10 +1623,21 @@ public class BlockFactory implements IBlockFactory {
             return new StringLightBlock(props) {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
-                        return java.util.List.of(Services.PLATFORM.createStringLightDropStack(state));
+                    java.util.List<ItemStack> drops = super.getDrops(state, builder);
+                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT && !drops.isEmpty()) {
+                        java.util.List<ItemStack> updated = new java.util.ArrayList<>(drops.size());
+                        for (ItemStack drop : drops) {
+                            if (drop.is(this.asItem())) {
+                                ItemStack shaped = Services.PLATFORM.createStringLightDropStack(state);
+                                shaped.setCount(drop.getCount());
+                                updated.add(shaped);
+                            } else {
+                                updated.add(drop);
+                            }
+                        }
+                        return updated;
                     }
-                    return super.getDrops(state, builder);
+                    return drops;
                 }
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {

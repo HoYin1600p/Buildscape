@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -358,6 +359,10 @@ public final class CopperOxidationHandler {
         } else {
             BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
             level.setBlock(pos, nextState, 3);
+            // A rod changed within its 8-tick strike pulse keeps POWERED; the new block needs its own unpower tick.
+            if (targetBlock instanceof LightningRodBlock && nextState.getValue(LightningRodBlock.POWERED)) {
+                level.scheduleTick(pos, targetBlock, 8);
+            }
         }
     }
 

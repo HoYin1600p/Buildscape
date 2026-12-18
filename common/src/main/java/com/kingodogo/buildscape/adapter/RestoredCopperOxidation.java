@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.WeightedPressurePlateBlock;
@@ -44,6 +45,7 @@ public final class RestoredCopperOxidation {
         return () -> Services.PLATFORM.getBlock(new CommonId("buildscape", path));
     }
 
+    private static final Supplier<Block> LIGHTNING_ROD = () -> Blocks.LIGHTNING_ROD;
     private static final Map<Supplier<Block>, Supplier<Block>> NEXT_STAGE = new HashMap<>();
     private static final Map<Supplier<Block>, Supplier<Block>> PREV_STAGE = new HashMap<>();
     private static final Map<Supplier<Block>, Supplier<Block>> WAXED_MAP = new HashMap<>();
@@ -72,8 +74,9 @@ public final class RestoredCopperOxidation {
         registerWaxPair(block("weathered_copper_bulb"), block("waxed_weathered_copper_bulb"));
         registerWaxPair(block("oxidized_copper_bulb"), block("waxed_oxidized_copper_bulb"));
 
-        registerChain(block("copper_rod"), block("exposed_copper_rod"), block("weathered_copper_rod"), block("oxidized_copper_rod"));
-        registerWaxPair(block("copper_rod"), block("waxed_copper_rod"));
+        // The base copper rod is retired: the vanilla lightning rod is stage 0 of the rod family.
+        registerChain(LIGHTNING_ROD, block("exposed_copper_rod"), block("weathered_copper_rod"), block("oxidized_copper_rod"));
+        registerWaxPair(LIGHTNING_ROD, block("waxed_copper_rod"));
         registerWaxPair(block("exposed_copper_rod"), block("waxed_exposed_copper_rod"));
         registerWaxPair(block("weathered_copper_rod"), block("waxed_weathered_copper_rod"));
         registerWaxPair(block("oxidized_copper_rod"), block("waxed_oxidized_copper_rod"));

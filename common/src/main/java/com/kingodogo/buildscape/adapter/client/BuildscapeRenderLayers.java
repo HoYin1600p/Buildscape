@@ -12,7 +12,7 @@ public final class BuildscapeRenderLayers {
                 path.endsWith("_ornament") ||
                 path.endsWith("_string_light") ||
                 path.endsWith("_jar") ||
-                path.endsWith("_bulb") ||
+                path.endsWith("_bulb") && !path.contains("copper_bulb") ||
                 path.startsWith("bit_") && path.endsWith("copper_grate") ||
                 path.endsWith("flaming_steel_grate") ||
                 isTranslucentExact(path)

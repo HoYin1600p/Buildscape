@@ -337,6 +337,7 @@ block buildscape:magenta_wool_vertical_stairs
 block buildscape:mangrove_log_vertical_stairs
 block buildscape:mangrove_vertical_stairs
 block buildscape:moss_block_vertical_stairs
+block buildscape:moss_overlay_shaped
 block buildscape:mossy_calcite_vertical_stairs
 block buildscape:mossy_cobblestone_vertical_stairs
 block buildscape:mossy_stone_brick_vertical_stairs
@@ -356,6 +357,7 @@ block buildscape:orange_glazed_glass_vertical_stairs
 block buildscape:orange_layered_wool_vertical_stairs
 block buildscape:orange_mosaic_glass_vertical_stairs
 block buildscape:orange_moss_block_vertical_stairs
+block buildscape:orange_moss_overlay_shaped
 block buildscape:orange_sandstone_vertical_stairs
 block buildscape:orange_smooth_sandstone_vertical_stairs
 block buildscape:orange_stained_brick_tiles_vertical_stairs
@@ -381,6 +383,7 @@ block buildscape:packed_ice_tiles_vertical_stairs
 block buildscape:packed_ice_tiles_wall
 block buildscape:packed_mud_vertical_stairs
 block buildscape:pale_moss_block_vertical_stairs
+block buildscape:pale_moss_overlay_shaped
 block buildscape:pale_oak_vertical_stairs
 block buildscape:peppermint_blush
 block buildscape:peppermint_blush_slab
@@ -542,6 +545,7 @@ block buildscape:red_glazed_glass_vertical_stairs
 block buildscape:red_layered_wool_vertical_stairs
 block buildscape:red_mosaic_glass_vertical_stairs
 block buildscape:red_moss_block_vertical_stairs
+block buildscape:red_moss_overlay_shaped
 block buildscape:red_nether_brick_vertical_stairs
 block buildscape:red_sandstone_vertical_stairs
 block buildscape:red_smooth_sandstone_vertical_stairs
@@ -563,6 +567,7 @@ block buildscape:smooth_red_sandstone_vertical_stairs
 block buildscape:smooth_sandstone_vertical_stairs
 block buildscape:smooth_stone_vertical_stairs
 block buildscape:snow_bricks_vertical_stairs
+block buildscape:snow_overlay_shaped
 block buildscape:snow_vertical_stairs
 block buildscape:snowy_grass_block_vertical_stairs
 block buildscape:spruce_log_vertical_stairs
@@ -657,6 +662,7 @@ block buildscape:yellow_glazed_glass_vertical_stairs
 block buildscape:yellow_layered_wool_vertical_stairs
 block buildscape:yellow_mosaic_glass_vertical_stairs
 block buildscape:yellow_moss_block_vertical_stairs
+block buildscape:yellow_moss_overlay_shaped
 block buildscape:yellow_sandstone_vertical_stairs
 block buildscape:yellow_smooth_sandstone_vertical_stairs
 block buildscape:yellow_stained_brick_tiles_vertical_stairs

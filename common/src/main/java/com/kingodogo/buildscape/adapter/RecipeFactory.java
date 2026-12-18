@@ -177,6 +177,7 @@ public final class RecipeFactory {
 
         @Override public ItemStack assemble(CraftingContainer input, HolderLookup.Provider registries) {
             ItemStack result = super.assemble(input, registries);
+            if (getIngredients().isEmpty()) return result;
             for (int i = 0; i < input.getContainerSize(); i++) {
                 ItemStack jar = input.getItem(i);
                 if (getIngredients().get(0).test(jar)) {
@@ -617,7 +618,8 @@ public final class RecipeFactory {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
+                    if (ing.isEmpty()) return null;
+                    ings.add(ing);
                 }
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new JarContentsCopyRecipe(group, CraftingBookCategory.MISC, result, ings));
             }

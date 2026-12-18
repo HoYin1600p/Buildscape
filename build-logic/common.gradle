@@ -152,6 +152,12 @@ test {
     if (targetLoader == 'forge' && targetMinecraft.startsWith('26')) {
         enabled = false
     }
+    // BlockPropertiesParityTest builds every block state. Minecraft 1.20.1-1.21.1 keep a Guava neighbour table per
+    // state (1.21.2+ stores them compactly), and the six surface overlays alone have 12,288 states each, which does
+    // not fit Gradle's 512 MB default test heap on those Fabric targets.
+    if (targetLoader == 'fabric' && targetMinecraft in ['1.20.1', '1.20.4', '1.20.6', '1.21.1']) {
+        maxHeapSize = '1g'
+    }
     maxParallelForks = Math.max(1, (int) (Runtime.runtime.availableProcessors() / 2))
     systemProperty 'templateRoot', templateRoot.absolutePath
     def mixinJson = new File(versionRoot, 'common/src/main/resources/buildscape.mixins.json')

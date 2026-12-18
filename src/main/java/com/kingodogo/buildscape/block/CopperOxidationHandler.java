@@ -25,6 +25,12 @@ import java.util.Map;
 import java.util.Optional;
 public final class CopperOxidationHandler {
 
+    /**
+     * Stage 0 of the rod family where buildscape:copper_rod is retired (1.20.x/1.21.x). Table keys are BuildScape
+     * paths; a vanilla block in a chain is keyed by its full id.
+     */
+    static final String LIGHTNING_ROD = "minecraft:lightning_rod";
+
     private static final Map<String, String> NEXT_STAGE = new HashMap<>();
     private static final Map<String, String> PREV_STAGE = new HashMap<>();
     private static final Map<String, String> WAXED_MAP = new HashMap<>();
@@ -40,8 +46,8 @@ public final class CopperOxidationHandler {
         initTables(restored, restored && "minecraft1201".equals(
                 com.kingodogo.buildscape.registry.ContentRemovalPolicy.removalScope("minecraft1211")));
         CopperWeathering.addAgeSource(block -> {
-            CommonId id = Services.PLATFORM.getBlockId(block);
-            return id != null && "buildscape".equals(id.getNamespace()) ? naturalAge(id.getPath()) : -1;
+            String key = key(Services.PLATFORM.getBlockId(block));
+            return key != null ? naturalAge(key) : -1;
         });
         initialized = true;
     }
@@ -122,8 +128,11 @@ public final class CopperOxidationHandler {
 
         if (restoredFamilies) {
             for (String family : java.util.List.of("copper_bars", "copper_chain", "copper_lantern", "copper_chest", "copper_rod")) {
-                registerChain(family, "exposed_" + family, "weathered_" + family, "oxidized_" + family);
-                for (String prefix : java.util.List.of("", "exposed_", "weathered_", "oxidized_")) {
+                // The base copper rod is retired on 1.20.x/1.21.x: the vanilla lightning rod is stage 0 of the rod family.
+                String stage0 = family.equals("copper_rod") ? LIGHTNING_ROD : family;
+                registerChain(stage0, "exposed_" + family, "weathered_" + family, "oxidized_" + family);
+                registerWaxPair(stage0, "waxed_" + family);
+                for (String prefix : java.util.List.of("exposed_", "weathered_", "oxidized_")) {
                     registerWaxPair(prefix + family, "waxed_" + prefix + family);
                 }
             }
@@ -171,6 +180,15 @@ public final class CopperOxidationHandler {
         UNWAXED_MAP.put(waxed, unwaxed);
     }
 
+    /** Empties the stage tables so a test can fill them for another version. */
+    static synchronized void resetTables() {
+        NEXT_STAGE.clear();
+        PREV_STAGE.clear();
+        WAXED_MAP.clear();
+        UNWAXED_MAP.clear();
+        NATURAL_AGE.clear();
+    }
+
     /** The next weathering stage of a BuildScape copper id, or null. */
     static String nextStage(String path) {
         return NEXT_STAGE.get(path);
@@ -180,19 +198,33 @@ public final class CopperOxidationHandler {
         return PREV_STAGE.get(path);
     }
 
+    static String waxed(String path) {
+        return WAXED_MAP.get(path);
+    }
+
+    static String unwaxed(String path) {
+        return UNWAXED_MAP.get(path);
+    }
+
     /** Stage 0-3 of a BuildScape copper id that weathers on its own, or -1. */
     public static int naturalAge(String path) {
         Integer age = NATURAL_AGE.get(path);
         return age == null ? -1 : age;
     }
 
-    private static Block getModBlock(String path) {
-        return Services.PLATFORM.getBlock(new CommonId("buildscape", path));
+    /** The stage-table key of a block id: the path of a BuildScape id, the full id of any other. */
+    static String key(CommonId id) {
+        if (id == null) return null;
+        return "buildscape".equals(id.getNamespace()) ? id.getPath() : id.toString();
+    }
+
+    private static Block getModBlock(String key) {
+        return Services.PLATFORM.getBlock(key.indexOf(':') < 0 ? new CommonId("buildscape", key) : CommonId.parse(key));
     }
     public static InteractionResult handleRightClick(Level level, BlockPos pos, BlockState state, ItemStack held, Player player, InteractionHand hand) {
         init();
         Block block = state.getBlock();
-        CommonId blockId = Services.PLATFORM.getBlockId(block);
+        String blockKey = key(Services.PLATFORM.getBlockId(block));
 
         CommonId bottleOfMistId = new CommonId("buildscape", "bottle_of_mist");
         CommonId heldItemId = Services.PLATFORM.getItemId(held.getItem());
@@ -233,8 +265,8 @@ public final class CopperOxidationHandler {
 
         if (held.is(Items.HONEYCOMB)) {
 
-            if (blockId != null && blockId.getNamespace().equals("buildscape")) {
-                String waxedPath = WAXED_MAP.get(blockId.getPath());
+            if (blockKey != null) {
+                String waxedPath = WAXED_MAP.get(blockKey);
                 if (waxedPath != null) {
                     Block targetBlock = getModBlock(waxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
@@ -254,8 +286,8 @@ public final class CopperOxidationHandler {
 
         if (Services.PLATFORM.isAxeItem(held)) {
 
-            if (blockId != null && blockId.getNamespace().equals("buildscape")) {
-                String unwaxedPath = UNWAXED_MAP.get(blockId.getPath());
+            if (blockKey != null) {
+                String unwaxedPath = UNWAXED_MAP.get(blockKey);
                 if (unwaxedPath != null) {
                     Block targetBlock = getModBlock(unwaxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
@@ -271,7 +303,7 @@ public final class CopperOxidationHandler {
                     }
                 }
 
-                String prevPath = PREV_STAGE.get(blockId.getPath());
+                String prevPath = PREV_STAGE.get(blockKey);
                 if (prevPath != null) {
                     Block targetBlock = getModBlock(prevPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
@@ -298,12 +330,11 @@ public final class CopperOxidationHandler {
         }
 
         Block block = state.getBlock();
-        CommonId blockId = Services.PLATFORM.getBlockId(block);
-        if (blockId == null || !blockId.getNamespace().equals("buildscape")) {
+        String path = key(Services.PLATFORM.getBlockId(block));
+        if (path == null) {
             return;
         }
 
-        String path = blockId.getPath();
         String nextPath = NEXT_STAGE.get(path);
         if (nextPath != null && CopperWeathering.shouldAdvance(level, pos, naturalAge(path))) {
             Block targetBlock = getModBlock(nextPath);
@@ -343,7 +374,7 @@ public final class CopperOxidationHandler {
     public static BlockState getNextOxidationState(BlockState state) {
         init();
         Block block = state.getBlock();
-        CommonId blockId = Services.PLATFORM.getBlockId(block);
+        String blockKey = key(Services.PLATFORM.getBlockId(block));
 
         Optional<BlockState> unwaxedOpt = getUnwaxedState(state);
         if (unwaxedOpt.isPresent()) {
@@ -359,8 +390,8 @@ public final class CopperOxidationHandler {
         }
 
         // Only the stage tables name next stages; guessing from id prefixes built ids of other families.
-        if (blockId != null && blockId.getNamespace().equals("buildscape")) {
-            String nextPath = NEXT_STAGE.get(blockId.getPath());
+        if (blockKey != null) {
+            String nextPath = NEXT_STAGE.get(blockKey);
             if (nextPath != null) {
                 Block targetBlock = getModBlock(nextPath);
                 if (targetBlock != null && targetBlock != Blocks.AIR) {
@@ -379,9 +410,9 @@ public final class CopperOxidationHandler {
 
     private static Optional<BlockState> getUnwaxedState(BlockState state) {
         Block block = state.getBlock();
-        CommonId blockId = Services.PLATFORM.getBlockId(block);
-        if (blockId != null && blockId.getNamespace().equals("buildscape")) {
-            String unwaxedPath = UNWAXED_MAP.get(blockId.getPath());
+        String blockKey = key(Services.PLATFORM.getBlockId(block));
+        if (blockKey != null) {
+            String unwaxedPath = UNWAXED_MAP.get(blockKey);
             if (unwaxedPath != null) {
                 Block unwaxedBlock = getModBlock(unwaxedPath);
                 if (unwaxedBlock != null && unwaxedBlock != Blocks.AIR) {
@@ -398,9 +429,9 @@ public final class CopperOxidationHandler {
 
     private static Optional<BlockState> getWaxedState(BlockState state) {
         Block block = state.getBlock();
-        CommonId blockId = Services.PLATFORM.getBlockId(block);
-        if (blockId != null && blockId.getNamespace().equals("buildscape")) {
-            String waxedPath = WAXED_MAP.get(blockId.getPath());
+        String blockKey = key(Services.PLATFORM.getBlockId(block));
+        if (blockKey != null) {
+            String waxedPath = WAXED_MAP.get(blockKey);
             if (waxedPath != null) {
                 Block waxedBlock = getModBlock(waxedPath);
                 if (waxedBlock != null && waxedBlock != Blocks.AIR) {

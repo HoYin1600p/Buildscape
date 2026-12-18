@@ -5,7 +5,7 @@ import com.kingodogo.buildscape.network.IPacketFactory;
 import com.kingodogo.buildscape.network.PacketDirection;
 import com.kingodogo.buildscape.util.CommonId;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.Minecraft;
+import com.kingodogo.buildscape.adapter.client.ClientPackets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -145,11 +145,7 @@ public class PacketFactory implements IPacketFactory {
     @Override
     public void sendToServer(CommonPacket packet) {
         try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.getConnection() != null) {
-                FriendlyByteBuf buf = encode(packet);
-                mc.getConnection().send(new ServerboundCustomPayloadPacket(toPayload(getLoc(packet), buf)));
-            }
+            ClientPackets.sendToServer(() -> new ServerboundCustomPayloadPacket(toPayload(getLoc(packet), encode(packet))));
         } catch (Throwable t) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to send packet to server: {}", packet.getId(), t);
         }
@@ -176,13 +172,10 @@ public class PacketFactory implements IPacketFactory {
             return;
         }
 
+        if (!com.kingodogo.buildscape.platform.Services.PLATFORM.isClient()) return;
+
         try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.hasSingleplayerServer() && mc.getSingleplayerServer() != null) {
-                for (ServerPlayer player : mc.getSingleplayerServer().getPlayerList().getPlayers()) {
-                    sendToPlayer(player, packet);
-                }
-            }
+            ClientPackets.forEachIntegratedServerPlayer(player -> sendToPlayer(player, packet));
         } catch (Throwable t) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to send packet to all players: {}", packet.getId(), t);
         }

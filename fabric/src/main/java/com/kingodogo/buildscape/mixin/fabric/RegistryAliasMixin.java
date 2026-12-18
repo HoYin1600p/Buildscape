@@ -24,9 +24,8 @@ public abstract class RegistryAliasMixin<T> implements RegistryAliasAccess {
     @Override
     public void buildscape$addAlias(ResourceLocation old, ResourceLocation target) {
         if (old == null || target == null || old.equals(target)) return;
-        synchronized (buildscape$aliases) {
-            buildscape$aliases.put(old, buildscape$aliases.getOrDefault(target, target));
-        }
+        // Aliases are installed on the registration thread; the concurrent map keeps later lookups safe.
+        buildscape$aliases.put(old, buildscape$aliases.getOrDefault(target, target));
     }
 
     @ModifyVariable(method = {

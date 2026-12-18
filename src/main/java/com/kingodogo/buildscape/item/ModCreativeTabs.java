@@ -486,12 +486,21 @@ public final class ModCreativeTabs {
         list.add(crystalIndex, "aurorite_crystal");
         List<String> bulbs = List.of("glass", "glow", "white", "light_gray", "gray", "black", "brown", "red",
                 "orange", "yellow", "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink");
-        for (String v : bulbs) list.add(v + "_bulb");
-        for (String v : bulbs) list.add("inverted_" + v + "_bulb");
+        int ornamentAnchor = list.indexOf("gold_ornament_trophy");
+        int bulbIndex = ornamentAnchor >= 0 ? ornamentAnchor + 1 : list.size();
+        for (String v : bulbs) {
+            list.add(bulbIndex++, v + "_bulb");
+            list.add(bulbIndex++, "inverted_" + v + "_bulb");
+        }
+        int jarAnchor = list.indexOf("golden_jar");
+        if (jarAnchor >= 0) {
+            list.add(jarAnchor + 1, "classic_creeper_jar");
+        } else {
+            list.add("classic_creeper_jar");
+        }
         list.add("decor_test_1");
         list.add("decor_test_2");
         list.add("decor_test_3");
-        list.add("classic_creeper_jar");
         return withVerticalStairs(list);
     }
 

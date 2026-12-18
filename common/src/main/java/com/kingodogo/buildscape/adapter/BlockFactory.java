@@ -181,6 +181,15 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
     @Override public String versionCluster() { return "minecraft1211"; }
     /** 1.20.x lacks the vanilla 1.21 twins outside the update_1_21 experiment, so it keeps those blocks. */
     @Override public String removalScope() { return "minecraft1201"; }
+    /**
+     * 1.20.1 has no vanilla copper block set (added in 1.20.3): copper doors and trapdoors open by hand like
+     * BlockSetType.COPPER does on 1.20.4+, with copper block sounds and the nearest vanilla metal door sounds.
+     */
+    static final BlockSetType COPPER_SET = new BlockSetType("buildscape_copper", true, SoundType.COPPER,
+            net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN,
+            net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN,
+            BlockSetType.IRON.pressurePlateClickOff(), BlockSetType.IRON.pressurePlateClickOn(),
+            BlockSetType.IRON.buttonClickOff(), BlockSetType.IRON.buttonClickOn());
 
     private static InteractionResult toInteractionResult(InteractionResult result) {
         if (result == InteractionResult.SUCCESS) return InteractionResult.SUCCESS;
@@ -499,13 +508,13 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(state, level, pos); }
             };
         } else if (def.isCopperDoor()) {
-            return new DoorBlock(props, BlockSetType.IRON) {
+            return new DoorBlock(props, COPPER_SET) {
                 @Override public SoundType getSoundType(BlockState state) { return def.getId().startsWith("flaming_steel") ? SoundType.NETHERITE_BLOCK : SoundType.COPPER; }
             };
         } else if (def.isDoor()) {
             return new DoorBlock(props, BlockSetType.OAK) {};
         } else if (def.isCopperTrapdoor()) {
-            return new TrapDoorBlock(props, BlockSetType.IRON) {
+            return new TrapDoorBlock(props, COPPER_SET) {
                 @Override public SoundType getSoundType(BlockState state) { return def.getId().startsWith("flaming_steel") ? SoundType.NETHERITE_BLOCK : SoundType.COPPER; }
             };
         } else if (def.isTrapdoor()) {

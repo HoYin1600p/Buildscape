@@ -104,6 +104,28 @@ final class RestoredBlockFactory {
                     RestoredCopperOxidation.tryOxidize(level, pos, state);
                 }
             };
+            // 1.21 copper twins kept on 1.20.x: same classes as their waxed variants, plus weathering through the
+            // shared stage tables (door-aware, so both halves change together).
+            case "WeatheringDoorBlock" -> new net.minecraft.world.level.block.DoorBlock(props.randomTicks(), BlockFactory.COPPER_SET) {
+                @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+                    WeatheringBlockLogic.randomTick(state, level, pos);
+                }
+            };
+            case "WeatheringTrapdoorBlock" -> new net.minecraft.world.level.block.TrapDoorBlock(props.randomTicks(), BlockFactory.COPPER_SET) {
+                @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+                    WeatheringBlockLogic.randomTick(state, level, pos);
+                }
+            };
+            case "WeatheringGrateBlock" -> new WaterloggableGrateBlock(props.randomTicks()) {
+                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
+                        LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+                    return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+                }
+                @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+                    WeatheringBlockLogic.randomTick(state, level, pos);
+                }
+            };
             case "WeatheringBarsBlock" -> def.getId().endsWith("copper_bars") ? new WeatheringBarsBlock(props) {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
                     RestoredCopperOxidation.tryOxidize(level, pos, state);

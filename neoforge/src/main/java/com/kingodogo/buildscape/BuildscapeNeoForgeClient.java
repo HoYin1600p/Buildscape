@@ -42,6 +42,9 @@ final class BuildscapeNeoForgeClient {
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::highlight);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::disconnect);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::unload);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, event -> {
+            com.kingodogo.buildscape.event.TagTooltipHandler.handleItemTooltip(event.getItemStack(), event.getToolTip());
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, event -> {
             if (event.getLevel().isClientSide() && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
                 com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);

@@ -66,6 +66,7 @@ public final class BuildscapeRenderLayers {
                     "pale_moss_carpet",
                     "pale_moss_layers",
                     "pale_moss_overlay",
+                    "pale_moss_overlay_shaped",
                     "red_bush",
                     "resin_clump" -> true;
             default -> false;

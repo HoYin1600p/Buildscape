@@ -20,8 +20,6 @@ public class MossOverlayBlock extends Block implements ICommonShapeUpdate {
     public MossOverlayBlock(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
-                .setValue(OverlaySupport.SUPPORT, OverlaySupport.SupportType.FULL)
-                .setValue(OverlaySupport.FACING, Direction.NORTH)
                 .setValue(OverlaySupport.DROP_Y, 0)
                 .setValue(OverlaySupport.NORTH, true)
                 .setValue(OverlaySupport.EAST, true)
@@ -32,7 +30,7 @@ public class MossOverlayBlock extends Block implements ICommonShapeUpdate {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(OverlaySupport.SUPPORT, OverlaySupport.FACING, OverlaySupport.DROP_Y,
+        builder.add(OverlaySupport.DROP_Y,
                 OverlaySupport.NORTH, OverlaySupport.EAST, OverlaySupport.SOUTH, OverlaySupport.WEST,
                 OverlaySupport.FLUSH);
     }
@@ -71,8 +69,7 @@ public class MossOverlayBlock extends Block implements ICommonShapeUpdate {
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState blockBelow = level.getBlockState(pos.below());
         return !blockBelow.isAir() && !blockBelow.is(Blocks.BARRIER)
-                && !(blockBelow.getBlock() instanceof MossOverlayBlock)
-                && !(blockBelow.getBlock() instanceof SnowOverlayBlock);
+                && !OverlaySupport.isOverlayBlock(blockBelow);
     }
 
     @Override
@@ -96,8 +93,7 @@ public class MossOverlayBlock extends Block implements ICommonShapeUpdate {
             BlockPos placePos = context.getClickedPos();
             BlockState clickedState = context.getLevel().getBlockState(placePos);
             if (!clickedState.canBeReplaced(context)
-                    || clickedState.getBlock() instanceof MossOverlayBlock
-                    || clickedState.getBlock() instanceof SnowOverlayBlock) {
+                    || OverlaySupport.isOverlayBlock(clickedState)) {
                 return null;
             }
             boolean flush = !context.getClickedFace().getAxis().isHorizontal();

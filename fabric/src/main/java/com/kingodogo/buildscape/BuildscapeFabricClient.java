@@ -66,6 +66,7 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.fluid.ExperienceFluids.flowing(),
                 com.kingodogo.buildscape.adapter.client.ExperienceFluidModel.create());
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerFabric();
+        com.kingodogo.buildscape.adapter.client.ClassicCreeperJarSpecialRenderer.registerFabric();
         GuiProvider.registerMenuScreens(new GuiProvider.Registrar() {
             public void registerWorkbench() {
                 MenuScreens.register(ModMenuTypes.BUILDERS_WORKBENCH_MENU, GuiProvider::createWorkbenchScreen);

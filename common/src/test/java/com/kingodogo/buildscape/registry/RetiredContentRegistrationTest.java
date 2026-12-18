@@ -49,7 +49,9 @@ class RetiredContentRegistrationTest {
             List<String> actual = legacyIds(kind);
             assertFalse(actual.isEmpty(), kind + " has no legacy registrations");
             assertEquals(new LinkedHashSet<>(actual).size(), actual.size(), kind + " legacy registrations contain duplicates");
-            assertTrue(source.contains("if (!Services.isVersionCluster(\"minecraft1182\") && (!Services.isVersionCluster(\"minecraft1211\")"));
+            assertTrue(source.contains("if (Services.isVersionCluster(\"minecraft1182\")"));
+            assertTrue(source.contains("ContentRemovalPolicy.removes(\"minecraft1182\", id)"));
+            assertTrue(source.contains(": !Services.isVersionCluster(\"minecraft1211\")"));
             assertTrue(source.contains("ContentRemovalPolicy.removes(\"minecraft1211\", id)"));
         }
     }

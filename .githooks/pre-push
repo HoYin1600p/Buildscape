@@ -1,23 +1,43 @@
 #!/usr/bin/env sh
-# Auto-push all initialized submodules to their configured .gitmodules branches before root push.
+# Auto-push initialized submodules to dev-derived branches on dev/* root branches,
+# or to canonical .gitmodules branches when pushing from main.
 set -e
 
 remote="${1:-origin}"
 [ -f .gitmodules ] || exit 0
 [ "${BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH:-0}" = "1" ] && exit 0
 
+root_branch=$(git symbolic-ref --short HEAD 2>/dev/null || true)
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
 
 for mod in $(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}'); do
     [ -d "$mod/.git" ] || [ -f "$mod/.git" ] || continue
-    branch=$(git config -f .gitmodules "submodule.${mod}.branch" || true)
-    [ -n "$branch" ] || continue
+    canonical=$(git config -f .gitmodules "submodule.${mod}.branch" || true)
+    [ -n "$canonical" ] || continue
+
+    target="$canonical"
+    case "$root_branch" in
+        ""|main|master)
+            target="$canonical"
+            ;;
+        *)
+            case "$mod" in
+                shared) target="${root_branch}-shared" ;;
+                versions/*) target="${root_branch}-v${mod#versions/}" ;;
+            esac
+            ;;
+    esac
+
     sha=$(git -C "$mod" rev-parse HEAD 2>/dev/null || true)
     [ -n "$sha" ] || continue
-    remote_sha=$(git -C "$mod" rev-parse "refs/remotes/${remote}/${branch}" 2>/dev/null || true)
+    remote_sha=$(git -C "$mod" rev-parse "refs/remotes/${remote}/${target}" 2>/dev/null || true)
     if [ "$sha" = "$remote_sha" ]; then
         continue
     fi
-    echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$branch"
-    git -C "$mod" push "$remote" "HEAD:refs/heads/$branch"
+    canon_sha=$(git -C "$mod" rev-parse "refs/remotes/${remote}/${canonical}" 2>/dev/null || true)
+    if [ "$target" != "$canonical" ] && [ "$sha" = "$canon_sha" ]; then
+        continue
+    fi
+    echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
+    git -C "$mod" push "$remote" "HEAD:refs/heads/$target"
 done

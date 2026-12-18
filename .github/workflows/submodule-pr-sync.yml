@@ -1,0 +1,207 @@
+name: submodule-pr-sync
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches-ignore:
+      - 'shared'
+      - 'versions/**'
+      - '*-shared'
+      - '*-v[0-9]*'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Superproject History
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Sync Companion Submodule PRs
+        env:
+          GH_TOKEN: ${{ secrets.SUBMODULE_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          REPO = os.environ["REPO"]
+          PR_NUMBER = os.environ["PR_NUMBER"]
+          PR_TITLE = os.environ["PR_TITLE"]
+          ACTION = os.environ["PR_ACTION"]
+          MERGED = os.environ["PR_MERGED"].lower() == "true"
+          HEAD_REF = os.environ["HEAD_REF"]
+          BASE_REF = os.environ["BASE_REF"]
+          HEAD_SHA = os.environ["HEAD_SHA"]
+          BASE_SHA = os.environ["BASE_SHA"]
+          MARKER = "<!-- submodule-pr-sync -->"
+
+          def run(cmd, check=True):
+              res = subprocess.run(cmd, capture_output=True, text=True)
+              if check and res.returncode != 0:
+                  raise RuntimeError(f"{' '.join(cmd)} failed: {res.stderr.strip()}")
+              return res
+
+          def gh_json(args):
+              res = run(["gh", *args])
+              return json.loads(res.stdout) if res.stdout.strip() else None
+
+          def remote_branch_exists(branch):
+              res = run(["git", "ls-remote", "--heads", "origin", branch], check=False)
+              return bool(res.stdout.strip())
+
+          def companion_branches(mod):
+              if mod == "shared":
+                  head = f"{HEAD_REF}-shared"
+                  canon = "shared"
+                  base = f"{BASE_REF}-shared" if BASE_REF not in ("main", "master") and remote_branch_exists(f"{BASE_REF}-shared") else canon
+                  return head, base
+              if mod.startswith("versions/"):
+                  ver = mod.split("/", 1)[1]
+                  head = f"{HEAD_REF}-v{ver}"
+                  canon = mod
+                  base = f"{BASE_REF}-v{ver}" if BASE_REF not in ("main", "master") and remote_branch_exists(f"{BASE_REF}-v{ver}") else canon
+                  return head, base
+              return None, None
+
+          def all_submodules():
+              res = run(["git", "config", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$"], check=False)
+              mods = []
+              for line in res.stdout.splitlines():
+                  parts = line.split()
+                  if len(parts) >= 2:
+                      mods.append(parts[1])
+              return mods
+
+          def changed_submodules():
+              res = run(["git", "diff", "--raw", BASE_SHA, HEAD_SHA, "--", "shared", "versions"], check=False)
+              changed = []
+              for line in res.stdout.splitlines():
+                  if "\t" in line:
+                      path = line.split("\t", 1)[1].strip()
+                      if path == "shared" or path.startswith("versions/"):
+                          changed.append(path)
+              return sorted(set(changed))
+
+          def find_prs(head_branch, state="all"):
+              return gh_json([
+                  "pr", "list", "--repo", REPO, "--state", state,
+                  "--head", head_branch, "--json", "number,state,url,headRefName,baseRefName,mergedAt"
+              ]) or []
+
+          def upsert_root_comment(body):
+              comments = gh_json(["api", f"repos/{REPO}/issues/{PR_NUMBER}/comments?per_page=100"]) or []
+              existing_id = None
+              for c in comments:
+                  if MARKER in (c.get("body") or ""):
+                      existing_id = c["id"]
+                      break
+              payload = json.dumps({"body": f"{MARKER}\n{body}"})
+              if existing_id:
+                  subprocess.run(
+                      ["gh", "api", "-X", "PATCH", f"repos/{REPO}/issues/comments/{existing_id}", "--input", "-"],
+                      input=payload, text=True, check=True,
+                  )
+              else:
+                  subprocess.run(
+                      ["gh", "api", "-X", "POST", f"repos/{REPO}/issues/{PR_NUMBER}/comments", "--input", "-"],
+                      input=payload, text=True, check=True,
+                  )
+
+          def commits_ahead(base_branch, head_branch):
+              data = gh_json(["api", f"repos/{REPO}/compare/{base_branch}...{head_branch}"])
+              return int(data.get("ahead_by", 0)) if data else 0
+
+          if ACTION in ("opened", "synchronize"):
+              mods = changed_submodules()
+              if not mods:
+                  print("No changed submodules in this PR.")
+                  sys.exit(0)
+              lines = [f"### Companion Submodule PRs for #{PR_NUMBER}", ""]
+              for mod in mods:
+                  head_b, base_b = companion_branches(mod)
+                  if not head_b:
+                      continue
+                  if not remote_branch_exists(head_b):
+                      lines.append(f"- `{mod}`: skipped (branch `{head_b}` not pushed)")
+                      continue
+                  open_prs = [p for p in find_prs(head_b, "open") if p["baseRefName"] == base_b]
+                  if open_prs:
+                      p = open_prs[0]
+                      lines.append(f"- `{mod}`: #{p['number']} (`{head_b}` -> `{base_b}`)")
+                      continue
+                  if commits_ahead(base_b, head_b) <= 0:
+                      lines.append(f"- `{mod}`: up-to-date (`{head_b}` matches `{base_b}`)")
+                      continue
+                  title = f"Companion (#{PR_NUMBER}): {mod}"
+                  body = f"Companion to #{PR_NUMBER} ({PR_TITLE}).\n\nSynced automatically by submodule-pr-sync."
+                  res = run([
+                      "gh", "pr", "create", "--repo", REPO,
+                      "--head", head_b, "--base", base_b,
+                      "--title", title, "--body", body,
+                  ], check=False)
+                  if res.returncode == 0:
+                      url = res.stdout.strip().splitlines()[-1]
+                      lines.append(f"- `{mod}`: created {url} (`{head_b}` -> `{base_b}`)")
+                  else:
+                      lines.append(f"- `{mod}`: failed to create PR (`{res.stderr.strip()}`)")
+              upsert_root_comment("\n".join(lines))
+
+          elif ACTION == "closed":
+              mods = all_submodules()
+              notes = []
+              for mod in mods:
+                  head_b, _ = companion_branches(mod)
+                  if not head_b:
+                      continue
+                  for p in find_prs(head_b, "open"):
+                      num = str(p["number"])
+                      if MERGED:
+                          res = run(["gh", "pr", "merge", num, "--repo", REPO, "--merge", "--delete-branch"], check=False)
+                          if res.returncode == 0:
+                              notes.append(f"- `{mod}`: merged #{num} and deleted `{head_b}`")
+                          else:
+                              notes.append(f"- `{mod}`: failed to merge #{num} (`{res.stderr.strip()}`)")
+                      else:
+                          run(["gh", "pr", "close", num, "--repo", REPO, "--comment", f"Closed with #{PR_NUMBER}."], check=False)
+                          notes.append(f"- `{mod}`: closed #{num}")
+              if notes:
+                  header = "### Companion Submodule PRs Merged" if MERGED else "### Companion Submodule PRs Closed"
+                  upsert_root_comment(f"{header}\n\n" + "\n".join(notes))
+
+          elif ACTION == "reopened":
+              mods = all_submodules()
+              notes = []
+              for mod in mods:
+                  head_b, _ = companion_branches(mod)
+                  if not head_b or not remote_branch_exists(head_b):
+                      continue
+                  for p in find_prs(head_b, "closed"):
+                      if p.get("mergedAt"):
+                          continue
+                      num = str(p["number"])
+                      res = run(["gh", "pr", "reopen", num, "--repo", REPO, "--comment", f"Reopened with #{PR_NUMBER}."], check=False)
+                      if res.returncode == 0:
+                          notes.append(f"- `{mod}`: reopened #{num}")
+              if notes:
+                  upsert_root_comment("### Companion Submodule PRs Reopened\n\n" + "\n".join(notes))
+          PY

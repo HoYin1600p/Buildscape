@@ -68,8 +68,38 @@ jobs:
           fi
           echo "should_release=true" >> "$GITHUB_OUTPUT"
 
-      - name: Initialize Submodules
+      - name: Download Existing Build Jars
+        id: reuse
         if: steps.vars.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --status success --json databaseId --jq '.[0].databaseId // empty' || true)
+          if [ -z "$RUN_ID" ]; then
+            echo "No completed build.yml run found for ${{ github.sha }}; falling back to full build."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Found successful build.yml run ${RUN_ID}; downloading artifacts..."
+          mkdir -p release-jars-raw release-jars
+          if ! gh run download "$RUN_ID" --repo "${{ github.repository }}" -D release-jars-raw; then
+            echo "Artifact download failed; falling back to full build."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          find release-jars-raw -type f -name "*.jar" ! -name "*-dev.jar" ! -name "*-sources.jar" -exec cp {} release-jars/ \;
+          JAR_COUNT=$(find release-jars -maxdepth 1 -type f -name "*.jar" | wc -l | tr -d ' ')
+          if [ "$JAR_COUNT" -eq 0 ]; then
+            echo "No release jars found in downloaded artifacts; falling back to full build."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Reusing ${JAR_COUNT} jar(s) from build run ${RUN_ID}:"
+          ls -la release-jars/
+          echo "reused=true" >> "$GITHUB_OUTPUT"
+
+      - name: Initialize Submodules
+        if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         run: |
           if [ -f .gitmodules ]; then
             git submodule sync --recursive
@@ -87,7 +117,7 @@ jobs:
           fi
 
       - name: Set up Java 17, 21, 25
-        if: steps.vars.outputs.should_release == 'true'
+        if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
@@ -97,21 +127,21 @@ jobs:
             25
 
       - name: Setup Gradle
-        if: steps.vars.outputs.should_release == 'true'
+        if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
 
       - name: Make Gradle Wrapper Executable
-        if: steps.vars.outputs.should_release == 'true'
+        if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         run: chmod +x ./gradlew
 
       - name: Assemble All Targets
-        if: steps.vars.outputs.should_release == 'true'
+        if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         run: |
           ./gradlew buildAll --parallel --no-daemon --console=plain || \
           (sleep 10 && ./gradlew buildAll --parallel --no-daemon --console=plain --refresh-dependencies)
 
       - name: Collect Jars
-        if: steps.vars.outputs.should_release == 'true'
+        if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         id: collect
         run: |
           mkdir -p release-jars

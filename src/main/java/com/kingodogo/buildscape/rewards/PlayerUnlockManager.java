@@ -73,6 +73,8 @@ public final class PlayerUnlockManager {
     private static volatile long lastVersionCheckMs;
     private static final java.util.concurrent.atomic.AtomicBoolean VERSION_CHECK_IN_FLIGHT =
             new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final AtomicBoolean POLL_REFRESH_IN_FLIGHT = new AtomicBoolean(false);
+    private static final long POLL_REFRESH_TIMEOUT_SECONDS = 60;
 
     public static final class PlayerUnlockState {
         public static final PlayerUnlockState EMPTY = new PlayerUnlockState(Set.of(), Set.of(), false, 0L);
@@ -197,9 +199,30 @@ public final class PlayerUnlockManager {
                 if (ex == null && remoteVersion != null && !remoteVersion.isBlank()) {
                     String trimmed = remoteVersion.trim();
                     String prev = lastKnownStateVersion;
-                    if (prev == null || !prev.equals(trimmed)) {
-                        lastKnownStateVersion = trimmed;
-                        RewardClaimService.refreshUnlocksAsync();
+                    // Only one poll-triggered refresh at a time, so an older slow answer cannot overwrite newer state.
+                    if ((prev == null || !prev.equals(trimmed)) && POLL_REFRESH_IN_FLIGHT.compareAndSet(false, true)) {
+                        // Remember the new version only once /unlocks succeeded, so a failed refresh is retried
+                        // on the next poll. A successful refresh already stores the version the API returned.
+                        try {
+                            // The timeout makes sure the in-flight flag clears even if the request never answers.
+                            RewardClaimService.refreshUnlocksAsync()
+                                    .orTimeout(POLL_REFRESH_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                                    .whenComplete((outcome, refreshEx) -> {
+                                        try {
+                                            if (refreshEx == null && outcome != null && outcome.success()) {
+                                                String stored = lastKnownStateVersion;
+                                                if (stored == null || stored.equals(prev)) {
+                                                    noteRemoteStateVersion(trimmed);
+                                                }
+                                            }
+                                        } finally {
+                                            POLL_REFRESH_IN_FLIGHT.set(false);
+                                        }
+                                    });
+                        } catch (Throwable startFailed) {
+                            POLL_REFRESH_IN_FLIGHT.set(false);
+                            throw startFailed;
+                        }
                     }
                 }
             } finally {

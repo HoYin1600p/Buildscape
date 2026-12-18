@@ -39,7 +39,15 @@ public abstract class LightBulbBlock extends Block implements SimpleWaterloggedB
     protected static final VoxelShape SHAPE_EAST = Block.box(0.0D, 5.5D, 5.5D, 8.5D, 10.5D, 10.5D);
 
     public LightBulbBlock(BlockBehaviour.Properties properties) {
-        super(properties.lightLevel(state -> state.getValue(LIT) ? 15 : 0));
+        this(properties, false);
+    }
+
+    /**
+     * @param inverted true for the inverted_* bulbs, whose blockstates show the dark model while LIT is true;
+     *                 they emit light while LIT is false so the light matches the model.
+     */
+    public LightBulbBlock(BlockBehaviour.Properties properties, boolean inverted) {
+        super(properties.lightLevel(state -> state.getValue(LIT) != inverted ? 15 : 0));
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.UP)
                 .setValue(LIT, true)

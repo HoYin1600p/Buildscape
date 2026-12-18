@@ -186,6 +186,10 @@ public class RecipeCacheGenerator {
                             recipeDataOut.writeByte(13);
                             writeShapelessRecipe(recipeDataOut, spec, aliasResolver, stringPool, stringIndexMap);
                         }
+                        case "jar_contents_copy", "buildscape:jar_contents_copy" -> {
+                            recipeDataOut.writeByte(15);
+                            writeShapelessRecipe(recipeDataOut, spec, aliasResolver, stringPool, stringIndexMap);
+                        }
                         case "stonecutting" -> {
                             recipeDataOut.writeByte(3);
                             String ingJson = resolveIngredientJson(spec.input(), aliasResolver);

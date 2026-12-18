@@ -29,9 +29,34 @@ ext.resolveJeiArtifact = { String loader ->
     return jeiArtifacts["${targetMinecraft}:${loader}".toString()]
 }
 
+// JEI and mezz_config live only on BlameJared; JEI's net.mezzdev:deduplicating-runner lives only
+// on Maven Central. exclusiveContent pins each group to its host so the unfiltered Maven Central
+// copies that Loom and Unimined add are never asked first. deduplicating-runner is fetched from
+// Google's Maven Central mirror; repo.maven.apache.org (which answers CI with 429) is only a
+// fallback when the mirror does not have the file.
 repositories {
-    maven {
-        name = 'BlameJared'
-        url = 'https://maven.blamejared.com/'
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared'
+                url = 'https://maven.blamejared.com/'
+            }
+        }
+        filter {
+            includeGroupByRegex 'mezz\\.jei.*'
+            includeGroupByRegex 'net\\.mezzdev\\..*'
+        }
+    }
+    def jeiLibsMirror = maven {
+        name = 'JeiLibsCentralMirror'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+    def jeiLibsCentral = maven {
+        name = 'JeiLibsCentral'
+        url = 'https://repo.maven.apache.org/maven2/'
+    }
+    exclusiveContent {
+        forRepositories(jeiLibsMirror, jeiLibsCentral)
+        filter { includeGroup 'net.mezzdev' }
     }
 }

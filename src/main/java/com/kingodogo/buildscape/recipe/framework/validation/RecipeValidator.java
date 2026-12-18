@@ -55,7 +55,8 @@ public class RecipeValidator {
         if (result == null || !hasItem(result)) return "result resolves to air: " + recipe.resultItem();
         if (isRetiredResult(result)) return "result is a retired id: " + recipe.resultItem();
         boolean shaped = type.equals("shaped") || type.equals("shaped_durability");
-        if (shaped || type.equals("shapeless") || type.equals("shapeless_durability") || type.equals("haze_bush_dye")) {
+        if (shaped || type.equals("shapeless") || type.equals("shapeless_durability") || type.equals("haze_bush_dye")
+                || type.equals("jar_contents_copy")) {
             if (shaped && (recipe.width() < 1 || recipe.width() > 3 || recipe.height() < 1
                     || recipe.height() > 3 || recipe.ingredients().size() != recipe.width() * recipe.height())) {
                 return "invalid shaped dimensions";

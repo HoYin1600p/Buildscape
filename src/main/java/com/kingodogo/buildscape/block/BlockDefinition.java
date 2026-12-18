@@ -115,6 +115,8 @@ public class BlockDefinition {
     public boolean isClassicCreeperJar() { return typeIn("ClassicCreeperJarBlock") || id.contains("creeper_jar"); }
     public boolean isGlassJar() { return !isClassicCreeperJar() && (typeIn("GlassJarBlock") || id.contains("glass_jar") || id.contains("golden_jar")); }
     public boolean isLightBulb() { return typeIn("LightBulbBlock"); }
+    /** Inverted bulbs show the dark model while LIT is true, so they emit light while LIT is false. */
+    public boolean isInvertedLightBulb() { return isLightBulb() && id.startsWith("inverted_"); }
     public boolean isSmokeVent() { return typeIn("SmokeVentBlock") || id.contains("smoke_vent"); }
     public boolean isMuff() { return typeIn("MuffBlock") || id.contains("muff"); }
     public boolean isChest() { return id.contains("chest"); }

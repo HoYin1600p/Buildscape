@@ -600,6 +600,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     @Override
     public void init(Minecraft mc, int width, int height, Consumer<AbstractWidget> addWidget, Consumer<GuiEventListener> removeWidget) {
         ConfigScreenDataManager.resetTagCacheIfLevelChanged(this, mc.level);
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesOnUiOpen();
         currentInstance = this;
         if (this.isOpening || this.openProgress < 0.99f) {
             this.openStartTime = 0L;

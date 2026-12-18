@@ -147,13 +147,14 @@ public final class PlayerUnlockManager {
         }
 
         public boolean hasDevUnlock(String unlockId, UUID uuid) {
-            if (RewardRegistry.isCoreDev(uuid)) {
+            if (updatedAt == 0L && RewardRegistry.isCoreDev(uuid)) {
                 return true;
             }
             if (!isDev) return false;
-            if (unlockId == null || hasAllUnlockTag()) return true;
+            if (unlockId == null) return true;
+            if (hasAllUnlockTag()) return true;
             String key = unlockId.trim().toLowerCase(Locale.ROOT);
-            return devUnlocks.isEmpty() || devUnlocks.contains(key);
+            return devUnlocks.contains(key) || unlocks.contains(key);
         }
     }
 
@@ -169,12 +170,22 @@ public final class PlayerUnlockManager {
         }
     }
 
+    private static final long UI_VERSION_CHECK_INTERVAL_MS = 2_000L;
+
     public static void checkForRemoteUpdatesIfStale() {
+        checkForRemoteUpdatesWithCooldown(VERSION_CHECK_INTERVAL_MS);
+    }
+
+    public static void checkForRemoteUpdatesOnUiOpen() {
+        checkForRemoteUpdatesWithCooldown(UI_VERSION_CHECK_INTERVAL_MS);
+    }
+
+    private static void checkForRemoteUpdatesWithCooldown(long intervalMs) {
         if (!Services.PLATFORM.hasCurrentUser()) {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now - lastVersionCheckMs < VERSION_CHECK_INTERVAL_MS) {
+        if (now - lastVersionCheckMs < intervalMs) {
             return;
         }
         if (!VERSION_CHECK_IN_FLIGHT.compareAndSet(false, true)) {

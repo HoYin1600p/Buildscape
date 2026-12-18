@@ -16,6 +16,7 @@ public abstract class PauseScreenMixin {
         PauseScreen screen = (PauseScreen) (Object) this;
         try {
             com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
+            com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesOnUiOpen();
         } catch (Throwable ignored) {}
         MixinFactory.addPauseScreenButton(screen, screen.width, screen.height, screen.children());
     }

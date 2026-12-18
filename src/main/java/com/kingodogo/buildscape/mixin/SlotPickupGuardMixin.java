@@ -30,7 +30,7 @@ public abstract class SlotPickupGuardMixin {
         if (stack.isEmpty() || RewardRegistry.getByItemStack(stack) == null) {
             return;
         }
-        if (player != null && player.level().isClientSide()) {
+        if (player != null && com.kingodogo.buildscape.platform.Services.PLATFORM.getEntityLevel(player).isClientSide()) {
             PlayerUnlockManager.checkForRemoteUpdatesIfStale();
         }
         boolean isResult = (Object) this instanceof ResultSlot || this.container instanceof ResultContainer;

@@ -3719,7 +3719,7 @@ public class ModBlocks {
         OXIDIZED_COPPER_PILLAR = reg("oxidized_copper_pillar", "PillarBlock", 3.0f, 6.0f, "COPPER", "METAL", "WARPED_NYLIUM", false, false, true, 0, null, null);
         PACKED_MUD_PILLAR = reg("packed_mud_pillar", "PillarBlock", 1.0f, 3.0f, "GRAVEL", "DIRT", "TERRACOTTA_BROWN", false, false, true, 0, null, null);
         PRISMARINE_PILLAR = reg("prismarine_pillar", "PillarBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_CYAN", false, false, true, 0, null, null);
-        SCULK_PILLAR = registerLegacyBlock("sculk_pillar", "PillarBlock", 0.6f, 0.6f, "SCULK_SENSOR", "SCULK", "COLOR_BLACK", false, false, true, 0, null, null);
+        SCULK_PILLAR = reg("sculk_pillar", "PillarBlock", 0.6f, 0.6f, "SCULK_SENSOR", "SCULK", "COLOR_BLACK", false, false, true, 0, null, null);
         SULFUR_PILLAR = reg("sulfur_pillar", "PillarBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_YELLOW", false, false, true, 0, null, null);
         TUFF_PILLAR = reg("tuff_pillar", "PillarBlock", 1.5f, 6.0f, "TUFF", "STONE", "TERRACOTTA_GRAY", false, false, true, 0, null, null);
         WEATHERED_COPPER_PILLAR = reg("weathered_copper_pillar", "PillarBlock", 3.0f, 6.0f, "COPPER", "METAL", "COLOR_LIGHT_BLUE", false, false, true, 0, null, null);
@@ -4113,7 +4113,7 @@ public class ModBlocks {
         BLACK_STAR = reg("black_star", "StarBlock", 1.5f, 1.5f, "GLASS", "PLANT", "COLOR_BLACK", false, true, false, 0, null, null);
         GLOW_STAR = reg("glow_star", "StarBlock", 1.5f, 1.5f, "GLASS", "PLANT", "NONE", false, true, false, 0, null, null);
         FESTIVE_STAR = reg("festive_star", "StarBlock", 1.5f, 1.5f, "GLASS", "PLANT", "COLOR_RED", false, true, false, 0, null, null);
-        SNOWY_LEAVES = registerLegacyBlock("snowy_leaves", "SnowyLeavesBlock", 0.2f, 0.2f, "GRASS", "LEAVES", null, false, false, true, 0, null, null);
+        SNOWY_LEAVES = reg("snowy_leaves", "SnowyLeavesBlock", 0.2f, 0.2f, "GRASS", "LEAVES", null, false, false, true, 0, null, null);
         SNOWY_OAK_LEAVES = reg("snowy_oak_leaves", "SnowyLeavesBlock", 0.2f, 0.2f, "GRASS", "LEAVES", null, false, false, true, 0, null, null);
         SNOWY_SPRUCE_LEAVES = reg("snowy_spruce_leaves", "SnowyLeavesBlock", 0.2f, 0.2f, "GRASS", "LEAVES", null, false, false, true, 0, null, null);
         SNOWY_BIRCH_LEAVES = reg("snowy_birch_leaves", "SnowyLeavesBlock", 0.2f, 0.2f, "GRASS", "LEAVES", null, false, false, true, 0, null, null);
@@ -5612,10 +5612,10 @@ public class ModBlocks {
         PEARLESCENT_FROGLIGHT = registerLegacyBlock("pearlescent_froglight", "FroglightBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 15, "Blocks.SHROOMLIGHT", null);
         VERDANT_FROGLIGHT = registerLegacyBlock("verdant_froglight", "FroglightBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 15, "Blocks.SHROOMLIGHT", null);
         SCULK = registerLegacyBlock("sculk", "Block", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", null);
-        SCULK_SLAB = registerLegacyBlock("sculk_slab", "SlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", null);
-        SCULK_STAIRS = registerLegacyBlock("sculk_stairs", "ModStairBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", "SCULK");
-        SCULK_WALL = registerLegacyBlock("sculk_wall", "WallBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", null);
-        SCULK_VERTICAL_SLAB = registerLegacyBlock("sculk_vertical_slab", "VerticalSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", "SCULK");
+        SCULK_SLAB = reg("sculk_slab", "SlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", null);
+        SCULK_STAIRS = reg("sculk_stairs", "ModStairBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", "SCULK");
+        SCULK_WALL = reg("sculk_wall", "WallBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", null);
+        SCULK_VERTICAL_SLAB = reg("sculk_vertical_slab", "VerticalSlabBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.SCULK_SENSOR", "SCULK");
         SCULK_VEIN = registerLegacyBlock("sculk_vein", "SculkVeinBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 0, "Blocks.GLOW_LICHEN", null);
         SCULK_CATALYST = registerLegacyBlock("sculk_catalyst", "SculkCatalystBlock", 1.5f, 1.5f, "STONE", null, null, false, false, false, 6, "Blocks.SCULK_SENSOR", null);
         SCULK_SHRIEKER = registerLegacyBlock("sculk_shrieker", "Block", 1.5f, 1.5f, "STONE", null, null, false, false, true, 0, "Blocks.SCULK_SENSOR", null);
@@ -6610,8 +6610,10 @@ public class ModBlocks {
     private static RegistrySupplier<BlockDefinition> registerLegacyBlock(
             String id, String type, float h, float r, String sound, String mat, String col,
             boolean tool, boolean noCol, boolean noOcc, int light, String copy, String parent) {
-        if (!Services.isVersionCluster("minecraft1182") && (!Services.isVersionCluster("minecraft1211")
-                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id))) return null;
+        if (Services.isVersionCluster("minecraft1182")
+                ? com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1182", id)
+                : !Services.isVersionCluster("minecraft1211")
+                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1211", id)) return null;
         var result = new java.util.concurrent.atomic.AtomicReference<RegistrySupplier<BlockDefinition>>();
         Services.PLATFORM.wrapRegistryAction(() -> result.set(
                 reg(id, type, h, r, sound, mat, col, tool, noCol, noOcc, light, copy, parent)));

@@ -55,6 +55,8 @@ public class SawItem extends Item {
     public static final String KEY_POS2 = "Pos2";
     public static final String KEY_POS2_DIM = "Pos2Dim";
     public static final int MAX_REGION_VOLUME = 32768;
+    /** Both region corners must be this close to the player (same limit as the Biome Brush region). */
+    private static final double MAX_REGION_REACH = 64.0;
 
     private final SawTier tier;
 
@@ -348,6 +350,15 @@ public class SawItem extends Item {
                             .withStyle(ChatFormatting.RED));
             return;
         }
+        if (!player.mayBuild()
+                || player.distanceToSqr(pos1.getX() + 0.5, pos1.getY() + 0.5, pos1.getZ() + 0.5) > MAX_REGION_REACH * MAX_REGION_REACH
+                || player.distanceToSqr(pos2.getX() + 0.5, pos2.getY() + 0.5, pos2.getZ() + 0.5) > MAX_REGION_REACH * MAX_REGION_REACH
+                || !level.hasChunkAt(pos1) || !level.hasChunkAt(pos2)) {
+            Services.PLATFORM.sendActionBarMessage(player,
+                    ComponentHelper.literal("Both corners must be loaded and within " + (int) MAX_REGION_REACH
+                            + " blocks, and you must have build permission.").withStyle(ChatFormatting.RED));
+            return;
+        }
 
         StringLightShape stringTemplate = getAttachedTemplate(stack);
         StarShape starTemplate = getAttachedStarTemplate(stack);
@@ -361,6 +372,9 @@ public class SawItem extends Item {
             for (BlockPos p : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
                 if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                     break;
+                }
+                if (!canEditAt(level, player, p, stack)) {
+                    continue;
                 }
                 BlockState st = level.getBlockState(p);
                 if (isConfigurableStar(st) && st.getValue(StarBlock.SHAPE) != target) {
@@ -397,6 +411,9 @@ public class SawItem extends Item {
             if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                 break;
             }
+            if (!canEditAt(level, player, p, stack)) {
+                continue;
+            }
             BlockState st = level.getBlockState(p);
             if (st.getBlock() instanceof StringLightBlock && st.getValue(StringLightBlock.SHAPE) != target) {
                 level.setBlock(p, st.setValue(StringLightBlock.SHAPE, target), 3);
@@ -417,6 +434,19 @@ public class SawItem extends Item {
             Services.PLATFORM.sendActionBarMessage(player,
                     ComponentHelper.literal("No String Lights updated in selection").withStyle(ChatFormatting.YELLOW));
         }
+    }
+
+    /** Same gate as the Biome Brush region tool: loaded chunk, spawn/claim protection and loader protection events. */
+    private static boolean canEditAt(Level level, Player player, BlockPos pos, ItemStack stack) {
+        if (!level.hasChunkAt(pos) || !level.mayInteract(player, pos)
+                || !player.mayUseItemAt(pos, net.minecraft.core.Direction.UP, stack)) {
+            return false;
+        }
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            return !serverPlayer.blockActionRestricted(level, pos, serverPlayer.gameMode.getGameModeForPlayer())
+                    && Services.PLATFORM.canRotateBlock(serverPlayer, pos);
+        }
+        return true;
     }
 
     public void appendSawTooltip(ItemStack stack, Consumer<Component> tooltip) {

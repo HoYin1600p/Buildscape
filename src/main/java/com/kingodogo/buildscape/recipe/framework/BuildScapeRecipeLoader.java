@@ -94,9 +94,8 @@ public class BuildScapeRecipeLoader {
         BuildScapeRecipeLoader direct = forReload(manager);
         List<RecipeIR.CompiledRecipe> compiled = direct.prepareRecipes(resources);
         direct.applyRecipes(compiled);
-        synchronized (RESOURCE_RELOADS) {
-            RESOURCE_RELOADS.remove(resources);
-        }
+        // Keep the pending manager: if this reload's listener registers late, forResourceReload binds it and that
+        // reload clears the entry once applied (re-injecting the same IDs replaces them). The resource key is weak.
     }
 
     private void bindDeferredManager(RecipeManager manager) {

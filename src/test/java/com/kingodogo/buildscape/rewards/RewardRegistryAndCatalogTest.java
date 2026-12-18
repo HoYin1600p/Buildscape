@@ -31,7 +31,8 @@ class RewardRegistryAndCatalogTest {
         List<RewardDefinition> custom = List.of(
                 new RewardDefinition("custom_a", "buildscape:custom_item_a", "Custom A", "Reward A", false),
                 new RewardDefinition("custom_a", "other:ignored", "Duplicate", "Ignored", true),
-                new RewardDefinition("custom_b", "minecraft:lantern", "Custom B", "Dev B", true)
+                new RewardDefinition("custom_b", "buildscape:custom_item_b", "Custom B", "Dev B", true),
+                new RewardDefinition("custom_c", "minecraft:lantern", "Custom C", "Rejected", true)
         );
 
         assertTrue(RewardRegistry.applyRemoteCatalog(custom));
@@ -39,7 +40,9 @@ class RewardRegistryAndCatalogTest {
         assertEquals(1, RewardRegistry.getVisibleRewards(false).size());
         assertEquals(2, RewardRegistry.getVisibleRewards(true).size());
         assertEquals("buildscape:custom_item_a", RewardRegistry.getByUnlockId("CUSTOM_A").itemId());
-        assertTrue(RewardRegistry.isDevOnlyItemId("minecraft:lantern"));
+        assertTrue(RewardRegistry.isDevOnlyItemId("buildscape:custom_item_b"));
+        assertFalse(RewardRegistry.isDevOnlyItemId("minecraft:lantern"));
+        assertNull(RewardRegistry.getByUnlockId("custom_c"));
 
         // Re-applying identical deduplicated catalog should be a no-op
         assertFalse(RewardRegistry.applyRemoteCatalog(RewardRegistry.getAllRewards()));

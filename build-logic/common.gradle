@@ -134,14 +134,42 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Unimined (forge/neoforge/26.x) only wires Minecraft and its libraries (Gson, Brigadier, ...) into the main source
+// set, so give the unit tests the same compile and runtime classpath as main.
+afterEvaluate {
+    sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+    sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+}
+
 test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Forge and NeoForge patch Minecraft so that its registries only initialise inside the mod loader; a plain
+        // JUnit JVM cannot bootstrap them. Tests tagged this way run on the Fabric targets (vanilla Minecraft).
+        if (targetLoader != 'fabric') excludeTags 'needs-vanilla-minecraft'
+    }
+    // Forge 26.x ships Minecraft inside a signed jar whose entries are patched, so any Minecraft class load can fail
+    // with 'SHA-384 digest error'. The unit tests are loader independent and run on the Fabric and NeoForge targets.
+    if (targetLoader == 'forge' && targetMinecraft.startsWith('26')) {
+        enabled = false
+    }
+    // BlockPropertiesParityTest builds every block state. Minecraft 1.20.1-1.21.1 keep a Guava neighbour table per
+    // state (1.21.2+ stores them compactly), and the six surface overlays alone have 12,288 states each, which does
+    // not fit Gradle's 512 MB default test heap on those Fabric targets.
+    if (targetLoader == 'fabric' && targetMinecraft in ['1.20.1', '1.20.4', '1.20.6', '1.21.1']) {
+        maxHeapSize = '1g'
+    }
     maxParallelForks = Math.max(1, (int) (Runtime.runtime.availableProcessors() / 2))
     systemProperty 'templateRoot', templateRoot.absolutePath
     def mixinJson = new File(versionRoot, 'common/src/main/resources/buildscape.mixins.json')
     if (mixinJson.isFile()) {
+        // The mixin audit reads the running version's own config; the property names are historical.
         systemProperty 'buildscape.minecraft1182MixinConfig', mixinJson.absolutePath
+        systemProperty 'buildscape.minecraft1211MixinConfig', mixinJson.absolutePath
     }
+    systemProperty 'buildscape.mainResources', new File(templateRoot, 'shared/src/main/resources').absolutePath
+    systemProperty 'buildscape.javaRelease', targetPins.getProperty('java.release')
+    systemProperty 'buildscape.targetMinecraft', targetMinecraft
+    systemProperty 'buildscape.targetLoader', targetLoader
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -187,7 +215,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     abstract MapProperty<String, String> getExpansionValues()
 
     @Input
-    abstract Property<Boolean> getExcludeLegacy119()
+    abstract Property<Boolean> getLegacyDataLayout()
 
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
@@ -198,11 +226,16 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
         'META-INF/neoforge.mods.toml'
     ] as Set
 
+    // Datapack folders renamed in Minecraft 1.21. Targets below 1.21 only read the old plural names
+    // (loot_tables/, recipes/, tags/blocks/, ...), so their version folder carries a plural copy of this
+    // data and the 1.21-named folders (mostly from shared/) are left out of the jar.
+    private static final java.util.regex.Pattern MODERN_DATA_FOLDER = java.util.regex.Pattern.compile(
+        '^data/[^/]+/(loot_table|recipe|advancement|predicate|item_modifier|function|structure|' +
+        'tags/(block|item|entity_type|fluid|game_event))/.*')
+
     protected boolean isExcluded(String relPath) {
-        if (!excludeLegacy119.get()) return false
-        return relPath.startsWith('data/buildscape/loot_table/') ||
-               relPath.startsWith('data/buildscape/tags/block/') ||
-               relPath.startsWith('data/buildscape/tags/item/')
+        if (!legacyDataLayout.get()) return false
+        return MODERN_DATA_FOLDER.matcher(relPath).matches()
     }
 
     protected void copyOrExpand(File srcFile, File destFile, String relPath, Map<String, String> values) {
@@ -317,7 +350,7 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     if (versionCommonRes.isDirectory()) versionCommonDir.set(versionCommonRes)
     if (sharedRes.isDirectory()) sharedDir.set(sharedRes)
     expansionValues.set(resourceExpansionValues)
-    excludeLegacy119.set(targetMinecraft in ['1.18.2', '1.19.2'])
+    legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     outputDir.set(sourceSets.main.output.resourcesDir)
 }
 
@@ -336,3 +369,61 @@ jar {
         )
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// BDRE recipe binary cache (recipes.bscb)
+//
+// The loader trusts the bundled recipes_pack/recipes.bscb only when its embedded SHA-256 matches the recipe pack
+// JSON the game actually loads; a stale cache silently falls back to a slower runtime recompile. A target's
+// effective pack is merged per file (loader > version common > shared, like the jar resources), so the cache must be
+// built from that merged pack. It is stored beside the sources that own the pack: the version's common resources if
+// that version carries any recipes_pack JSON, otherwise shared. The version copy wins in the jar, so a version with
+// its own JSON never picks up shared's cache.
+// ---------------------------------------------------------------------------------------------------------------
+def recipePackPath = 'data/buildscape/recipes_pack'
+def recipePackSources = [
+    new File(versionRoot, "${targetLoader}/src/main/resources/${recipePackPath}"),
+    new File(versionRoot, "common/src/main/resources/${recipePackPath}"),
+    new File(templateRoot, "shared/src/main/resources/${recipePackPath}")
+].findAll { it.isDirectory() }
+def recipePackOwnerDir = recipePackSources.find { dir ->
+    dir.listFiles({ File f -> f.name.endsWith('.json') } as FileFilter)?.length > 0 && dir != recipePackSources.last()
+} ?: new File(templateRoot, "shared/src/main/resources/${recipePackPath}")
+def bundledRecipeCache = new File(recipePackOwnerDir, 'recipes.bscb')
+def stagedRecipePack = new File(buildDir, 'recipe-pack')
+
+def stageRecipePack = tasks.register('stageRecipePack', Sync) {
+    description = 'Merges the target\'s effective recipe pack JSON (loader > version > shared).'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    recipePackSources.each { dir -> from(dir) { include '*.json' } }
+    into stagedRecipePack
+}
+
+def recipeCacheLauncher = javaToolchains.launcherFor(java.toolchain)
+
+tasks.register('syncBundledRecipeCache', JavaExec) {
+    group = 'buildscape'
+    description = 'Regenerates the bundled BDRE binary cache (recipes.bscb) from this target\'s effective recipe pack.'
+    dependsOn stageRecipePack, 'compileJava'
+    javaLauncher = recipeCacheLauncher
+    classpath = files(tasks.compileJava.destinationDirectory) + sourceSets.main.compileClasspath
+    mainClass = 'com.kingodogo.buildscape.recipe.framework.compiler.RecipeCacheGenerator'
+    args stagedRecipePack.absolutePath, bundledRecipeCache.absolutePath
+    // Never skipped as up to date: the generator itself skips the write when the cache already matches.
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('verifyBundledRecipeCache', JavaExec) {
+    group = 'verification'
+    description = 'Fails when the bundled BDRE cache differs from one generated from this target\'s effective recipe pack.'
+    dependsOn stageRecipePack, 'compileJava'
+    javaLauncher = recipeCacheLauncher
+    classpath = files(tasks.compileJava.destinationDirectory) + sourceSets.main.compileClasspath
+    mainClass = 'com.kingodogo.buildscape.recipe.framework.compiler.BundledRecipeCacheVerify'
+    args stagedRecipePack.absolutePath, bundledRecipeCache.absolutePath
+    outputs.upToDateWhen { false }
+}
+
+// Inspect committed inputs before any rewrite when both run in one invocation.
+tasks.named('syncBundledRecipeCache').configure { mustRunAfter 'verifyBundledRecipeCache' }
+tasks.named('check').configure { dependsOn 'verifyBundledRecipeCache' }

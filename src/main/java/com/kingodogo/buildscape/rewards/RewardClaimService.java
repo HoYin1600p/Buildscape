@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.rewards;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.network.RequestUnlocksRefreshPacket;
 import com.kingodogo.buildscape.platform.Services;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Shared asynchronous claim & refresh pipeline used by both the Config Screen Rewards tab
@@ -17,6 +19,8 @@ import java.util.concurrent.CompletableFuture;
 public final class RewardClaimService {
 
     public record ClaimOutcome(boolean success, String message, List<String> newlyUnlocked) {}
+
+    private static final AtomicBoolean LAUNCH_FETCH_STARTED = new AtomicBoolean();
 
     private RewardClaimService() {}
 
@@ -68,7 +72,7 @@ public final class RewardClaimService {
 
                             if (!result.unlocks().isEmpty() || !result.devUnlocks().isEmpty() || result.isDev()) {
                                 boolean dev = result.isDev() || RewardRegistry.isCoreDev(uuid);
-                                PlayerUnlockManager.updateClientState(result.unlocks(), result.devUnlocks(), dev);
+                                PlayerUnlockManager.updateClientStateFromApi(uuid, result.unlocks(), result.devUnlocks(), dev);
                             }
 
                             if (!result.ok()) {
@@ -115,9 +119,33 @@ public final class RewardClaimService {
                 PlayerUnlockManager.invalidateCreativeTabsCache();
             }
             boolean dev = res.isDev() || RewardRegistry.isCoreDev(uuid);
-            PlayerUnlockManager.updateClientState(res.unlocks(), res.devUnlocks(), dev);
+            PlayerUnlockManager.updateClientStateFromApi(uuid, res.unlocks(), res.devUnlocks(), dev);
             return new ClaimOutcome(true, "Unlocks refreshed (" + res.unlocks().size() + " claimed).", List.of());
         });
+    }
+
+    /**
+     * Fetches this account's own unlocks from the rewards API once per launch and saves them to the client cache, so
+     * the cache fills when the player launches Minecraft while the API is up, not only after a claim or refresh.
+     * It does not change the unlocks shown in game (a server sends those) and fails silently when the API is down.
+     */
+    public static void refreshClientCacheOnce() {
+        if (!LAUNCH_FETCH_STARTED.compareAndSet(false, true)) return;
+        try {
+            if (!Services.PLATFORM.hasCurrentUser()) return;
+            UUID uuid = PlayerUnlockManager.parseUuid(Services.PLATFORM.getCurrentUserUuid());
+            if (uuid == null) return;
+            String username = Services.PLATFORM.getCurrentUserName();
+            RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(res -> {
+                if (res == null || !res.ok()) return;
+                if (res.catalog() != null && RewardRegistry.applyRemoteCatalog(res.catalog())) {
+                    PlayerUnlockManager.invalidateCreativeTabsCache();
+                }
+                PlayerUnlockManager.saveClientCacheFromApi(uuid, res.unlocks());
+            });
+        } catch (RuntimeException e) {
+            BuildscapeCommon.LOGGER.debug("Buildscape: launch rewards fetch skipped: {}", e.getMessage());
+        }
     }
 
     private static void notifyServerRefreshIfConnected() {

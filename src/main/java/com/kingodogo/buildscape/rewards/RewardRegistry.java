@@ -43,6 +43,7 @@ public final class RewardRegistry {
     private static volatile Map<String, RewardDefinition> byUnlockId = Map.of();
     private static volatile Map<String, RewardDefinition> byItemId = Map.of();
     private static volatile int catalogVersion = 0;
+    private static final Set<String> REJECTED_IDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     static {
         loadBundledDefaults();
@@ -79,6 +80,10 @@ public final class RewardRegistry {
                 continue;
             }
             String fullItemId = itemId.contains(":") ? itemId : "buildscape:" + itemId;
+            if (!isBuildscapeItemId(fullItemId)) {
+                warnRejectedOnce(fullItemId);
+                continue;
+            }
             boolean devOnly = obj.has("dev_only") && !obj.get("dev_only").isJsonNull()
                     && obj.get("dev_only").getAsBoolean();
             String displayName = getStr(obj, "display_name");
@@ -92,6 +97,16 @@ public final class RewardRegistry {
             parsed.add(new RewardDefinition(unlockId, fullItemId, displayName, description, devOnly));
         }
         return parsed;
+    }
+
+    private static boolean isBuildscapeItemId(String itemId) {
+        return itemId != null && itemId.trim().toLowerCase(Locale.ROOT).startsWith("buildscape:");
+    }
+
+    private static void warnRejectedOnce(String itemId) {
+        if (REJECTED_IDS.add(itemId.trim().toLowerCase(Locale.ROOT))) {
+            BuildscapeCommon.LOGGER.warn("Ignoring rewards catalog entry for non-buildscape item id: {}", itemId);
+        }
     }
 
     private static String getStr(JsonObject obj, String key) {
@@ -115,6 +130,10 @@ public final class RewardRegistry {
 
         for (RewardDefinition def : entries) {
             if (def == null || def.unlockId() == null || def.itemId() == null) continue;
+            if (!isBuildscapeItemId(def.itemId())) {
+                warnRejectedOnce(def.itemId());
+                continue;
+            }
             String unlockKey = def.unlockId().trim().toLowerCase(Locale.ROOT);
             String itemKey = def.itemId().trim().toLowerCase(Locale.ROOT);
             if (unlockKey.isEmpty() || itemKey.isEmpty() || nextByUnlock.containsKey(unlockKey)) continue;

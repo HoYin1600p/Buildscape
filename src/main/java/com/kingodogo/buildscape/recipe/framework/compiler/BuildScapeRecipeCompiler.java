@@ -120,6 +120,7 @@ public class BuildScapeRecipeCompiler {
                         if (conditionsMet(entry.get("conditions"), modLoaded)) {
                             if (!entry.has("recipe") || !entry.get("recipe").isJsonObject()) return null;
                             JsonObject recipe = entry.getAsJsonObject("recipe").deepCopy();
+                            if (isVanillaRecipeType(recipe)) return compileVanillaPassthrough(category, spec, recipe);
                             if (!recipe.has("id") && spec.id() != null) recipe.addProperty("id", spec.id());
                             String categoryJson = "{\"recipes\":[" + recipe + "]}";
                             var parsed = StreamingRecipeParser.parseCategory(category, new java.io.StringReader(categoryJson));
@@ -218,6 +219,32 @@ public class BuildScapeRecipeCompiler {
                 return null;
             }
         }
+    }
+
+    /** Type of a recipe that BDRE hands to the loader's own RecipeManager path instead of compiling it. */
+    public static final String VANILLA_JSON_TYPE = "vanilla_json";
+
+    /** True for a namespaced recipe type that BDRE does not compile itself (for example botanypots:crop). */
+    private static boolean isVanillaRecipeType(JsonObject recipe) {
+        if (!recipe.has("type") || !recipe.get("type").isJsonPrimitive()) return false;
+        String type = recipe.get("type").getAsString().toLowerCase(Locale.ROOT);
+        return type.indexOf(':') > 0 && !type.startsWith("buildscape:");
+    }
+
+    /**
+     * Keeps a conditional recipe of another mod's type as JSON (in {@code input}); the version adapter deserializes
+     * it through the vanilla recipe serializers, as 4.1.3 did.
+     */
+    private RecipeIR.CompiledRecipe compileVanillaPassthrough(String category, RecipeIR.RecipeSpec spec, JsonObject recipe) {
+        String json = recipe.toString();
+        String path = spec.id() != null ? spec.id().replace(':', '_')
+                : Integer.toUnsignedString(json.hashCode());
+        String allocated = "buildscape:" + ("autogen/" + category + "/" + path).toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9/._-]", "_");
+        CommonId recipeId = CommonId.tryParse(allocated);
+        if (recipeId == null || validator.checkDuplicate(recipeId)) return null;
+        return new RecipeIR.CompiledRecipe(recipeId.toString(), VANILLA_JSON_TYPE, "", 0, 0, List.of(), json, "",
+                "minecraft:air", 1, "", 0f, 0, 0);
     }
 
     static boolean conditionsMet(JsonElement conditions, Predicate<String> modLoaded) {

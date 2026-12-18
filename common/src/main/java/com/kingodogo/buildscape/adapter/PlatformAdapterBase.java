@@ -376,6 +376,27 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
+        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        try {
+            return input.createItemStack(1, false);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public Object getMinecraftSessionService() {
+        return ClientAccess.getMinecraftSessionService();
+    }
+
+    @Override
+    public boolean invalidateCreativeTabsCache() {
+        ClientAccess.invalidateCreativeTabsCache();
+        return true;
+    }
+
+    @Override
     public String getCurrentUserUuid() {
         return ClientAccess.getCurrentUserUuid();
     }
@@ -4338,6 +4359,37 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     }
 
     @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props != null) {
+            return props.get(com.kingodogo.buildscape.block.StarBlock.SHAPE);
+        }
+        return null;
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            String key = com.kingodogo.buildscape.block.StarBlock.SHAPE.getName();
+            if (props != null && props.properties().containsKey(key)) {
+                java.util.Map<String, String> updated = new java.util.HashMap<>(props.properties());
+                updated.remove(key);
+                if (updated.isEmpty()) {
+                    stack.remove(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+                } else {
+                    stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, new net.minecraft.world.item.component.BlockItemStateProperties(updated));
+                }
+            }
+            return;
+        }
+        if (props == null) props = net.minecraft.world.item.component.BlockItemStateProperties.EMPTY;
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
+    }
+
+    @Override
     public net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
         return new net.minecraft.world.item.BlockItem(block, properties) {
             @Override
@@ -4368,20 +4420,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
-            return;
-        }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
-            gfx.pose().pushPose();
-            gfx.pose().translate(x, y, 0);
-            gfx.pose().scale(scale, scale, 1.0f);
-            try {
-                gfx.renderItem(stack, 0, 0);
-            } finally {
-                gfx.pose().popPose();
-            }
-        }
+        ClientAccess.renderHudScaledItem(graphics, stack, x, y, scale);
     }
 
 }

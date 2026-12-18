@@ -11,10 +11,12 @@
     "buildscape:sculk_stairs",
     "buildscape:sculk_wall",
     "buildscape:sculk_vertical_slab",
+    "buildscape:sculk_vertical_stairs",
     "buildscape:pale_hanging_moss",
     "buildscape:pale_moss_block_slab",
     "buildscape:pale_moss_block_stairs",
     "buildscape:pale_moss_block_vertical_slab",
+    "buildscape:pale_moss_block_vertical_stairs",
     "minecraft:ochre_froglight",
     "minecraft:pearlescent_froglight",
     "minecraft:verdant_froglight",
@@ -40,6 +42,7 @@
     "buildscape:orange_moss_block_slab",
     "buildscape:orange_moss_block_stairs",
     "buildscape:orange_moss_block_vertical_slab",
+    "buildscape:orange_moss_block_vertical_stairs",
     "buildscape:orange_moss_carpet",
     "buildscape:orange_moss_layers",
     "buildscape:orange_moss_overlay",
@@ -55,6 +58,7 @@
     "buildscape:red_moss_block_slab",
     "buildscape:red_moss_block_stairs",
     "buildscape:red_moss_block_vertical_slab",
+    "buildscape:red_moss_block_vertical_stairs",
     "buildscape:red_moss_carpet",
     "buildscape:red_moss_layers",
     "buildscape:red_moss_overlay",
@@ -74,6 +78,7 @@
     "buildscape:yellow_moss_block_slab",
     "buildscape:yellow_moss_block_stairs",
     "buildscape:yellow_moss_block_vertical_slab",
+    "buildscape:yellow_moss_block_vertical_stairs",
     "buildscape:yellow_moss_carpet",
     "buildscape:yellow_moss_layers",
     "buildscape:yellow_moss_overlay",
@@ -82,6 +87,7 @@
     "#buildscape:hedges",
     "#buildscape:leaf_layers",
     "buildscape:moss_block_slab",
-    "buildscape:moss_block_vertical_slab"
+    "buildscape:moss_block_vertical_slab",
+    "buildscape:moss_block_vertical_stairs"
   ]
 }

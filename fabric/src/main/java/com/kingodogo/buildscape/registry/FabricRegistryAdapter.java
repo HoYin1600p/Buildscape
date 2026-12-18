@@ -28,6 +28,7 @@ public class FabricRegistryAdapter extends BaseRegistryAdapter {
             registerTo(BuiltInRegistries.BLOCK_ENTITY_TYPE, modBlockEntities);
             initEntities();
             registerTo(BuiltInRegistries.ENTITY_TYPE, modEntities);
+            installRemovedIdAliases();
             initSounds();
             registerTo(BuiltInRegistries.SOUND_EVENT, modSounds);
             initParticles();
@@ -46,5 +47,19 @@ public class FabricRegistryAdapter extends BaseRegistryAdapter {
             initialized = true;
         });
         BuildscapeCommon.LOGGER.info("Registered {} blocks and {} items through Fabric", modBlocks.size(), modItems.size());
+    }
+
+    /** Saved ids of retired buildscape blocks, items and entities resolve to their vanilla replacements. */
+    private static void installRemovedIdAliases() {
+        try {
+            com.kingodogo.buildscape.adapter.RemovedIdAliases.register(BuiltInRegistries.BLOCK,
+                    ((net.fabricmc.fabric.api.event.registry.FabricRegistry) BuiltInRegistries.BLOCK)::addAlias);
+            com.kingodogo.buildscape.adapter.RemovedIdAliases.register(BuiltInRegistries.ITEM,
+                    ((net.fabricmc.fabric.api.event.registry.FabricRegistry) BuiltInRegistries.ITEM)::addAlias);
+            com.kingodogo.buildscape.adapter.RemovedIdAliases.register(BuiltInRegistries.ENTITY_TYPE,
+                    ((net.fabricmc.fabric.api.event.registry.FabricRegistry) BuiltInRegistries.ENTITY_TYPE)::addAlias);
+        } catch (RuntimeException | LinkageError exception) {
+            BuildscapeCommon.LOGGER.error("Could not install saved-id aliases for retired Buildscape ids", exception);
+        }
     }
 }

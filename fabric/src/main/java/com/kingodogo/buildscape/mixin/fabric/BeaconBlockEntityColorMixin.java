@@ -1,9 +1,12 @@
 package com.kingodogo.buildscape.mixin.fabric;
 
+import com.kingodogo.buildscape.util.BeaconBeamStoppers;
 import com.kingodogo.buildscape.util.BeaconScanContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +28,12 @@ public abstract class BeaconBlockEntityColorMixin {
         buildscape$scanLevel.set(level);
         buildscape$scanPos.set(pos);
         return level.getBlockState(pos);
+    }
+
+    // A stopper must not tint the beam even if it is a BeaconBeamBlock (Forge/NeoForge check this in their colour hook).
+    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getBlock()Lnet/minecraft/world/level/block/Block;"))
+    private static Block buildscape$stopperIsNotColor(BlockState state) {
+        return BeaconBeamStoppers.isStopper(state) ? Blocks.AIR : state.getBlock();
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/DyeColor;getTextureDiffuseColor()I"))

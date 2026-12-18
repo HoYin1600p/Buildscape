@@ -3,3 +3,5 @@
 common/src/1.18.2/resources/data/buildscape/recipes_pack/*.json text eol=lf
 common/src/1.21.1/resources/data/buildscape/recipes_pack/*.json text eol=lf
 common/src/main/resources/data/buildscape/recipes_pack/*.json text eol=lf
+.githooks/* text eol=lf
+scripts/hooks/* text eol=lf

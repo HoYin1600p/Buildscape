@@ -74,7 +74,15 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
         action.run();
     }
     @Override public net.minecraft.world.level.material.Fluid getBucketFluid(net.minecraft.world.item.Item item) {
-        return item instanceof net.minecraft.world.item.BucketItem bucket ? bucket.content : net.minecraft.world.level.material.Fluids.EMPTY;
+        if (item instanceof net.minecraft.world.item.BucketItem bucket) {
+            for (var f : net.minecraft.world.item.BucketItem.class.getDeclaredFields()) {
+                if (net.minecraft.world.level.material.Fluid.class.isAssignableFrom(f.getType())) {
+                    try { f.setAccessible(true); return (net.minecraft.world.level.material.Fluid) f.get(bucket); }
+                    catch (Throwable ignored) {}
+                }
+            }
+        }
+        return net.minecraft.world.level.material.Fluids.EMPTY;
     }
     @Override public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot(net.minecraft.world.item.ItemStack stack) {
         var slot = stack.getEquipmentSlot();

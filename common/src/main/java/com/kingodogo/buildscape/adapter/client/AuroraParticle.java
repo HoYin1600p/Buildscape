@@ -87,7 +87,7 @@ public class AuroraParticle extends TextureSheetParticle {
     }
 
     private void emitVertex(VertexConsumer consumer, float x, float y, float z, float u, float v, int light) {
-        consumer.vertex(x, y, z).uv(u, v).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(light);
+        consumer.vertex(x, y, z).uv(u, v).color(this.rCol, this.gCol, this.bCol, this.alpha).uv2(light).endVertex();
     }
 
     @Override

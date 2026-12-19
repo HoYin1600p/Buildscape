@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[4,)"
+loaderVersion = "[3,)"
 license = "All Rights Reserved"
 [[mods]]
 modId = "buildscape"
@@ -11,7 +11,7 @@ description = '''Welcome to Buildscape the ultimate expansion for builders, arch
 [[dependencies.buildscape]]
     modId="neoforge"
     type="required"
-    versionRange="[21.1,)"
+    versionRange="[20.6,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.buildscape]]

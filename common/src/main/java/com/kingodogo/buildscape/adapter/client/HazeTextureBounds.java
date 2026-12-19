@@ -14,20 +14,46 @@ record HazeTextureBounds(float minU, float maxU, float minV, float maxV) {
     private static final Map<TextureAtlasSprite, Coverage> CACHE = new WeakHashMap<>();
 
     static HazeTextureBounds forSprite(TextureAtlasSprite sprite, int cutoff) {
+        if (sprite == null) return FULL;
         Coverage cached = CACHE.get(sprite);
         if (cached == null) {
-            var image = ((SpriteAccessor) sprite).buildscape$getImages()[0];
-            int columns = image.getWidth() / sprite.getWidth();
-            int[] alpha = readAlpha(sprite.getWidth(), sprite.getHeight(), sprite.getUniqueFrames().toArray(),
-                    (frame, x, y) -> image.getPixelRGBA((frame % columns) * sprite.getWidth() + x,
-                            (frame / columns) * sprite.getHeight() + y));
+            var images = ((SpriteAccessor) sprite).buildscape$getImages();
+            if (images == null || images.length == 0 || images[0] == null) return FULL;
+            var image = images[0];
+            int width = sprite.getWidth();
+            int height = sprite.getHeight();
+            if (width <= 0 || height <= 0) return FULL;
+            int columns = image.getWidth() / width;
+            int rows = image.getHeight() / height;
+            if (columns <= 0 || rows <= 0) return FULL;
+            int[] frames = validFrames(sprite.getUniqueFrames().toArray(), columns * rows);
+            int[] alpha = readAlpha(width, height, frames,
+                    (frame, x, y) -> image.getPixelRGBA((frame % columns) * width + x,
+                            (frame / columns) * height + y));
             if (alpha == null) return FULL;
-            cached = new Coverage(sprite.getWidth(), sprite.getHeight(), alpha);
+            cached = new Coverage(width, height, alpha);
             CACHE.put(sprite, cached);
         }
         Coverage coverage = cached;
-        if (coverage.bounds[cutoff] == null) coverage.bounds[cutoff] = compute(coverage.width, coverage.height, index -> coverage.alpha[index] <= cutoff);
-        return cached.bounds[cutoff];
+        int clamped = Math.max(0, Math.min(255, cutoff));
+        if (coverage.bounds[clamped] == null) coverage.bounds[clamped] = compute(coverage.width, coverage.height, index -> coverage.alpha[index] <= clamped);
+        return coverage.bounds[clamped];
+    }
+
+    static int[] validFrames(int[] rawFrames, int maxFrames) {
+        if (rawFrames == null || rawFrames.length == 0 || maxFrames <= 0) return new int[]{0};
+        int count = 0;
+        for (int frame : rawFrames) {
+            if (frame >= 0 && frame < maxFrames) count++;
+        }
+        if (count == 0) return new int[]{0};
+        if (count == rawFrames.length) return rawFrames;
+        int[] filtered = new int[count];
+        int i = 0;
+        for (int frame : rawFrames) {
+            if (frame >= 0 && frame < maxFrames) filtered[i++] = frame;
+        }
+        return filtered;
     }
 
     boolean isEmpty() { return minU == maxU || minV == maxV; }

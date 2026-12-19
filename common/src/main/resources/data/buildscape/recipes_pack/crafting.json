@@ -34817,6 +34817,20 @@
       1
     ],
     [
+      "BS:blue_ice_pillar_block",
+      [
+        "#",
+        "#"
+      ],
+      [
+        [
+          "#",
+          "BS:polished_blue_ice"
+        ]
+      ],
+      2
+    ],
+    [
       "BS:polished_packed_ice_slab",
       [
         "###"
@@ -37310,6 +37324,9 @@
         "item": "BS:yellow_haze_bush",
         "count": 1
       }
+    },
+    {
+      "type": "buildscape:saw_template_attach"
     },
     [
       "BS:acacia_log_slab",
@@ -40685,8 +40702,22 @@
       1
     ],
     [
+      "MC:cut_copper_stairs",
+      [
+        "BS:cut_copper_vertical_stairs"
+      ],
+      1
+    ],
+    [
       "BS:cut_copper_vertical_slab",
       "MC:cut_copper_slab",
+      1
+    ],
+    [
+      "BS:cut_copper_vertical_stairs",
+      [
+        "MC:cut_copper_stairs"
+      ],
       1
     ],
     [

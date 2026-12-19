@@ -495,6 +495,13 @@ tasks.register('verifyBundledRecipeCache', JavaExec) {
     outputs.upToDateWhen { false }
 }
 
-// Inspect committed inputs before any rewrite when both run in one invocation.
-tasks.named('syncBundledRecipeCache').configure { mustRunAfter 'verifyBundledRecipeCache' }
+def isCiBuild = Boolean.parseBoolean(System.getenv('CI') ?: 'false') || project.hasProperty('ci')
+if (!isCiBuild) {
+    // Auto-regenerate recipes.bscb whenever recipes_pack/*.json changes before packing resources.
+    syncResourcesTask.configure { dependsOn 'syncBundledRecipeCache' }
+    tasks.named('verifyBundledRecipeCache').configure { mustRunAfter 'syncBundledRecipeCache' }
+} else {
+    // In CI, inspect committed inputs before any rewrite so stale committed caches still fail check.
+    tasks.named('syncBundledRecipeCache').configure { mustRunAfter 'verifyBundledRecipeCache' }
+}
 tasks.named('check').configure { dependsOn 'verifyBundledRecipeCache' }

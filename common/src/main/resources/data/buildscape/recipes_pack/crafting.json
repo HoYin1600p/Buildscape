@@ -52315,7 +52315,7 @@
     [
       "MC:muddy_mangrove_roots",
       [
-        "BS:mud",
+        "MC:mud",
         "MC:mangrove_roots"
       ],
       1

@@ -1,43 +1,98 @@
 #!/usr/bin/env sh
-# Auto-push initialized submodules to dev-derived branches on dev/* root branches,
-# or to canonical .gitmodules branches when pushing from main.
+# Auto-push the submodule commits recorded in the pushed root commits: to dev-derived
+# branches when pushing a dev/* root branch, or to canonical .gitmodules branches when
+# pushing main. Tag pushes and branch deletions are skipped.
 set -e
 
+# $1 is a remote name or a URL; both work directly with ls-remote, fetch and push.
 remote="${1:-origin}"
 [ -f .gitmodules ] || exit 0
 [ "${BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH:-0}" = "1" ] && exit 0
 
-root_branch=$(git symbolic-ref --short HEAD 2>/dev/null || true)
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
+mods=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}')
 
-for mod in $(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}'); do
-    [ -d "$mod/.git" ] || [ -f "$mod/.git" ] || continue
-    canonical=$(git config -f .gitmodules "submodule.${mod}.branch" || true)
-    [ -n "$canonical" ] || continue
+# Authoritative remote tip of a branch (empty when the branch does not exist).
+remote_tip() {
+    git -C "$1" ls-remote "$remote" "refs/heads/$2" </dev/null | awk 'NR == 1 {print $1}'
+}
 
-    target="$canonical"
-    case "$root_branch" in
-        ""|main|master)
-            target="$canonical"
-            ;;
-        *)
-            case "$mod" in
-                shared) target="${root_branch}-shared" ;;
-                versions/*) target="${root_branch}-v${mod#versions/}" ;;
-            esac
-            ;;
+# True when commit $2 is reachable from some branch on the remote.
+on_remote() {
+    heads=$(git -C "$1" ls-remote --heads "$remote" </dev/null) || return 1
+    for ref in $(printf '%s\n' "$heads" | awk '{print $2}'); do
+        tip=$(printf '%s\n' "$heads" | awk -v r="$ref" '$2 == r {print $1}')
+        [ "$tip" = "$2" ] && return 0
+        if ! git -C "$1" cat-file -e "${tip}^{commit}" 2>/dev/null; then
+            git -C "$1" fetch -q "$remote" "$ref" </dev/null 2>/dev/null || continue
+        fi
+        git -C "$1" merge-base --is-ancestor "$2" "$tip" 2>/dev/null && return 0
+    done
+    return 1
+}
+
+# stdin: <local ref> <local sha> <remote ref> <remote sha>, one line per pushed ref.
+while read -r local_ref local_sha remote_ref remote_sha; do
+    # An all-zero local sha is a branch deletion.
+    case "$local_sha" in
+        *[!0]*) ;;
+        *) continue ;;
+    esac
+    case "$remote_ref" in
+        refs/heads/*) root_branch="${remote_ref#refs/heads/}" ;;
+        *) continue ;;
     esac
 
-    sha=$(git -C "$mod" rev-parse HEAD 2>/dev/null || true)
-    [ -n "$sha" ] || continue
-    remote_sha=$(git -C "$mod" rev-parse "refs/remotes/${remote}/${target}" 2>/dev/null || true)
-    if [ "$sha" = "$remote_sha" ]; then
-        continue
-    fi
-    canon_sha=$(git -C "$mod" rev-parse "refs/remotes/${remote}/${canonical}" 2>/dev/null || true)
-    if [ "$target" != "$canonical" ] && [ "$sha" = "$canon_sha" ]; then
-        continue
-    fi
-    echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
-    git -C "$mod" push "$remote" "HEAD:refs/heads/$target"
+    for mod in $mods; do
+        [ -d "$mod/.git" ] || [ -f "$mod/.git" ] || continue
+        canonical=$(git config -f .gitmodules "submodule.${mod}.branch" || true)
+        [ -n "$canonical" ] || continue
+
+        target="$canonical"
+        case "$root_branch" in
+            main|master)
+                target="$canonical"
+                ;;
+            *)
+                case "$mod" in
+                    shared) target="${root_branch}-shared" ;;
+                    versions/*) target="${root_branch}-v${mod#versions/}" ;;
+                esac
+                ;;
+        esac
+
+        sha=$(git ls-tree "$local_sha" -- "$mod" | awk '$2 == "commit" {print $3}')
+        [ -n "$sha" ] || continue
+        if ! git -C "$mod" cat-file -e "${sha}^{commit}" 2>/dev/null; then
+            if on_remote "$mod" "$sha"; then
+                echo "[pre-push] Warning: $mod commit $sha recorded in $local_ref is not in the local submodule, but it is already on $remote; continuing." >&2
+                continue
+            fi
+            echo "[pre-push] Error: $mod commit $sha recorded in $local_ref is missing locally and not reachable on $remote." >&2
+            echo "[pre-push] Fetch or push the submodule commit first, or set BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH=1 to push the root anyway." >&2
+            exit 1
+        fi
+        tip=$(remote_tip "$mod" "$target")
+        if [ "$sha" = "$tip" ]; then
+            continue
+        fi
+        # Never rewind a remote branch that is already ahead of the recorded commit.
+        if [ -n "$tip" ] && git -C "$mod" fetch -q "$remote" "refs/heads/$target" </dev/null 2>/dev/null \
+                && git -C "$mod" merge-base --is-ancestor "$sha" "$tip" 2>/dev/null; then
+            continue
+        fi
+        if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
+            continue
+        fi
+        echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
+        if ! git -C "$mod" push "$remote" "$sha:refs/heads/$target" </dev/null; then
+            if on_remote "$mod" "$sha"; then
+                echo "[pre-push] Warning: pushing $mod ($sha) to $target was rejected, but that commit is already on the remote; continuing." >&2
+            else
+                echo "[pre-push] Error: pushing $mod ($sha) to refs/heads/$target was rejected and that commit is not on the remote." >&2
+                echo "[pre-push] Push the submodule yourself, or set BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH=1 to push the root anyway." >&2
+                exit 1
+            fi
+        fi
+    done
 done

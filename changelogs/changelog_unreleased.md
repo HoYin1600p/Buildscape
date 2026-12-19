@@ -58,6 +58,12 @@
 
 - Fixed `1%`-`99%` translucent placement preview rendering across versions.
 - Fixed transparency regressions on glass slabs, stairs, trapdoors, ladders, and poplar leaves, as well as flat book shading/occlusion and beacon beam stoppers/clipping.
+- Fixed glass stairs, stained/mosaic glass stairs and slabs, vertical glass slabs/stairs, grates, and steel mesh culling the ground underneath (`noOcc=true` across 290 registrations in `ModBlocks`/`ModVerticalStairs` and `applyTransparentOcclusion` applied to all return paths in all 10 `BlockFactory` adapters).
+- Fixed missing cutout/translucent render layers in `BuildscapeRenderLayers` (`aurorite_crystal`, `*_overlay*`, `big_*_candle`, `smoke_vent` in `CUTOUT`; `icicle` in `TRANSLUCENT`) across `shared` and `1.18.2`-`1.21.4`.
+- Fixed 10 missing block model textures on `1.18.2`/`1.19.2` (`minecraft:block/quartz_pillar_side` -> `minecraft:block/quartz_pillar` in 11 models, 7 vertical stairs switched from `minecraft:block/...` to `buildscape:block/...`, and 4 bamboo vertical slab/stair overrides for `1.18.2`/`1.19.2`).
+- Fixed upside-down (`half=top`) `snowy_grass_block_stairs` showing dirt instead of snow by updating `"bottom"` to `buildscape:block/snowy_grass_block_top` in `shared` (`snowy_grass_block_stairs`, `_inner`, `_outer`).
+- Regenerated stale bundled recipe caches (`recipes.bscb`) in `shared`, `1.20.1`, `1.20.4`, and `1.20.6` and wired `syncResources` in `shared/build-logic/common.gradle` to auto-run `syncBundledRecipeCache` on local non-CI builds while keeping CI strict.
+- Fixed startup crashes (`CRASH-001`..`003`), `LevelMixin` `@Unique` helper naming, 41 decorative sculk loot tables (no silk touch required), `en_us.json` mojibake across legacy and modern lang files, and Fabric `1.21.1`/`1.21.4` loader constraints.
 
 ### Pillars, Pipes, Jars & Item Frames
 

@@ -29,6 +29,7 @@ class ItemFrameParticleTickWiringTest {
     @Test
     void everyLoaderDispatchesTheSharedTickOnceAtEndWithoutASeparateFrameTick() throws Exception {
         Path root = repositoryRoot();
+        int checked = 0;
         for (String loader : List.of("fabric", "forge", "neoforge")) {
             for (String version : List.of("1.18.2", "1.21.1", "26.2", "26.3")) {
                 if (loader.equals("neoforge") && version.equals("1.18.2")) continue;
@@ -39,8 +40,11 @@ class ItemFrameParticleTickWiringTest {
                             ? "client/ForgeClientEvents.java" : "BuildscapeForgeClient.java";
                 };
                 String target = loader + "/" + version;
-                String source = Files.readString(root.resolve("versions/" + version + "/" + loader
-                        + "/src/main/java/com/kingodogo/buildscape/" + clientClass));
+                Path file = root.resolve("versions/" + version + "/" + loader
+                        + "/src/main/java/com/kingodogo/buildscape/" + clientClass);
+                if (!Files.isRegularFile(file)) continue;
+                checked++;
+                String source = Files.readString(file);
                 assertEquals(1, occurrences(source, "ClientEvents.onClientTick();"), target);
                 assertEquals(0, occurrences(source, "ItemFrameParticleHandler.clientTick("), target);
                 String endHook = loader.equals("fabric") ? "END_CLIENT_TICK.register"
@@ -50,6 +54,7 @@ class ItemFrameParticleTickWiringTest {
                         && source.indexOf(endHook) < source.indexOf("ClientEvents.onClientTick();"), target);
             }
         }
+        assertTrue(checked > 0, "Expected at least one initialized version submodule to verify");
     }
 
     private static long occurrences(String source, String text) {

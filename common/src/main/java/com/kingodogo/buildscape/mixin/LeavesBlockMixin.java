@@ -24,47 +24,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LeavesBlock.class)
-public abstract class LeavesBlockMixin extends Block implements SimpleWaterloggedBlock {
+public abstract class LeavesBlockMixin extends Block {
 
     public LeavesBlockMixin(Properties properties) {
         super(properties);
     }
-
-
-    @Dynamic
-    @Inject(require = 0, method = "createBlockStateDefinition", at = @At("TAIL"))
-    private void buildscape$addWaterlogged(StateDefinition.Builder<Block, BlockState> builder, CallbackInfo ci) {
-        builder.add(BlockStateProperties.WATERLOGGED);
-    }
-
-
-    @Dynamic
-    @Inject(require = 0, method = "getStateForPlacement", at = @At("RETURN"), cancellable = true)
-    private void buildscape$waterloggedPlacement(BlockPlaceContext context, CallbackInfoReturnable<BlockState> cir) {
-        BlockState state = cir.getReturnValue();
-        if (state != null && state.hasProperty(BlockStateProperties.WATERLOGGED)) {
-            FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
-            cir.setReturnValue(state.setValue(BlockStateProperties.WATERLOGGED, fluidState.getType() == Fluids.WATER));
-        }
-    }
-
-    @Dynamic
-    @Inject(require = 0, method = "updateShape", at = @At("HEAD"))
-    private void buildscape$scheduleFluidTick(BlockState state, Direction direction, BlockState neighborState,
-                                              LevelAccessor level, BlockPos pos, BlockPos neighborPos,
-                                              CallbackInfoReturnable<BlockState> cir) {
-        if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        }
-    }
-
-    @Override
-    public FluidState getFluidState(BlockState state) {
-        return state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)
-                ? Fluids.WATER.getSource(false)
-                : super.getFluidState(state);
-    }
-
 
     @Dynamic
     @Inject(require = 0, method = "tick", at = @At("TAIL"))

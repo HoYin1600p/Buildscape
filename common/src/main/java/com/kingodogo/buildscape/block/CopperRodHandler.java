@@ -67,7 +67,9 @@ public class CopperRodHandler {
 
             ImmutableSet<BlockState> immutableStates = ImmutableSet.copyOf(newStates);
             ((PoiTypeAccessor) (Object) lightningRod).setMatchingStates(immutableStates);
-            PoiTypesAccessor.getAllStates().addAll(immutableStates);
+            Set<BlockState> allStates = new HashSet<>(PoiTypesAccessor.getAllStates());
+            allStates.addAll(immutableStates);
+            PoiTypesAccessor.setAllStates(ImmutableSet.copyOf(allStates));
         } catch (Exception e) {
             BuildscapeCommon.LOGGER.error("Failed to register Copper Rods into PoiType.LIGHTNING_ROD", e);
         }

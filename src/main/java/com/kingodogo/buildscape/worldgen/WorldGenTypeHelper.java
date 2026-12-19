@@ -3,6 +3,7 @@ package com.kingodogo.buildscape.worldgen;
 import com.mojang.serialization.Codec;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
@@ -53,8 +54,7 @@ public class WorldGenTypeHelper {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T, P> T createBlockStateProviderType(Codec<P> codec) {
         try {
-            Class<?> clazz = Class.forName("net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType");
-            Constructor<?> ctor = clazz.getDeclaredConstructor(Codec.class);
+            Constructor<BlockStateProviderType> ctor = BlockStateProviderType.class.getDeclaredConstructor(Codec.class);
             ctor.setAccessible(true);
             return (T) ctor.newInstance(codec);
         } catch (Exception e) {

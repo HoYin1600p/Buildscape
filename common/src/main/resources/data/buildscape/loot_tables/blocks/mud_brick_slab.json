@@ -6,14 +6,14 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:mud_brick_slab",
+          "name": "minecraft:mud_brick_slab",
           "functions": [
             {
               "function": "minecraft:set_count",
               "conditions": [
                 {
                   "condition": "minecraft:block_state_property",
-                  "block": "buildscape:mud_brick_slab",
+                  "block": "minecraft:mud_brick_slab",
                   "properties": {
                     "type": "double"
                   }

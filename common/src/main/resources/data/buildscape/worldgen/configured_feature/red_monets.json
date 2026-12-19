@@ -23,13 +23,17 @@
             "type": "minecraft:random_offset",
             "xz_spread": {
               "type": "minecraft:uniform",
-              "min_inclusive": -7,
-              "max_inclusive": 7
+              "value": {
+                "min_inclusive": -7,
+                "max_inclusive": 7
+              }
             },
             "y_spread": {
               "type": "minecraft:uniform",
-              "min_inclusive": -3,
-              "max_inclusive": 3
+              "value": {
+                "min_inclusive": -3,
+                "max_inclusive": 3
+              }
             }
           },
           {

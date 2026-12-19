@@ -64,8 +64,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         sha=$(git ls-tree "$local_sha" -- "$mod" | awk '$2 == "commit" {print $3}')
         [ -n "$sha" ] || continue
         if ! git -C "$mod" cat-file -e "${sha}^{commit}" 2>/dev/null; then
-            echo "[pre-push] Warning: $mod commit $sha recorded in $local_ref is not in the local submodule; not pushing it." >&2
-            continue
+            if on_remote "$mod" "$sha"; then
+                echo "[pre-push] Warning: $mod commit $sha recorded in $local_ref is not in the local submodule, but it is already on $remote; continuing." >&2
+                continue
+            fi
+            echo "[pre-push] Error: $mod commit $sha recorded in $local_ref is missing locally and not reachable on $remote." >&2
+            echo "[pre-push] Fetch or push the submodule commit first, or set BUILDSCAPE_SKIP_SUBMODULE_AUTOPUSH=1 to push the root anyway." >&2
+            exit 1
         fi
         tip=$(remote_tip "$mod" "$target")
         if [ "$sha" = "$tip" ]; then

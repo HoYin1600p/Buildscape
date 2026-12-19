@@ -38,10 +38,10 @@ public abstract class ScreenMixin {
     }
 
     @Dynamic
-    @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V",
+    @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V",
             at = @At("HEAD"))
     private void buildscape$attachPreview(Font font, List<ClientTooltipComponent> components, int x, int y,
-            ClientTooltipPositioner positioner, Identifier style, boolean replace, boolean deferred, CallbackInfo ci) {
+            ClientTooltipPositioner positioner, Identifier style, boolean replace, int extra, CallbackInfo ci) {
         MixinFactory.get().renderCustomScreenTooltip((Object) this, components, x, y, buildscape$currentHoverStack, font);
     }
 

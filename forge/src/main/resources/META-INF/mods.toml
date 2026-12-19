@@ -25,5 +25,5 @@ description = '''Welcome to Buildscape the ultimate expansion for builders, arch
 config = "buildscape.mixins.json"
 
 [[mixins]]
-config = "buildscape.forge121.mixins.json"
+config = "buildscape.forge.mixins.json"
 

@@ -49,7 +49,8 @@ class BlockAuditTest {
     void plantsCheckTheirSupportWhenTheBlockBelowChanges() throws Exception {
         for (String factory : FACTORIES) {
             Path path = common().resolve(factory);
-            if (!factory.startsWith("versions/1.18.2/") && !Files.isRegularFile(path)) {
+            String modulePrefix = factory.substring(0, factory.indexOf('/', "versions/".length()));
+            if (!factory.startsWith("versions/1.18.2/") && !Files.isDirectory(common().resolve(modulePrefix + "/common/src"))) {
                 continue;
             }
             String source = Files.readString(path);
@@ -67,8 +68,11 @@ class BlockAuditTest {
                 "versions/1.18.2/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java",
                 "versions/1.21.1/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java"}) {
             Path path = common().resolve(file);
-            if (!file.startsWith("shared/") && !file.startsWith("versions/1.18.2/") && !Files.isRegularFile(path)) {
-                continue;
+            if (file.startsWith("versions/") && !file.startsWith("versions/1.18.2/")) {
+                String modulePrefix = file.substring(0, file.indexOf('/', "versions/".length()));
+                if (!Files.isDirectory(common().resolve(modulePrefix + "/common/src"))) {
+                    continue;
+                }
             }
             String source = Files.readString(path);
             assertFalse(source.contains("clickedPos.relative(clickedFace)"), file);

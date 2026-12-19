@@ -20,25 +20,11 @@
                   }
                 }
               ],
-              "count": 2,
+              "count": 2.0,
               "add": false
-            }
-          ],
-          "conditions": [
+            },
             {
-              "condition": "minecraft:match_tool",
-              "predicate": {
-                "predicates": {
-                  "minecraft:enchantments": [
-                    {
-                      "levels": {
-                        "min": 1
-                      },
-                      "enchantments": "minecraft:silk_touch"
-                    }
-                  ]
-                }
-              }
+              "function": "minecraft:explosion_decay"
             }
           ]
         }

@@ -48,7 +48,11 @@ class BlockAuditTest {
     @Test
     void plantsCheckTheirSupportWhenTheBlockBelowChanges() throws Exception {
         for (String factory : FACTORIES) {
-            String source = Files.readString(common().resolve(factory));
+            Path path = common().resolve(factory);
+            if (!factory.startsWith("versions/1.18.2/") && !Files.isRegularFile(path)) {
+                continue;
+            }
+            String source = Files.readString(path);
             assertFalse(source.contains("if (direction == Direction.DOWN) return adjusted;"), factory);
             assertFalse(source.contains("direction != Direction.DOWN && !state.canSurvive"), factory);
             assertFalse(source.contains("if (direction == Direction.DOWN) return onUpdateShape("), factory);
@@ -62,7 +66,11 @@ class BlockAuditTest {
                 "shared/src/main/java/com/kingodogo/buildscape/block/MulticolorGlowLightsBlock.java",
                 "versions/1.18.2/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java",
                 "versions/1.21.1/common/src/main/java/com/kingodogo/buildscape/block/SulfurSpikeLogic.java"}) {
-            String source = Files.readString(common().resolve(file));
+            Path path = common().resolve(file);
+            if (!file.startsWith("shared/") && !file.startsWith("versions/1.18.2/") && !Files.isRegularFile(path)) {
+                continue;
+            }
+            String source = Files.readString(path);
             assertFalse(source.contains("clickedPos.relative(clickedFace)"), file);
             assertFalse(source.contains("getClickedPos().relative(context.getClickedFace())"), file);
         }

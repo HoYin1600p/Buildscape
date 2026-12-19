@@ -379,8 +379,11 @@ public final class ClientMixinHooks {
             int textHeight = 0;
             for (Object component : components)
                 if (component instanceof net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent tooltip) textHeight += tooltip.getHeight(font);
-            var preview = previewComponent(previewData(stack), true, textHeight);
-            if (preview != null) ((List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>) components).add(preview);
+            var preview = previewComponent(previewData(stack), false, textHeight);
+            if (preview != null) {
+                var list = (List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>) components;
+                list.add(list.isEmpty() ? 0 : 1, preview);
+            }
         } catch (RuntimeException exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to attach custom tooltip preview", exception);
         }

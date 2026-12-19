@@ -28,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Client bindings stay behind Fabric's client entrypoint. */
 public final class BuildscapeFabricClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        SpecialItemRenderers.registerToIdMapper();
         ClientMixins.installWidgetRegistrar((screen, widget) ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.ScreenWidgetAccess) screen).buildscape$addWidget(widget));
         DryFoliageColor.installHumidityAccess(biome ->

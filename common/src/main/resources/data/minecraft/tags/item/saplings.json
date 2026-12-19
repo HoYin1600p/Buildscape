@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "buildscape:pale_oak_sapling",
     "minecraft:cherry_sapling",
     "buildscape:poplar_sapling",
     "minecraft:mangrove_propagule"

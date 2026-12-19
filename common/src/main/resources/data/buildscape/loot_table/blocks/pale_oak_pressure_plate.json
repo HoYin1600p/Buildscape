@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:pale_oak_pressure_plate"
+          "name": "minecraft:pale_oak_pressure_plate"
         }
       ],
       "conditions": [

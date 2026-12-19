@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:open_eyeblossom"
+          "name": "minecraft:open_eyeblossom"
         }
       ],
       "conditions": [

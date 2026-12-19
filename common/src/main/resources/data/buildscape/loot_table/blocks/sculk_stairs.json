@@ -7,24 +7,12 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:sculk_stairs",
-          "conditions": [
-            {
-              "condition": "minecraft:match_tool",
-              "predicate": {
-                "predicates": {
-                  "minecraft:enchantments": [
-                    {
-                      "levels": {
-                        "min": 1
-                      },
-                      "enchantments": "minecraft:silk_touch"
-                    }
-                  ]
-                }
-              }
-            }
-          ]
+          "name": "buildscape:sculk_stairs"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
         }
       ]
     }

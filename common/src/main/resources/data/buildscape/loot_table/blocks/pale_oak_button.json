@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:pale_oak_button"
+          "name": "minecraft:pale_oak_button"
         }
       ],
       "conditions": [

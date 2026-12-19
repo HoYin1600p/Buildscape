@@ -21,7 +21,6 @@
     "buildscape:stripped_bamboo_block_fence",
     "minecraft:mangrove_fence",
     "buildscape:poplar_fence",
-    "minecraft:cherry_fence",
-    "buildscape:pale_oak_fence"
+    "minecraft:cherry_fence"
   ]
 }

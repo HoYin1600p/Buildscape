@@ -64,6 +64,10 @@ public final class ForgePacketFactory implements IPacketFactory {
         types.put(ConfettiBurstPacket.ID, ConfettiBurstPacket.class);
         types.put(ResetPillarsPacket.ID, ResetPillarsPacket.class);
         types.put(EditRefusedPacket.ID, EditRefusedPacket.class);
+        types.put(SyncPlayerUnlocksPacket.ID, SyncPlayerUnlocksPacket.class);
+        types.put(RequestUnlocksRefreshPacket.ID, RequestUnlocksRefreshPacket.class);
+        types.put(ClaimCodeCommandPacket.ID, ClaimCodeCommandPacket.class);
+        types.put(ReportClientUnlocksPacket.ID, ReportClientUnlocksPacket.class);
         if (!types.keySet().equals(packets.keySet())) throw new IllegalStateException("Forge packet types differ from shared descriptors");
         channel = ChannelBuilder.named(ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "main"))
                 .networkProtocolVersion(ModPackets.PROTOCOL_VERSION).simpleChannel();

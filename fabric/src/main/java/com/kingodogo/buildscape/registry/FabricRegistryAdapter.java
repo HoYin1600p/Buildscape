@@ -32,6 +32,6 @@ public class FabricRegistryAdapter extends BaseRegistryAdapter {
         }
         // Fabric registers custom stats during onInitialize, while the registries are writable.
         com.kingodogo.buildscape.stat.ModStats.registerStats();
-        System.out.println("[Buildscape Fabric 26.3] Successfully registered " + modBlocks.size() + " blocks, " + modItems.size() + " items, " + modBlockEntities.size() + " block entities, " + modEntities.size() + " entities, " + modSounds.size() + " sounds, and " + modMenus.size() + " menus.");
+        System.out.println("[Buildscape Fabric 26.4] Successfully registered " + modBlocks.size() + " blocks, " + modItems.size() + " items, " + modBlockEntities.size() + " block entities, " + modEntities.size() + " entities, " + modSounds.size() + " sounds, and " + modMenus.size() + " menus.");
     }
 }

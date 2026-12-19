@@ -1,18 +1,4 @@
 {
   "type": "minecraft:block",
-  "pools": [
-    {
-      "rolls": 1,
-      "bonus_rolls": 0,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "buildscape:chiseled_packed_ice"
-        }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
-    }
-  ]
+  "pools": []
 }

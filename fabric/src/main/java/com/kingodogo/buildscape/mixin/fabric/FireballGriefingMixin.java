@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(LargeFireball.class)
 public abstract class FireballGriefingMixin {
-    @Redirect(method = "onHit", at = @At(value = "INVOKE", target =
+    @Redirect(method = "explode", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/world/level/gamerules/GameRules;get(Lnet/minecraft/world/level/gamerules/GameRule;)Ljava/lang/Object;"))
     private Object buildscape$griefing(GameRules rules, GameRule<?> rule) {
         Entity entity = (Entity) (Object) this;

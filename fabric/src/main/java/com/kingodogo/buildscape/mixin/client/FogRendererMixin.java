@@ -16,7 +16,7 @@ public abstract class FogRendererMixin {
     // NeoForge applies the same values through its fog events.
     @Inject(method = "setupFog", at = @At("RETURN"))
     private void buildscape$experienceFluidFog(Camera camera, int renderDistance, DeltaTracker deltaTracker,
-                                               float darkenWorldAmount, ClientLevel level,
+                                               float darkenWorldAmount, ClientLevel level, boolean isPanoramic,
                                                CallbackInfoReturnable<FogData> cir) {
         ExperienceFluidFog.apply(camera, level, cir.getReturnValue());
     }

@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AnvilScreen.class)
 public abstract class AnvilScreenMixin {
-    @Inject(method = "extractLabels(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("TAIL"))
-    private void buildscape$renderZeroCostLabel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    @Inject(method = "extractLabels(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
+    private void buildscape$renderZeroCostLabel(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         com.kingodogo.buildscape.mixinsupport.MixinFactory.renderAnvilZeroCostLabel(this, graphics);
     }
 }

@@ -68,12 +68,6 @@ public abstract class ExperienceFluid extends FlowingFluid {
     public static class Flowing extends ExperienceFluid {
         public Flowing() { registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7)); }
 
-        @Override
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
-            super.createFluidStateDefinition(builder);
-            builder.add(LEVEL);
-        }
-
         @Override public int getAmount(FluidState state) { return state.getValue(LEVEL); }
         @Override public boolean isSource(FluidState state) { return false; }
     }

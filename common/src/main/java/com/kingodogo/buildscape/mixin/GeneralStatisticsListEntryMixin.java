@@ -21,8 +21,8 @@ public abstract class GeneralStatisticsListEntryMixin {
     private Stat<?> stat;
 
     @Dynamic
-    @Inject(method = "extractContent(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIZF)V", at = @At("HEAD"), cancellable = true)
-    private void buildscape$extractHeader(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick, CallbackInfo ci) {
+    @Inject(method = "extractContent(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Z)V", at = @At("HEAD"), cancellable = true)
+    private void buildscape$extractHeader(GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci) {
         ObjectSelectionList.Entry<?> entry = (ObjectSelectionList.Entry<?>) (Object) this;
         if (MixinFactory.get().renderStatsEntry(this.stat, graphics, entry.getContentX(), entry.getContentY(), entry.getContentWidth())) {
             ci.cancel();

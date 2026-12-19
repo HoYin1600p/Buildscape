@@ -60,13 +60,19 @@ public class CushionBlock extends Block implements SimpleWaterloggedBlock, IComm
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos blockPos = context.getClickedPos();
         Direction direction = context.getClickedFace();
-        FluidState fluidState = context.getLevel().getFluidState(blockPos);
-
-        BlockState state = this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
-        if (direction == Direction.DOWN || (direction != Direction.UP && context.getClickLocation().y - (double) blockPos.getY() > 0.5D)) {
-            return state.setValue(HALF, Half.TOP);
+        if (direction == Direction.DOWN) {
+            return null;
         }
-        return state.setValue(HALF, Half.BOTTOM);
+        Level level = context.getLevel();
+        BlockState existing = level.getBlockState(blockPos);
+        if (!existing.canBeReplaced(context) || existing.isCollisionShapeFullBlock(level, blockPos)) {
+            return null;
+        }
+        FluidState fluidState = level.getFluidState(blockPos);
+
+        return this.defaultBlockState()
+                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(HALF, Half.BOTTOM);
     }
 
     @Override

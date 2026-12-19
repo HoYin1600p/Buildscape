@@ -1,15 +1,14 @@
 package com.kingodogo.buildscape.adapter.client;
 
 import com.mojang.serialization.MapCodec;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ExtraCodecs;
 
 import java.util.function.BiConsumer;
 
 /** Invoked exclusively from loader client entrypoints, before item definitions are decoded. */
-@SuppressWarnings("PMD.AvoidAccessibilityAlteration")
 public final class SpecialItemRenderers {
     private SpecialItemRenderers() {}
 
@@ -17,16 +16,8 @@ public final class SpecialItemRenderers {
         registrar.accept(Identifier.fromNamespaceAndPath("buildscape", "glass_jar"), GlassJarSpecialRenderer.Unbaked.MAP_CODEC);
     }
 
-    /** Fabric 26.2 has no special renderer registration event; extend vanilla's codec dispatch. */
-    @SuppressWarnings("unchecked")
+    /** Fabric 26.4 exposes a built-in client registry for special model renderer codecs. */
     public static void registerFabric() {
-        try {
-            var field = SpecialModelRenderers.class.getDeclaredField("ID_MAPPER");
-            field.setAccessible(true);
-            var mapper = (ExtraCodecs.LateBoundIdMapper<Identifier, MapCodec<? extends SpecialModelRenderer.Unbaked<?>>>) field.get(null);
-            register(mapper::put);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Cannot register Buildscape special item model codecs", exception);
-        }
+        register((id, codec) -> Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, id, codec));
     }
 }

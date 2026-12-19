@@ -52,7 +52,7 @@ public class FabricPlatformAdapter extends PlatformAdapterBase {
 
     @Override
     public String getPlatformName() {
-        return "Fabric 26.3";
+        return "Fabric 26.4";
     }
 
     @Override

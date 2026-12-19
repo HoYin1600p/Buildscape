@@ -32,9 +32,21 @@ public abstract class AbstractContainerScreenMixin {
         }
     }
 
-    @Inject(method = "extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/inventory/Slot;II)V", at = @At("TAIL"))
-    private void renderFilterPlaceholder(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
+    private void renderFilterPlaceholder(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
-        MixinFactory.renderFilterPlaceholder(screen.getMenu(), slot, graphics);
+        var menu = screen.getMenu();
+        if (menu == null) return;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) this.leftPos, (float) this.topPos);
+        try {
+            for (Slot slot : menu.slots) {
+                if (slot.isActive()) {
+                    MixinFactory.renderFilterPlaceholder(menu, slot, graphics);
+                }
+            }
+        } finally {
+            graphics.pose().popMatrix();
+        }
     }
 }

@@ -80,7 +80,6 @@ public final class BuildscapeRenderLayers {
             case "cascade_block",
                     "cascade_block_no_mist",
                     "golden_jar",
-                    "icicle",
                     "icicle_block",
                     "packed_icicle_block",
                     "steel_grate" -> true;
@@ -93,6 +92,7 @@ public final class BuildscapeRenderLayers {
                     "festive_stocking",
                     "frost_rose",
                     "glow_lights",
+                    "icicle",
                     "multicolor_glow_lights",
                     "brown_mushroom_shelves",
                     "red_mushroom_shelves",

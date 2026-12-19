@@ -326,7 +326,9 @@ public final class OverlaySupport {
             return withSides(flatState, level, pos, 8);
         }
 
-        if (below.getBlock() instanceof CushionBlock || isOverlayBlock(below)) {
+        if (below.getBlock() instanceof CushionBlock
+                || below.getBlock() instanceof LightBulbBlock
+                || isOverlayBlock(below)) {
             BlockState flatState = flatBlock.defaultBlockState()
                     .setValue(FLUSH, true)
                     .setValue(DROP_Y, 0);
@@ -339,11 +341,8 @@ public final class OverlaySupport {
                 belowShape = below.getCollisionShape(level, belowPos);
             }
             if (!belowShape.isEmpty()) {
-                net.minecraft.world.phys.AABB bounds = belowShape.bounds();
-                boolean fullFootprint = bounds.minX <= 0.01D && bounds.maxX >= 0.99D
-                        && bounds.minZ <= 0.01D && bounds.maxZ >= 0.99D;
                 double maxY = belowShape.max(Direction.Axis.Y);
-                if (fullFootprint && maxY > 0.01D && maxY < 0.999D) {
+                if (maxY > 0.01D && maxY < 0.999D) {
                     int heightPx = Math.max(1, Math.min(15, (int) Math.round(maxY * 16.0D)));
                     int dropY = 16 - heightPx;
                     BlockState flatState = flatBlock.defaultBlockState()

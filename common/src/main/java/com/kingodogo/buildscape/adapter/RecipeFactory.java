@@ -650,22 +650,27 @@ public final class RecipeFactory {
             }
             case "stonecutting" -> {
                 Ingredient input = parseIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.StonecutterRecipe(group, input, result));
             }
             case "smelting" -> {
                 Ingredient input = parseIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.SmeltingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "blasting" -> {
                 Ingredient input = parseIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.BlastingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smoking" -> {
                 Ingredient input = parseIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.SmokingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "campfire", "campfire_cooking" -> {
                 Ingredient input = parseIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smithing" -> {

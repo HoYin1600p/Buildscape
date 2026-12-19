@@ -76,6 +76,18 @@ jobs:
         run: |
           RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --status success --json databaseId --jq '.[0].databaseId // empty' || true)
           if [ -z "$RUN_ID" ]; then
+            ACTIVE_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --json databaseId,status --jq '.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting") | .databaseId' | head -n 1 || true)
+            if [ -z "$ACTIVE_ID" ]; then
+              sleep 10
+              ACTIVE_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --json databaseId,status --jq '.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting") | .databaseId' | head -n 1 || true)
+            fi
+            if [ -n "$ACTIVE_ID" ]; then
+              echo "Waiting for active build.yml run ${ACTIVE_ID} to finish..."
+              gh run watch "$ACTIVE_ID" --repo "${{ github.repository }}" --exit-status >/dev/null 2>&1 || true
+            fi
+            RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" --status success --json databaseId --jq '.[0].databaseId // empty' || true)
+          fi
+          if [ -z "$RUN_ID" ]; then
             echo "No completed build.yml run found for ${{ github.sha }}; falling back to full build."
             echo "reused=false" >> "$GITHUB_OUTPUT"
             exit 0

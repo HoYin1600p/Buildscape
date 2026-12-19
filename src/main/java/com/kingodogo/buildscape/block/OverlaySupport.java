@@ -326,9 +326,7 @@ public final class OverlaySupport {
             return withSides(flatState, level, pos, 8);
         }
 
-        if (below.getBlock() instanceof CushionBlock
-                || below.getBlock() instanceof LightBulbBlock
-                || isOverlayBlock(below)) {
+        if (isOverlayBlock(below)) {
             BlockState flatState = flatBlock.defaultBlockState()
                     .setValue(FLUSH, true)
                     .setValue(DROP_Y, 0);

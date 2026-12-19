@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8.7",
   "package": "com.kingodogo.buildscape.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "plugin": "com.kingodogo.buildscape.mixin.BuildscapeMixinPlugin",
   "mixins": [
     "BeaconStopperMixin",

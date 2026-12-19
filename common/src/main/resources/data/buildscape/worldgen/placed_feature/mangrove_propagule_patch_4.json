@@ -32,7 +32,7 @@
         ],
         "blocks": [
           "minecraft:grass_block",
-          "buildscape:mud"
+          "minecraft:mud"
         ]
       }
     },

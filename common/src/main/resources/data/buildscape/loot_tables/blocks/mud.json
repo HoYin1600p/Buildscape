@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:mud"
+          "name": "minecraft:mud"
         }
       ],
       "conditions": [

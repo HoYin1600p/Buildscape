@@ -36,7 +36,7 @@ public abstract class FogRendererMixin {
 
     @Inject(method = "setupFog", at = @At("TAIL"))
     private static void buildscape$fluidDistance(Camera camera, FogRenderer.FogMode mode,
-            float distance, boolean thickFog, CallbackInfo ci) {
+            float distance, boolean thickFog, float partialTick, CallbackInfo ci) {
         if (!buildscape$isExperience(camera)) return;
         RenderSystem.setShaderFogStart(0.5F);
         RenderSystem.setShaderFogEnd(12.0F);

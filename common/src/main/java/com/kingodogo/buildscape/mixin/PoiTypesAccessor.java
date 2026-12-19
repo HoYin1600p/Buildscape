@@ -5,6 +5,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.Map;
@@ -20,6 +21,12 @@ public interface PoiTypesAccessor {
 
     @Accessor("ALL_STATES")
     static Set<BlockState> getAllStates() {
+        throw new AssertionError();
+    }
+
+    @Accessor("ALL_STATES")
+    @Mutable
+    static void setAllStates(Set<BlockState> allStates) {
         throw new AssertionError();
     }
 }

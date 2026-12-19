@@ -529,7 +529,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getFallingIcicleEntityType() {
         if (fallingIcicleType == null) {
             fallingIcicleType = EntityType.Builder.<FallingIcicleEntityImpl>of(FallingIcicleEntityImpl::new, MobCategory.MISC)
-                    .sized(0.98F, 0.98F).clientTrackingRange(10).updateInterval(20).build("falling_icicle");
+                    .sized(0.98F, 0.98F).clientTrackingRange(10).updateInterval(20).build(null);
         }
         return fallingIcicleType;
     }
@@ -538,7 +538,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getFestiveStockingEntityType() {
         if (festiveStockingType == null) {
             festiveStockingType = EntityType.Builder.<FestiveStockingEntityImpl>of(FestiveStockingEntityImpl::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(20).build("festive_stocking");
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(20).build(null);
         }
         return festiveStockingType;
     }
@@ -548,7 +548,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getColoredItemFrameEntityType() {
         if (coloredItemFrameType == null) {
             coloredItemFrameType = EntityType.Builder.<ColoredItemFrameEntityImpl>of(ColoredItemFrameEntityImpl::new, MobCategory.MISC)
-                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(20).build("colored_item_frame");
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(20).build(null);
         }
         return coloredItemFrameType;
     }
@@ -557,7 +557,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getSeatEntityType() {
         if (seatType == null) {
             seatType = EntityType.Builder.<SeatEntityImpl>of(SeatEntityImpl::new, MobCategory.MISC)
-                    .sized(0.1F, 0.1F).clientTrackingRange(10).updateInterval(20).build("seat");
+                    .sized(0.1F, 0.1F).clientTrackingRange(10).updateInterval(20).build(null);
         }
         return seatType;
     }
@@ -573,7 +573,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getCushionEntityType() {
         if (cushionType == null) {
             cushionType = EntityType.Builder.<CushionEntityImpl>of(CushionEntityImpl::new, MobCategory.MISC)
-                    .sized(1.0F, 0.1875F).clientTrackingRange(10).updateInterval(20).build("cushion");
+                    .sized(1.0F, 0.1875F).clientTrackingRange(10).updateInterval(20).build(null);
         }
         return cushionType;
     }
@@ -582,7 +582,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getPoplarBoatEntityType() {
         if (poplarBoatType == null) {
             poplarBoatType = EntityType.Builder.<PoplarBoatEntityImpl>of(PoplarBoatEntityImpl::new, MobCategory.MISC)
-                    .sized(1.375F, 0.5625F).clientTrackingRange(10).updateInterval(3).build("poplar_boat");
+                    .sized(1.375F, 0.5625F).clientTrackingRange(10).updateInterval(3).build(null);
         }
         return poplarBoatType;
     }
@@ -591,7 +591,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getWanderingHomemakerEntityType() {
         if (wanderingHomemakerType == null) {
             wanderingHomemakerType = EntityType.Builder.<WanderingHomemakerEntityImpl>of(WanderingHomemakerEntityImpl::new, MobCategory.CREATURE)
-                    .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).build("wandering_homemaker");
+                    .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).build(null);
         }
         return wanderingHomemakerType;
     }
@@ -600,7 +600,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public EntityType<?> getFestiveWanderingHomemakerEntityType() {
         if (festiveWanderingHomemakerType == null) {
             festiveWanderingHomemakerType = EntityType.Builder.<FestiveWanderingHomemakerEntityImpl>of(FestiveWanderingHomemakerEntityImpl::new, MobCategory.CREATURE)
-                    .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).build("festive_wandering_homemaker");
+                    .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).build(null);
         }
         return festiveWanderingHomemakerType;
     }

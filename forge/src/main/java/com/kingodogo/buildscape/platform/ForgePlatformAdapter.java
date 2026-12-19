@@ -86,7 +86,7 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     }
 
     @Override public String getModVersion() { return net.minecraftforge.fml.ModList.get().getModContainerById("buildscape").map(mod -> mod.getModInfo().getVersion().toString()).orElse(""); }
-    @Override public String getPlatformName() { return "Forge 1.18.2"; }
+    @Override public String getPlatformName() { return "Forge 1.19.2"; }
     @Override public boolean isModLoaded(String modId) { return ModList.get().isLoaded(modId); }
     @Override public boolean isClient() { return FMLEnvironment.dist.isClient(); }
     @Override public java.nio.file.Path getGameDir() { return FMLPaths.GAMEDIR.get(); }

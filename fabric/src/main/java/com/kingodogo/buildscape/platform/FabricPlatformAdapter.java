@@ -199,7 +199,7 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
         });
     }
     @Override public String getModVersion() { return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("buildscape").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(""); }
-    @Override public String getPlatformName() { return "Fabric 1.18.2"; }
+    @Override public String getPlatformName() { return "Fabric 1.19.2"; }
     @Override public boolean isModLoaded(String modId) { return FabricLoader.getInstance().isModLoaded(modId); }
     @Override public boolean isClient() { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
     @Override public java.nio.file.Path getGameDir() { return FabricLoader.getInstance().getGameDir(); }

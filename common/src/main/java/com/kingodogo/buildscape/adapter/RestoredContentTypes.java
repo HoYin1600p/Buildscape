@@ -49,7 +49,7 @@ public final class RestoredContentTypes {
                                     com.kingodogo.buildscape.entity.MangroveBoatEntity::new,
                                     net.minecraft.world.entity.MobCategory.MISC)
                             .sized(1.375F, 0.5625F).clientTrackingRange(10).updateInterval(3)
-                            .build(null)));
+                            .build("mangrove_boat")));
         }
         return java.util.Collections.unmodifiableMap(ENTITIES);
     }

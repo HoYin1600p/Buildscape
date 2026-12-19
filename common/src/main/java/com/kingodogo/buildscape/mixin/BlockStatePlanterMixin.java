@@ -26,6 +26,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public class BlockStatePlanterMixin {
 
+    @Inject(method = "hasOffsetFunction", at = @At("HEAD"), cancellable = true)
+    private void buildscape$hasOffsetFunction(CallbackInfoReturnable<Boolean> cir) {
+        BlockState state = (BlockState) (Object) this;
+        if (com.kingodogo.buildscape.block.OverlaySupport.getVisualOffsetY(state) != 0.0D) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "getOffset", at = @At("HEAD"), cancellable = true)
+    private void buildscape$overlayOffset(net.minecraft.world.level.BlockGetter level, BlockPos pos, CallbackInfoReturnable<net.minecraft.world.phys.Vec3> cir) {
+        BlockState state = (BlockState) (Object) this;
+        double offsetY = com.kingodogo.buildscape.block.OverlaySupport.getVisualOffsetY(state);
+        if (offsetY != 0.0D) {
+            cir.setReturnValue(new net.minecraft.world.phys.Vec3(0.0D, offsetY, 0.0D));
+        }
+    }
+
     @Inject(method = "canSurvive", at = @At("HEAD"), cancellable = true)
     private void onCanSurvive(LevelReader level, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (!buildscape$isPlanterPlant(((BlockState) (Object) this).getBlock())) {

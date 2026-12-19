@@ -2455,11 +2455,11 @@ final class ReferenceBlockProperties {
             case "ochre_froglight" -> BlockBehaviour.Properties.copy(Blocks.SHROOMLIGHT).lightLevel(state -> 15);
             case "pearlescent_froglight" -> BlockBehaviour.Properties.copy(Blocks.SHROOMLIGHT).lightLevel(state -> 15);
             case "verdant_froglight" -> BlockBehaviour.Properties.copy(Blocks.SHROOMLIGHT).lightLevel(state -> 15);
-            case "sculk", "sculk_slab", "sculk_stairs", "sculk_wall", "sculk_vertical_slab" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).strength(0.2F).lightLevel(state -> 0).color(MaterialColor.COLOR_BLACK);
+            case "sculk", "sculk_slab", "sculk_stairs", "sculk_wall", "sculk_vertical_slab" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(0.2F).lightLevel(state -> 0).color(MaterialColor.COLOR_BLACK);
             case "sculk_vein" -> BlockBehaviour.Properties.copy(Blocks.GLOW_LICHEN).lightLevel(state -> 0);
-            case "sculk_catalyst" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).strength(3.0F, 3.0F).lightLevel(state -> 6).randomTicks();
-            case "sculk_shrieker" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).strength(3.0F, 3.0F).lightLevel(state -> 0).noOcclusion();
-            case "sculk_sensor" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).lightLevel(state -> 1).noOcclusion();
+            case "sculk_catalyst" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(3.0F, 3.0F).lightLevel(state -> 6).randomTicks();
+            case "sculk_shrieker" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(3.0F, 3.0F).lightLevel(state -> 0).noOcclusion();
+            case "sculk_sensor" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).lightLevel(state -> 1).noOcclusion();
             case "copper_torch" -> BlockBehaviour.Properties.copy(Blocks.TORCH).lightLevel(state -> 14);
             case "copper_wall_torch" -> BlockBehaviour.Properties.copy(Blocks.WALL_TORCH).lightLevel(state -> 14);
             case "copper_rod" -> BlockBehaviour.Properties.copy(Blocks.LIGHTNING_ROD);

@@ -34295,6 +34295,63 @@
         ]
       ],
       1
+    ],
+    [
+      "BS:decor_test_1",
+      [
+        "III",
+        "ICI",
+        "III"
+      ],
+      [
+        [
+          "I",
+          "MC:iron_ingot"
+        ],
+        [
+          "C",
+          "MC:cyan_dye"
+        ]
+      ],
+      1
+    ],
+    [
+      "BS:decor_test_2",
+      [
+        "III",
+        "ICI",
+        "III"
+      ],
+      [
+        [
+          "I",
+          "MC:iron_ingot"
+        ],
+        [
+          "C",
+          "MC:orange_dye"
+        ]
+      ],
+      1
+    ],
+    [
+      "BS:decor_test_3",
+      [
+        "GGG",
+        "GDG",
+        "GGG"
+      ],
+      [
+        [
+          "G",
+          "MC:gold_ingot"
+        ],
+        [
+          "D",
+          "MC:diamond"
+        ]
+      ],
+      1
     ]
   ],
   "crafting_shapeless": [
@@ -50458,63 +50515,6 @@
       [
         "BS:oxidized_copper_mesh",
         "MC:honeycomb"
-      ],
-      1
-    ],
-    [
-      "BS:decor_test_1",
-      [
-        "III",
-        "ICI",
-        "III"
-      ],
-      [
-        [
-          "I",
-          "MC:iron_ingot"
-        ],
-        [
-          "C",
-          "MC:cyan_dye"
-        ]
-      ],
-      1
-    ],
-    [
-      "BS:decor_test_2",
-      [
-        "III",
-        "ICI",
-        "III"
-      ],
-      [
-        [
-          "I",
-          "MC:iron_ingot"
-        ],
-        [
-          "C",
-          "MC:orange_dye"
-        ]
-      ],
-      1
-    ],
-    [
-      "BS:decor_test_3",
-      [
-        "GGG",
-        "GDG",
-        "GGG"
-      ],
-      [
-        [
-          "G",
-          "MC:gold_ingot"
-        ],
-        [
-          "D",
-          "MC:diamond"
-        ]
       ],
       1
     ],

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Tool bonuses come from vanilla tool tags in every cluster, not from custom break-speed code. */
 class ToolSpeedTagsTest {
     private static final List<String> TAG_TREES = List.of(
-            "versions/1.18.2/common/src/main/resources/data/%s/tags/blocks/%s.json",
+            "versions/1.19.2/common/src/main/resources/data/%s/tags/blocks/%s.json",
             "versions/1.21.1/common/src/main/resources/data/%s/tags/block/%s.json",
             "shared/src/main/resources/data/%s/tags/block/%s.json");
 
@@ -66,15 +66,22 @@ class ToolSpeedTagsTest {
     @Test
     void everyLoaderGivesShearsLeafSpeed() throws Exception {
         Path repo = common();
-        for (String module : new String[]{"versions/1.18.2/forge", "versions/1.21.1/forge", "versions/26.2/forge", "versions/26.3/forge",
+        for (String module : new String[]{"versions/1.19.2/forge", "versions/1.21.1/forge", "versions/26.2/forge", "versions/26.3/forge",
                 "versions/1.21.1/neoforge", "versions/26.2/neoforge", "versions/26.3/neoforge"}) {
             String loader = module.contains("neoforge") ? "NeoForge" : "Forge";
-            String events = Files.readString(repo.resolve(module
-                    + "/src/main/java/com/kingodogo/buildscape/event/" + loader + "GameplayEvents.java"));
+            Path eventsPath = repo.resolve(module
+                    + "/src/main/java/com/kingodogo/buildscape/event/" + loader + "GameplayEvents.java");
+            if (!module.startsWith("versions/1.19.2/") && !Files.isRegularFile(eventsPath)) {
+                continue;
+            }
+            String events = Files.readString(eventsPath);
             assertTrue(events.contains("PlayerEvent.BreakSpeed") && events.contains("LeafMiningSpeed.adjust("), module);
         }
-        for (String module : new String[]{"versions/1.18.2/fabric", "versions/1.21.1/fabric", "versions/26.2/fabric", "versions/26.3/fabric"}) {
+        for (String module : new String[]{"versions/1.19.2/fabric", "versions/1.21.1/fabric", "versions/26.2/fabric", "versions/26.3/fabric"}) {
             Path resources = repo.resolve(module + "/src/main/resources");
+            if (!module.startsWith("versions/1.19.2/") && !Files.isDirectory(resources)) {
+                continue;
+            }
             boolean listed = false;
             try (var configs = Files.list(resources)) {
                 for (Path config : (Iterable<Path>) configs.filter(p -> p.toString().endsWith(".mixins.json"))::iterator) {

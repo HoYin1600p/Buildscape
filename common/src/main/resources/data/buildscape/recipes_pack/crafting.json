@@ -35039,6 +35039,20 @@
         ]
       ],
       6
+    ],
+    [
+      "BS:blue_ice_pillar_block",
+      [
+        "#",
+        "#"
+      ],
+      [
+        [
+          "#",
+          "BS:polished_blue_ice"
+        ]
+      ],
+      2
     ]
   ],
   "crafting_shapeless": [
@@ -52209,6 +52223,37 @@
         "item": "buildscape:classic_creeper_jar",
         "count": 1
       }
+    },
+    [
+      "BS:cut_copper_vertical_stairs",
+      [
+        "MC:cut_copper_stairs"
+      ],
+      1
+    ],
+    [
+      "MC:cut_copper_stairs",
+      [
+        "BS:cut_copper_vertical_stairs"
+      ],
+      1
+    ],
+    [
+      "MC:bamboo_mosaic_slab",
+      [
+        "BS:bamboo_mosaic_vertical_slab"
+      ],
+      1
+    ],
+    [
+      "MC:bamboo_slab",
+      [
+        "BS:bamboo_vertical_slab"
+      ],
+      1
+    ],
+    {
+      "type": "buildscape:saw_template_attach"
     }
   ]
 }

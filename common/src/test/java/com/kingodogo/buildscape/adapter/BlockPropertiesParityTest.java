@@ -112,6 +112,7 @@ class BlockPropertiesParityTest {
                 var block = Services.PARITY_BLOCKS.get(id.substring(id.indexOf(':') + 1));
                 BlockState state = block.defaultBlockState();
                 if (block instanceof com.kingodogo.buildscape.block.BigBookBlock) {
+                    state.initCache();
                     assertTrue(state.getOcclusionShape().isEmpty(), id);
                     assertEquals(1.0F, state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), id);
                 }

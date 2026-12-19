@@ -47,7 +47,7 @@ public final class CopperRodPoi {
         // PoiType is a record: changing matchingStates changes its hash code. Forge
         // uses the registered value as an ownership-map key, so mutation loses the
         // owner during save snapshots. The state lookup alone supplies rod POIs.
-        if (!"Forge 1.21.1".equals(Services.PLATFORM.getPlatformName())) {
+        if (!"Forge 1.21.4".equals(Services.PLATFORM.getPlatformName())) {
             accessor.setMatchingStates(ImmutableSet.copyOf(states));
         }
     }

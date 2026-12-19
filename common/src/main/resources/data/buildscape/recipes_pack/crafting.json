@@ -24,7 +24,7 @@
     "BS:ashpen_yellow_planks",
     "minecraft:cherry_planks",
     "minecraft:mangrove_planks",
-    "BS:pale_oak_planks",
+    "MC:pale_oak_planks",
     "BS:poplar_planks"
   ],
   "crafting_shaped": [
@@ -7576,7 +7576,7 @@
       1
     ],
     [
-      "BS:chiseled_resin_bricks",
+      "MC:chiseled_resin_bricks",
       [
         "#",
         "#"
@@ -7584,7 +7584,7 @@
       [
         [
           "#",
-          "BS:resin_brick_slab"
+          "MC:resin_brick_slab"
         ]
       ],
       1
@@ -14071,7 +14071,7 @@
       [
         [
           "#",
-          "BS:pale_oak_log"
+          "MC:pale_oak_log"
         ]
       ],
       8
@@ -21285,7 +21285,7 @@
       [
         [
           "#",
-          "BS:pale_moss_block"
+          "MC:pale_moss_block"
         ]
       ],
       6
@@ -21300,20 +21300,20 @@
       [
         [
           "#",
-          "BS:pale_moss_block"
+          "MC:pale_moss_block"
         ]
       ],
       4
     ],
     [
-      "BS:pale_moss_carpet",
+      "MC:pale_moss_carpet",
       [
         "##"
       ],
       [
         [
           "#",
-          "BS:pale_moss_block"
+          "MC:pale_moss_block"
         ]
       ],
       3
@@ -21358,7 +21358,7 @@
         ],
         [
           "P",
-          "BS:pale_oak_planks"
+          "MC:pale_oak_planks"
         ]
       ],
       3
@@ -21373,7 +21373,7 @@
       [
         [
           "B",
-          "BS:pale_oak_leaves"
+          "MC:pale_oak_leaves"
         ]
       ],
       6
@@ -21386,7 +21386,7 @@
       [
         [
           "#",
-          "BS:pale_oak_leaves"
+          "MC:pale_oak_leaves"
         ]
       ],
       8
@@ -21399,20 +21399,20 @@
       [
         [
           "#",
-          "BS:pale_oak_log"
+          "MC:pale_oak_log"
         ]
       ],
       6
     ],
     [
-      "BS:pale_oak_planks",
+      "MC:pale_oak_planks",
       [
         "#"
       ],
       [
         [
           "#",
-          "BS:pale_oak_log"
+          "MC:pale_oak_log"
         ]
       ],
       4
@@ -21427,13 +21427,13 @@
       [
         [
           "#",
-          "BS:stripped_pale_oak_log"
+          "MC:stripped_pale_oak_log"
         ]
       ],
       6
     ],
     [
-      "BS:pale_oak_wood",
+      "MC:pale_oak_wood",
       [
         "##",
         "##"
@@ -21441,7 +21441,7 @@
       [
         [
           "#",
-          "BS:pale_oak_log"
+          "MC:pale_oak_log"
         ]
       ],
       3
@@ -21454,7 +21454,7 @@
       [
         [
           "#",
-          "BS:pale_oak_wood"
+          "MC:pale_oak_wood"
         ]
       ],
       6
@@ -21469,7 +21469,7 @@
       [
         [
           "B",
-          "BS:pale_oak_log"
+          "MC:pale_oak_log"
         ]
       ],
       6
@@ -28311,7 +28311,7 @@
       6
     ],
     [
-      "BS:resin_block",
+      "MC:resin_block",
       [
         "##",
         "##"
@@ -28319,7 +28319,7 @@
       [
         [
           "#",
-          "BS:resin_clump"
+          "MC:resin_clump"
         ]
       ],
       1
@@ -28332,7 +28332,7 @@
       [
         [
           "#",
-          "BS:resin_block"
+          "MC:resin_block"
         ]
       ],
       6
@@ -28347,26 +28347,26 @@
       [
         [
           "#",
-          "BS:resin_block"
+          "MC:resin_block"
         ]
       ],
       4
     ],
     [
-      "BS:resin_brick_slab",
+      "MC:resin_brick_slab",
       [
         "###"
       ],
       [
         [
           "#",
-          "BS:resin_bricks"
+          "MC:resin_bricks"
         ]
       ],
       6
     ],
     [
-      "BS:resin_brick_stairs",
+      "MC:resin_brick_stairs",
       [
         "#  ",
         "## ",
@@ -28375,13 +28375,13 @@
       [
         [
           "#",
-          "BS:resin_bricks"
+          "MC:resin_bricks"
         ]
       ],
       4
     ],
     [
-      "BS:resin_brick_wall",
+      "MC:resin_brick_wall",
       [
         "###",
         "###"
@@ -28389,13 +28389,13 @@
       [
         [
           "#",
-          "BS:resin_bricks"
+          "MC:resin_bricks"
         ]
       ],
       6
     ],
     [
-      "BS:resin_bricks",
+      "MC:resin_bricks",
       [
         "##",
         "##"
@@ -28403,7 +28403,7 @@
       [
         [
           "#",
-          "BS:resin_block"
+          "MC:resin_block"
         ]
       ],
       4
@@ -30575,7 +30575,7 @@
       [
         [
           "#",
-          "BS:stripped_pale_oak_log"
+          "MC:stripped_pale_oak_log"
         ]
       ],
       8
@@ -30818,13 +30818,13 @@
       [
         [
           "#",
-          "BS:stripped_pale_oak_log"
+          "MC:stripped_pale_oak_log"
         ]
       ],
       6
     ],
     [
-      "BS:stripped_pale_oak_wood",
+      "MC:stripped_pale_oak_wood",
       [
         "##",
         "##"
@@ -30832,7 +30832,7 @@
       [
         [
           "#",
-          "BS:stripped_pale_oak_log"
+          "MC:stripped_pale_oak_log"
         ]
       ],
       3
@@ -30845,7 +30845,7 @@
       [
         [
           "#",
-          "BS:stripped_pale_oak_wood"
+          "MC:stripped_pale_oak_wood"
         ]
       ],
       6
@@ -30860,7 +30860,7 @@
       [
         [
           "B",
-          "BS:stripped_pale_oak_log"
+          "MC:stripped_pale_oak_log"
         ]
       ],
       6
@@ -35039,6 +35039,20 @@
         ]
       ],
       6
+    ],
+    [
+      "BS:blue_ice_pillar_block",
+      [
+        "#",
+        "#"
+      ],
+      [
+        [
+          "#",
+          "BS:polished_blue_ice"
+        ]
+      ],
+      2
     ]
   ],
   "crafting_shapeless": [
@@ -36804,7 +36818,7 @@
         "buildscape:pale_oak_vertical_slab"
       ],
       "result": {
-        "item": "buildscape:pale_oak_slab",
+        "item": "minecraft:pale_oak_slab",
         "count": 1
       }
     },
@@ -41978,7 +41992,7 @@
     ],
     [
       "MC:gray_dye",
-      "BS:closed_eyeblossom",
+      "MC:closed_eyeblossom",
       1
     ],
     [
@@ -44944,7 +44958,7 @@
     ],
     [
       "MC:orange_dye",
-      "BS:open_eyeblossom",
+      "MC:open_eyeblossom",
       1
     ],
     [
@@ -45394,7 +45408,7 @@
       1
     ],
     [
-      "BS:pale_moss_block",
+      "MC:pale_moss_block",
       [
         "MC:moss_block",
         "MC:gray_dye"
@@ -45436,7 +45450,7 @@
       1
     ],
     [
-      "BS:pale_oak_stairs",
+      "MC:pale_oak_stairs",
       [
         "BS:pale_oak_vertical_stairs"
       ],
@@ -45444,13 +45458,13 @@
     ],
     [
       "BS:pale_oak_vertical_slab",
-      "BS:pale_oak_slab",
+      "MC:pale_oak_slab",
       1
     ],
     [
       "BS:pale_oak_vertical_stairs",
       [
-        "BS:pale_oak_stairs"
+        "MC:pale_oak_stairs"
       ],
       1
     ],
@@ -47789,12 +47803,12 @@
       1
     ],
     [
-      "BS:resin_brick_slab",
+      "MC:resin_brick_slab",
       "BS:resin_brick_vertical_slab",
       1
     ],
     [
-      "BS:resin_brick_stairs",
+      "MC:resin_brick_stairs",
       [
         "BS:resin_brick_vertical_stairs"
       ],
@@ -47802,19 +47816,19 @@
     ],
     [
       "BS:resin_brick_vertical_slab",
-      "BS:resin_brick_slab",
+      "MC:resin_brick_slab",
       1
     ],
     [
       "BS:resin_brick_vertical_stairs",
       [
-        "BS:resin_brick_stairs"
+        "MC:resin_brick_stairs"
       ],
       1
     ],
     [
-      "BS:resin_clump",
-      "BS:resin_block",
+      "MC:resin_clump",
+      "MC:resin_block",
       4
     ],
     [
@@ -48338,7 +48352,7 @@
     [
       "BS:snowy_pale_oak_leaves",
       [
-        "BS:pale_oak_leaves",
+        "MC:pale_oak_leaves",
         "BS:snow_overlay"
       ],
       1
@@ -52209,6 +52223,37 @@
         "item": "buildscape:classic_creeper_jar",
         "count": 1
       }
+    },
+    [
+      "BS:cut_copper_vertical_stairs",
+      [
+        "MC:cut_copper_stairs"
+      ],
+      1
+    ],
+    [
+      "MC:cut_copper_stairs",
+      [
+        "BS:cut_copper_vertical_stairs"
+      ],
+      1
+    ],
+    [
+      "MC:bamboo_mosaic_slab",
+      [
+        "BS:bamboo_mosaic_vertical_slab"
+      ],
+      1
+    ],
+    [
+      "MC:bamboo_slab",
+      [
+        "BS:bamboo_vertical_slab"
+      ],
+      1
+    ],
+    {
+      "type": "buildscape:saw_template_attach"
     }
   ]
 }

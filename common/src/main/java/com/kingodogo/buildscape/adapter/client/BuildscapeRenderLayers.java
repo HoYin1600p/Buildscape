@@ -26,6 +26,10 @@ public final class BuildscapeRenderLayers {
 
         if (
                 path.startsWith("potted_") ||
+                path.equals("aurorite_crystal") ||
+                path.contains("_overlay") ||
+                (path.startsWith("big_") && path.endsWith("_candle")) ||
+                path.equals("smoke_vent") ||
                 path.endsWith("_haze_bush") ||
                 path.contains("hollow") ||
                 path.contains("wallpaper_flat") ||
@@ -108,8 +112,8 @@ public final class BuildscapeRenderLayers {
                     "festive_stocking",
                     "frost_rose",
                     "glow_lights",
-                    "ice_crystal",
                     "icicle",
+                    "ice_crystal",
                     "mangrove_propagule",
                     "mangrove_roots",
                     "muddy_mangrove_roots",

@@ -437,8 +437,9 @@ public final class MixinClientHooks {
 
     private static boolean buildscape$isRenderingCustomTooltip = false;
 
+    @SuppressWarnings("unchecked")
     public void renderCustomScreenTooltip(net.minecraft.client.gui.screens.Screen screen, PoseStack poseStack, List<?> components, int mouseX, int mouseY, ItemStack hoverStack, Font font, Object itemRendererObj, int screenWidth, int screenHeight) {
-        if (buildscape$isRenderingCustomTooltip) {
+        if (buildscape$isRenderingCustomTooltip || components == null) {
             return;
         }
         if (!com.kingodogo.buildscape.event.TagTooltipHandler.isShulkerPreviewEnabled()) {
@@ -457,70 +458,43 @@ public final class MixinClientHooks {
             if (shulkerData == null && pouchData == null) {
                 return;
             }
-
-            int textTooltipWidth = 0;
-            int textTooltipHeight = (components != null && components.size() == 1) ? -2 : 0;
-            if (components != null) {
-                for (Object compObj : components) {
-                    if (compObj instanceof net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent comp) {
-                        int k = comp.getWidth(font);
-                        if (k > textTooltipWidth) {
-                            textTooltipWidth = k;
-                        }
-                        textTooltipHeight += comp.getHeight();
-                    }
+            for (Object compObj : components) {
+                if (compObj instanceof InlinePreviewComponent) {
+                    return;
                 }
             }
-
-            int textX = mouseX + 12;
-            int textY = mouseY - 12;
-
-            if (textX + textTooltipWidth > screenWidth) {
-                textX -= 28 + textTooltipWidth;
-            }
-            if (textY + textTooltipHeight + 6 > screenHeight) {
-                textY = screenHeight - textTooltipHeight - 6;
-            }
-            if (textY < 4) {
-                textY = 4;
-            }
-
-            int customWidth = 9 * 18 + 14;
-            int customHeight = shulkerData != null ? (3 * 18 + 14) : (1 * 18 + 14);
-
-            int customX = textX - 3;
-            int customY = textY + textTooltipHeight + 6;
-
-            if (customY + customHeight > screenHeight - 4) {
-                customY = (textY - 3) - customHeight - 3;
-            }
-            if (customY < 4) {
-                customY = 4;
-            }
-
-            if (customX + customWidth > screenWidth - 4) {
-                customX = screenWidth - customWidth - 4;
-            }
-            if (customX < 4) {
-                customX = 4;
-            }
-
-            ItemRenderer itemRenderer = itemRendererObj instanceof ItemRenderer r ? r : (net.minecraft.client.Minecraft.getInstance() != null ? net.minecraft.client.Minecraft.getInstance().getItemRenderer() : null);
-            if (itemRenderer == null) {
-                return;
-            }
-            poseStack.pushPose();
-            if (shulkerData != null) {
-                float[] tint = com.kingodogo.buildscape.client.tooltip.ShulkerBoxTooltipData.getTint(shulkerData.getColor());
-                renderTooltipBox(font, customX, customY, poseStack, itemRenderer, 400, 3, tint, shulkerData.getFilterStacks(), shulkerData.getRealStacks());
-            } else {
-                float[] tint = com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.hexToRgb(com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.COLOR_POUCH_BLUE);
-                renderTooltipBox(font, customX, customY, poseStack, itemRenderer, 400, 1, tint, pouchData.getFilterStacks(), pouchData.getRealStacks());
-            }
-            poseStack.popPose();
+            int rows = shulkerData != null ? 3 : 1;
+            float[] tint = shulkerData != null
+                    ? com.kingodogo.buildscape.client.tooltip.ShulkerBoxTooltipData.getTint(shulkerData.getColor())
+                    : com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.hexToRgb(com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.COLOR_POUCH_BLUE);
+            NonNullList<ItemStack> filters = shulkerData != null ? shulkerData.getFilterStacks() : pouchData.getFilterStacks();
+            NonNullList<ItemStack> items = shulkerData != null ? shulkerData.getRealStacks() : pouchData.getRealStacks();
+            List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> list =
+                    (List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>) components;
+            list.add(list.isEmpty() ? 0 : 1, new InlinePreviewComponent(rows, tint, filters, items));
         } catch (Throwable t) {
         } finally {
             buildscape$isRenderingCustomTooltip = false;
+        }
+    }
+
+    private static final class InlinePreviewComponent implements net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent {
+        private final int rows;
+        private final float[] tint;
+        private final NonNullList<ItemStack> filterStacks;
+        private final NonNullList<ItemStack> realStacks;
+
+        private InlinePreviewComponent(int rows, float[] tint, NonNullList<ItemStack> filterStacks, NonNullList<ItemStack> realStacks) {
+            this.rows = rows;
+            this.tint = tint;
+            this.filterStacks = filterStacks;
+            this.realStacks = realStacks;
+        }
+
+        @Override public int getHeight() { return rows * 18 + 14; }
+        @Override public int getWidth(Font font) { return 9 * 18 + 14; }
+        @Override public void renderImage(Font font, int x, int y, PoseStack poseStack, ItemRenderer itemRenderer, int blitOffset) {
+            renderTooltipBox(font, x, y, poseStack, itemRenderer, blitOffset, rows, tint, filterStacks, realStacks);
         }
     }
 

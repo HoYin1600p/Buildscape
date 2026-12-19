@@ -2606,6 +2606,7 @@ public class BlockFactory implements IBlockFactory {
         BlockBehaviour.Properties result = BlockBehaviour.Properties.of(baseState.getMaterial())
                 .strength(hardness, base.getExplosionResistance()).sound(base.getSoundType(baseState));
         if (baseState.requiresCorrectToolForDrops()) result.requiresCorrectToolForDrops();
+        if (!baseState.canOcclude()) result.noOcclusion();
         return result;
     }
     private BlockState getBaseState(BlockDefinition def) {
@@ -2840,16 +2841,34 @@ public class BlockFactory implements IBlockFactory {
         };
     }
 
+    private BlockBehaviour.Properties applyTransparentOcclusion(BlockDefinition def, BlockBehaviour.Properties props) {
+        String id = def.getId();
+        if (def.getProperties().isNoOcclusion()
+                || id.contains("glass")
+                || id.contains("grate")
+                || id.contains("mesh")
+                || id.contains("bars")
+                || id.contains("pane")
+                || def.isLeaves()
+                || def.isTrapdoor()
+                || id.contains("ladder")) {
+            props.noOcclusion();
+            props.isSuffocating((state, reader, pos) -> false);
+            props.isViewBlocking((state, reader, pos) -> false);
+        }
+        return props;
+    }
+
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
         BlockBehaviour.Properties reference = ReferenceBlockProperties.create(def.getId(), this::restoredBlock);
-        if (reference != null) return reference;
+        if (reference != null) return applyTransparentOcclusion(def, reference);
         if (def.getId().endsWith("_redstone_lamp")) {
             return BlockBehaviour.Properties.of(Material.BUILDABLE_GLASS)
                     .strength(0.3F).sound(SoundType.GLASS)
                     .lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 15 : 0);
         }
         BlockBehaviour.Properties restored = restoredProperties(def.getId());
-        if (restored != null) return restored;
+        if (restored != null) return applyTransparentOcclusion(def, restored);
         CommonBlockProperties cp = def.getProperties();
         net.minecraft.world.level.material.Material mat = mapMaterial(cp.getMaterial());
         MaterialColor color = mapColor(cp.getMapColor());
@@ -2865,15 +2884,7 @@ public class BlockFactory implements IBlockFactory {
         if (cp.isNoCollision()) {
             props.noCollission();
         }
-        if (cp.isNoOcclusion()
-                || def.getId().contains("glass")
-                || def.isLeaves()
-                || def.isTrapdoor()
-                || def.getId().contains("ladder")) {
-            props.noOcclusion();
-            props.isSuffocating((state, reader, pos) -> false);
-            props.isViewBlocking((state, reader, pos) -> false);
-        }
+        applyTransparentOcclusion(def, props);
         if (cp.getLightLevel() > 0) {
             final int light = cp.getLightLevel();
             props.lightLevel(state -> light);

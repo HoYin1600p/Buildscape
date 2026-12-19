@@ -925,8 +925,8 @@ final class ReferenceBlockProperties {
             case "snowy_grass_block_stairs" -> BlockBehaviour.Properties.of(Material.GRASS, MaterialColor.GRASS) .strength(0.6f) .sound(net.minecraft.world.level.block.SoundType.GRASS);
             case "snowy_grass_block_slab" -> BlockBehaviour.Properties.of(Material.GRASS, MaterialColor.GRASS) .strength(0.6f) .sound(net.minecraft.world.level.block.SoundType.GRASS);
             case "icicle" -> BlockBehaviour.Properties.of(Material.ICE, MaterialColor.ICE) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .randomTicks() .dynamicShape();
-            case "icicle_block" -> BlockBehaviour.Properties.of(Material.ICE, MaterialColor.ICE) .strength(0.5f) .friction(0.989F) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "packed_icicle_block" -> BlockBehaviour.Properties.of(Material.ICE, MaterialColor.ICE) .strength(0.5f) .friction(0.989F) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
+            case "icicle_block" -> BlockBehaviour.Properties.of(Material.ICE, MaterialColor.ICE) .strength(0.5f) .friction(0.989F) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .isRedstoneConductor((state, reader, pos) -> false) .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
+            case "packed_icicle_block" -> BlockBehaviour.Properties.of(Material.ICE, MaterialColor.ICE) .strength(0.5f) .friction(0.989F) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .isRedstoneConductor((state, reader, pos) -> false) .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
             case "icicle_cauldron" -> BlockBehaviour.Properties.of(Material.METAL, MaterialColor.METAL) .strength(2.0f) .sound(net.minecraft.world.level.block.SoundType.METAL) .noOcclusion();
             case "ice_crystal" -> BlockBehaviour.Properties.of(Material.AMETHYST, MaterialColor.COLOR_LIGHT_BLUE) .strength(1.5f) .sound(SoundType.AMETHYST_CLUSTER) .lightLevel(state -> 3) .noOcclusion();
             case "mangrove_log" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(2.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD);
@@ -2455,11 +2455,11 @@ final class ReferenceBlockProperties {
             case "ochre_froglight" -> BlockBehaviour.Properties.copy(Blocks.SHROOMLIGHT).lightLevel(state -> 15);
             case "pearlescent_froglight" -> BlockBehaviour.Properties.copy(Blocks.SHROOMLIGHT).lightLevel(state -> 15);
             case "verdant_froglight" -> BlockBehaviour.Properties.copy(Blocks.SHROOMLIGHT).lightLevel(state -> 15);
-            case "sculk", "sculk_slab", "sculk_stairs", "sculk_wall", "sculk_vertical_slab" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).strength(0.2F).lightLevel(state -> 0).color(MaterialColor.COLOR_BLACK);
+            case "sculk", "sculk_slab", "sculk_stairs", "sculk_wall", "sculk_vertical_slab" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(0.2F).lightLevel(state -> 0).color(MaterialColor.COLOR_BLACK);
             case "sculk_vein" -> BlockBehaviour.Properties.copy(Blocks.GLOW_LICHEN).lightLevel(state -> 0);
-            case "sculk_catalyst" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).strength(3.0F, 3.0F).lightLevel(state -> 6).randomTicks();
-            case "sculk_shrieker" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).strength(3.0F, 3.0F).lightLevel(state -> 0).noOcclusion();
-            case "sculk_sensor" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).lightLevel(state -> 1).noOcclusion();
+            case "sculk_catalyst" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(3.0F, 3.0F).lightLevel(state -> 6).randomTicks();
+            case "sculk_shrieker" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(3.0F, 3.0F).lightLevel(state -> 0).noOcclusion();
+            case "sculk_sensor" -> BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).lightLevel(state -> 1).noOcclusion();
             case "copper_torch" -> BlockBehaviour.Properties.copy(Blocks.TORCH).lightLevel(state -> 14);
             case "copper_wall_torch" -> BlockBehaviour.Properties.copy(Blocks.WALL_TORCH).lightLevel(state -> 14);
             case "copper_rod" -> BlockBehaviour.Properties.copy(Blocks.LIGHTNING_ROD);

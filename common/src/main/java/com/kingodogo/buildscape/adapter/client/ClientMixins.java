@@ -341,40 +341,45 @@ public final class ClientMixins {
                         com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.COLOR_POUCH_BLUE));
     }
 
-    /** Called after the text tooltip is drawn; draws the preview outside it like the reference. */
+    /** Attaches the preview as an inline ClientTooltipComponent on line 2 of the vanilla tooltip. */
     @SuppressWarnings("unchecked")
     public static void renderCustomScreenTooltip(Object context, List<?> components, int mouseX, int mouseY,
             net.minecraft.client.gui.Font font) {
         net.minecraft.world.item.ItemStack stack = tooltipHoverStack;
         tooltipHoverStack = net.minecraft.world.item.ItemStack.EMPTY;
-        if (!(context instanceof net.minecraft.client.gui.GuiGraphics graphics) || !shiftDown()
+        if (!(context instanceof net.minecraft.client.gui.GuiGraphics) || !shiftDown()
                 || stack.isEmpty() || !com.kingodogo.buildscape.event.TagTooltipHandler.isShulkerPreviewEnabled()) return;
         try {
             PreviewData preview = previewData(stack);
             if (preview == null) return;
-            int textWidth = 0;
-            int textHeight = components.size() == 1 ? -2 : 0;
             for (Object component : components) {
-                var tooltip = (net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent) component;
-                textWidth = Math.max(textWidth, tooltip.getWidth(font));
-                textHeight += tooltip.getHeight();
+                if (component instanceof InlinePreviewComponent) return;
             }
-            var origin = net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE
-                    .positionTooltip(graphics.guiWidth(), graphics.guiHeight(), mouseX, mouseY, textWidth, textHeight);
-            int rows = (preview.items().size() + 8) / 9;
-            int width = 9 * 18 + 14, height = rows * 18 + 14;
-            int x = origin.x() - 3;
-            int y = origin.y() + textHeight + 6;
-            if (y + height > graphics.guiHeight() - 4) y = (origin.y() - 3) - height - 3;
-            if (y < 4) y = 4;
-            if (x + width > graphics.guiWidth() - 4) x = graphics.guiWidth() - width - 4;
-            if (x < 4) x = 4;
-            graphics.pose().pushPose();
-            graphics.pose().translate(0.0F, 0.0F, 400.0F);
-            drawPreview(graphics, font, preview, x, y, width, height, rows);
-            graphics.pose().popPose();
+            var list = (List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>) components;
+            list.add(list.isEmpty() ? 0 : 1, new InlinePreviewComponent(preview));
+        } catch (UnsupportedOperationException ignored) {
         } catch (RuntimeException exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("BuildScape: Suppressed error during custom tooltip rendering", exception);
+        }
+    }
+
+    private static final class InlinePreviewComponent implements net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent {
+        private final PreviewData preview;
+        private final int rows;
+        private final int width;
+        private final int height;
+
+        private InlinePreviewComponent(PreviewData preview) {
+            this.preview = preview;
+            this.rows = (preview.items().size() + 8) / 9;
+            this.width = 9 * 18 + 14;
+            this.height = rows * 18 + 14;
+        }
+
+        @Override public int getHeight() { return height; }
+        @Override public int getWidth(net.minecraft.client.gui.Font font) { return width; }
+        @Override public void renderImage(net.minecraft.client.gui.Font font, int x, int y, net.minecraft.client.gui.GuiGraphics graphics) {
+            drawPreview(graphics, font, preview, x, y, width, height, rows);
         }
     }
 

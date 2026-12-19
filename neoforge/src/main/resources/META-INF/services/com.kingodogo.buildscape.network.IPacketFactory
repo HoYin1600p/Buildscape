@@ -1,1 +1,1 @@
-com.kingodogo.buildscape.adapter.PacketFactory
+com.kingodogo.buildscape.network.ForgePacketFactory

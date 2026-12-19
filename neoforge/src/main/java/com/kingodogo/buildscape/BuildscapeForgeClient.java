@@ -12,12 +12,12 @@ public final class BuildscapeForgeClient {
     private BuildscapeForgeClient() {}
 
     public static void register(IEventBus bus) {
+        com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
+                (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));
         net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
                 net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
                         (minecraft, parent) -> GuiProvider.createConfigScreen(parent)));
-        com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
-                (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));
         com.kingodogo.buildscape.adapter.client.DryFoliageColor.installHumidityAccess(
                 biome -> biome.getModifiedClimateSettings().downfall());
         bus.addListener((net.minecraftforge.client.event.RegisterKeyMappingsEvent event) ->

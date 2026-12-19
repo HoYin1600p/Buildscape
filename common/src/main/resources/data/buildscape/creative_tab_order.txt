@@ -52,7 +52,6 @@ bit_oxidized_copper_bulb
 bit_oxidized_copper_grate
 copper_nugget
 copper_torch
-copper_rod
 waxed_copper_rod
 exposed_copper_rod
 waxed_exposed_copper_rod

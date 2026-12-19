@@ -31,7 +31,7 @@ public abstract class ScreenMixin {
     }
 
     @Dynamic
-    @Inject(method = "renderTooltipInternal", at = @At("TAIL"), require = 0)
+    @Inject(method = "renderTooltipInternal", at = @At("HEAD"), require = 0)
     private void buildscape$renderPreview(PoseStack poses, List<ClientTooltipComponent> components, int x, int y, CallbackInfo ci) {
         MixinFactory.renderCustomScreenTooltip((Screen) (Object) this, poses, components, x, y,
                 buildscape$currentHoverStack, font, itemRenderer, width, height);

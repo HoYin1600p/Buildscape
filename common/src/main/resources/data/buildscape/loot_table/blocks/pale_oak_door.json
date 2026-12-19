@@ -7,11 +7,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:pale_oak_door",
+          "name": "minecraft:pale_oak_door",
           "conditions": [
             {
               "condition": "minecraft:block_state_property",
-              "block": "buildscape:pale_oak_door",
+              "block": "minecraft:pale_oak_door",
               "properties": {
                 "half": "lower"
               }

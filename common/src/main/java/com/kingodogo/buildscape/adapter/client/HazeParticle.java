@@ -133,7 +133,7 @@ public class HazeParticle extends TextureSheetParticle {
             consumer.vertex((float) (originX + vertices[i] - cameraPosition.x()), renderY,
                     (float) (originZ + vertices[i + 1] - cameraPosition.z()))
                     .uv(Mth.lerp(vertices[i + 2], u0, u1), Mth.lerp(vertices[i + 3], v0, v1))
-                    .color(rCol, gCol, bCol, alpha).uv2(light);
+                    .color(rCol, gCol, bCol, alpha).uv2(light).endVertex();
         }
     }
 

@@ -2917,15 +2917,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         if (!(buffer instanceof com.mojang.blaze3d.vertex.VertexConsumer vc)) return;
         org.joml.Matrix4f matrix = poseStack.last().pose();
         com.mojang.blaze3d.vertex.PoseStack.Pose lastPose = poseStack.last();
-        vc.vertex(matrix, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz);
-        vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz);
-        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u2, v2).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz);
-        vc.vertex(matrix, x3, y3, z3).color(r, g, b, a).uv(u3, v3).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz);
+        vc.vertex(matrix, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz).endVertex();
+        vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz).endVertex();
+        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u2, v2).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz).endVertex();
+        vc.vertex(matrix, x3, y3, z3).color(r, g, b, a).uv(u3, v3).overlayCoords(overlay).uv2(light).normal(lastPose, nx, ny, nz).endVertex();
         if (ny > 0) {
-            vc.vertex(matrix, x3, y3, z3).color(r, g, b, a).uv(u3, v3).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz);
-            vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u2, v2).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz);
-            vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz);
-            vc.vertex(matrix, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz);
+            vc.vertex(matrix, x3, y3, z3).color(r, g, b, a).uv(u3, v3).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz).endVertex();
+            vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u2, v2).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz).endVertex();
+            vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz).endVertex();
+            vc.vertex(matrix, x0, y0, z0).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, -nx, -ny, -nz).endVertex();
         }
     }
 

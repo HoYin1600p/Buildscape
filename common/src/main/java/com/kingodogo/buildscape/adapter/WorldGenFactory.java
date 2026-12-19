@@ -56,7 +56,7 @@ public final class WorldGenFactory {
         if (randomStateType != null) return;
         randomStateType = registerType(Registry.BLOCKSTATE_PROVIDER_TYPES,
                 new ResourceLocation(BuildscapeCommon.MOD_ID, "random_state"),
-                WorldGenTypeHelper.createBlockStateProviderType(RandomStateProvider.CODEC));
+                WorldGenTypeHelper.createBlockStateProviderType(BlockStateProviderType.class, RandomStateProvider.CODEC));
         PlacementModifierType<MossBlockCeilingPlacement> mossCeiling = () -> MossBlockCeilingPlacement.CODEC;
         mossCeilingType = registerType(Registry.PLACEMENT_MODIFIERS,
                 new ResourceLocation(BuildscapeCommon.MOD_ID, "moss_block_ceiling_placement"),

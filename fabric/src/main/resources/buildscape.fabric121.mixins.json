@@ -8,6 +8,7 @@
     "LeafShearsSpeedMixin",
     "LivingEntityLadderMixin",
     "EntityDataMixin",
+    "EntityTypeBuilderMixin",
     "BlockEntityDataMixin",
     "RecipeManagerMixin",
     "BeaconBlockEntityColorMixin",

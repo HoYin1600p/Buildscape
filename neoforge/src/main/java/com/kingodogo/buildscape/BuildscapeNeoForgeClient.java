@@ -17,6 +17,7 @@ public final class BuildscapeNeoForgeClient {
     private BuildscapeNeoForgeClient() {}
 
     public static void register(IEventBus bus) {
+        com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerToIdMapper();
         com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
                 (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));
         com.kingodogo.buildscape.adapter.client.DryFoliageColor.installHumidityAccess(

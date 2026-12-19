@@ -40,9 +40,9 @@ class ItemFrameParticleTickWiringTest {
                             ? "client/ForgeClientEvents.java" : "BuildscapeForgeClient.java";
                 };
                 String target = loader + "/" + version;
-                Path file = root.resolve("versions/" + version + "/" + loader
-                        + "/src/main/java/com/kingodogo/buildscape/" + clientClass);
-                if (!Files.isRegularFile(file)) continue;
+                Path moduleSrc = root.resolve("versions/" + version + "/" + loader + "/src");
+                Path file = moduleSrc.resolve("main/java/com/kingodogo/buildscape/" + clientClass);
+                if (!Files.isDirectory(moduleSrc)) continue;
                 checked++;
                 String source = Files.readString(file);
                 assertEquals(1, occurrences(source, "ClientEvents.onClientTick();"), target);

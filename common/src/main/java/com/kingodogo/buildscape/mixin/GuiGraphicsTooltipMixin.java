@@ -14,8 +14,8 @@ import java.util.List;
 
 @Mixin(value = GuiGraphics.class, priority = 900)
 public abstract class GuiGraphicsTooltipMixin {
-    @Inject(method = "renderTooltipInternal", at = @At("TAIL"))
-    private void buildscape$renderPreviewOutside(Font font, List<ClientTooltipComponent> components, int mouseX, int mouseY,
+    @Inject(method = "renderTooltipInternal", at = @At("HEAD"))
+    private void buildscape$attachPreview(Font font, List<ClientTooltipComponent> components, int mouseX, int mouseY,
             ClientTooltipPositioner positioner, CallbackInfo ci) {
         MixinFactory.get().renderCustomScreenTooltip((Object) this, components, mouseX, mouseY,
                 net.minecraft.world.item.ItemStack.EMPTY, font);

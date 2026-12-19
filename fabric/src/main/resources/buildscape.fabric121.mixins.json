@@ -22,7 +22,8 @@
     "PlayerSpawnMixin",
     "EndermanGriefingMixin",
     "EndermanLeaveBlockGriefingMixin",
-    "ExplosionGriefingMixin"
+    "ExplosionGriefingMixin",
+    "EntityTypeBuilderMixin"
   ],
   "client": [
     "client.ScreenWidgetAccess",
@@ -33,5 +34,7 @@
     "client.ClientWorldInputMixin",
     "client.FogRendererMixin"
   ],
-  "injectors": {"defaultRequire": 1}
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

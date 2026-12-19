@@ -87,7 +87,6 @@
     "SignRendererMixin",
     "ThrownTridentRendererMixin",
     "client.AdvancementsScreenMixin",
-    "client.ClientTooltipComponentMixin",
     "client.FireworkRocketContextMixin",
     "client.FireworkStarterEffectsMixin",
     "client.ParticleAccessor",

@@ -483,6 +483,12 @@
     "buildscape:bone_block_vertical_slab",
     "buildscape:stacked_bone_vertical_slab",
     "buildscape:polished_bone_vertical_slab",
-    "buildscape:bone_brick_vertical_slab"
+    "buildscape:bone_brick_vertical_slab",
+    "buildscape:blue_ice_bricks_vertical_slab",
+    "buildscape:blue_ice_tiles_vertical_slab",
+    "buildscape:packed_ice_bricks_vertical_slab",
+    "buildscape:packed_ice_tiles_vertical_slab",
+    "buildscape:polished_blue_ice_vertical_slab",
+    "buildscape:polished_packed_ice_vertical_slab"
   ]
 }

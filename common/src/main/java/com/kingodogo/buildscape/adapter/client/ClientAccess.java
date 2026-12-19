@@ -371,7 +371,7 @@ public final class ClientAccess {
                 {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1}
         };
         for (float[] q : quads) {
-            for (int i = 0; i < 12; i += 3) c.vertex(m, q[i], q[i + 1], q[i + 2]).color(r, g, b, a);
+            for (int i = 0; i < 12; i += 3) c.vertex(m, q[i], q[i + 1], q[i + 2]).color(r, g, b, a).endVertex();
         }
     }
 
@@ -413,10 +413,10 @@ public final class ClientAccess {
     private static void renderQuadWithUV121(com.mojang.blaze3d.vertex.VertexConsumer consumer, org.joml.Matrix4f pose, com.mojang.blaze3d.vertex.PoseStack.Pose lastPose, int packedLight,
                                      float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4,
                                      float u1, float v1, float u2, float v2, float nx, float ny, float nz) {
-        consumer.vertex(pose, x1, y1, z1).color(255, 255, 255, 255).uv(u1, v1).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz);
-        consumer.vertex(pose, x2, y2, z2).color(255, 255, 255, 255).uv(u2, v1).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz);
-        consumer.vertex(pose, x3, y3, z3).color(255, 255, 255, 255).uv(u2, v2).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz);
-        consumer.vertex(pose, x4, y4, z4).color(255, 255, 255, 255).uv(u1, v2).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz);
+        consumer.vertex(pose, x1, y1, z1).color(255, 255, 255, 255).uv(u1, v1).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz).endVertex();
+        consumer.vertex(pose, x2, y2, z2).color(255, 255, 255, 255).uv(u2, v1).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz).endVertex();
+        consumer.vertex(pose, x3, y3, z3).color(255, 255, 255, 255).uv(u2, v2).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz).endVertex();
+        consumer.vertex(pose, x4, y4, z4).color(255, 255, 255, 255).uv(u1, v2).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, nx, ny, nz).endVertex();
     }
 
     private static void renderBoxFaces121(com.mojang.blaze3d.vertex.VertexConsumer consumer, org.joml.Matrix4f pose, com.mojang.blaze3d.vertex.PoseStack.Pose lastPose, int packedLight,
@@ -512,10 +512,10 @@ public final class ClientAccess {
         org.joml.Matrix4f pose = poseStack.last().pose();
         com.mojang.blaze3d.vertex.PoseStack.Pose lastPose = poseStack.last();
 
-        vertexConsumer.vertex(pose, -width, -height, 0.0F).color(255, 255, 255, 255).uv(uMin, vMax).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F);
-        vertexConsumer.vertex(pose, width, -height, 0.0F).color(255, 255, 255, 255).uv(uMax, vMax).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F);
-        vertexConsumer.vertex(pose, width, height, 0.0F).color(255, 255, 255, 255).uv(uMax, vMin).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F);
-        vertexConsumer.vertex(pose, -width, height, 0.0F).color(255, 255, 255, 255).uv(uMin, vMin).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F);
+        vertexConsumer.vertex(pose, -width, -height, 0.0F).color(255, 255, 255, 255).uv(uMin, vMax).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F).endVertex();
+        vertexConsumer.vertex(pose, width, -height, 0.0F).color(255, 255, 255, 255).uv(uMax, vMax).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F).endVertex();
+        vertexConsumer.vertex(pose, width, height, 0.0F).color(255, 255, 255, 255).uv(uMax, vMin).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F).endVertex();
+        vertexConsumer.vertex(pose, -width, height, 0.0F).color(255, 255, 255, 255).uv(uMin, vMin).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(packedLight).normal(lastPose, 0.0F, 0.0F, 1.0F).endVertex();
     }
 
     public static void renderBlockModel(net.minecraft.world.level.block.state.BlockState blockState, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int light, int overlay) {
@@ -623,30 +623,30 @@ public final class ClientAccess {
             float r, float g, float b, float a,
             float u0, float u1, float v0, float v1,
             int light, int overlay) {
-        vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0);
-        vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0);
-        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0);
-        vc.vertex(matrix, x2, y2, z1).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0);
+        vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0).endVertex();
+        vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0).endVertex();
+        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0).endVertex();
+        vc.vertex(matrix, x2, y2, z1).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 1, 0).endVertex();
 
-        vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1);
-        vc.vertex(matrix, x2, y2, z1).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1);
-        vc.vertex(matrix, x2, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1);
-        vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1);
+        vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1).endVertex();
+        vc.vertex(matrix, x2, y2, z1).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1).endVertex();
+        vc.vertex(matrix, x2, y1, z1).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1).endVertex();
+        vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, -1).endVertex();
 
-        vc.vertex(matrix, x1, y1, z2).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1);
-        vc.vertex(matrix, x2, y1, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1);
-        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1);
-        vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1);
+        vc.vertex(matrix, x1, y1, z2).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1).endVertex();
+        vc.vertex(matrix, x2, y1, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1).endVertex();
+        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1).endVertex();
+        vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 0, 0, 1).endVertex();
 
-        vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0);
-        vc.vertex(matrix, x1, y1, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0);
-        vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0);
-        vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0);
+        vc.vertex(matrix, x1, y1, z1).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0).endVertex();
+        vc.vertex(matrix, x1, y1, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0).endVertex();
+        vc.vertex(matrix, x1, y2, z2).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0).endVertex();
+        vc.vertex(matrix, x1, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, -1, 0, 0).endVertex();
 
-        vc.vertex(matrix, x2, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0);
-        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0);
-        vc.vertex(matrix, x2, y1, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0);
-        vc.vertex(matrix, x2, y1, z1).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0);
+        vc.vertex(matrix, x2, y2, z1).color(r, g, b, a).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0).endVertex();
+        vc.vertex(matrix, x2, y2, z2).color(r, g, b, a).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0).endVertex();
+        vc.vertex(matrix, x2, y1, z2).color(r, g, b, a).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0).endVertex();
+        vc.vertex(matrix, x2, y1, z1).color(r, g, b, a).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(lastPose, 1, 0, 0).endVertex();
     }
 
     public static void renderGlassJar(com.kingodogo.buildscape.block.GlassJarBlockEntity blockEntity, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int combinedLight, int combinedOverlay) {

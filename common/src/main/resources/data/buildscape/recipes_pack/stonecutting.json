@@ -3133,6 +3133,8 @@
     ["BS:white_concrete_stairs","MC:white_concrete",1],
     ["BS:white_concrete_stairs","BS:polished_white_concrete",1],
     ["BS:yellow_concrete_stairs","MC:yellow_concrete",1],
-    ["BS:yellow_concrete_stairs","BS:polished_yellow_concrete",1]
+    ["BS:yellow_concrete_stairs","BS:polished_yellow_concrete",1],
+    ["BS:blue_ice_pillar_block","MC:blue_ice",1],
+    ["BS:blue_ice_pillar_block","BS:polished_blue_ice",1]
   ]
 }

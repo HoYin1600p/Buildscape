@@ -275,6 +275,9 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     @Input
     abstract Property<Boolean> getLegacyDataLayout()
 
+    @Input
+    abstract Property<Boolean> getExcludeSharedWorldgen()
+
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
@@ -291,9 +294,18 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
         '^data/[^/]+/(loot_table|recipe|advancement|predicate|item_modifier|function|structure|' +
         'tags/(block|item|entity_type|fluid|game_event))/.*')
 
+    private static final java.util.regex.Pattern SHARED_WORLDGEN_FEATURE = java.util.regex.Pattern.compile(
+        '^data/[^/]+/worldgen/(configured_feature|placed_feature)/.*')
+
     protected boolean isExcluded(String relPath) {
         if (!legacyDataLayout.get()) return false
         return MODERN_DATA_FOLDER.matcher(relPath).matches()
+    }
+
+    protected boolean isExcludedFromSource(String relPath, File srcRoot) {
+        return excludeSharedWorldgen.get() && srcRoot != null &&
+            srcRoot == sharedDir.orNull?.asFile &&
+            SHARED_WORLDGEN_FEATURE.matcher(relPath).matches()
     }
 
     protected void copyOrExpand(File srcFile, File destFile, String relPath, Map<String, String> values) {
@@ -342,7 +354,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
                     Files.deleteIfExists(destFile.toPath())
                     continue
                 }
-                File winnerDir = dirs.find { new File(it, relPath).isFile() }
+                File winnerDir = dirs.find { !isExcludedFromSource(relPath, it) && new File(it, relPath).isFile() }
                 File winner = winnerDir != null ? new File(winnerDir, relPath) : null
                 if (winner != null) {
                     copyOrExpand(winner, destFile, relPath, values)
@@ -360,7 +372,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
             Files.walk(srcBase).withCloseable { stream ->
                 stream.filter { Files.isRegularFile(it) }.forEach { Path p ->
                     String relPath = srcBase.relativize(p).toString().replace('\\', '/')
-                    if (isExcluded(relPath) || !seen.add(relPath)) {
+                    if (isExcluded(relPath) || isExcludedFromSource(relPath, srcRoot) || !seen.add(relPath)) {
                         return
                     }
                     File srcFile = p.toFile()
@@ -409,6 +421,7 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     if (sharedRes.isDirectory()) sharedDir.set(sharedRes)
     expansionValues.set(resourceExpansionValues)
     legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
+    excludeSharedWorldgen.set(targetMinecraft in ['1.18.2', '1.19.2'])
     outputDir.set(sourceSets.main.output.resourcesDir)
 }
 

@@ -75,6 +75,8 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
                 new ResourceLocation(id.getNamespace(), id.getPath()), value));
     }
     @Override public void wrapRegistryAction(Runnable action) {
+        var intrusiveRegistries = java.util.Set.of(BuiltInRegistries.BLOCK, BuiltInRegistries.ITEM,
+                BuiltInRegistries.ENTITY_TYPE, BuiltInRegistries.FLUID);
         var registries = java.util.List.of(BuiltInRegistries.BLOCK, BuiltInRegistries.ITEM,
                 BuiltInRegistries.BLOCK_ENTITY_TYPE, BuiltInRegistries.ENTITY_TYPE, BuiltInRegistries.FLUID);
         var states = new java.util.ArrayList<RegistryStateAccessor>();
@@ -87,7 +89,9 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
             prevHolders.add(state.buildscape$getHolders());
             frozen.add(state.buildscape$isFrozen());
             state.buildscape$setFrozen(false);
-            if (state.buildscape$getHolders() == null) state.buildscape$setHolders(new java.util.IdentityHashMap<>());
+            if (intrusiveRegistries.contains(registry) && state.buildscape$getHolders() == null) {
+                state.buildscape$setHolders(new java.util.IdentityHashMap<>());
+            }
         }
         try { action.run(); }
         finally {

@@ -54,7 +54,7 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     }
 
     @Override public String getModVersion() { return net.minecraftforge.fml.ModList.get().getModContainerById("buildscape").map(mod -> mod.getModInfo().getVersion().toString()).orElse(""); }
-    @Override public String getPlatformName() { return "Forge 1.21.1"; }
+    @Override public String getPlatformName() { return "NeoForge 1.20.1"; }
     @Override public boolean isModLoaded(String id) { return net.minecraftforge.fml.ModList.get().isLoaded(id); }
     @Override public boolean isClient() { return net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient(); }
     @Override public java.nio.file.Path getGameDir() { return net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get(); }
@@ -81,6 +81,15 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     }
     @Override public net.minecraft.nbt.CompoundTag getEntityData(net.minecraft.world.entity.Entity entity) { return entity.getPersistentData(); }
     @Override public net.minecraft.nbt.CompoundTag getBlockEntityData(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity.getPersistentData(); }
+    @Override
+    public net.minecraft.world.item.Item createMusicDiscItem(String id, net.minecraft.world.item.Item.Properties properties) {
+        String songName = id.replace("music_disc_", "");
+        net.minecraft.resources.ResourceLocation soundId = new net.minecraft.resources.ResourceLocation("buildscape", songName);
+        return new net.minecraft.world.item.RecordItem(15,
+                () -> net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(soundId),
+                properties.stacksTo(1), 2400);
+    }
+
     @Override public <T extends net.minecraft.world.inventory.AbstractContainerMenu> net.minecraft.world.inventory.MenuType<T>
     createMenuType(com.kingodogo.buildscape.menu.MenuTypeBridge.MenuFactory<T> factory) {
         return net.minecraftforge.common.extensions.IForgeMenuType.create((id, inventory, buffer) -> factory.create(id, inventory));

@@ -61,6 +61,46 @@ class BlockPropertiesParityTest {
             differences.put("buildscape:" + id + " properties", RUNTIME_MIXIN);
             differences.put("buildscape:" + id + " defaultState", RUNTIME_MIXIN);
         }
+        // Release 4.2.0 adds default string_color to ornaments, shape to stars and string lights, and overlay placement states.
+        String[] dyeColors = new String[]{"black", "blue", "brown", "cyan", "gray", "green", "light_blue",
+                "light_gray", "lime", "magenta", "orange", "pink", "purple", "red", "white", "yellow"};
+        String ornamentProps = "{attachment=[ceiling, floor, wall], facing=[east, north, south, west], lit=[false, true], "
+                + "string_color=[black, blue, brown, cyan, default, gray, green, light_blue, light_gray, lime, magenta, "
+                + "orange, pink, purple, red, white, yellow], waterlogged=[false, true]}";
+        differences.put("buildscape:glass_ornament properties", ornamentProps);
+        differences.put("buildscape:tinted_glass_ornament properties", ornamentProps);
+        for (String color : dyeColors) {
+            differences.put("buildscape:" + color + "_ornament properties", ornamentProps);
+        }
+        String starProps = "{lit=[false, true], on_farmland=[false, true], shape=[classic, no_base], vertical_direction=[down, up], waterlogged=[false, true]}";
+        String starDefault = "lit=false,on_farmland=false,shape=classic,vertical_direction=up,waterlogged=false";
+        differences.put("buildscape:festive_star properties", starProps);
+        differences.put("buildscape:festive_star defaultState", starDefault);
+        differences.put("buildscape:glow_star properties", starProps);
+        differences.put("buildscape:glow_star defaultState", starDefault);
+        for (String color : dyeColors) {
+            differences.put("buildscape:" + color + "_star properties", starProps);
+            differences.put("buildscape:" + color + "_star defaultState", starDefault);
+        }
+        String stringLightProps = "{facing=[east, north, south, west], lit=[false, true], "
+                + "shape=[cube, default, medium_pointed, pointed, tiny_cube, tiny_pointed], "
+                + "string_color=[black, blue, brown, cyan, default, gray, green, light_blue, light_gray, lime, magenta, "
+                + "orange, pink, purple, red, white, yellow], waterlogged=[false, true]}";
+        String stringLightDefault = "facing=north,lit=false,shape=default,string_color=default,waterlogged=false";
+        differences.put("buildscape:multicolor_string_light properties", stringLightProps);
+        differences.put("buildscape:multicolor_string_light defaultState", stringLightDefault);
+        for (String color : dyeColors) {
+            differences.put("buildscape:" + color + "_string_light properties", stringLightProps);
+            differences.put("buildscape:" + color + "_string_light defaultState", stringLightDefault);
+        }
+        String overlayProps = "{drop_y=[0, 1, 10, 11, 12, 13, 14, 15, 2, 3, 4, 5, 6, 7, 8, 9], east=[false, true], "
+                + "flush=[false, true], north=[false, true], south=[false, true], west=[false, true]}";
+        String overlayDefault = "drop_y=0,east=true,flush=true,north=true,south=true,west=true";
+        for (String id : new String[]{"moss_overlay", "orange_moss_overlay", "pale_moss_overlay",
+                "red_moss_overlay", "snow_overlay", "yellow_moss_overlay"}) {
+            differences.put("buildscape:" + id + " properties", overlayProps);
+            differences.put("buildscape:" + id + " defaultState", overlayDefault);
+        }
         return Map.copyOf(differences);
     }
     @Test

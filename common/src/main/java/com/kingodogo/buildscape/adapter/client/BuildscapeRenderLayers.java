@@ -26,6 +26,10 @@ public final class BuildscapeRenderLayers {
 
         if (
                 path.startsWith("potted_") ||
+                path.equals("aurorite_crystal") ||
+                path.contains("_overlay") ||
+                (path.startsWith("big_") && path.endsWith("_candle")) ||
+                path.equals("smoke_vent") ||
                 path.endsWith("_haze_bush") ||
                 path.contains("hollow") ||
                 path.contains("wallpaper_flat") ||
@@ -94,6 +98,7 @@ public final class BuildscapeRenderLayers {
             case "cascade_block",
                     "cascade_block_no_mist",
                     "golden_jar",
+                    "icicle",
                     "icicle_block",
                     "packed_icicle_block",
                     "steel_grate" -> true;
@@ -109,7 +114,6 @@ public final class BuildscapeRenderLayers {
                     "frost_rose",
                     "glow_lights",
                     "ice_crystal",
-                    "icicle",
                     "mangrove_propagule",
                     "mangrove_roots",
                     "muddy_mangrove_roots",

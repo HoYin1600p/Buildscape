@@ -17,8 +17,8 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(BuildscapeCommon.MOD_ID)
 public final class BuildscapeForge {
-    public BuildscapeForge(FMLJavaModLoadingContext context) {
-        var modBus = context.getModEventBus();
+    public BuildscapeForge() {
+        var modBus = FMLJavaModLoadingContext.get().getModEventBus();
         com.kingodogo.buildscape.adapter.ExperienceFluids.installFactories(
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Source() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,

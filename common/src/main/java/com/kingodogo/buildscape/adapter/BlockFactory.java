@@ -2122,9 +2122,27 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         return getBaseBlock(def).defaultBlockState();
     }
 
+    private BlockBehaviour.Properties applyTransparentOcclusion(BlockDefinition def, BlockBehaviour.Properties props) {
+        String id = def.getId();
+        if (def.getProperties().isNoOcclusion()
+                || id.contains("glass")
+                || id.contains("grate")
+                || id.contains("mesh")
+                || id.contains("bars")
+                || id.contains("pane")
+                || def.isLeaves()
+                || def.isTrapdoor()
+                || id.contains("ladder")) {
+            props.noOcclusion();
+            props.isSuffocating((state, reader, pos) -> false);
+            props.isViewBlocking((state, reader, pos) -> false);
+        }
+        return props;
+    }
+
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
         BlockBehaviour.Properties reference = ReferenceBlockProperties.create(def.getId(), RestoredBlockFactory::registeredBlock);
-        if (reference != null) return reference;
+        if (reference != null) return applyTransparentOcclusion(def, reference);
         CommonBlockProperties cp = def.getProperties();
         BlockBehaviour.Properties props = BlockBehaviour.Properties.of();
         props.strength(cp.getHardness(), cp.getResistance());
@@ -2134,15 +2152,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         if (cp.isNoCollision()) {
             props.noCollission();
         }
-        if (cp.isNoOcclusion()
-                || def.getId().contains("glass")
-                || def.isLeaves()
-                || def.isTrapdoor()
-                || def.getId().contains("ladder")) {
-            props.noOcclusion();
-            props.isSuffocating((state, reader, pos) -> false);
-            props.isViewBlocking((state, reader, pos) -> false);
-        }
+        applyTransparentOcclusion(def, props);
         if (cp.getLightLevel() > 0) {
             final int light = cp.getLightLevel();
             props.lightLevel(state -> light);

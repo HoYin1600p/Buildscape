@@ -85,13 +85,20 @@ public final class ClientMixins {
     }
 
     private static java.util.function.BiConsumer<Screen, AbstractWidget> widgetRegistrar;
+    private static boolean warnedMissingWidgetRegistrar;
 
     public static void installWidgetRegistrar(java.util.function.BiConsumer<Screen, AbstractWidget> registrar) {
         widgetRegistrar = java.util.Objects.requireNonNull(registrar);
     }
 
     private static void addWidgetToScreen(Screen screen, AbstractWidget widget) {
-        if (widgetRegistrar == null) throw new IllegalStateException("Client widget access has not been installed");
+        if (widgetRegistrar == null) {
+            if (!warnedMissingWidgetRegistrar) {
+                warnedMissingWidgetRegistrar = true;
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Client widget access has not been installed; skipping screen button on {}", screen.getClass().getName());
+            }
+            return;
+        }
         widgetRegistrar.accept(screen, widget);
     }
 

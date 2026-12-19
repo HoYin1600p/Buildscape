@@ -3,7 +3,6 @@ package com.kingodogo.buildscape.worldgen;
 import com.mojang.serialization.Codec;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType;
-import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
@@ -51,10 +50,21 @@ public class WorldGenTypeHelper {
         }
     }
 
+    public static <T, P> T createBlockStateProviderType(Class<T> typeClass, Codec<P> codec) {
+        try {
+            Constructor<T> ctor = typeClass.getDeclaredConstructor(Codec.class);
+            ctor.setAccessible(true);
+            return ctor.newInstance(codec);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to instantiate BlockStateProviderType", e);
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T, P> T createBlockStateProviderType(Codec<P> codec) {
         try {
-            Constructor<BlockStateProviderType> ctor = BlockStateProviderType.class.getDeclaredConstructor(Codec.class);
+            Class<?> cls = Class.forName("net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType");
+            Constructor<?> ctor = cls.getDeclaredConstructor(Codec.class);
             ctor.setAccessible(true);
             return (T) ctor.newInstance(codec);
         } catch (Exception e) {

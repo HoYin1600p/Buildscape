@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -31,9 +32,14 @@ public final class RegistrationOrder {
             ordered.put(id, items.get(id));
         }
         if (ordered.size() != items.size()) {
-            var unexpected = new HashSet<>(items.keySet());
+            var unexpected = new LinkedHashSet<>(items.keySet());
             unexpected.removeAll(ordered.keySet());
-            throw new IllegalStateException("Items absent from 1.18.2 registration order: " + unexpected);
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                    "{} items absent from registration order; appending in declaration order: {}",
+                    unexpected.size(), unexpected);
+            for (String id : unexpected) {
+                ordered.put(id, items.get(id));
+            }
         }
         return ordered;
     }

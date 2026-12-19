@@ -6,8 +6,8 @@ on:
     branches-ignore:
       - 'shared'
       - 'versions/**'
-      - '*-shared'
-      - '*-v[0-9]*'
+      - '**-shared'
+      - '**-v[0-9]*'
 
 permissions:
   contents: write
@@ -93,14 +93,22 @@ jobs:
               return mods
 
           def changed_submodules():
-              res = run(["git", "diff", "--raw", BASE_SHA, HEAD_SHA, "--", "shared", "versions"], check=False)
-              changed = []
+              # The PR files API lists what the PR itself changed (merge-base diff) for every event,
+              # including closed ones, where base.sha may already contain the merge.
+              res = run([
+                  "gh", "api", "--paginate", f"repos/{REPO}/pulls/{PR_NUMBER}/files", "--jq", ".[].filename",
+              ])
+              mods = set(all_submodules())
+              return sorted({p.strip() for p in res.stdout.splitlines() if p.strip() in mods})
+
+          def recorded_sha(mod):
+              res = run(["git", "ls-tree", HEAD_SHA, "--", mod], check=False)
               for line in res.stdout.splitlines():
-                  if "\t" in line:
-                      path = line.split("\t", 1)[1].strip()
-                      if path == "shared" or path.startswith("versions/"):
-                          changed.append(path)
-              return sorted(set(changed))
+                  meta, _, path = line.partition("\t")
+                  parts = meta.split()
+                  if path == mod and len(parts) == 3 and parts[1] == "commit":
+                      return parts[2]
+              return ""
 
           def find_prs(head_branch, state="all"):
               return gh_json([
@@ -131,12 +139,37 @@ jobs:
               data = gh_json(["api", f"repos/{REPO}/compare/{base_branch}...{head_branch}"])
               return int(data.get("ahead_by", 0)) if data else 0
 
+          # Make sure the PR head commit is present (squash merges and deleted head branches).
+          run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
+
+          def close_removed_companions(active_mods):
+              closed_notes = []
+              active_set = set(active_mods)
+              for mod in all_submodules():
+                  if mod in active_set:
+                      continue
+                  head_b, base_b = companion_branches(mod)
+                  if not head_b:
+                      continue
+                  for p in find_prs(head_b, "open"):
+                      if p["baseRefName"] != base_b:
+                          continue
+                      num = str(p["number"])
+                      run([
+                          "gh", "pr", "close", num, "--repo", REPO,
+                          "--comment", f"Closed automatically because `{mod}` is no longer changed in #{PR_NUMBER}.",
+                      ], check=False)
+                      closed_notes.append(f"- `{mod}`: closed stale companion #{num} (removed from #{PR_NUMBER} diff)")
+              return closed_notes
+
           if ACTION in ("opened", "synchronize"):
               mods = changed_submodules()
-              if not mods:
+              stale_notes = close_removed_companions(mods) if ACTION == "synchronize" else []
+              if not mods and not stale_notes:
                   print("No changed submodules in this PR.")
                   sys.exit(0)
               lines = [f"### Companion Submodule PRs for #{PR_NUMBER}", ""]
+              lines.extend(stale_notes)
               for mod in mods:
                   head_b, base_b = companion_branches(mod)
                   if not head_b:
@@ -167,16 +200,29 @@ jobs:
               upsert_root_comment("\n".join(lines))
 
           elif ACTION == "closed":
-              mods = all_submodules()
-              notes = []
+              mods = changed_submodules()
+              stale_notes = close_removed_companions(mods)
+              if MERGED and not mods and not stale_notes:
+                  upsert_root_comment("### Companion Submodule PRs\n\nNo changed submodules found in this PR; no companion PRs were merged.")
+                  sys.exit(0)
+              notes = list(stale_notes)
               for mod in mods:
-                  head_b, _ = companion_branches(mod)
+                  head_b, base_b = companion_branches(mod)
                   if not head_b:
                       continue
                   for p in find_prs(head_b, "open"):
+                      if p["baseRefName"] != base_b:
+                          continue
                       num = str(p["number"])
                       if MERGED:
-                          res = run(["gh", "pr", "merge", num, "--repo", REPO, "--merge", "--delete-branch"], check=False)
+                          expected = recorded_sha(mod)
+                          if not expected:
+                              notes.append(f"- `{mod}`: not merging #{num} (recorded submodule commit not found)")
+                              continue
+                          res = run([
+                              "gh", "pr", "merge", num, "--repo", REPO, "--merge", "--delete-branch",
+                              "--match-head-commit", expected,
+                          ], check=False)
                           if res.returncode == 0:
                               notes.append(f"- `{mod}`: merged #{num} and deleted `{head_b}`")
                           else:
@@ -189,14 +235,14 @@ jobs:
                   upsert_root_comment(f"{header}\n\n" + "\n".join(notes))
 
           elif ACTION == "reopened":
-              mods = all_submodules()
+              mods = changed_submodules()
               notes = []
               for mod in mods:
-                  head_b, _ = companion_branches(mod)
+                  head_b, base_b = companion_branches(mod)
                   if not head_b or not remote_branch_exists(head_b):
                       continue
                   for p in find_prs(head_b, "closed"):
-                      if p.get("mergedAt"):
+                      if p.get("mergedAt") or p["baseRefName"] != base_b:
                           continue
                       num = str(p["number"])
                       res = run(["gh", "pr", "reopen", num, "--repo", REPO, "--comment", f"Reopened with #{PR_NUMBER}."], check=False)

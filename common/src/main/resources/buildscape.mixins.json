@@ -67,6 +67,7 @@
     "LiquidBlockRendererMixin",
     "ModelBlockRendererMixin",
     "client.SoundMuffMixin",
+    "client.ExperimentalSettingsMixin",
     "client.AdvancementsScreenMixin",
     "ScreenMixin",
     "GeneralStatisticsListMixin",

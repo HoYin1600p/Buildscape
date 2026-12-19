@@ -48,7 +48,12 @@ class RegistrationOrderTest {
         Object first = items.remove(RegistrationOrder.itemIds().get(0));
         assertThrows(IllegalStateException.class, () -> RegistrationOrder.orderedItems(items));
         items.put(RegistrationOrder.itemIds().get(0), first);
-        items.put("unexpected_item", new Object());
-        assertThrows(IllegalStateException.class, () -> RegistrationOrder.orderedItems(items));
+        items.put("z_extra_first", new Object());
+        items.put("a_extra_second", new Object());
+        var ordered = RegistrationOrder.orderedItems(items);
+        List<String> keys = new ArrayList<>(ordered.keySet());
+        assertEquals(RegistrationOrder.itemIds().size() + 2, keys.size());
+        assertEquals("z_extra_first", keys.get(keys.size() - 2));
+        assertEquals("a_extra_second", keys.get(keys.size() - 1));
     }
 }

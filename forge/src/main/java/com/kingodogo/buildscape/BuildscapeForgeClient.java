@@ -12,6 +12,7 @@ public final class BuildscapeForgeClient {
     private BuildscapeForgeClient() {}
 
     public static void register(IEventBus bus) {
+        com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerToIdMapper();
         net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
                 net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(

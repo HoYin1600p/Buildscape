@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "buildscape:resin_clump",
     "minecraft:sculk",
     "minecraft:sculk_vein",
     "minecraft:sculk_catalyst",
@@ -12,7 +11,6 @@
     "buildscape:sculk_wall",
     "buildscape:sculk_vertical_slab",
     "buildscape:sculk_vertical_stairs",
-    "buildscape:pale_hanging_moss",
     "buildscape:pale_moss_block_slab",
     "buildscape:pale_moss_block_stairs",
     "buildscape:pale_moss_block_vertical_slab",
@@ -48,12 +46,9 @@
     "buildscape:orange_moss_overlay",
     "buildscape:orange_poplar_leaf_layers",
     "buildscape:orange_poplar_leaves",
-    "buildscape:pale_moss_block",
-    "buildscape:pale_moss_carpet",
     "buildscape:pale_moss_layers",
     "buildscape:pale_moss_overlay",
     "buildscape:pale_oak_leaf_layers",
-    "buildscape:pale_oak_leaves",
     "buildscape:red_moss_block",
     "buildscape:red_moss_block_slab",
     "buildscape:red_moss_block_stairs",

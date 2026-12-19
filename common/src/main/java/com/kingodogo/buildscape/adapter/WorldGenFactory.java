@@ -91,8 +91,14 @@ public final class WorldGenFactory {
         private CreakingHeartTreeDecorator() {}
         @Override protected TreeDecoratorType<?> type() { return creakingHeartType; }
         @Override public void place(Context context) {
-            if (!context.logs().isEmpty()) context.setBlock(context.logs().get(context.logs().size() / 2),
-                    com.kingodogo.buildscape.block.ModBlocks.CREAKING_HEART.get().defaultBlockState());
+            if (!context.logs().isEmpty()) {
+                net.minecraft.world.level.block.state.BlockState heart =
+                        net.minecraft.world.level.block.Blocks.CREAKING_HEART.defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.CreakingHeartBlock.AXIS, net.minecraft.core.Direction.Axis.Y)
+                                .setValue(net.minecraft.world.level.block.CreakingHeartBlock.ACTIVE, false)
+                                .setValue(net.minecraft.world.level.block.CreakingHeartBlock.NATURAL, true);
+                context.setBlock(context.logs().get(context.logs().size() / 2), heart);
+            }
         }
     }
 

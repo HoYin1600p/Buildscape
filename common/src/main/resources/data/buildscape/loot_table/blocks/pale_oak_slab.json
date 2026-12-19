@@ -7,14 +7,14 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:pale_oak_slab",
+          "name": "minecraft:pale_oak_slab",
           "functions": [
             {
               "function": "minecraft:set_count",
               "conditions": [
                 {
                   "condition": "minecraft:block_state_property",
-                  "block": "buildscape:pale_oak_slab",
+                  "block": "minecraft:pale_oak_slab",
                   "properties": {
                     "type": "double"
                   }

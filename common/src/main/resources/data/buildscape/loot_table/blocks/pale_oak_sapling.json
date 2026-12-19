@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:pale_oak_sapling"
+          "name": "minecraft:pale_oak_sapling"
         }
       ],
       "conditions": [

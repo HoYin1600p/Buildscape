@@ -40,7 +40,7 @@
                   ]
                 }
               ],
-              "name": "buildscape:pale_oak_leaves"
+              "name": "minecraft:pale_oak_leaves"
             },
             {
               "type": "minecraft:item",
@@ -59,7 +59,7 @@
                   ]
                 }
               ],
-              "name": "buildscape:pale_oak_sapling"
+              "name": "minecraft:pale_oak_sapling"
             }
           ]
         }

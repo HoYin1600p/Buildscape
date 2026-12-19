@@ -92,7 +92,7 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
     }
 
     public PointedIcicleBlock(BlockBehaviour.Properties properties) {
-        super(properties);
+        super(properties.noOcclusion());
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(VERTICAL_DIRECTION, Direction.DOWN)
                 .setValue(THICKNESS, Thickness.TIP)

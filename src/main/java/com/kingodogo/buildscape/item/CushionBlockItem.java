@@ -34,9 +34,16 @@ public class CushionBlockItem extends BlockItem {
             return super.useOn(context);
         }
 
+        if (context.getClickedFace() == net.minecraft.core.Direction.DOWN) {
+            return InteractionResult.FAIL;
+        }
+
         Level level = context.getLevel();
         BlockPos supportPos = context.getClickedPos();
         BlockState support = level.getBlockState(supportPos);
+        if (support.getBlock() instanceof CushionBlock) {
+            return InteractionResult.FAIL;
+        }
         double localX = context.getClickLocation().x - supportPos.getX();
         double localZ = context.getClickLocation().z - supportPos.getZ();
         double supportHeight = CushionSurface.topAt(support.getShape(level, supportPos), localX, localZ);
@@ -44,6 +51,16 @@ public class CushionBlockItem extends BlockItem {
 
         if (Double.isNaN(supportHeight) || (player != null && !player.mayUseItemAt(supportPos, context.getClickedFace(), context.getItemInHand()))) {
             return super.useOn(context);
+        }
+
+        BlockPos targetPos = supportHeight >= 0.999D ? supportPos.above() : supportPos;
+        BlockState targetState = level.getBlockState(targetPos);
+        if (targetState.getBlock() instanceof CushionBlock
+                || (!targetState.isAir() && targetState.isCollisionShapeFullBlock(level, targetPos))) {
+            return InteractionResult.FAIL;
+        }
+        if (!level.getEntitiesOfClass(Entity.class, new net.minecraft.world.phys.AABB(targetPos), e -> e instanceof CushionEntity).isEmpty()) {
+            return InteractionResult.FAIL;
         }
 
         if (!level.isClientSide()) {

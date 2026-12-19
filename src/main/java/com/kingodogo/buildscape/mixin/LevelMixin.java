@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -18,16 +19,17 @@ public abstract class LevelMixin {
 
     @Inject(method = "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V", at = @At("HEAD"), cancellable = true)
     private void onAddParticle(ParticleOptions options, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, CallbackInfo ci) {
-        if (isWaterParticle(options)) {
+        if (buildscape$levelIsWaterParticle(options)) {
             Level self = (Level) (Object) this;
             BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-            if (isExperienceFluid(self, pos)) {
+            if (buildscape$levelIsExperienceFluid(self, pos)) {
                 ci.cancel();
             }
         }
     }
 
-    private static boolean isWaterParticle(ParticleOptions options) {
+    @Unique
+    private static boolean buildscape$levelIsWaterParticle(ParticleOptions options) {
         if (options == null) return false;
         return options.getType() == ParticleTypes.SPLASH ||
                options.getType() == ParticleTypes.BUBBLE ||
@@ -38,7 +40,8 @@ public abstract class LevelMixin {
                options.getType() == ParticleTypes.FALLING_WATER;
     }
 
-    private static boolean isExperienceFluid(Level level, BlockPos pos) {
+    @Unique
+    private static boolean buildscape$levelIsExperienceFluid(Level level, BlockPos pos) {
         if (level == null || pos == null) return false;
         FluidState fluidState = level.getFluidState(pos);
         if (fluidState != null && !fluidState.isEmpty()) {

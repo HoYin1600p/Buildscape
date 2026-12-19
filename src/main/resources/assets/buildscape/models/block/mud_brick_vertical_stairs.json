@@ -1,9 +1,9 @@
 {
   "parent": "buildscape:block/template_vertical_stair",
   "textures": {
-    "bottom": "minecraft:block/mud_bricks",
-    "top": "minecraft:block/mud_bricks",
-    "side": "minecraft:block/mud_bricks",
+    "bottom": "buildscape:block/mud_bricks",
+    "top": "buildscape:block/mud_bricks",
+    "side": "buildscape:block/mud_bricks",
     "particle": "#side"
   }
 }

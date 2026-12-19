@@ -1,9 +1,9 @@
 {
   "parent": "buildscape:block/template_vertical_stair",
   "textures": {
-    "bottom": "minecraft:block/cherry_planks",
-    "top": "minecraft:block/cherry_planks",
-    "side": "minecraft:block/cherry_planks",
+    "bottom": "buildscape:block/cherry_planks",
+    "top": "buildscape:block/cherry_planks",
+    "side": "buildscape:block/cherry_planks",
     "particle": "#side"
   }
 }

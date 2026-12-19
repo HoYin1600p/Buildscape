@@ -326,6 +326,15 @@ public final class OverlaySupport {
             return withSides(flatState, level, pos, 8);
         }
 
+        if (below.getBlock() instanceof CushionBlock
+                || below.getBlock() instanceof LightBulbBlock
+                || isOverlayBlock(below)) {
+            BlockState flatState = flatBlock.defaultBlockState()
+                    .setValue(FLUSH, true)
+                    .setValue(DROP_Y, 0);
+            return withSides(flatState, level, pos, 0);
+        }
+
         if (!(below.getBlock() instanceof StairBlock)) {
             VoxelShape belowShape = below.getShape(level, belowPos);
             if (belowShape.isEmpty()) {

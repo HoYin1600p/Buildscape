@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class SnifferLootTableTest {
 
@@ -28,6 +29,8 @@ public class SnifferLootTableTest {
     void testMinecraft1211SnifferDiggingLootTable() throws Exception {
         String mainResourcesProp = System.getProperty("buildscape.mainResources");
         Path minecraft1211Resources = Path.of(System.getProperty("templateRoot")).resolve("versions/1.21.1/common/src/main/resources");
+        assumeTrue(Files.isDirectory(minecraft1211Resources),
+                "versions/1.21.1 submodule is not checked out in this worktree");
         Path tablePath = minecraft1211Resources.resolve("data/minecraft/loot_table/gameplay/sniffer_digging.json");
         assertTrue(Files.exists(tablePath), "sniffer_digging.json must exist in minecraft1211 resources: " + tablePath);
 

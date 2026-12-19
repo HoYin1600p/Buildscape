@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class PlantGenerationCoverageTest {
     @ParameterizedTest(name = "{0} retains the 4.0.4 plant set")
@@ -70,8 +71,10 @@ class PlantGenerationCoverageTest {
             }
         }
         if (loader.equals("fabric")) {
-            String hook = Files.readString(repo.resolve("versions/" + target.substring(target.indexOf('/') + 1) + "/" + loader
-                    + "/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java"));
+            Path hookPath = repo.resolve("versions/" + target.substring(target.indexOf('/') + 1) + "/" + loader
+                    + "/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java");
+            assumeTrue(Files.isRegularFile(hookPath), "Version submodule not checked out for " + target);
+            String hook = Files.readString(hookPath);
             for (String required : List.of("BiomePlacements.ENTRIES", "BiomeSelectors.tag(", "entry.biomeTag()",
                     "entry.features()", "VEGETAL_DECORATION", "Registries.PLACED_FEATURE"))
                 assertTrue(hook.contains(required), target + ": " + required);

@@ -2665,6 +2665,24 @@ public class BlockFactory implements IBlockFactory {
             return type.cast(decoded[0]);
         });
     }
+    private BlockBehaviour.Properties applyTransparentOcclusion(BlockDefinition def, BlockBehaviour.Properties props) {
+        String id = def.getId();
+        if (def.getProperties().isNoOcclusion()
+                || id.contains("glass")
+                || id.contains("grate")
+                || id.contains("mesh")
+                || id.contains("bars")
+                || id.contains("pane")
+                || def.isLeaves()
+                || def.isTrapdoor()
+                || id.contains("ladder")) {
+            props.noOcclusion();
+            props.isSuffocating((state, reader, pos) -> false);
+            props.isViewBlocking((state, reader, pos) -> false);
+        }
+        return props;
+    }
+
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
         CommonBlockProperties cp = def.getProperties();
         BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(
@@ -2677,15 +2695,7 @@ public class BlockFactory implements IBlockFactory {
         if (cp.isNoCollision()) {
             props.noCollision();
         }
-        if (cp.isNoOcclusion()
-                || def.getId().contains("glass")
-                || def.isLeaves()
-                || def.isTrapdoor()
-                || def.getId().contains("ladder")) {
-            props.noOcclusion();
-            props.isSuffocating((state, reader, pos) -> false);
-            props.isViewBlocking((state, reader, pos) -> false);
-        }
+        applyTransparentOcclusion(def, props);
         if (cp.getLightLevel() > 0) {
             final int light = cp.getLightLevel();
             props.lightLevel(state -> light);

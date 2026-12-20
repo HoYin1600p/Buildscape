@@ -442,6 +442,8 @@ public interface IPlatformAdapter {
     void putTagStringList(net.minecraft.nbt.CompoundTag tag, String key, java.util.List<String> list);
     void spawnMob(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.item.ItemStack stack, net.minecraft.core.BlockPos pos);
     boolean isSameItemSameComponents(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b);
+    /** True when the tool shatters a decorated pot (vanilla: the breaks_decorated_pots item tag, else its item-class equivalent). */
+    boolean breaksDecoratedPot(net.minecraft.world.item.ItemStack tool);
     void applyNauseaEffect(net.minecraft.world.entity.LivingEntity entity, int durationTicks, int amplifier);
     void hurtFreezeDamage(net.minecraft.world.entity.LivingEntity entity, float amount);
     void hurtGenericDamage(net.minecraft.world.entity.LivingEntity entity, float amount);

@@ -69,7 +69,8 @@ public final class RewardApiClient {
             String errorCode,
             String errorMessage,
             /*
-             * True when the API gave no answer for the player (network failure, 5xx, 429 and similar). Set only by
+             * True when the API gave no answer for the player (network failure, 5xx, 408, 429, a 4xx without the
+             * API's own JSON refusal, an unreadable body). Set only by
              * this client, never read from a response body; a failure with outage false is a positive answer.
              */
             boolean outage
@@ -229,8 +230,14 @@ public final class RewardApiClient {
                         return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null, false);
                     }
                     int status = res.statusCode();
-                    boolean positiveAnswer = (status >= 400 && status < 500 && status != 429)
-                            || (status >= 200 && status < 300 && obj != null);
+                    // A refusal is the API's own JSON answer (ok:false or its own error code) on a 2xx or a 4xx.
+                    // Anything else (5xx, 408, 429, a 4xx page from a CDN or proxy without that JSON, an
+                    // unreadable body) is an outage.
+                    boolean apiJsonRefusal = obj != null
+                            && ((obj.has("ok") && !getBool(obj, "ok", true)) || getString(obj, "code") != null);
+                    boolean positiveAnswer = apiJsonRefusal
+                            && ((status >= 200 && status < 300)
+                                || (status >= 400 && status < 500 && status != 408 && status != 429));
                     if (!positiveAnswer) {
                         String code = status == 429 ? ERROR_RATE_LIMITED : ERROR_UNAVAILABLE;
                         return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,

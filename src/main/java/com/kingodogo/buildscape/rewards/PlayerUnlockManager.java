@@ -521,8 +521,10 @@ public final class PlayerUnlockManager {
     }
 
     /**
-     * The API answered for the player but refused (a 4xx other than 429, or ok:false): verified state with no normal
-     * unlocks, so normal rewards are gated. DEV fields stay as they were, so DEV gating does not change.
+     * The API answered for the player with its own refusal (ok:false or its own error code), or the request was
+     * refused locally (INSECURE_URL, INVALID_REQUEST): verified state with no normal unlocks, so normal rewards are
+     * gated. A player who already has a verified state this session keeps it. DEV fields stay as they were, so DEV
+     * gating does not change.
      */
     private static void onApiRefused(MinecraftServer server, UUID uuid, String errorCode) {
         if (server == null || !server.isRunning()) return;
@@ -530,6 +532,7 @@ public final class PlayerUnlockManager {
             ServerPlayer live = server.getPlayerList().getPlayer(uuid);
             if (live == null) return;
             PlayerUnlockState current = getServerState(uuid, server);
+            if (current.isApiVerified()) return;
             // A core dev keeps the offline DEV fallback the state had before the refusal.
             boolean keepCoreDevFallback = RewardRegistry.isCoreDev(uuid)
                     && (current.getUpdatedAt() == 0L || current.isClientReported());

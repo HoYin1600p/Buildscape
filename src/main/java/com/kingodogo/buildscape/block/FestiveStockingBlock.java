@@ -116,12 +116,12 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
     }
 
     /**
-     * Shared updateShape rule used by each version's adapter. Returns the replacement state (air, or water when the
-     * stocking was waterlogged) when the supporting block is gone, otherwise null. The caller schedules the water tick.
+     * Shared updateShape rule used by each version's adapter. Returns air when the supporting block is gone (so
+     * destroyBlock drops the loot and leaves the fluid), otherwise null. The caller schedules the water tick.
      */
     protected BlockState stockingStateWithoutSupport(BlockState state, Direction updateDirection, LevelReader level, BlockPos pos) {
         if (losesSupport(state.getValue(FACING), updateDirection, state.canSurvive(level, pos))) {
-            return state.getFluidState().createLegacyBlock();
+            return Blocks.AIR.defaultBlockState();
         }
         return null;
     }

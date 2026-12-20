@@ -1999,8 +1999,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay displayContext, Consumer<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, context, displayContext, tooltip, flag);
-                net.minecraft.world.item.component.TypedEntityData<?> beData = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
-                com.kingodogo.buildscape.item.GlassJarItem.appendStoredTooltipFromTag(beData != null ? beData.copyTagWithoutId() : null, tooltip);
+                if (displayContext.shows(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA)) {
+                    net.minecraft.world.item.component.TypedEntityData<?> beData = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+                    com.kingodogo.buildscape.item.GlassJarItem.appendStoredTooltipFromTag(beData != null ? beData.copyTagWithoutId() : null, tooltip);
+                }
             }
         };
     }
@@ -2061,9 +2063,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay displayContext, Consumer<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, context, displayContext, tooltip, flag);
-                net.minecraft.world.item.component.FireworkExplosion explosion = stack.get(net.minecraft.core.component.DataComponents.FIREWORK_EXPLOSION);
-                if (explosion != null) {
-                    explosion.addToTooltip(context, tooltip, flag, stack);
+                if (displayContext.shows(net.minecraft.core.component.DataComponents.FIREWORK_EXPLOSION)) {
+                    net.minecraft.world.item.component.FireworkExplosion explosion = stack.get(net.minecraft.core.component.DataComponents.FIREWORK_EXPLOSION);
+                    if (explosion != null) {
+                        explosion.addToTooltip(context, tooltip, flag, stack);
+                    }
                 }
                 com.kingodogo.buildscape.item.InfinitePhoenixFireworkStarItem.appendInfiniteUsesTooltip(tooltip);
             }

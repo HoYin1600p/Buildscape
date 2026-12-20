@@ -52,6 +52,17 @@ public class HammerReplacePacket implements CommonPacket {
         buf.writeBlockPos(pos);
     }
 
+    /**
+     * True when the stack would put a block entity down with stored data (a filled shulker box, a renamed
+     * chest, a block_entity_data component). The hammer places the default state, so that data would be
+     * deleted with the stack. From 1.20.5 the contents live in components, not under a BlockEntityTag key, so
+     * the key guard alone never fires there; comparing against a plain stack of the same item works on every version.
+     */
+    static boolean carriesStoredBlockData(ItemStack stack, Block replacementBlock) {
+        if (!(replacementBlock instanceof net.minecraft.world.level.block.EntityBlock)) return false;
+        return !ItemStack.matches(stack, new ItemStack(stack.getItem(), stack.getCount()));
+    }
+
     @Override
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
@@ -81,6 +92,7 @@ public class HammerReplacePacket implements CommonPacket {
         if (itemData != null && itemData.contains("BlockEntityTag")) return;
 
         Block replacementBlock = blockItem.getBlock();
+        if (carriesStoredBlockData(offhandStack, replacementBlock)) return;
         if (targetState.getBlock() == replacementBlock) return;
         if (isMultiBlockPart(targetState)) return;
 

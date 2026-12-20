@@ -298,6 +298,9 @@ public final class PlayerUnlockManager {
             if (account != null) {
                 shown.addAll(PlayerUnlockState.namedUnlocksOnly(getClientCachedUnlocks(account)));
             }
+            // The packet cannot tell a state from the server's own disk record apart from one with no record, so
+            // all of these are client-reported here, and hasDevUnlock lets a core-dev account see every DEV id as
+            // allowed. That is display and client-side prediction only: the server decides with its own state.
             next = new PlayerUnlockState(shown, devUnlocks, isDev, now, true, false);
         }
         clientState = next;

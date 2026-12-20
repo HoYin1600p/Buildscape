@@ -78,7 +78,7 @@ public final class CompoundTagData implements IBlockEntityData {
     }
     /**
      * Reads a stack saved by this mod. Stacks saved before 1.20.5 are {id, Count, tag}; block entity data is outside
-     * vanilla's data fixer schema, so run them through the ITEM_STACK fixer first (data version 2975 = 1.18.2 when
+     * vanilla's data fixer schema, so run them through the ITEM_STACK fixer first (data version 3465 = 1.18.2 when
      * the save does not record one) instead of letting the 1.20.5+ codec drop their count and tag.
      */
     private ItemStack parseStoredItem(CompoundTag itemTag) {

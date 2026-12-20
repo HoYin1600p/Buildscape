@@ -27,7 +27,7 @@ public final class FluidConduitSupply {
                                      BlockState state, FluidState vanilla, WallPasser wallPasser) {
         if (!WorldPipeTopologyAccess.isTransportFluid(flowingFluid)
                 || state.getBlock() instanceof HollowPipeBlock || state.getBlock() instanceof HollowLogBlock
-                || vanilla.isSource() || (!vanilla.isEmpty() && !vanilla.getValue(FlowingFluid.SOURCE))) {
+                || vanilla.isSource() || (!vanilla.isEmpty() && flowingFluid.isFalling(vanilla))) {
             return vanilla;
         }
 

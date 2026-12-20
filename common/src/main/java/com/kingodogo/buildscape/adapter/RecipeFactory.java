@@ -599,9 +599,19 @@ public final class RecipeFactory {
             }
             case "shaped" -> {
                 java.util.List<java.util.Optional<Ingredient>> ings = new java.util.ArrayList<>(cr.ingredients().size());
+                boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
-                    ings.add(java.util.Optional.ofNullable(parseIngredient(cr.ingredients().get(i))));
+                    String raw = cr.ingredients().get(i);
+                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                        ings.add(java.util.Optional.empty());
+                    } else {
+                        Ingredient ing = parseIngredient(raw);
+                        if (ing == null) return null;
+                        ings.add(java.util.Optional.of(ing));
+                        hasAny = true;
+                    }
                 }
+                if (!hasAny) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, java.util.Optional.empty());
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ShapedRecipe(group, CraftingBookCategory.MISC, pattern, result));
             }
@@ -609,8 +619,10 @@ public final class RecipeFactory {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new HazeBushDyeRecipe(group, CraftingBookCategory.MISC, result, ings));
             }
             case "jar_contents_copy" -> {
@@ -620,21 +632,34 @@ public final class RecipeFactory {
                     if (ing == null) return null;
                     ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new JarContentsCopyRecipe(group, CraftingBookCategory.MISC, result, ings));
             }
             case "shapeless" -> {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ShapelessRecipe(group, CraftingBookCategory.MISC, result, ings));
             }
             case "shaped_durability" -> {
                 java.util.List<java.util.Optional<Ingredient>> ings = new java.util.ArrayList<>(cr.ingredients().size());
+                boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
-                    ings.add(java.util.Optional.ofNullable(parseIngredient(cr.ingredients().get(i))));
+                    String raw = cr.ingredients().get(i);
+                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                        ings.add(java.util.Optional.empty());
+                    } else {
+                        Ingredient ing = parseIngredient(raw);
+                        if (ing == null) return null;
+                        ings.add(java.util.Optional.of(ing));
+                        hasAny = true;
+                    }
                 }
+                if (!hasAny) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, java.util.Optional.empty());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ShapedDurabilityRecipe(group, CraftingBookCategory.MISC, pattern, result, dmg));
@@ -643,8 +668,10 @@ public final class RecipeFactory {
                 NonNullList<Ingredient> ings = NonNullList.create();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new ShapelessDurabilityRecipe(group, CraftingBookCategory.MISC, result, ings, dmg));
             }

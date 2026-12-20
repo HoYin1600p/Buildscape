@@ -103,6 +103,17 @@
         },
         {
           "type": "minecraft:item",
+          "name": "minecraft:pale_moss_block",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "minecraft:composter",
+            "state": {
+              "planter": "pale_moss_block"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
           "name": "minecraft:muddy_mangrove_roots",
           "condition": {
             "type": "minecraft:match_block",

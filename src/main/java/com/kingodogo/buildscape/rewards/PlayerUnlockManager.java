@@ -559,7 +559,7 @@ public final class PlayerUnlockManager {
         }
 
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
-            if (result != null && !result.ok() && !result.isOutage()) {
+            if (result != null && !result.ok() && !result.outage()) {
                 // A 4xx or ok:false is an answer, not an outage: no normal unlocks, and the player is gated.
                 onApiRefused(server, uuid, result.errorCode());
                 return;

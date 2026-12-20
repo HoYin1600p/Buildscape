@@ -67,18 +67,15 @@ public final class RewardApiClient {
             List<RewardDefinition> catalog,
             String stateVersion,
             String errorCode,
-            String errorMessage
-    ) {
-        /**
-         * True when the API gave no answer for the player: a network failure, a 5xx (or other non-answer) status or
-         * a 429 rate limit. Any other failure (a 4xx, ok:false, a refused request) is a positive answer.
-         */
-        public boolean isOutage() {
-            return !ok && (ERROR_OFFLINE.equals(errorCode) || ERROR_UNAVAILABLE.equals(errorCode)
-                    || ERROR_RATE_LIMITED.equals(errorCode));
-        }
-    }
+            String errorMessage,
+            /*
+             * True when the API gave no answer for the player (network failure, 5xx, 429 and similar). Set only by
+             * this client, never read from a response body; a failure with outage false is a positive answer.
+             */
+            boolean outage
+    ) {}
 
+    // Error codes this client sets on an outage. Informational only: the outage flag, not the code, decides.
     /** No connection or no response at all. */
     public static final String ERROR_OFFLINE = "OFFLINE";
     /** A 5xx, an unexpected non-4xx status or an unreadable 2xx body. */
@@ -197,7 +194,8 @@ public final class RewardApiClient {
     public CompletableFuture<UnlocksResult> fetchUnlocks(UUID uuid, String username) {
         if (uuid == null) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required.",
+                            false));
         }
         StringBuilder urlBuilder = new StringBuilder(resolveBaseUrl())
                 .append("/unlocks?uuid=").append(encode(uuid.toString()));
@@ -207,7 +205,8 @@ public final class RewardApiClient {
         String url = urlBuilder.toString();
         if (!isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required.",
+                            false));
         }
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -227,7 +226,7 @@ public final class RewardApiClient {
                         boolean isDev = getBool(obj, "isDev", false);
                         List<RewardDefinition> catalog = getCatalog(obj);
                         String stateVersion = getString(obj, "stateVersion");
-                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null);
+                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null, false);
                     }
                     int status = res.statusCode();
                     boolean positiveAnswer = (status >= 400 && status < 500 && status != 429)
@@ -235,14 +234,15 @@ public final class RewardApiClient {
                     if (!positiveAnswer) {
                         String code = status == 429 ? ERROR_RATE_LIMITED : ERROR_UNAVAILABLE;
                         return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
-                                code, getString(obj, "error"));
+                                code, getString(obj, "error"), true);
                     }
                     return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
-                            getString(obj, "code"), getString(obj, "error"));
+                            getString(obj, "code"), getString(obj, "error"), false);
                 })
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, ERROR_OFFLINE, ex.getMessage());
+                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, ERROR_OFFLINE, ex.getMessage(),
+                            true);
                 });
     }
 

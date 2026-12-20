@@ -147,9 +147,14 @@ public final class PlayerUnlockManager {
             return apiVerified;
         }
 
-        /** This state after a positive API refusal: no normal unlocks, verified, DEV fields unchanged. */
-        PlayerUnlockState refusedByApi() {
-            return new PlayerUnlockState(Set.of(), devUnlocks, isDev, updatedAt, clientReported, true);
+        /**
+         * This state after a positive API refusal: no normal unlocks, verified and never client-reported, so a later
+         * client report cannot replace it. isDev and devUnlocks are kept. {@code keepCoreDevFallback} keeps the
+         * core-dev offline fallback of {@link #hasDevUnlock} (it stores updatedAt 0, which that check accepts).
+         */
+        PlayerUnlockState refusedByApi(boolean keepCoreDevFallback) {
+            return new PlayerUnlockState(Set.of(), devUnlocks, isDev, keepCoreDevFallback ? 0L : updatedAt,
+                    false, true);
         }
 
         public Set<String> getUnlocks() {
@@ -447,10 +452,12 @@ public final class PlayerUnlockManager {
 
     /**
      * True when the server holds no record of its own for the player: nothing from the API or its signed cache,
-     * only the remembered miss or an earlier client report.
+     * only the remembered miss or an earlier client report. A rewards-API answer from this session is always a record.
      */
     static boolean lacksServerRecord(PlayerUnlockState state) {
-        return state == null || state == PlayerUnlockState.EMPTY || state.isClientReported();
+        if (state == null) return true;
+        if (state.isApiVerified()) return false;
+        return state == PlayerUnlockState.EMPTY || state.isClientReported();
     }
 
     /** A client report fills in only where the server has no record of its own; API and cache state always win. */
@@ -522,7 +529,11 @@ public final class PlayerUnlockManager {
         server.execute(() -> {
             ServerPlayer live = server.getPlayerList().getPlayer(uuid);
             if (live == null) return;
-            PlayerUnlockState refused = getServerState(uuid, server).refusedByApi();
+            PlayerUnlockState current = getServerState(uuid, server);
+            // A core dev keeps the offline DEV fallback the state had before the refusal.
+            boolean keepCoreDevFallback = RewardRegistry.isCoreDev(uuid)
+                    && (current.getUpdatedAt() == 0L || current.isClientReported());
+            PlayerUnlockState refused = current.refusedByApi(keepCoreDevFallback);
             SERVER_STATES.put(uuid, refused);
             AWAITING_CLIENT_REPORT.remove(uuid);
             BuildscapeCommon.LOGGER.debug("Rewards API refused the unlocks request for {} ({}); normal rewards stay locked",

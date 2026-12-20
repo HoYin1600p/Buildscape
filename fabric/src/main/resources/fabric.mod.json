@@ -26,7 +26,7 @@
     "buildscape.fabric.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.16.14",
+    "fabricloader": ">=0.20.1",
     "fabric-api": ">=0.77.0",
     "minecraft": "~1.19.2",
     "java": ">=17"

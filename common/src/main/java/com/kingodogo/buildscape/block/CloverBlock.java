@@ -141,6 +141,9 @@ public abstract class CloverBlock extends BushBlock implements SinksOnFarmland, 
     @Override
     public BlockState onUpdateShape(BlockState state, Direction direction, BlockState neighborState, LevelReader level, BlockPos pos, BlockPos neighborPos) {
         if (direction == Direction.DOWN) {
+            if (!this.canSurvive(state, level, pos)) {
+                return Blocks.AIR.defaultBlockState();
+            }
             return state.setValue(ON_FARMLAND, shouldSink(level, pos));
         }
         return state;

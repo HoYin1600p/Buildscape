@@ -135,10 +135,22 @@ public class HammerReplacePacket implements CommonPacket {
         );
     }
 
+    /** The GameMasterBlock marker interface (1.21.5+, also covers the test blocks); absent on older versions. */
+    private static final Class<?> GAME_MASTER_MARKER = findGameMasterMarker();
+
+    private static Class<?> findGameMasterMarker() {
+        try {
+            return Class.forName("net.minecraft.world.level.block.GameMasterBlock");
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
     static boolean isGameMasterBlock(Block block) {
         return block instanceof net.minecraft.world.level.block.CommandBlock
                 || block instanceof net.minecraft.world.level.block.StructureBlock
-                || block instanceof net.minecraft.world.level.block.JigsawBlock;
+                || block instanceof net.minecraft.world.level.block.JigsawBlock
+                || (GAME_MASTER_MARKER != null && GAME_MASTER_MARKER.isInstance(block));
     }
 
     private static boolean isMultiBlockPart(BlockState state) {

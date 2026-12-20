@@ -79,6 +79,7 @@ public final class NeoForgeGameplayEvents {
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) ModCommonEvents.onPlayerChangedDimension(player);
         });
+        bus.addListener((PlayerEvent.Clone event) -> ModCommonEvents.onPlayerClone(event.getOriginal(), event.getEntity()));
         bus.addListener((PlayerWakeUpEvent event) -> StrawBedHandler.onPlayerWakeUp(event.getEntity()));
         bus.addListener((PlayerSetSpawnEvent event) -> {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);

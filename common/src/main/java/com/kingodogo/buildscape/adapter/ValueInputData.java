@@ -49,7 +49,7 @@ public class ValueInputData implements IBlockEntityReadData {
         var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
                 net.minecraft.util.datafix.fixes.References.ITEM_STACK,
                 new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                2975, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
+                3465, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         return ItemStack.CODEC.parse(input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
                 fixed.getValue()).result().orElse(ItemStack.EMPTY);
     }
@@ -96,7 +96,16 @@ public class ValueInputData implements IBlockEntityReadData {
 
     @Override
     public ItemStack getItemOrEmpty(String key) {
-        return input.read(key, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        return readItemChild(input, key);
+    }
+
+    /** Reads a stack stored under {@code key}, running pre-1.20.5 {id, Count, tag} stacks through the item data fixer. */
+    private static ItemStack readItemChild(ValueInput parent, String key) {
+        var child = parent.child(key);
+        if (child.isPresent() && child.get().getInt("Count").isPresent()) {
+            return readSavedItem(child.get());
+        }
+        return parent.read(key, ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override
@@ -109,7 +118,7 @@ public class ValueInputData implements IBlockEntityReadData {
             // 26.x saves {Slot, Item:{...}}; 1.18-1.21.4 saved the stack flat as {Slot, id, count/Count, ...}.
             // Read the old flat entry through the legacy-aware path so upgraded shelves keep their items.
             ItemStack stack = child.child("Item").isPresent()
-                    ? child.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY)
+                    ? readItemChild(child, "Item")
                     : readSavedItem(child);
             items.set(slot, stack);
         }));

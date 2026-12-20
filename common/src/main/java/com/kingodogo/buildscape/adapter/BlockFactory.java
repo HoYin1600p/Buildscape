@@ -1360,6 +1360,12 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isFestiveStocking()) {
             return new FestiveStockingBlock(props) {
                 @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    BlockState lost = stockingStateWithoutSupport(state, direction, level, pos);
+                    return lost != null ? lost : super.updateShape(state, level, tickAccess, pos, direction, neighborPos, neighborState, random);
+                }
+                @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, hand, hit);
                 }

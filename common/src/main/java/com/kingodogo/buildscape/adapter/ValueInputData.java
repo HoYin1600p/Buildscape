@@ -105,7 +105,13 @@ public class ValueInputData implements IBlockEntityReadData {
         for (int i = 0; i < size; i++) items.add(ItemStack.EMPTY);
         input.childrenList(key).ifPresent(list -> list.forEach(child -> {
             int slot = child.getIntOr("Slot", -1);
-            if (slot >= 0 && slot < size) items.set(slot, child.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+            if (slot < 0 || slot >= size) return;
+            // 26.x saves {Slot, Item:{...}}; 1.18-1.21.4 saved the stack flat as {Slot, id, count/Count, ...}.
+            // Read the old flat entry through the legacy-aware path so upgraded shelves keep their items.
+            ItemStack stack = child.child("Item").isPresent()
+                    ? child.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY)
+                    : readSavedItem(child);
+            items.set(slot, stack);
         }));
         return items;
     }

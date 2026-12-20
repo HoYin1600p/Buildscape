@@ -72,7 +72,8 @@ public final class RewardClaimService {
 
                             if (!result.unlocks().isEmpty() || !result.devUnlocks().isEmpty() || result.isDev()) {
                                 boolean dev = result.isDev() || RewardRegistry.isCoreDev(uuid);
-                                PlayerUnlockManager.updateClientStateFromApi(uuid, result.unlocks(), result.devUnlocks(), dev);
+                                applyOnClientThread(() ->
+                                        PlayerUnlockManager.updateClientStateFromApi(uuid, result.unlocks(), result.devUnlocks(), dev));
                             }
 
                             if (!result.ok()) {
@@ -120,7 +121,7 @@ public final class RewardClaimService {
             }
             PlayerUnlockManager.noteRemoteStateVersion(res.stateVersion());
             boolean dev = res.isDev() || RewardRegistry.isCoreDev(uuid);
-            PlayerUnlockManager.updateClientStateFromApi(uuid, res.unlocks(), res.devUnlocks(), dev);
+            applyOnClientThread(() -> PlayerUnlockManager.updateClientStateFromApi(uuid, res.unlocks(), res.devUnlocks(), dev));
             return new ClaimOutcome(true, "Unlocks refreshed (" + res.unlocks().size() + " claimed).", List.of());
         });
     }
@@ -160,6 +161,20 @@ public final class RewardClaimService {
             });
         } catch (RuntimeException e) {
             BuildscapeCommon.LOGGER.debug("Buildscape: launch rewards fetch skipped: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * The API answer arrives on the HTTP client's thread, while a sync packet from the server applies state on the
+     * client thread. Both read, rebuild and write the client state, so the API answer is applied on the client
+     * thread too and cannot interleave with (or be overwritten halfway by) a packet.
+     */
+    private static void applyOnClientThread(Runnable apply) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.isSameThread()) {
+            apply.run();
+        } else {
+            mc.execute(apply);
         }
     }
 

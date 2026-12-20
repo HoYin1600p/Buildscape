@@ -75,9 +75,8 @@ public final class PlayerUnlockManager {
     private static final Object CACHE_LOCK = new Object();
     private static final long VERSION_CHECK_INTERVAL_MS = 20_000L;
     private static volatile PlayerUnlockState clientState = PlayerUnlockState.EMPTY;
-    private static volatile String lastKnownStateVersion;
-    /** Guards writes to lastKnownStateVersion; reads stay lock-free through the volatile field. */
-    private static final Object STATE_VERSION_LOCK = new Object();
+    /** The last rewards-API stateVersion this client knows. */
+    private static final StateVersionTracker STATE_VERSION = new StateVersionTracker();
     private static volatile long lastVersionCheckMs;
     private static final java.util.concurrent.atomic.AtomicBoolean VERSION_CHECK_IN_FLIGHT =
             new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -229,11 +228,7 @@ public final class PlayerUnlockManager {
     }
 
     public static void noteRemoteStateVersion(String version) {
-        if (version != null && !version.isBlank()) {
-            synchronized (STATE_VERSION_LOCK) {
-                lastKnownStateVersion = version.trim();
-            }
-        }
+        STATE_VERSION.note(version);
     }
 
     /**
@@ -241,12 +236,7 @@ public final class PlayerUnlockManager {
      * and the write hold the same lock as {@link #noteRemoteStateVersion}, so a concurrent newer write is not lost.
      */
     public static void noteRemoteStateVersionIfUnknown(String version) {
-        if (version == null || version.isBlank()) return;
-        synchronized (STATE_VERSION_LOCK) {
-            if (lastKnownStateVersion == null) {
-                lastKnownStateVersion = version.trim();
-            }
-        }
+        STATE_VERSION.noteIfUnknown(version);
     }
 
     private static final long UI_VERSION_CHECK_INTERVAL_MS = 2_000L;
@@ -275,7 +265,7 @@ public final class PlayerUnlockManager {
             try {
                 if (ex == null && remoteVersion != null && !remoteVersion.isBlank()) {
                     String trimmed = remoteVersion.trim();
-                    String prev = lastKnownStateVersion;
+                    String prev = STATE_VERSION.get();
                     // Only one poll-triggered refresh at a time, so an older slow answer cannot overwrite newer state.
                     if ((prev == null || !prev.equals(trimmed)) && POLL_REFRESH_IN_FLIGHT.compareAndSet(false, true)) {
                         // Remember the new version only once /unlocks succeeded, so a failed refresh is retried
@@ -287,7 +277,7 @@ public final class PlayerUnlockManager {
                                     .whenComplete((outcome, refreshEx) -> {
                                         try {
                                             if (refreshEx == null && outcome != null && outcome.success()) {
-                                                String stored = lastKnownStateVersion;
+                                                String stored = STATE_VERSION.get();
                                                 if (stored == null || stored.equals(prev)) {
                                                     noteRemoteStateVersion(trimmed);
                                                 }
@@ -569,6 +559,16 @@ public final class PlayerUnlockManager {
      * gated. A player who already has a verified state this session keeps it. DEV fields stay as they were, so DEV
      * gating does not change.
      */
+    /**
+     * The state after an explicit API refusal: an API-verified state is kept as it is (returned unchanged); any other
+     * state becomes {@link PlayerUnlockState#refusedByApi refused}. A core dev keeps the offline DEV fallback the
+     * state had before the refusal.
+     */
+    static PlayerUnlockState applyRefusal(PlayerUnlockState current, boolean coreDev) {
+        if (current.isApiVerified()) return current;
+        return current.refusedByApi(coreDev && current.usesCoreDevFallback());
+    }
+
     private static void onApiRefused(MinecraftServer server, UUID uuid, long token, String errorCode) {
         if (server == null || !server.isRunning()) return;
         server.execute(() -> {
@@ -576,11 +576,8 @@ public final class PlayerUnlockManager {
             ServerPlayer live = server.getPlayerList().getPlayer(uuid);
             if (live == null) return;
             PlayerUnlockState current = getServerState(uuid, server);
-            if (current.isApiVerified()) return;
-            // A core dev keeps the offline DEV fallback the state had before the refusal.
-            boolean keepCoreDevFallback = RewardRegistry.isCoreDev(uuid)
-                    && (current.getUpdatedAt() == 0L || current.isClientReported());
-            PlayerUnlockState refused = current.refusedByApi(keepCoreDevFallback);
+            PlayerUnlockState refused = applyRefusal(current, RewardRegistry.isCoreDev(uuid));
+            if (refused == current) return;
             SERVER_STATES.put(uuid, refused);
             AWAITING_CLIENT_REPORT.remove(uuid);
             BuildscapeCommon.LOGGER.debug("Rewards API refused the unlocks request for {} ({}); normal rewards stay locked",
@@ -676,8 +673,17 @@ public final class PlayerUnlockManager {
         if (def.devOnly()) {
             return state.hasDevUnlock(def.unlockId(), player.getUUID());
         }
-        if (state.hasUnlock(def.unlockId())) return true;
-        return !clientSide && !state.isApiVerified() && isConnectedPlayer(player);
+        return allowsNormalReward(state, def.unlockId(), clientSide, () -> isConnectedPlayer(player));
+    }
+
+    /**
+     * The normal-reward rule: allowed when the state has the unlock; otherwise, on the server only, allowed while the
+     * state is not API-verified (outage or no answer yet) and the player is a real connected player.
+     */
+    static boolean allowsNormalReward(PlayerUnlockState state, String unlockId, boolean clientSide,
+                                      java.util.function.BooleanSupplier connectedPlayer) {
+        if (state.hasUnlock(unlockId)) return true;
+        return !clientSide && !state.isApiVerified() && connectedPlayer.getAsBoolean();
     }
 
     /**
@@ -687,14 +693,24 @@ public final class PlayerUnlockManager {
     private static boolean isConnectedPlayer(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return false;
         UUID uuid = serverPlayer.getUUID();
-        if (uuid == null || !SERVER_STATES.containsKey(uuid)) return false;
+        if (uuid == null) return false;
         MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
         try {
-            return server != null && server.getPlayerList() != null
-                    && server.getPlayerList().getPlayer(uuid) == serverPlayer;
+            Object listed = server != null && server.getPlayerList() != null
+                    ? server.getPlayerList().getPlayer(uuid) : null;
+            return isConnectedDecision(serverPlayer, listed, SERVER_STATES.containsKey(uuid));
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /**
+     * The connected-player decision: {@code player} must be the very object the server's player list holds for its
+     * UUID ({@code listed}) and have server state tracked. A fake player, an offline UUID or a stale player object
+     * fails it.
+     */
+    static boolean isConnectedDecision(Object player, Object listed, boolean tracked) {
+        return player != null && tracked && listed == player;
     }
 
     public static boolean canHoldOrPlaceDevItem(Player player, ItemStack stack) {

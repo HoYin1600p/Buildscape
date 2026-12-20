@@ -107,6 +107,25 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
         BlockPos attachPos = pos.relative(facing.getOpposite());
         return canAttachTo(level, attachPos, facing);
     }
+    /**
+     * True when a neighbour update from {@code updateDirection} removes the stocking's support: the update comes from
+     * the block it hangs on and it can no longer survive there.
+     */
+    public static boolean losesSupport(Direction facing, Direction updateDirection, boolean canSurvive) {
+        return updateDirection == facing.getOpposite() && !canSurvive;
+    }
+
+    /**
+     * Shared updateShape rule used by each version's adapter. Returns the replacement state (air, or water when the
+     * stocking was waterlogged) when the supporting block is gone, otherwise null. The caller schedules the water tick.
+     */
+    protected BlockState stockingStateWithoutSupport(BlockState state, Direction updateDirection, LevelReader level, BlockPos pos) {
+        if (losesSupport(state.getValue(FACING), updateDirection, state.canSurvive(level, pos))) {
+            return state.getFluidState().createLegacyBlock();
+        }
+        return null;
+    }
+
     private boolean canAttachTo(LevelReader level, BlockPos pos, Direction direction) {
         BlockState state = level.getBlockState(pos);
         return state.isFaceSturdy(level, pos, direction);

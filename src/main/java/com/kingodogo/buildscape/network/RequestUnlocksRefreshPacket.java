@@ -58,13 +58,21 @@ public final class RequestUnlocksRefreshPacket implements CommonPacket {
         net.minecraft.server.MinecraftServer server = com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(player);
         if (server == null || !DEFERRED.add(uuid)) return;
         java.util.concurrent.CompletableFuture.delayedExecutor(DEFER_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .execute(() -> server.execute(() -> {
+                .execute(() -> {
+                    // Cleared here, not on the server thread, so a server that stopped meanwhile cannot leave it set.
                     DEFERRED.remove(uuid);
+                    if (server.isRunning()) server.execute(() -> {
                     ServerPlayer live = server.getPlayerList().getPlayer(uuid);
                     if (live != null && allowRefresh(uuid, System.currentTimeMillis())) {
                         PlayerUnlockManager.refreshServerPlayerAsync(live, false);
                     }
-                }));
+                    });
+                });
+    }
+
+    /** Forgets a leaving player's pending deferred refresh. */
+    public static void onPlayerLeave(UUID player) {
+        if (player != null) DEFERRED.remove(player);
     }
 
     /**

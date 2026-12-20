@@ -528,6 +528,7 @@ public final class PlayerUnlockManager {
         if (uuid != null) {
             SERVER_STATES.remove(uuid);
             OFFLINE_LOOKUPS.remove(uuid);
+            com.kingodogo.buildscape.network.RequestUnlocksRefreshPacket.onPlayerLeave(uuid);
             AWAITING_CLIENT_REPORT.remove(uuid);
             API_RETRY_SCHEDULED.remove(uuid);
             // Fetches and retries still in flight for this connection now see a stale token and do nothing.

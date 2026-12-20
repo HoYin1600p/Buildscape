@@ -230,6 +230,11 @@ public class UpdateConfigPacket implements CommonPacket {
         }
         if (data == null) return;
         ServerPendingHolder.PENDING.remove(serverPlayer);
+        // A finished upload saves to disk and broadcasts to everyone; chunks of one upload count once.
+        if (!EditGuard.withinEditRate(serverPlayer)) {
+            refuse(serverPlayer, "BuildScape: Too many config edits at once; slow down.", serverConfig);
+            return;
+        }
         String oldPattern = serverConfig.pattern;
         String refusal = applyValues(serverConfig, data, permissionLevel);
         if (refusal != null) refuse(serverPlayer, refusal, serverConfig);

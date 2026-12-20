@@ -95,4 +95,23 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             fi
         fi
     done
+
+    if [ "$root_branch" != "main" ] && [ "$root_branch" != "master" ] \
+            && [ "${BUILDSCAPE_SKIP_COMPANION_PR_SYNC:-0}" != "1" ] \
+            && [ -f scripts/sync-companion-prs.py ] \
+            && command -v gh >/dev/null 2>&1; then
+        py=""
+        if command -v python3 >/dev/null 2>&1; then
+            py="python3"
+        elif command -v python >/dev/null 2>&1; then
+            py="python"
+        fi
+        if [ -n "$py" ]; then
+            open_pr=$(gh pr list --head "$root_branch" --state open --json number --jq '.[0].number' </dev/null 2>/dev/null || true)
+            if [ -n "$open_pr" ]; then
+                "$py" scripts/sync-companion-prs.py --pr "$open_pr" --branch "$root_branch" --quiet </dev/null \
+                    || echo "[pre-push] Warning: companion PR sync skipped." >&2
+            fi
+        fi
+    fi
 done

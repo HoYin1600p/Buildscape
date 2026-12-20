@@ -41,6 +41,14 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
         return allowed;
     }
 
+    /**
+     * Rotation arrives as a custom packet, so claim mods never see a use-block event. Only the break-permission
+     * check is asked here: running the use-block callback chain would fire every listener's side effects.
+     */
+    @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
+        return canPlayerBreakBlock(player, pos);
+    }
+
     @Override public void afterPlayerBlockBreak(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
         net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.invoker()

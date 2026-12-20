@@ -205,8 +205,13 @@ public final class PlayerUnlockManager {
             return unlocks.contains(key) || devUnlocks.contains(key);
         }
 
+        /** True when {@link #hasDevUnlock} lets a core-dev UUID through: no API answer or cache record, or a report. */
+        public boolean usesCoreDevFallback() {
+            return updatedAt == 0L || clientReported;
+        }
+
         public boolean hasDevUnlock(String unlockId, UUID uuid) {
-            if ((updatedAt == 0L || clientReported) && RewardRegistry.isCoreDev(uuid)) {
+            if (usesCoreDevFallback() && RewardRegistry.isCoreDev(uuid)) {
                 return true;
             }
             if (!isDev) return false;
@@ -329,9 +334,13 @@ public final class PlayerUnlockManager {
             next = new PlayerUnlockState(shown, devUnlocks, isDev, now, true, false);
         }
         clientState = next;
+        // The core-dev fallback in hasDevUnlock depends on clientReported and updatedAt, so a change there can
+        // change which DEV rewards the creative tabs show even when the unlock sets are the same.
         if (prev.isDev() != next.isDev()
                 || !prev.getUnlocks().equals(next.getUnlocks())
-                || !prev.getDevUnlocks().equals(next.getDevUnlocks())) {
+                || !prev.getDevUnlocks().equals(next.getDevUnlocks())
+                || prev.isClientReported() != next.isClientReported()
+                || prev.usesCoreDevFallback() != next.usesCoreDevFallback()) {
             invalidateCreativeTabsCache();
         }
     }

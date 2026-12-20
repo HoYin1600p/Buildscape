@@ -90,6 +90,7 @@ public final class ForgeGameplayEvents {
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getPlayer() instanceof ServerPlayer player) ModCommonEvents.onPlayerChangedDimension(player);
         });
+        bus.addListener((PlayerEvent.Clone event) -> ModCommonEvents.onPlayerClone(event.getOriginal(), event.getPlayer()));
         bus.addListener((PlayerWakeUpEvent event) -> StrawBedHandler.onPlayerWakeUp(event.getPlayer()));
         bus.addListener((PlayerSetSpawnEvent event) -> {
             if (StrawBedHandler.shouldCancelSpawn(event.getPlayer(), event.getNewSpawn())) event.setCanceled(true);

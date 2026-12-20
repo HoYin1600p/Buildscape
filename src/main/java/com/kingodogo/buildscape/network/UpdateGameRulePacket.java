@@ -86,6 +86,7 @@ public class UpdateGameRulePacket implements CommonPacket {
             return;
         }
         Services.PLATFORM.updateGameRule(serverPlayer, this.ruleName, this.value);
+        PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
     }
 
     public String getRuleName() {

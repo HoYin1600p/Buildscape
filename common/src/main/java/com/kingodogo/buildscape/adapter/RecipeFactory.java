@@ -969,20 +969,44 @@ public final class RecipeFactory {
         }
     }
 
-    private static net.minecraft.world.item.crafting.RecipeMap createRecipeMap(
-            java.util.Collection<RecipeHolder<?>> recipes) throws ReflectiveOperationException {
-        var byType = com.google.common.collect.ImmutableListMultimap
-                .<net.minecraft.world.item.crafting.RecipeType<?>, RecipeHolder<?>>builder();
-        Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey = new LinkedHashMap<>();
-        for (RecipeHolder<?> holder : recipes) {
-            byType.put(holder.value().getType(), holder);
-            byKey.put(holder.id(), holder);
+    private static final class BoundRecipeReference extends net.minecraft.core.Holder.Reference<Recipe<?>> {
+        BoundRecipeReference(ResourceKey<Recipe<?>> key, Recipe<?> value) {
+            super(Type.STAND_ALONE, null, key, value);
         }
-        // The public factory now requires a registry lookup. Keep the merged recipe
-        // holders and their order without registering a second copy of each recipe.
-        var constructor = net.minecraft.world.item.crafting.RecipeMap.class.getDeclaredConstructor(
-                com.google.common.collect.Multimap.class, Map.class);
-        constructor.setAccessible(true);
-        return constructor.newInstance(byType.build(), java.util.Collections.unmodifiableMap(byKey));
+    }
+
+    private static net.minecraft.world.item.crafting.RecipeMap createRecipeMap(
+            java.util.Collection<RecipeHolder<?>> recipes) {
+        java.util.Map<ResourceKey<Recipe<?>>, net.minecraft.core.Holder.Reference<Recipe<?>>> refs =
+                new LinkedHashMap<>();
+        for (RecipeHolder<?> holder : recipes) {
+            refs.put(holder.id(), new BoundRecipeReference(holder.id(), holder.value()));
+        }
+        // Call RecipeMap.create(HolderLookup) so Fabric API's RecipeMapMixin initializes
+        // bySyncedSerializer and loader hooks run consistently across Fabric/Forge/NeoForge.
+        net.minecraft.core.HolderLookup<Recipe<?>> lookup = new net.minecraft.core.HolderLookup<>() {
+            @Override
+            public java.util.stream.Stream<net.minecraft.core.Holder.Reference<Recipe<?>>> listElements() {
+                return refs.values().stream();
+            }
+
+            @Override
+            public java.util.stream.Stream<net.minecraft.core.HolderSet.Named<Recipe<?>>> listTags() {
+                return java.util.stream.Stream.empty();
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.core.Holder.Reference<Recipe<?>>> get(
+                    ResourceKey<Recipe<?>> key) {
+                return java.util.Optional.ofNullable(refs.get(key));
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.core.HolderSet.Named<Recipe<?>>> get(
+                    net.minecraft.tags.TagKey<Recipe<?>> tag) {
+                return java.util.Optional.empty();
+            }
+        };
+        return net.minecraft.world.item.crafting.RecipeMap.create(lookup);
     }
 }

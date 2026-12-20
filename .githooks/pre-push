@@ -73,12 +73,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             exit 1
         fi
         tip=$(remote_tip "$mod" "$target")
-        if [ "$sha" = "$tip" ]; then
-            continue
-        fi
         # Back on the canonical commit: nothing to push, but a companion branch still on the remote
-        # may be stale. The hook never deletes remote branches; when every companion commit is already
-        # in the canonical commit it prints the command to delete it, otherwise only a warning.
+        # may be stale, even one already at that same commit. This runs before the up-to-date check so
+        # that case is reported too. The hook never deletes remote branches; when every companion
+        # commit is already in the canonical commit it prints the command to delete it, otherwise only
+        # a warning.
         if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
             if [ -n "$tip" ]; then
                 if ! git -C "$mod" cat-file -e "${tip}^{commit}" 2>/dev/null; then
@@ -92,6 +91,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
                     echo "[pre-push] Warning: $mod is back on its canonical $canonical commit ($sha), but $remote still has the companion branch $target at $tip, which has commits that are not on $canonical (or could not be checked). Not suggesting deletion; check it by hand." >&2
                 fi
             fi
+            continue
+        fi
+        if [ "$sha" = "$tip" ]; then
             continue
         fi
         # Never rewind a remote branch that is already ahead of the recorded commit.

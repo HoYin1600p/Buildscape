@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.mixin;
 
+import com.kingodogo.buildscape.block.BuildersWorkbenchBlockEntity;
 import com.kingodogo.buildscape.block.HollowLogBlock;
 import com.kingodogo.buildscape.block.HollowPipeBlock;
 import com.kingodogo.buildscape.block.PillarBlock;
@@ -37,6 +38,11 @@ public abstract class LevelChunkMixin {
         if (entity instanceof TrappedDecoratedPotBlockEntity pot && entity.getLevel() != null && !pot.isEmpty()) {
             pot.dropContents(entity.getLevel(), pos);
             pot.setStoredItem(ItemStack.EMPTY, false);
+        }
+        // The workbench keeps generated preview stacks in its Container slots; vanilla's generic container drop
+        // would give every one of them away, so clear them and let only the player's own items drop.
+        if (entity instanceof BuildersWorkbenchBlockEntity workbench) {
+            workbench.clearGeneratedResults();
         }
         entity.preRemoveSideEffects(pos, state);
     }

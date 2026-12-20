@@ -609,6 +609,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isClassicCreeperJar()) {
             return new ClassicCreeperJarBlock(props) {
+                @Override
+                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
                 @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -648,6 +653,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isGlassJar()) {
             return new GlassJarBlock(props) {
+                @Override
+                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
                 @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -1218,6 +1228,12 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isFestiveStocking()) {
             return new FestiveStockingBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    BlockState lost = stockingStateWithoutSupport(state, direction, level, pos);
+                    return lost != null ? lost : super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
                 @Override
                 protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
                     if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);

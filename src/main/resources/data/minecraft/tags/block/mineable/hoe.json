@@ -104,6 +104,20 @@
     "#buildscape:leaf_layers",
     "buildscape:moss_block_slab",
     "buildscape:moss_block_vertical_slab",
-    "buildscape:moss_block_vertical_stairs"
+    "buildscape:moss_block_vertical_stairs",
+    "buildscape:snowy_leaves",
+    "buildscape:snowy_acacia_leaves",
+    "buildscape:snowy_azalea_leaves",
+    "buildscape:snowy_birch_leaves",
+    "buildscape:snowy_dark_oak_leaves",
+    "buildscape:snowy_jungle_leaves",
+    "buildscape:snowy_mangrove_leaves",
+    "buildscape:snowy_oak_leaves",
+    "buildscape:snowy_spruce_leaves",
+    "buildscape:sculk_slab",
+    "buildscape:sculk_stairs",
+    "buildscape:sculk_wall",
+    "buildscape:sculk_vertical_slab",
+    "buildscape:sculk_vertical_stairs"
   ]
 }

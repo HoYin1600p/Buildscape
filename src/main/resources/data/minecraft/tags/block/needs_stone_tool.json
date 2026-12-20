@@ -651,10 +651,6 @@
     "buildscape:mycelium_vertical_slab",
     "buildscape:mycelium_vertical_stairs",
     "buildscape:netherite_chain",
-    "buildscape:obsidian_slab",
-    "buildscape:obsidian_stairs",
-    "buildscape:obsidian_vertical_slab",
-    "buildscape:obsidian_vertical_stairs",
     {
       "id": "buildscape:orange_concrete_slab",
       "required": false

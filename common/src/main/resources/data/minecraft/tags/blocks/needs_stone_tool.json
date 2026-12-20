@@ -482,9 +482,6 @@
     "buildscape:mycelium_slab",
     "buildscape:mycelium_vertical_slab",
     "buildscape:netherite_chain",
-    "buildscape:obsidian_slab",
-    "buildscape:obsidian_stairs",
-    "buildscape:obsidian_vertical_slab",
     "buildscape:orange_concrete_slab",
     "buildscape:orange_concrete_stairs",
     "buildscape:orange_concrete_vertical_slab",
@@ -1060,7 +1057,6 @@
     "buildscape:yellow_smooth_sandstone_vertical_stairs",
     "buildscape:yellow_stained_bricks_vertical_stairs",
     "buildscape:yellow_tiles_vertical_stairs",
-    "buildscape:quartz_pillar_vertical_stairs",
-    "buildscape:obsidian_vertical_stairs"
+    "buildscape:quartz_pillar_vertical_stairs"
   ]
 }

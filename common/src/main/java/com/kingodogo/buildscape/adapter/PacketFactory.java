@@ -133,13 +133,14 @@ public class PacketFactory implements IPacketFactory {
         return new ResourceLocation(packet.getId().getNamespace(), packet.getId().getPath());
     }
 
+    public record RawPayload(ResourceLocation id, byte[] data) implements CustomPacketPayload {
+        @Override public void write(FriendlyByteBuf out) { out.writeBytes(data); }
+    }
+
     private static CustomPacketPayload toPayload(ResourceLocation id, FriendlyByteBuf buf) {
         byte[] bytes = new byte[buf.readableBytes()];
         buf.readBytes(bytes);
-        return new CustomPacketPayload() {
-            @Override public void write(FriendlyByteBuf out) { out.writeBytes(bytes); }
-            @Override public ResourceLocation id() { return id; }
-        };
+        return new RawPayload(id, bytes);
     }
 
     @Override

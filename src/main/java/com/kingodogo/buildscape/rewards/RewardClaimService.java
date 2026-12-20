@@ -143,6 +143,18 @@ public final class RewardClaimService {
                     PlayerUnlockManager.invalidateCreativeTabsCache();
                 }
                 PlayerUnlockManager.saveClientCacheFromApi(uuid, res.unlocks());
+                // A shown state the server sent without an API answer merged the older cache; merge the fresh one
+                // too, so recording the version below cannot leave that state stale until the version changes.
+                // Runs on the client thread so it cannot overwrite a sync packet applied meanwhile.
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) {
+                    mc.execute(() -> {
+                        PlayerUnlockManager.PlayerUnlockState cs = PlayerUnlockManager.getClientState();
+                        if (cs != PlayerUnlockManager.PlayerUnlockState.EMPTY && !cs.isApiVerified()) {
+                            PlayerUnlockManager.updateClientState(cs.getUnlocks(), cs.getDevUnlocks(), cs.isDev(), false);
+                        }
+                    });
+                }
                 // Record the version so the first stale check (a tooltip hover) does not refetch unchanged state.
                 PlayerUnlockManager.noteRemoteStateVersionIfUnknown(res.stateVersion());
             });

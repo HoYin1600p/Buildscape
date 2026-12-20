@@ -600,6 +600,20 @@ public final class ModCommonEvents {
         FrostRoseDropHandler.onLevelUnload(level);
     }
 
+    /**
+     * A respawn or End exit creates a new player object, which starts without the mod's persistent keys (milestone
+     * baselines, homemaker cooldown and square). Carry them over, keeping anything the loader already restored.
+     */
+    public static void onPlayerClone(Player original, Player clone) {
+        if (original == null || clone == null || original == clone) return;
+        if (Services.PLATFORM.getEntityLevel(clone).isClientSide()) return;
+        SafeEventHooks.run("playerClone", () -> {
+            CompoundTag from = Services.PLATFORM.getEntityData(original);
+            com.kingodogo.buildscape.data.PersistentData.copyPlayerKeys(
+                    Services.PLATFORM.getTagKeys(from), from, Services.PLATFORM.getEntityData(clone));
+        });
+    }
+
     public static void onPlayerChangedDimension(ServerPlayer player) {
         long cooldown = Services.PLATFORM.getTagLong(Services.PLATFORM.getEntityData(player),
                 "WanderingHomemakerCooldownRealTime", 0L);

@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, ICommonInteractable {
+public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, ICommonInteractable, ICommonRemoval {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final BooleanProperty GLOWING = BooleanProperty.create("glowing");
 
@@ -281,5 +281,13 @@ public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWat
         }
 
         return InteractionResult.PASS;
+    }
+
+    /** The jar is not a Container, so nothing else drops its food or liquid when the block is broken or replaced. */
+    @Override
+    public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.getBlockEntity(pos) instanceof GlassJarBlockEntity jar) {
+            jar.dropContents(pos);
+        }
     }
 }

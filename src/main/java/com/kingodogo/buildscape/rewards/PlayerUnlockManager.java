@@ -249,8 +249,54 @@ public final class PlayerUnlockManager {
         checkForRemoteUpdatesWithCooldown(UI_VERSION_CHECK_INTERVAL_MS);
     }
 
+    /**
+     * The logged-in account UUID, or null on a dedicated server (which has no client user and must never touch
+     * client classes) or when the lookup is unavailable.
+     */
+    private static String currentUserUuidOrNull() {
+        return currentUserUuidOrNull(Services.PLATFORM::isClient, Services.PLATFORM::hasCurrentUser,
+                Services.PLATFORM::getCurrentUserUuid);
+    }
+
+    static String currentUserUuidOrNull(java.util.function.BooleanSupplier isClient,
+                                        java.util.function.BooleanSupplier hasCurrentUser,
+                                        java.util.function.Supplier<String> currentUserUuid) {
+        try {
+            if (!isClient.getAsBoolean() || !hasCurrentUser.getAsBoolean()) return null;
+            return currentUserUuid.get();
+        } catch (Throwable t) {
+            BuildscapeCommon.LOGGER.debug("Client user lookup unavailable: {}", t.toString());
+            return null;
+        }
+    }
+
+    /**
+     * Records the rewards stateVersion only when {@code uuid} is this physical client's own account. On a dedicated
+     * server, or when the client lookup fails, nothing is recorded and nothing is thrown, so the verified server
+     * state that follows is always stored.
+     */
+    static void noteRemoteStateVersionForLocalUser(UUID uuid, String stateVersion,
+                                                   java.util.function.BooleanSupplier isClient,
+                                                   java.util.function.BooleanSupplier hasCurrentUser,
+                                                   java.util.function.Supplier<String> currentUserUuid) {
+        try {
+            String account = currentUserUuidOrNull(isClient, hasCurrentUser, currentUserUuid);
+            if (account != null && uuid != null && uuid.toString().equalsIgnoreCase(account)) {
+                noteRemoteStateVersion(stateVersion);
+            }
+        } catch (Throwable t) {
+            BuildscapeCommon.LOGGER.warn("Could not record the rewards state version for {}: {}", uuid, t.toString());
+        }
+    }
+
+    /** Stores the API-verified state for a connected player; never depends on any client-side lookup. */
+    static void storeVerifiedServerState(UUID uuid, PlayerUnlockState verified) {
+        SERVER_STATES.put(uuid, verified);
+        AWAITING_CLIENT_REPORT.remove(uuid);
+    }
+
     private static void checkForRemoteUpdatesWithCooldown(long intervalMs) {
-        if (!Services.PLATFORM.hasCurrentUser()) {
+        if (currentUserUuidOrNull() == null) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -314,7 +360,7 @@ public final class PlayerUnlockManager {
         } else {
             Set<String> shown = new LinkedHashSet<>();
             if (unlocks != null) shown.addAll(unlocks);
-            UUID account = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+            UUID account = parseUuid(currentUserUuidOrNull());
             if (account != null) {
                 shown.addAll(PlayerUnlockState.namedUnlocksOnly(getClientCachedUnlocks(account)));
             }
@@ -351,7 +397,7 @@ public final class PlayerUnlockManager {
      * for; nothing is saved unless it is the logged-in account.
      */
     public static void saveClientCacheFromApi(UUID ownerUuid, Set<String> unlocks) {
-        UUID account = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        UUID account = parseUuid(currentUserUuidOrNull());
         if (account == null || !account.equals(ownerUuid)) return;
         // DEV access is never read back from this cache, so only normal unlocks are stored.
         saveSignedCacheEntry(getClientCacheFile(), CLIENT_SIGNATURE_PREFIX, account,
@@ -363,7 +409,7 @@ public final class PlayerUnlockManager {
      * not the logged-in account or nothing valid is cached.
      */
     public static Set<String> getClientCachedUnlocks(UUID ownerUuid) {
-        UUID account = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        UUID account = parseUuid(currentUserUuidOrNull());
         if (account == null || !account.equals(ownerUuid)) return Set.of();
         PlayerUnlockState cached = loadSignedCacheEntry(getClientCacheFile(), CLIENT_SIGNATURE_PREFIX, account);
         return cached == null ? Set.of() : cached.getUnlocks();
@@ -387,7 +433,7 @@ public final class PlayerUnlockManager {
     }
 
     public static boolean clientHasDevAccess() {
-        UUID clientUuid = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        UUID clientUuid = parseUuid(currentUserUuidOrNull());
         if (RewardRegistry.isCoreDev(clientUuid)) {
             return true;
         }
@@ -395,7 +441,7 @@ public final class PlayerUnlockManager {
     }
 
     private static boolean clientHasDevAccessFor(RewardDefinition def) {
-        UUID clientUuid = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+        UUID clientUuid = parseUuid(currentUserUuidOrNull());
         return clientState.hasDevUnlock(def.unlockId(), clientUuid);
     }
 
@@ -645,10 +691,8 @@ public final class PlayerUnlockManager {
             if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
                 invalidateCreativeTabsCache();
             }
-            if (Services.PLATFORM.hasCurrentUser()
-                    && uuid.toString().equalsIgnoreCase(Services.PLATFORM.getCurrentUserUuid())) {
-                noteRemoteStateVersion(result.stateVersion());
-            }
+            noteRemoteStateVersionForLocalUser(uuid, result.stateVersion(), Services.PLATFORM::isClient,
+                    Services.PLATFORM::hasCurrentUser, Services.PLATFORM::getCurrentUserUuid);
             boolean isDev = result.isDev() || RewardRegistry.isCoreDev(uuid);
             PlayerUnlockState updated = PlayerUnlockState.fromApi(
                     result.unlocks(),
@@ -666,8 +710,7 @@ public final class PlayerUnlockManager {
                         if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
                         ServerPlayer live = server.getPlayerList().getPlayer(uuid);
                         if (live != null) {
-                            SERVER_STATES.put(uuid, updated);
-                            AWAITING_CLIENT_REPORT.remove(uuid);
+                            storeVerifiedServerState(uuid, updated);
                             sendState(live, updated, true, false);
                         }
                     } finally {

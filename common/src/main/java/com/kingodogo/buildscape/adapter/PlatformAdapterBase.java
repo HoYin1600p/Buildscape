@@ -1596,6 +1596,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public boolean breaksDecoratedPot(net.minecraft.world.item.ItemStack tool) {
+        return tool.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS);
+    }
+
+    @Override
     public void applyNauseaEffect(net.minecraft.world.entity.LivingEntity entity, int durationTicks, int amplifier) {
         if (entity != null) {
             entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, durationTicks, amplifier, true, true));

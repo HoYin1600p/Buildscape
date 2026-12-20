@@ -47,10 +47,12 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
             return resinInteractionResult(emptyHand, 0, level.isClientSide());
         }
         if (state.getValue(ACTIVE)) {
-            level.setBlock(pos, state.setValue(ACTIVE, false), 3);
+            return InteractionResult.PASS;
         }
         int spawned = spawnResinOnHeart(level, pos);
         if (spawned > 0) {
+            level.setBlock(pos, state.setValue(ACTIVE, true), 3);
+            level.scheduleTick(pos, this, 40);
             level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.levelEvent(2005, pos, 0);
         }

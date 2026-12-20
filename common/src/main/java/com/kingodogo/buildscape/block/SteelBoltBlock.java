@@ -119,7 +119,7 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
                         itemStack.shrink(1);
                     }
                 }
-                CustomSoundType sound = CustomSoundType.COPPER;
+                CustomSoundType sound = CustomSoundType.of(state, level);
                 level.playSound(player, pos, sound.getPlaceSound(), SoundSource.BLOCKS, sound.getVolume(), sound.getPitch());
                 return Services.PLATFORM.sidedSuccess(level.isClientSide());
             }

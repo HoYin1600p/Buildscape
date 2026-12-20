@@ -80,8 +80,17 @@ class DecoratedPotAndCloverRegressionTest {
         assertNonBrickSingleDrop(pot.getReferenceDrops(new ItemStack(Items.TORCH)));
         assertNonBrickSingleDrop(pot.getReferenceDrops(new ItemStack(Items.DIRT)));
 
+        // Damageable non-weapons must not shatter a pot: vanilla only shatters for the
+        // breaks_decorated_pots tag (swords, axes, pickaxes, shovels, hoes, trident, mace).
+        for (ItemStack tool : List.of(new ItemStack(Items.SHEARS), new ItemStack(Items.BOW),
+                new ItemStack(Items.FLINT_AND_STEEL), new ItemStack(Items.ELYTRA))) {
+            assertNonBrickSingleDrop(pot.getReferenceDrops(tool));
+        }
+
+        // The tag is only bound in a running game; the unit-test bootstrap can check shattering
+        // only where the adapter falls back to item classes (no tag before 1.20).
         String targetMc = System.getProperty("buildscape.targetMinecraft", "");
-        if (!Set.of("26.3", "26.4").contains(targetMc)) {
+        if (Set.of("1.18.2", "1.19.2").contains(targetMc)) {
             for (ItemStack tool : List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SWORD))) {
                 List<ItemStack> drops = pot.getReferenceDrops(tool);
                 assertEquals(1, drops.size());

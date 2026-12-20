@@ -32,7 +32,6 @@ public final class FestiveGlintAnvilLogic {
             }
 
             ItemStack output = left.copy();
-            output.setCount(1);
             FestiveGlintHelper.applyFestiveGlint(output);
             if (renameText != null && !renameText.isEmpty()) {
                 if (!renameText.equals(left.getHoverName().getString())) {

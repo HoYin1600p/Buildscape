@@ -2111,12 +2111,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay displayContext, Consumer<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, context, displayContext, tooltip, flag);
-                if (displayContext.shows(net.minecraft.core.component.DataComponents.FIREWORK_EXPLOSION)) {
-                    net.minecraft.world.item.component.FireworkExplosion explosion = stack.get(net.minecraft.core.component.DataComponents.FIREWORK_EXPLOSION);
-                    if (explosion != null) {
-                        explosion.addToTooltip(context, tooltip, flag, stack);
-                    }
-                }
+                // ItemStack.addDetailsToTooltip already draws the FIREWORK_EXPLOSION component whenever it is
+                // present and shown, so adding it here too would list the explosion twice.
                 com.kingodogo.buildscape.item.InfinitePhoenixFireworkStarItem.appendInfiniteUsesTooltip(tooltip);
             }
         };

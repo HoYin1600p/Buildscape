@@ -2038,7 +2038,13 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public BlockItem createGlassJarItem(Block block, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.GlassJarItem(block, properties);
+        return new com.kingodogo.buildscape.item.GlassJarItem(block, properties) {
+            @Override
+            public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                super.appendHoverText(stack, level, tooltip, flag);
+                com.kingodogo.buildscape.item.GlassJarItem.appendStoredTooltipFromTag(stack.getTagElement("BlockEntityTag"), tooltip::add);
+            }
+        };
     }
 
     @Override
@@ -2096,6 +2102,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             @Override
             public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, level, tooltip, flag);
+                net.minecraft.nbt.CompoundTag explosion = stack.getTagElement("Explosion");
+                if (explosion != null) {
+                    net.minecraft.world.item.FireworkStarItem.appendHoverText(explosion, tooltip);
+                }
                 com.kingodogo.buildscape.item.InfinitePhoenixFireworkStarItem.appendInfiniteUsesTooltip(tooltip::add);
             }
         };

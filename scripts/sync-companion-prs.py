@@ -12,7 +12,6 @@ import shutil
 import subprocess  # nosec B404: invokes allowlisted git and gh CLIs without a shell
 import sys
 
-
 ALLOWED_BINARIES = {"git", "gh"}
 
 

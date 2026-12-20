@@ -93,7 +93,8 @@ class DecoratedPotAndCloverRegressionTest {
         String targetMc = System.getProperty("buildscape.targetMinecraft", "");
         if (Set.of("1.18.2", "1.19.2").contains(targetMc)) {
             for (ItemStack tool : List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SWORD),
-                    new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE))) {
+                    new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE),
+                    new ItemStack(Items.TRIDENT))) {
                 List<ItemStack> drops = pot.getReferenceDrops(tool);
                 assertEquals(1, drops.size());
                 assertTrue(drops.get(0).is(Items.BRICK));
@@ -119,6 +120,88 @@ class DecoratedPotAndCloverRegressionTest {
         for (String id : List.of("minecraft:shears", "minecraft:bow", "minecraft:flint_and_steel", "minecraft:elytra")) {
             assertFalse(items.contains(id), id + " must not break decorated pots");
         }
+
+        // The tag is unbound in the unit-test JVM, so bind it to the items vanilla's data names and run the real
+        // adapter rule and the pot drops against it; the original tag sets are restored afterwards.
+        List<Runnable> restores = new java.util.ArrayList<>();
+        try {
+            for (String id : items) {
+                bindTag(id, key, restores);
+            }
+            for (ItemStack tool : List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SWORD),
+                    new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE))) {
+                assertTrue(com.kingodogo.buildscape.adapter.PlatformAdapterBase.breaksDecoratedPotItem(tool),
+                        tool + " must break a decorated pot");
+            }
+            for (ItemStack tool : List.of(new ItemStack(Items.SHEARS), new ItemStack(Items.BOW),
+                    new ItemStack(Items.FLINT_AND_STEEL), new ItemStack(Items.ELYTRA))) {
+                assertFalse(com.kingodogo.buildscape.adapter.PlatformAdapterBase.breaksDecoratedPotItem(tool),
+                        tool + " must not break a decorated pot");
+            }
+            DecoratedPotBlock pot = allocate(DecoratedPotBlock.class);
+            List<ItemStack> drops = pot.getReferenceDrops(new ItemStack(Items.IRON_PICKAXE));
+            assertEquals(1, drops.size());
+            assertTrue(drops.get(0).is(Items.BRICK));
+            assertEquals(4, drops.get(0).getCount());
+            assertNonBrickSingleDrop(pot.getReferenceDrops(new ItemStack(Items.SHEARS)));
+        } finally {
+            restores.forEach(Runnable::run);
+        }
+    }
+
+    /** Binds {@code tagKey} to the vanilla item named by {@code id} (reflection: the holder API differs by version). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void bindTag(String id, Object tagKey, List<Runnable> restores) throws Exception {
+        java.lang.reflect.Field itemField;
+        try {
+            itemField = Items.class.getField(id.substring(id.indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT));
+        } catch (NoSuchFieldException e) {
+            return;
+        }
+        net.minecraft.world.item.Item item = (net.minecraft.world.item.Item) itemField.get(null);
+        Object holder = null;
+        for (String name : List.of("builtInRegistryHolder", "getItemHolder", "typeHolder")) {
+            for (Object target : new Object[]{item, new ItemStack(item)}) {
+                try {
+                    holder = target.getClass().getMethod(name).invoke(target);
+                    break;
+                } catch (NoSuchMethodException ignored) {
+                    // try the next name or target
+                }
+            }
+            if (holder != null) break;
+        }
+        assertTrue(holder != null, "no item holder accessor for " + id);
+        java.lang.reflect.Method bind = null;
+        java.lang.reflect.Field tags = null;
+        for (Class<?> c = holder.getClass(); c != null; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (bind == null && m.getName().equals("bindTags") && m.getParameterCount() == 1) bind = m;
+            }
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (tags == null && f.getName().equals("tags")) tags = f;
+            }
+        }
+        assertTrue(bind != null, "Holder.Reference.bindTags not found for " + id);
+        bind.setAccessible(true);
+        Object original = Set.of();
+        if (tags != null) {
+            tags.setAccessible(true);
+            original = tags.get(holder);
+        }
+        final Object restoreTo = original;
+        final java.lang.reflect.Method bindMethod = bind;
+        final Object boundHolder = holder;
+        java.util.HashSet<Object> merged = new java.util.HashSet<>((java.util.Collection) restoreTo);
+        merged.add(tagKey);
+        bind.invoke(holder, merged);
+        restores.add(() -> {
+            try {
+                bindMethod.invoke(boundHolder, restoreTo);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
     }
 
     private static void collectTagItems(String tag, Set<String> out, Set<String> seen) throws Exception {

@@ -76,10 +76,30 @@ public final class CompoundTagData implements IBlockEntityData {
         for (int i = 0; i < list.size(); i++) values.add(list.getString(i));
         return values;
     }
+    /**
+     * Reads a stack saved by this mod. Stacks saved before 1.20.5 are {id, Count, tag}; block entity data is outside
+     * vanilla's data fixer schema, so run them through the ITEM_STACK fixer first (data version 2975 = 1.18.2 when
+     * the save does not record one) instead of letting the 1.20.5+ codec drop their count and tag.
+     */
+    private ItemStack parseStoredItem(CompoundTag itemTag) {
+        if (itemTag.contains("Count", Tag.TAG_ANY_NUMERIC) && !itemTag.contains("count")) {
+            CompoundTag legacy = new CompoundTag();
+            legacy.putString("id", itemTag.getString("id"));
+            legacy.putByte("Count", itemTag.getByte("Count"));
+            if (itemTag.contains("tag", Tag.TAG_COMPOUND)) legacy.put("tag", itemTag.getCompound("tag").copy());
+            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                    net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
+                    2975, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+            if (fixed.getValue() instanceof CompoundTag fixedTag) return ItemStack.parseOptional(registries, fixedTag);
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.parseOptional(registries, itemTag);
+    }
     @Override public ItemStack getItemOrEmpty(String key) {
         if (!tag.contains(key, Tag.TAG_COMPOUND)) return ItemStack.EMPTY;
         CompoundTag itemTag = tag.getCompound(key);
-        ItemStack stack = ItemStack.parseOptional(registries, itemTag);
+        ItemStack stack = parseStoredItem(itemTag);
         if (!stack.isEmpty() && itemTag.contains("RealCount", Tag.TAG_INT)) stack.setCount(itemTag.getInt("RealCount"));
         return stack;
     }
@@ -90,7 +110,7 @@ public final class CompoundTagData implements IBlockEntityData {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag item = list.getCompound(i);
             int slot = item.getByte("Slot") & 255;
-            if (slot < size) items.set(slot, ItemStack.parseOptional(registries, item));
+            if (slot < size) items.set(slot, parseStoredItem(item));
         }
         return items;
     }

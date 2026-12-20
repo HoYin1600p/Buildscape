@@ -175,8 +175,8 @@ public final class ModCommonEvents {
         }
         if (state.is(net.minecraft.world.level.block.Blocks.DIRT) && Services.PLATFORM.isWaterPotion(held)) {
             if (!level.isClientSide()) {
-                Block mudBlock = Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId("buildscape", "mud"));
-                if (mudBlock != null && mudBlock != net.minecraft.world.level.block.Blocks.AIR) {
+                Block mudBlock = net.minecraft.world.level.block.Blocks.MUD;
+                if (mudBlock != null) {
                     level.setBlock(pos, mudBlock.defaultBlockState(), 3);
                     level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                     if (!player.getAbilities().instabuild) {

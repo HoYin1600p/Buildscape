@@ -77,8 +77,7 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
     }
 
     private boolean isMudBelow(BlockState belowState) {
-        Block mud = com.kingodogo.buildscape.platform.Services.PLATFORM.getBlock(com.kingodogo.buildscape.util.CommonId.of("buildscape", "mud"));
-        return mud != null && belowState.is(mud);
+        return belowState.is(Blocks.MUD);
     }
 
     private boolean isMuddyRootsBelow(BlockState belowState) {

@@ -187,7 +187,7 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
     }
 
     public List<ItemStack> getReferenceDrops(ItemStack tool) {
-        return getReferenceDrops(tool != null && !tool.isEmpty());
+        return getReferenceDrops(tool != null && !tool.isEmpty() && tool.isDamageableItem());
     }
 
     public List<ItemStack> getReferenceDrops(boolean hasTool) {

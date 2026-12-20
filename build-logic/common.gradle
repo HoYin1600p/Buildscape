@@ -11,7 +11,9 @@ def metadata = new Properties()
 new File(templateRoot, 'shared/properties/mod.properties').withReader('UTF-8') { metadata.load(it) }
 ext.modMetadata = metadata
 group = metadata.getProperty('mod.group')
-version = metadata.getProperty('mod.version')
+def baseVersion = metadata.getProperty('mod.version')
+def versionSuffix = (project.findProperty('buildscape.versionSuffix') ?: '').toString().trim()
+version = versionSuffix ? "${baseVersion}-${versionSuffix}" : baseVersion
 buildDir = new File(templateRoot, "build/${targetMinecraft}/${targetLoader}")
 base.archivesName = "${metadata.getProperty('mod.id')}-${targetMinecraft}-${targetLoader}"
 
@@ -504,12 +506,12 @@ tasks.register('verifyBundledRecipeCache', JavaExec) {
 }
 
 def isCiBuild = Boolean.parseBoolean(System.getenv('CI') ?: 'false') || project.hasProperty('ci')
-if (!isCiBuild) {
-    // Auto-regenerate recipes.bscb whenever recipes_pack/*.json changes before packing resources.
-    syncResourcesTask.configure { dependsOn 'syncBundledRecipeCache' }
-    tasks.named('verifyBundledRecipeCache').configure { mustRunAfter 'syncBundledRecipeCache' }
-} else {
-    // In CI, inspect committed inputs before any rewrite so stale committed caches still fail check.
+if (isCiBuild) {
+    // In CI, inspect committed inputs before any rewrite and gate assemble on cache freshness.
     tasks.named('syncBundledRecipeCache').configure { mustRunAfter 'verifyBundledRecipeCache' }
+    tasks.named('assemble').configure { dependsOn 'verifyBundledRecipeCache' }
+} else {
+    // Keep local builds from silently dirtying tracked recipes.bscb; run syncBundledRecipeCache explicitly after editing recipes_pack/*.json.
+    tasks.named('verifyBundledRecipeCache').configure { mustRunAfter 'syncBundledRecipeCache' }
 }
 tasks.named('check').configure { dependsOn 'verifyBundledRecipeCache' }

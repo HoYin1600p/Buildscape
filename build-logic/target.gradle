@@ -48,7 +48,6 @@ buildscript {
             url = 'https://maven.wagyourtail.xyz/snapshots'
             content { includeGroupByRegex 'xyz\\.wagyourtail.*' }
         }
-        maven { url = 'https://maven.outlands.top/releases' }
         maven {
             url = 'https://maven.fabricmc.net/'
             content { includeGroupByRegex 'net\\.fabricmc.*' }
@@ -78,6 +77,14 @@ buildscript {
                 excludeGroupByRegex 'net\\.minecraftforge.*'
             }
         }
+        maven {
+            url = 'https://maven.outlands.top/releases'
+            content {
+                includeGroupByRegex 'xyz\\.wagyourtail.*'
+                includeModule 'net.fabricmc', 'tiny-remapper'
+                includeVersionByRegex '.*', '.*', '.*-kappa.*'
+            }
+        }
         gradlePluginPortal {
             content {
                 includeGroupByRegex 'gradle\\.plugin.*'
@@ -95,11 +102,7 @@ buildscript {
             }
         }
         if (loader == 'forge') {
-            if (pins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || gradle.gradleVersion.startsWith('9')) {
-                classpath "xyz.wagyourtail.unimined:xyz.wagyourtail.unimined.gradle.plugin:1.4.41-kappa"
-            } else {
-                classpath "net.minecraftforge.gradle:net.minecraftforge.gradle.gradle.plugin:${pins.getProperty('forge.gradle')}"
-            }
+            classpath "xyz.wagyourtail.unimined:xyz.wagyourtail.unimined.gradle.plugin:1.4.41-kappa"
         }
         if (loader == 'neoforge') {
             def plugin = pins.getProperty('neoforge.plugin')

@@ -12,9 +12,11 @@ def jeiArtifacts = [
         '1.20.6:fabric'  : 'mezz.jei:jei-1.20.6-fabric:18.0.0.66',
         '1.20.6:forge'   : 'mezz.jei:jei-1.20.6-forge:18.0.0.66',
         '1.20.6:neoforge': 'mezz.jei:jei-1.20.6-neoforge:18.0.0.66',
+        // 1.21.1 Fabric stays on 19.21.2.313 because newer builds (e.g. 19.76.1.484) require Loom 1.18.2+ (target uses Loom 1.17.21).
         '1.21.1:fabric'  : 'mezz.jei:jei-1.21.1-fabric:19.21.2.313',
         '1.21.1:forge'   : 'mezz.jei:jei-1.21.1-forge:19.76.1.484',
         '1.21.1:neoforge': 'mezz.jei:jei-1.21.1-neoforge:19.76.1.484',
+        // JEI has no published artifacts on BlameJared for 1.21.4 Fabric/Forge or 26.2/26.3 Forge.
         '1.21.4:neoforge': 'mezz.jei:jei-1.21.4-neoforge:20.0.0.4',
         '26.2:fabric'    : 'mezz.jei:jei-26.2-fabric:30.48.0.244',
         '26.2:neoforge'  : 'mezz.jei:jei-26.2-neoforge:30.48.0.244',

@@ -90,6 +90,7 @@ public final class PlayerUnlockManager {
         private final long updatedAt;
         private final boolean clientReported;
         private final boolean apiVerified;
+        private final boolean refused;
 
         public PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt) {
             this(unlocks, devUnlocks, isDev, updatedAt, false, false);
@@ -97,12 +98,18 @@ public final class PlayerUnlockManager {
 
         private PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt,
                                   boolean clientReported, boolean apiVerified) {
+            this(unlocks, devUnlocks, isDev, updatedAt, clientReported, apiVerified, false);
+        }
+
+        private PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt,
+                                  boolean clientReported, boolean apiVerified, boolean refused) {
             this.unlocks = Collections.unmodifiableSet(normalizeSet(unlocks));
             this.devUnlocks = Collections.unmodifiableSet(normalizeSet(devUnlocks));
             this.isDev = isDev;
             this.updatedAt = updatedAt;
             this.clientReported = clientReported;
             this.apiVerified = apiVerified;
+            this.refused = refused;
         }
 
         /** State taken from a rewards-API answer received in this session. */
@@ -149,12 +156,18 @@ public final class PlayerUnlockManager {
 
         /**
          * This state after a positive API refusal: no normal unlocks, verified and never client-reported, so a later
-         * client report cannot replace it. isDev and devUnlocks are kept. {@code keepCoreDevFallback} keeps the
-         * core-dev offline fallback of {@link #hasDevUnlock} (it stores updatedAt 0, which that check accepts).
+         * client report cannot replace it. isDev and devUnlocks are kept for DEV-only rewards ({@link #hasDevUnlock}),
+         * but no longer satisfy normal rewards ({@link #hasUnlock}). {@code keepCoreDevFallback} keeps the core-dev
+         * offline fallback of {@link #hasDevUnlock} (it stores updatedAt 0, which that check accepts).
          */
         PlayerUnlockState refusedByApi(boolean keepCoreDevFallback) {
             return new PlayerUnlockState(Set.of(), devUnlocks, isDev, keepCoreDevFallback ? 0L : updatedAt,
-                    false, true);
+                    false, true, true);
+        }
+
+        /** True when this state records an explicit rewards-API refusal. */
+        public boolean isRefused() {
+            return refused;
         }
 
         public Set<String> getUnlocks() {
@@ -180,8 +193,12 @@ public final class PlayerUnlockManager {
 
         public boolean hasUnlock(String unlockId) {
             if (unlockId == null) return false;
-            if (hasAllUnlockTag()) return true;
             String key = unlockId.trim().toLowerCase(Locale.ROOT);
+            if (refused) {
+                // After an explicit API refusal only normal unlocks count; DEV unlocks and their wildcards do not.
+                return unlocks.contains("all") || unlocks.contains("*") || unlocks.contains(key);
+            }
+            if (hasAllUnlockTag()) return true;
             return unlocks.contains(key) || devUnlocks.contains(key);
         }
 

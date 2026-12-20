@@ -1241,7 +1241,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     net.minecraft.world.item.ItemInstance tool = builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-                    return getReferenceDrops(tool != null && tool.count() > 0);
+                    return getReferenceDrops(tool instanceof ItemStack stack && !stack.isEmpty() && stack.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS));
                 }
             };
         } else if (def.isDecoratedPot()) {
@@ -1272,7 +1272,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     net.minecraft.world.item.ItemInstance tool = builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-                    return getReferenceDrops(tool != null && tool.count() > 0);
+                    return getReferenceDrops(tool instanceof ItemStack stack && !stack.isEmpty() && stack.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS));
                 }
             };
         } else if (def.isFestiveStocking()) {

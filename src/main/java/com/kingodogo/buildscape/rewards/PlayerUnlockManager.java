@@ -958,18 +958,21 @@ public final class PlayerUnlockManager {
                 }
             } catch (Exception ignored) {
             }
+            boolean keyPersisted = loaded != null;
             if (loaded == null) {
                 loaded = new byte[32];
                 new SecureRandom().nextBytes(loaded);
                 try {
                     Files.createDirectories(keyFile.getParent());
                     Files.writeString(keyFile, Base64.getEncoder().encodeToString(loaded), StandardCharsets.UTF_8);
+                    keyPersisted = true;
                 } catch (Exception e) {
                     BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache key: {}", e.getMessage());
                 }
             }
             cacheKey = loaded;
-            migrateLegacyServerCacheOnce(keyFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
+            // A key that could not be saved will not survive a restart; re-signing with it would orphan the entries.
+            if (keyPersisted) migrateLegacyServerCacheOnce(keyFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
             return loaded;
         }
     }

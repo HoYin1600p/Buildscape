@@ -56,13 +56,21 @@ public final class PlayerUnlockManager {
     private static final String CLIENT_CACHE_FILE_NAME = "rewards_client_unlocks_cache.json";
     private static final String CLIENT_SIGNATURE_PREFIX = "client:";
     private static final long API_RETRY_DELAY_MINUTES = 5L;
+    /** Created once the one-time legacy re-signing pass has run; legacy signatures are refused afterwards. */
+    private static final String CACHE_MIGRATED_FILE_NAME = "rewards_unlocks_cache.migrated";
     /**
-     * Static key that signed server cache entries before the per-install key (4.1.x). An entry that still carries
-     * it is accepted once and re-signed with the per-install key, so an upgrade keeps the API-down fallback.
+     * Static key that signed server cache entries before the per-install key (4.1.x). Entries that still carry
+     * it are accepted exactly once, in a single pass that re-signs them with the per-install key (see
+     * {@link #migrateLegacyEntries}); after that pass a legacy signature is just a failed checksum.
      */
     private static final byte[] LEGACY_CACHE_HMAC_KEY =
             "buildscape:rewards_unlocks:v1:integrity".getBytes(StandardCharsets.UTF_8);
-    private static final AtomicBoolean LEGACY_RESIGN_LOGGED = new AtomicBoolean();
+    /** How long a lookup for a UUID that is not online (fake player, offline UUID) is remembered. */
+    private static final long OFFLINE_LOOKUP_TTL_MS = 30_000L;
+    private static final int OFFLINE_LOOKUP_MAX = 256;
+    private static final Map<UUID, OfflineLookup> OFFLINE_LOOKUPS = new ConcurrentHashMap<>();
+
+    private record OfflineLookup(PlayerUnlockState state, long expiresAtMs) {}
     private static volatile byte[] cacheKey;
 
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
@@ -481,16 +489,25 @@ public final class PlayerUnlockManager {
             return cached;
         }
         boolean online = isOnline(server, uuid);
+        if (!online) {
+            // Per-tick callers (an item entity next to a fake player) ask again and again: remember the verified
+            // disk answer, or its absence, for a short while instead of re-reading and re-signing the file.
+            long now = System.currentTimeMillis();
+            OfflineLookup remembered = OFFLINE_LOOKUPS.get(uuid);
+            if (remembered != null && now < remembered.expiresAtMs()) return remembered.state();
+            PlayerUnlockState looked = loadSignedCacheEntry(getCacheFile(), "", uuid);
+            PlayerUnlockState answer = looked != null ? looked : PlayerUnlockState.EMPTY;
+            if (OFFLINE_LOOKUPS.size() >= OFFLINE_LOOKUP_MAX) OFFLINE_LOOKUPS.clear();
+            OFFLINE_LOOKUPS.put(uuid, new OfflineLookup(answer, now + OFFLINE_LOOKUP_TTL_MS));
+            return answer;
+        }
         PlayerUnlockState disk = loadSignedCacheEntry(getCacheFile(), "", uuid);
         if (disk != null) {
-            if (!online) return disk;
             PlayerUnlockState raced = SERVER_STATES.putIfAbsent(uuid, disk);
             return raced != null ? raced : disk;
         }
         // Remember the miss so per-tick callers do not re-read the cache file; the async API refresh replaces it.
-        if (online) {
-            SERVER_STATES.putIfAbsent(uuid, PlayerUnlockState.EMPTY);
-        }
+        SERVER_STATES.putIfAbsent(uuid, PlayerUnlockState.EMPTY);
         return PlayerUnlockState.EMPTY;
     }
 
@@ -510,6 +527,7 @@ public final class PlayerUnlockManager {
     public static void onServerPlayerLeave(UUID uuid) {
         if (uuid != null) {
             SERVER_STATES.remove(uuid);
+            OFFLINE_LOOKUPS.remove(uuid);
             AWAITING_CLIENT_REPORT.remove(uuid);
             API_RETRY_SCHEDULED.remove(uuid);
             // Fetches and retries still in flight for this connection now see a stale token and do nothing.
@@ -671,6 +689,8 @@ public final class PlayerUnlockManager {
         // reconnected (a join always starts a new fetch), is ignored. A refresh or retry while a fetch is still in
         // flight starts nothing, so repeated refresh requests cannot keep making the running fetch's answer stale.
         // The fetch counts as in flight until its result has been applied on the server thread.
+        // With the API switched off in the config nothing is sent: the disk cache and the outage rules apply.
+        if (!RewardApiClient.isApiEnabled()) return;
         long token = sendInitialCache ? FETCH_GENERATIONS.begin(uuid) : FETCH_GENERATIONS.beginIfIdle(uuid);
         if (token == FetchGenerations.NONE) return;
         Runnable done = () -> FETCH_GENERATIONS.finish(uuid, token);
@@ -870,21 +890,9 @@ public final class PlayerUnlockManager {
 
                 String expectedSig = computeSignature(getCacheKey(), sigPrefix + key, unlocks, devUnlocks, isDev, updatedAt);
                 if (!signatureMatches(sig, expectedSig)) {
-                    // Server cache entries written before the per-install key (4.1.x) carry the old static key:
-                    // accept such an entry once and re-sign it below. The client cache never used that key.
-                    boolean legacy = sigPrefix.isEmpty() && signatureMatches(sig,
-                            computeSignature(LEGACY_CACHE_HMAC_KEY, key, unlocks, devUnlocks, isDev, updatedAt));
-                    if (!legacy) {
-                        BuildscapeCommon.LOGGER.warn("Ignoring DGA unlocks cache entry that failed its checksum for {}", key);
-                        return null;
-                    }
-                    PlayerUnlockState upgraded = new PlayerUnlockState(
-                            new LinkedHashSet<>(unlocks), new LinkedHashSet<>(devUnlocks), isDev, updatedAt);
-                    saveSignedCacheEntry(file, sigPrefix, uuid, upgraded);
-                    if (LEGACY_RESIGN_LOGGED.compareAndSet(false, true)) {
-                        BuildscapeCommon.LOGGER.info("Re-signing DGA unlocks cache entries from an older Buildscape version with this install's key");
-                    }
-                    return upgraded;
+                    // Legacy (4.1.x) signatures were accepted once, by the migration pass in getCacheKey.
+                    BuildscapeCommon.LOGGER.warn("Ignoring DGA unlocks cache entry that failed its checksum for {}", key);
+                    return null;
                 }
 
                 return new PlayerUnlockState(new LinkedHashSet<>(unlocks), new LinkedHashSet<>(devUnlocks), isDev, updatedAt);
@@ -925,6 +933,7 @@ public final class PlayerUnlockManager {
                 root.add(key, entry);
 
                 Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
+                if (sigPrefix.isEmpty()) OFFLINE_LOOKUPS.remove(uuid);
             } catch (Exception e) {
                 BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache: {}", e.getMessage());
             }
@@ -960,15 +969,67 @@ public final class PlayerUnlockManager {
                 }
             }
             cacheKey = loaded;
+            migrateLegacyServerCacheOnce(keyFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
             return loaded;
         }
     }
 
-    private static boolean signatureMatches(String sig, String expected) {
+    /**
+     * The single pass that accepts 4.1.x static-key signatures: it re-signs every such entry of the server cache
+     * with the per-install key and then writes a marker, so a legacy-signed entry added later is never honoured.
+     * Called with {@link #CACHE_LOCK} held and {@link #cacheKey} already set.
+     */
+    private static void migrateLegacyServerCacheOnce(Path marker) {
+        try {
+            if (Files.exists(marker)) return;
+            Path file = getCacheFile();
+            if (Files.exists(file)) {
+                JsonElement parsed = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+                if (parsed.isJsonObject()) {
+                    int resigned = migrateLegacyEntries(parsed.getAsJsonObject(), cacheKey, LEGACY_CACHE_HMAC_KEY);
+                    if (resigned > 0) {
+                        Files.writeString(file, GSON.toJson(parsed), StandardCharsets.UTF_8);
+                        BuildscapeCommon.LOGGER.info("Re-signed {} DGA unlocks cache entries from an older Buildscape version with this install's key", resigned);
+                    }
+                }
+            }
+            Files.createDirectories(marker.getParent());
+            Files.writeString(marker, "Legacy cache signatures were re-signed once and are no longer accepted.\n", StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            BuildscapeCommon.LOGGER.debug("Failed to re-sign legacy DGA unlocks cache entries: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Re-signs, in place, each server cache entry whose signature is valid under {@code legacyKey} but not under
+     * {@code currentKey}. Entries that match neither key are left alone (they fail their checksum when read).
+     * Returns how many entries were re-signed.
+     */
+    static int migrateLegacyEntries(JsonObject root, byte[] currentKey, byte[] legacyKey) throws Exception {
+        int resigned = 0;
+        for (Map.Entry<String, JsonElement> item : root.entrySet()) {
+            if (!item.getValue().isJsonObject()) continue;
+            JsonObject entry = item.getValue().getAsJsonObject();
+            String key = item.getKey();
+            List<String> unlocks = readStringArray(entry, "unlocks");
+            List<String> devUnlocks = readStringArray(entry, "devUnlocks");
+            boolean isDev = entry.has("isDev") && entry.get("isDev").getAsBoolean();
+            long updatedAt = entry.has("updatedAt") ? entry.get("updatedAt").getAsLong() : 0L;
+            String sig = entry.has("sig") ? entry.get("sig").getAsString() : "";
+            String current = computeSignature(currentKey, key, unlocks, devUnlocks, isDev, updatedAt);
+            if (signatureMatches(sig, current)) continue;
+            if (!signatureMatches(sig, computeSignature(legacyKey, key, unlocks, devUnlocks, isDev, updatedAt))) continue;
+            entry.addProperty("sig", current);
+            resigned++;
+        }
+        return resigned;
+    }
+
+    static boolean signatureMatches(String sig, String expected) {
         return MessageDigest.isEqual(sig.getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static String computeSignature(byte[] hmacKey, String uuid, List<String> unlocks, List<String> devUnlocks,
+    static String computeSignature(byte[] hmacKey, String uuid, List<String> unlocks, List<String> devUnlocks,
                                            boolean isDev, long updatedAt) throws Exception {
         String payload = uuid + "|" + String.join(",", unlocks) + "|" + String.join(",", devUnlocks) + "|" + isDev + "|" + updatedAt;
         Mac mac = Mac.getInstance("HmacSHA256");
@@ -981,7 +1042,7 @@ public final class PlayerUnlockManager {
         return sb.toString();
     }
 
-    private static List<String> readStringArray(JsonObject obj, String key) {
+    static List<String> readStringArray(JsonObject obj, String key) {
         List<String> list = new ArrayList<>();
         if (!obj.has(key) || !obj.get(key).isJsonArray()) return list;
         for (JsonElement el : obj.getAsJsonArray(key)) {

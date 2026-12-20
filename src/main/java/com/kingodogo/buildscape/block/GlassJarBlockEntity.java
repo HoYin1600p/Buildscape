@@ -280,6 +280,61 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
         return true;
     }
 
+    /** Splits {@code total} items into stack sizes no larger than {@code maxStack}; the sizes add up to {@code total}. */
+    static int[] splitStackSizes(int total, int maxStack) {
+        if (total <= 0) return new int[0];
+        int max = Math.max(1, maxStack);
+        int[] sizes = new int[(total + max - 1) / max];
+        int left = total;
+        for (int i = 0; i < sizes.length; i++) {
+            sizes[i] = Math.min(max, left);
+            left -= sizes[i];
+        }
+        return sizes;
+    }
+
+    /**
+     * The items a broken jar gives back for what it holds: the stored food in stacks, and the liquid as one bucket
+     * when the jar is full (the same rule as {@link #extractBucket()}) or as one bottle per liquid unit otherwise.
+     */
+    public java.util.List<ItemStack> collectContentDrops() {
+        java.util.List<ItemStack> drops = new java.util.ArrayList<>();
+        if (storedItem != null && !storedItem.isEmpty() && !hasLiquid()) {
+            for (int size : splitStackSizes(storedItem.getCount(), storedItem.getMaxStackSize())) {
+                ItemStack part = storedItem.copy();
+                part.setCount(size);
+                drops.add(part);
+            }
+        }
+        if (hasLiquid()) {
+            ItemStack bucket = getBucketRepresentation();
+            ItemStack bottle = getBottleRepresentation();
+            if (!bucket.isEmpty() && liquidLevel >= getLiquidCap(storedLiquidItem)) {
+                drops.add(bucket);
+            } else if (!bottle.isEmpty()) {
+                for (int size : splitStackSizes(liquidLevel, bottle.getMaxStackSize())) {
+                    ItemStack part = bottle.copy();
+                    part.setCount(size);
+                    drops.add(part);
+                }
+            }
+        }
+        return drops;
+    }
+
+    /** Drops what the jar holds at {@code pos} and empties it, so a second removal hook cannot drop it twice. */
+    public void dropContents(BlockPos pos) {
+        if (this.level == null || this.level.isClientSide() || isEmpty()) {
+            return;
+        }
+        for (ItemStack drop : collectContentDrops()) {
+            net.minecraft.world.Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
+        }
+        this.storedItem = ItemStack.EMPTY;
+        this.storedLiquidItem = ItemStack.EMPTY;
+        this.liquidLevel = 0;
+    }
+
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide()) {

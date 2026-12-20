@@ -51,6 +51,8 @@ public final class ClaimCodeClientHandler {
                     super.removed();
                 }
             });
+            // Another mod may have cancelled the screen change; then removed() never runs.
+            if (!Services.PLATFORM.isScreenOpen()) PROMPT_OPEN.set(false);
         });
     }
 

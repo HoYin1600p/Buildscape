@@ -442,6 +442,19 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     private static int validTab(int tab) {
         return tab == 1 ? 1 : 0;
     }
+    /**
+     * Empties the generated colour and gradient preview slots. They hold real solver stacks, so a generic
+     * container drop (vanilla 26.x drops every slot of a Container block entity when it is removed) would
+     * hand them out for free. Only the picker, pouches and gradient inputs are the player's items.
+     */
+    public void clearGeneratedResults() {
+        for (int slot = SLOT_PRESETS_START; slot <= SLOT_PRESETS_END; slot++) {
+            this.items.set(slot, ItemStack.EMPTY);
+        }
+        for (int slot = SLOT_GRADIENT_START; slot <= SLOT_GRADIENT_END; slot++) {
+            this.items.set(slot, ItemStack.EMPTY);
+        }
+    }
     public void dropContents(BlockPos pos) {
         if (this.level != null) {
             for (int slotIdx : new int[]{0, 10, 11, 21, 22, 23, 24, 25, 26, 27, 28, 29}) {

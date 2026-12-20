@@ -41,7 +41,13 @@ public abstract class AnvilMenuMixin {
         ItemStack leftSlot = ((ItemCombinerMenuAccessor) this).buildscape$getInputSlots().getItem(0);
         if (!rightSlot.isEmpty() && isFestiveGlintShard(rightSlot)) {
             this.buildscape$savedShard = rightSlot.copy();
-            this.buildscape$savedLeft = ItemStack.EMPTY;
+            int remaining = leftSlot.getCount() - stack.getCount();
+            if (remaining > 0) {
+                this.buildscape$savedLeft = leftSlot.copy();
+                this.buildscape$savedLeft.setCount(remaining);
+            } else {
+                this.buildscape$savedLeft = ItemStack.EMPTY;
+            }
         } else {
             this.buildscape$savedShard = ItemStack.EMPTY;
             this.buildscape$savedLeft = ItemStack.EMPTY;

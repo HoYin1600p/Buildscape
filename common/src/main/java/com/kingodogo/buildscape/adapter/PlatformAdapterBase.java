@@ -2023,32 +2023,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             @Override
             public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
                 super.appendHoverText(stack, level, tooltip, flag);
-                net.minecraft.nbt.CompoundTag beTag = stack.getTagElement("BlockEntityTag");
-                if (beTag == null || beTag.getBoolean("IsEmpty")) {
-                    return;
-                }
-                if (beTag.contains("StoredItem", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                    net.minecraft.nbt.CompoundTag itemTag = beTag.getCompound("StoredItem");
-                    ItemStack stored = ItemStack.of(itemTag);
-                    int count = itemTag.contains("RealCount", net.minecraft.nbt.Tag.TAG_INT)
-                            ? itemTag.getInt("RealCount")
-                            : stored.getCount();
-                    if (!stored.isEmpty() && count > 0) {
-                        tooltip.add(new net.minecraft.network.chat.TextComponent(
-                                "Stored: " + stored.getHoverName().getString() + " x" + count)
-                                .withStyle(net.minecraft.ChatFormatting.GRAY));
-                    }
-                }
-                if (beTag.contains("StoredLiquidItem", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                    ItemStack liquid = ItemStack.of(beTag.getCompound("StoredLiquidItem"));
-                    int liquidLevel = beTag.getInt("LiquidLevel");
-                    if (!liquid.isEmpty() && liquidLevel > 0) {
-                        int max = com.kingodogo.buildscape.block.GlassJarBlockEntity.getLiquidCap(liquid);
-                        tooltip.add(new net.minecraft.network.chat.TextComponent(
-                                "Stored Liquid: " + liquid.getHoverName().getString() + " (" + liquidLevel + "/" + max + ")")
-                                .withStyle(net.minecraft.ChatFormatting.GRAY));
-                    }
-                }
+                com.kingodogo.buildscape.item.GlassJarItem.appendStoredTooltipFromTag(stack.getTagElement("BlockEntityTag"), tooltip::add);
             }
         };
     }

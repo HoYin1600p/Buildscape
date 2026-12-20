@@ -34,17 +34,17 @@ def gh_json(args):
     return json.loads(out) if out else None
 
 
-def detect_repo(override_repo):
+def detect_repo(override_repo, remote_name="origin"):
     if override_repo:
         return override_repo
-    res = run_cmd(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], check=False)
-    if res.returncode == 0 and res.stdout.strip():
-        return res.stdout.strip()
-    remote = run_cmd(["git", "remote", "get-url", "origin"], check=False)
+    remote = run_cmd(["git", "remote", "get-url", remote_name], check=False)
     url = remote.stdout.strip()
     match = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
     if match:
         return match.group(1)
+    res = run_cmd(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], check=False)
+    if res.returncode == 0 and res.stdout.strip():
+        return res.stdout.strip()
     raise RuntimeError("Could not determine GitHub repository. Pass --repo owner/name.")
 
 
@@ -63,32 +63,33 @@ def all_submodules():
     return mods
 
 
-def remote_branch_exists(branch):
-    res = run_cmd(["git", "ls-remote", "--heads", "origin", branch], check=False)
+def remote_branch_exists(branch, remote_name="origin"):
+    res = run_cmd(["git", "ls-remote", "--heads", remote_name, branch], check=False)
     return bool(res.stdout.strip())
 
 
-def companion_branches(mod, head_ref, base_ref):
+def companion_branches(mod, head_ref, base_ref, remote_name="origin"):
     if mod == "shared":
         head = f"{head_ref}-shared"
         candidate_base = f"{base_ref}-shared"
-        base = candidate_base if base_ref not in ("main", "master") and remote_branch_exists(candidate_base) else "shared"
+        base = candidate_base if base_ref not in ("main", "master") and remote_branch_exists(candidate_base, remote_name) else "shared"
         return head, base
     if mod.startswith("versions/"):
         ver = mod.split("/", 1)[1]
         head = f"{head_ref}-v{ver}"
         candidate_base = f"{base_ref}-v{ver}"
-        base = candidate_base if base_ref not in ("main", "master") and remote_branch_exists(candidate_base) else mod
+        base = candidate_base if base_ref not in ("main", "master") and remote_branch_exists(candidate_base, remote_name) else mod
         return head, base
     return None, None
 
 
 def find_open_root_pr(repo, head_ref):
     prs = gh_json([
-        "pr", "list", "--repo", repo, "--state", "open",
-        "--head", head_ref, "--json", "number,title,headRefName,baseRefName",
+        "pr", "list", "--repo", repo, "--state", "open", "--limit", "200",
+        "--head", head_ref, "--json", "number,title,headRefName,baseRefName,isCrossRepository",
     ]) or []
-    return prs[0] if prs else None
+    same_repo = [p for p in prs if not p.get("isCrossRepository")]
+    return same_repo[0] if same_repo else None
 
 
 def fetch_pr(repo, pr_number):
@@ -98,22 +99,27 @@ def fetch_pr(repo, pr_number):
     ])
 
 
-def changed_submodules(repo, pr_number, base_ref, mods):
+def changed_submodules(repo, pr_number, base_ref, mods, remote_name="origin", local_diff=False):
     mod_set = set(mods)
-    if pr_number is not None:
+    if pr_number is not None and not local_diff:
         res = run_cmd(["gh", "api", "--paginate", f"repos/{repo}/pulls/{pr_number}/files", "--jq", ".[].filename"])
         paths = res.stdout.splitlines()
     else:
-        res = run_cmd(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
+        base_expr = f"{remote_name}/{base_ref}"
+        check = run_cmd(["git", "rev-parse", "--verify", "-q", f"refs/remotes/{base_expr}"], check=False)
+        if check.returncode != 0:
+            base_expr = base_ref
+        res = run_cmd(["git", "diff", "--name-only", f"{base_expr}...HEAD"])
         paths = res.stdout.splitlines()
     return sorted({p.strip() for p in paths if p.strip() in mod_set})
 
 
 def find_companion_prs(repo, head_branch, state="open"):
-    return gh_json([
-        "pr", "list", "--repo", repo, "--state", state,
-        "--head", head_branch, "--json", "number,url,headRefName,baseRefName",
+    prs = gh_json([
+        "pr", "list", "--repo", repo, "--state", state, "--limit", "200",
+        "--head", head_branch, "--json", "number,url,headRefName,baseRefName,isCrossRepository",
     ]) or []
+    return [p for p in prs if not p.get("isCrossRepository")]
 
 
 def commits_ahead(repo, base_branch, head_branch):
@@ -127,6 +133,8 @@ def parse_args():
     parser.add_argument("--pr", type=int, help="Root PR number.")
     parser.add_argument("--branch", help="Root head branch name (defaults to current branch).")
     parser.add_argument("--base", help="Root base branch name (defaults to PR base or main).")
+    parser.add_argument("--remote", default="origin", help="Git remote name (defaults to origin).")
+    parser.add_argument("--local-diff", action="store_true", help="Compute changed submodules from local <remote>/<base>...HEAD instead of the PR files API.")
     parser.add_argument("--close-stale", action="store_true", help="Close open companion PRs removed from the diff.")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without creating or closing PRs.")
     parser.add_argument("--quiet", action="store_true", help="Suppress output for already-synced submodules.")
@@ -141,10 +149,14 @@ def main():
             print("No submodules found in .gitmodules.")
         return 0
 
-    repo = detect_repo(args.repo)
+    repo = detect_repo(args.repo, args.remote)
     pr_info = None
     if args.pr is not None:
         pr_info = fetch_pr(repo, args.pr)
+        if not pr_info or pr_info.get("state") != "OPEN":
+            state = pr_info.get("state") if pr_info else "UNKNOWN"
+            print(f"Refusing to sync companion PRs for #{args.pr}: PR state is {state} (must be OPEN).", file=sys.stderr)
+            return 1
     else:
         branch_for_lookup = args.branch or current_branch()
         if branch_for_lookup in ("main", "master", "HEAD"):
@@ -163,7 +175,7 @@ def main():
             print(f"Skipping companion PR sync for branch '{head_ref}'.")
         return 0
 
-    active_mods = changed_submodules(repo, pr_number, base_ref, mods)
+    active_mods = changed_submodules(repo, pr_number, base_ref, mods, args.remote, args.local_diff)
     active_set = set(active_mods)
     failures = 0
 
@@ -171,7 +183,7 @@ def main():
         for mod in mods:
             if mod in active_set:
                 continue
-            head_b, base_b = companion_branches(mod, head_ref, base_ref)
+            head_b, base_b = companion_branches(mod, head_ref, base_ref, args.remote)
             if not head_b:
                 continue
             for existing in find_companion_prs(repo, head_b, "open"):
@@ -194,11 +206,11 @@ def main():
         return 0
 
     for mod in active_mods:
-        head_b, base_b = companion_branches(mod, head_ref, base_ref)
+        head_b, base_b = companion_branches(mod, head_ref, base_ref, args.remote)
         if not head_b:
             continue
-        if not remote_branch_exists(head_b):
-            print(f"skip {mod}: branch {head_b} not pushed")
+        if not remote_branch_exists(head_b, args.remote):
+            print(f"skip {mod}: branch {head_b} not pushed to {args.remote}")
             continue
         open_prs = [p for p in find_companion_prs(repo, head_b, "open") if p["baseRefName"] == base_b]
         if open_prs:

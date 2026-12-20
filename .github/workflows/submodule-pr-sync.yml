@@ -115,10 +115,12 @@ jobs:
               return ""
 
           def find_prs(head_branch, state="all"):
-              return gh_json([
-                  "pr", "list", "--repo", REPO, "--state", state,
-                  "--head", head_branch, "--json", "number,state,url,headRefName,baseRefName,mergedAt"
+              prs = gh_json([
+                  "pr", "list", "--repo", REPO, "--state", state, "--limit", "200",
+                  "--head", head_branch,
+                  "--json", "number,state,url,headRefName,baseRefName,mergedAt,isCrossRepository,headRepositoryOwner"
               ]) or []
+              return [p for p in prs if not p.get("isCrossRepository")]
 
           def upsert_root_comment(body):
               comments = gh_json(["api", f"repos/{REPO}/issues/{PR_NUMBER}/comments?per_page=100"]) or []
@@ -218,26 +220,53 @@ jobs:
                   ])
               upsert_root_comment("\n".join(lines))
 
+          def commit_landed_on_base(base_branch, sha):
+              res = run(["gh", "api", f"repos/{REPO}/compare/{base_branch}...{sha}"], check=False)
+              if res.returncode != 0 or not res.stdout.strip():
+                  return False, f"compare API failed: {res.stderr.strip()}"
+              try:
+                  data = json.loads(res.stdout)
+              except Exception as exc:
+                  return False, f"invalid compare response: {exc}"
+              status = data.get("status", "")
+              return status in ("behind", "identical"), f"status={status or 'unknown'}"
+
           if EVENT_NAME == "workflow_dispatch":
               open_root_prs = gh_json([
-                  "pr", "list", "--repo", REPO, "--state", "open",
-                  "--json", "number,title,headRefName,baseRefName",
+                  "pr", "list", "--repo", REPO, "--state", "open", "--limit", "200",
+                  "--json", "number,title,headRefName,baseRefName,isCrossRepository,headRepositoryOwner",
               ]) or []
+              sweep_errors = []
               for pr_item in open_root_prs:
-                  base_name = pr_item["baseRefName"]
-                  if base_name in ("shared",) or base_name.startswith("versions/") or base_name.endswith("-shared") or re.search(r"-v[0-9]", base_name):
+                  if pr_item.get("isCrossRepository"):
                       continue
-                  pr_data = gh_json(["api", f"repos/{REPO}/pulls/{pr_item['number']}"])
-                  PR_NUMBER = str(pr_data["number"])
-                  PR_TITLE = pr_data["title"]
-                  HEAD_REF = pr_data["head"]["ref"]
-                  HEAD_SHA = pr_data["head"]["sha"]
-                  BASE_REF = pr_data["base"]["ref"]
-                  BASE_SHA = pr_data["base"]["sha"]
-                  ACTION = "synchronize"
-                  MERGED = False
-                  run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
-                  sync_open_or_updated_pr()
+                  base_name = pr_item["baseRefName"]
+                  if base_name == "shared" or base_name.startswith("versions/") or base_name.endswith("-shared") or re.search(r"-v[0-9][0-9.]*$", base_name):
+                      continue
+                  pr_num = pr_item["number"]
+                  try:
+                      pr_data = gh_json(["api", f"repos/{REPO}/pulls/{pr_num}"])
+                      head_repo = (pr_data.get("head") or {}).get("repo")
+                      if not head_repo or head_repo.get("full_name") != REPO:
+                          print(f"Skipping cross-repo or deleted-fork PR #{pr_num}.")
+                          continue
+                      PR_NUMBER = str(pr_data["number"])
+                      PR_TITLE = pr_data["title"]
+                      HEAD_REF = pr_data["head"]["ref"]
+                      HEAD_SHA = pr_data["head"]["sha"]
+                      BASE_REF = pr_data["base"]["ref"]
+                      BASE_SHA = pr_data["base"]["sha"]
+                      ACTION = "synchronize"
+                      MERGED = False
+                      run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
+                      sync_open_or_updated_pr()
+                  except Exception as exc:
+                      msg = f"PR #{pr_num}: {exc}"
+                      print(f"ERROR: {msg}", file=sys.stderr)
+                      sweep_errors.append(msg)
+              if sweep_errors:
+                  print(f"Dispatch sweep finished with {len(sweep_errors)} error(s).", file=sys.stderr)
+                  sys.exit(1)
               sys.exit(0)
 
           # Make sure the PR head commit is present (squash merges and deleted head branches).
@@ -253,18 +282,20 @@ jobs:
                   upsert_root_comment("### Companion Submodule PRs\n\nNo changed submodules found in this PR; no companion PRs were merged.")
                   sys.exit(0)
               notes = list(stale_notes)
+              merge_failures = 0
               for mod in mods:
                   head_b, base_b = companion_branches(mod)
                   if not head_b:
                       continue
+                  expected = recorded_sha(mod) if MERGED else ""
                   for p in find_prs(head_b, "open"):
                       if p["baseRefName"] != base_b:
                           continue
                       num = str(p["number"])
                       if MERGED:
-                          expected = recorded_sha(mod)
                           if not expected:
-                              notes.append(f"- `{mod}`: not merging #{num} (recorded submodule commit not found)")
+                              notes.append(f"- `{mod}`: WARNING not merging #{num} (recorded submodule commit not found)")
+                              merge_failures += 1
                               continue
                           res = run([
                               "gh", "pr", "merge", num, "--repo", REPO, "--merge", "--delete-branch",
@@ -273,13 +304,26 @@ jobs:
                           if res.returncode == 0:
                               notes.append(f"- `{mod}`: merged #{num} and deleted `{head_b}`")
                           else:
-                              notes.append(f"- `{mod}`: failed to merge #{num} (`{res.stderr.strip()}`)")
+                              notes.append(f"- `{mod}`: ERROR failed to merge #{num} (`{res.stderr.strip()}`)")
+                              merge_failures += 1
                       else:
                           run(["gh", "pr", "close", num, "--repo", REPO, "--comment", f"Closed with #{PR_NUMBER}."], check=False)
                           notes.append(f"- `{mod}`: closed #{num}")
+                  if MERGED:
+                      if not expected:
+                          notes.append(f"- `{mod}`: ERROR recorded submodule commit not found for `{base_b}`")
+                          merge_failures += 1
+                      else:
+                          landed, detail = commit_landed_on_base(base_b, expected)
+                          if not landed:
+                              notes.append(f"- `{mod}`: WARNING commit `{expected[:9]}` has NOT landed on `{base_b}` ({detail})")
+                              merge_failures += 1
               if notes:
                   header = "### Companion Submodule PRs Merged" if MERGED else "### Companion Submodule PRs Closed"
                   upsert_root_comment(f"{header}\n\n" + "\n".join(notes))
+              if MERGED and merge_failures > 0:
+                  print(f"ERROR: {merge_failures} companion submodule check(s) failed.", file=sys.stderr)
+                  sys.exit(1)
 
           elif ACTION == "reopened":
               mods = changed_submodules()

@@ -18,6 +18,10 @@ permissions:
   contents: write
   actions: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Publish GitHub Release
@@ -39,23 +43,28 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
         run: |
+          git submodule sync --recursive
+          git submodule update --init --depth 1 shared || {
+            rm -rf shared
+            branch=$(git config -f .gitmodules "submodule.shared.branch")
+            sha=$(git ls-tree HEAD shared | awk '{print $3}')
+            url=$(git config -f .gitmodules "submodule.shared.url")
+            git clone --depth 1 --branch "$branch" "$url" shared
+            git -C shared fetch --depth 1 origin "$sha" || git -C shared fetch --unshallow || true
+            git -C shared checkout "$sha"
+          }
+          MOD_VER=$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d ' \r\n')
+          EXPECTED_TAG="v${MOD_VER}"
           if [ -n "$INPUT_TAG_NAME" ]; then
             TAG="$INPUT_TAG_NAME"
           elif [ "$REF_TYPE" = "tag" ]; then
             TAG="$REF_NAME"
           else
-            git submodule sync --recursive
-            git submodule update --init --depth 1 shared || {
-              rm -rf shared
-              branch=$(git config -f .gitmodules "submodule.shared.branch")
-              sha=$(git ls-tree HEAD shared | awk '{print $3}')
-              url=$(git config -f .gitmodules "submodule.shared.url")
-              git clone --depth 1 --branch "$branch" "$url" shared
-              git -C shared fetch --depth 1 origin "$sha" || git -C shared fetch --unshallow || true
-              git -C shared checkout "$sha"
-            }
-            MOD_VER=$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d ' \r\n')
-            TAG="v${MOD_VER}"
+            TAG="$EXPECTED_TAG"
+          fi
+          if [ "$TAG" != "$EXPECTED_TAG" ]; then
+            echo "ERROR: Release tag '$TAG' does not match mod.properties version '$EXPECTED_TAG'." >&2
+            exit 1
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Target tag: ${TAG}"
@@ -76,6 +85,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           # Only reuse jars from push builds of the release branch (tags release from main).
           # Pull request runs build a merge commit, not this SHA, so they are never reused.
@@ -89,7 +100,7 @@ jobs:
             exit 0
           }
           list_runs() {
-            gh run list --repo "${{ github.repository }}" --workflow build.yml --commit "${{ github.sha }}" \
+            gh run list --repo "$REPO" --workflow build.yml --commit "$COMMIT_SHA" \
               --event push --branch "$RELEASE_BRANCH" "$@"
           }
           ACTIVE_JQ='[.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting")][0].databaseId // empty'
@@ -103,7 +114,7 @@ jobs:
             if [ -n "$ACTIVE_ID" ]; then
               echo "Waiting up to 60 minutes for active build.yml run ${ACTIVE_ID} to finish..."
               WATCH_RC=0
-              timeout 3600 gh run watch "$ACTIVE_ID" --repo "${{ github.repository }}" --exit-status >/dev/null || WATCH_RC=$?
+              timeout 3600 gh run watch "$ACTIVE_ID" --repo "$REPO" --exit-status >/dev/null || WATCH_RC=$?
               if [ "$WATCH_RC" -ne 0 ]; then
                 echo "build.yml run ${ACTIVE_ID} did not finish successfully (exit ${WATCH_RC}; 124 = timed out)."
               fi
@@ -111,18 +122,40 @@ jobs:
             RUN_ID=$(list_runs --status success --json databaseId --jq '.[0].databaseId // empty') || fallback "Listing build.yml runs failed (see error above)"
           fi
           if [ -z "$RUN_ID" ]; then
-            echo "No completed build.yml run found for ${{ github.sha }}; falling back to full build."
+            echo "No completed build.yml run found for ${COMMIT_SHA}; falling back to full build."
             echo "reused=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "Found successful build.yml run ${RUN_ID}; downloading artifacts..."
           mkdir -p release-jars-raw release-jars
-          if ! gh run download "$RUN_ID" --repo "${{ github.repository }}" -D release-jars-raw; then
+          if ! gh run download "$RUN_ID" --repo "$REPO" -D release-jars-raw; then
             echo "Artifact download failed; falling back to full build."
             echo "reused=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          find release-jars-raw -type f -name "*.jar" ! -name "*-dev.jar" ! -name "*-sources.jar" -exec cp {} release-jars/ \;
+          python3 - << 'PY'
+          import json, os, shutil, re
+          upcoming = set()
+          if os.path.isfile("targets.json"):
+              with open("targets.json", "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              for t in data.get("targets", []):
+                  mc = str(t.get("minecraft", ""))
+                  for loader, info in (t.get("loaders") or {}).items():
+                      if isinstance(info, dict) and info.get("status") == "upcoming":
+                          upcoming.add(f"-{mc}-{loader}-")
+          for root, dirs, files in os.walk("release-jars-raw"):
+              if os.path.basename(root).startswith("buildscape-upcoming-"):
+                  dirs[:] = []
+                  continue
+              for fn in files:
+                  if not fn.endswith(".jar") or fn.endswith("-dev.jar") or fn.endswith("-sources.jar"):
+                      continue
+                  if any(tag in fn for tag in upcoming):
+                      print(f"Skipping upcoming jar: {fn}")
+                      continue
+                  shutil.copy2(os.path.join(root, fn), os.path.join("release-jars", fn))
+          PY
           JAR_COUNT=$(find release-jars -maxdepth 1 -type f -name "*.jar" | wc -l | tr -d ' ')
           if [ "$JAR_COUNT" -eq 0 ]; then
             echo "No release jars found in downloaded artifacts; falling back to full build."
@@ -188,14 +221,16 @@ jobs:
         if: steps.vars.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.vars.outputs.tag }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
-          TAG_NAME="${{ steps.vars.outputs.tag }}"
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             echo "Release '$TAG_NAME' exists. Uploading artifacts..."
             gh release upload "$TAG_NAME" release-jars/*.jar --clobber
           else
-            echo "Creating release '$TAG_NAME'..."
+            echo "Creating release '$TAG_NAME' at ${COMMIT_SHA}..."
             gh release create "$TAG_NAME" release-jars/*.jar \
+              --target "$COMMIT_SHA" \
               --title "Buildscape $TAG_NAME" \
               --generate-notes
           fi

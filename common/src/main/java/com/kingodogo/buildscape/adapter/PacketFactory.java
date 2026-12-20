@@ -76,7 +76,8 @@ public class PacketFactory implements IPacketFactory {
         try {
             CommonPacket pkt = reg.decoder.apply(buf);
             if (buf.readableBytes() > 0) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Packet {} had {} trailing unread bytes", id, buf.readableBytes());
+                com.kingodogo.buildscape.network.MalformedPacketLog.trailingBytes(id, buf.readableBytes());
+                return;
             }
             MinecraftServer server = player.getServer();
             if (server != null) {
@@ -85,7 +86,7 @@ public class PacketFactory implements IPacketFactory {
                 pkt.handle(player);
             }
         } catch (Throwable t) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to decode or handle serverbound packet {}", id, t);
+            com.kingodogo.buildscape.network.MalformedPacketLog.decodeFailure("serverbound", id, t);
         }
     }
 
@@ -104,11 +105,12 @@ public class PacketFactory implements IPacketFactory {
         try {
             CommonPacket pkt = reg.decoder.apply(buf);
             if (buf.readableBytes() > 0) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Packet {} had {} trailing unread bytes", id, buf.readableBytes());
+                com.kingodogo.buildscape.network.MalformedPacketLog.trailingBytes(id, buf.readableBytes());
+                return;
             }
             com.kingodogo.buildscape.adapter.client.ClientAccess.handleOnClientThread(pkt, player);
         } catch (Throwable t) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to decode or handle clientbound packet {}", id, t);
+            com.kingodogo.buildscape.network.MalformedPacketLog.decodeFailure("clientbound", id, t);
         }
     }
 

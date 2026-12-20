@@ -17,6 +17,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -85,8 +86,60 @@ class DecoratedPotAndCloverRegressionTest {
                 new ItemStack(Items.FLINT_AND_STEEL), new ItemStack(Items.ELYTRA))) {
             assertNonBrickSingleDrop(pot.getReferenceDrops(tool));
         }
-        // Positive shatter checks live in the platform adapter (breaksDecoratedPot): the unit-test platform is a
-        // stub that answers false, so tools that should shatter a pot cannot be asserted here.
+
+        // Before 1.20 the adapter uses item classes, which work without a game; the unit-test platform stub
+        // answers breaksDecoratedPot with the adapter's own rule. Later versions use the tag, which is not bound
+        // in the unit-test bootstrap, so they are covered by breaksDecoratedPotTagMatchesVanillaData instead.
+        String targetMc = System.getProperty("buildscape.targetMinecraft", "");
+        if (Set.of("1.18.2", "1.19.2").contains(targetMc)) {
+            for (ItemStack tool : List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SWORD),
+                    new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE))) {
+                List<ItemStack> drops = pot.getReferenceDrops(tool);
+                assertEquals(1, drops.size());
+                assertTrue(drops.get(0).is(Items.BRICK));
+                assertEquals(4, drops.get(0).getCount());
+            }
+        }
+    }
+
+    @Test
+    void breaksDecoratedPotTagMatchesVanillaData() throws Exception {
+        String targetMc = System.getProperty("buildscape.targetMinecraft", "");
+        org.junit.jupiter.api.Assumptions.assumeFalse(Set.of("1.18.2", "1.19.2").contains(targetMc),
+                "No breaks_decorated_pots tag before 1.20");
+        Object key = Class.forName("net.minecraft.tags.ItemTags").getField("BREAKS_DECORATED_POTS").get(null);
+        assertEquals("minecraft:breaks_decorated_pots", String.valueOf(key.getClass().getMethod("location").invoke(key)));
+
+        Set<String> items = new java.util.HashSet<>();
+        collectTagItems("breaks_decorated_pots", items, new java.util.HashSet<>());
+        for (String id : List.of("minecraft:iron_pickaxe", "minecraft:iron_sword", "minecraft:iron_axe",
+                "minecraft:iron_shovel", "minecraft:iron_hoe")) {
+            assertTrue(items.contains(id), id + " must break decorated pots");
+        }
+        for (String id : List.of("minecraft:shears", "minecraft:bow", "minecraft:flint_and_steel", "minecraft:elytra")) {
+            assertFalse(items.contains(id), id + " must not break decorated pots");
+        }
+    }
+
+    private static void collectTagItems(String tag, Set<String> out, Set<String> seen) throws Exception {
+        if (!seen.add(tag)) return;
+        java.io.InputStream in = null;
+        for (String dir : List.of("data/minecraft/tags/item/", "data/minecraft/tags/items/")) {
+            in = DecoratedPotAndCloverRegressionTest.class.getClassLoader().getResourceAsStream(dir + tag + ".json");
+            if (in != null) break;
+        }
+        assertTrue(in != null, "vanilla item tag data not on the test classpath: " + tag);
+        try (java.io.Reader reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
+            for (com.google.gson.JsonElement value : com.google.gson.JsonParser.parseReader(reader)
+                    .getAsJsonObject().getAsJsonArray("values")) {
+                String entry = value.isJsonObject() ? value.getAsJsonObject().get("id").getAsString() : value.getAsString();
+                if (entry.startsWith("#minecraft:")) {
+                    collectTagItems(entry.substring("#minecraft:".length()), out, seen);
+                } else {
+                    out.add(entry);
+                }
+            }
+        }
     }
 
     @Test

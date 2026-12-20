@@ -300,8 +300,12 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
     }
 
     private void scheduleGlowingUpdate() {
-        if (level != null && !level.isClientSide()) {
-            level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer() != null) {
+            sl.getServer().execute(() -> {
+                if (sl.isLoaded(worldPosition) && !this.isRemoved()) {
+                    sl.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+                }
+            });
         }
     }
 

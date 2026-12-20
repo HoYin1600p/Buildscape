@@ -3,6 +3,7 @@ package com.kingodogo.buildscape.world;
 import com.kingodogo.buildscape.config.BuildscapeClientConfig;
 import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.network.SyncGameRulesPacket;
+import com.kingodogo.buildscape.platform.IPlatformAdapter;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.registry.StartupOnce;
 import net.minecraft.world.level.Level;
@@ -192,17 +193,21 @@ public final class ModGameRules {
     }
 
     public static SyncGameRulesPacket snapshot(Level level) {
+        return snapshot(level, Services.PLATFORM);
+    }
+
+    public static SyncGameRulesPacket snapshot(Level level, IPlatformAdapter platform) {
         return new SyncGameRulesPacket(
-                Services.PLATFORM.getGameRuleBoolean(level, FAST_LEAF_DECAY, false),
-                Services.PLATFORM.getGameRuleBoolean(level, DISABLE_ENDERMAN_GRIEFING, false),
-                Services.PLATFORM.getGameRuleBoolean(level, DISABLE_CREEPER_GRIEFING, false),
-                Services.PLATFORM.getGameRuleBoolean(level, DISABLE_GHAST_GRIEFING, false),
-                Services.PLATFORM.getGameRuleBoolean(level, IS_CAKE_STACK, clientCakeStacking),
-                Services.PLATFORM.getGameRuleBoolean(level, IS_WATER_BOTTLE_STACK, clientWaterBottleStacking),
-                Services.PLATFORM.getGameRuleBoolean(level, CUSHION_ENTITIES, clientCushionEntities),
-                Services.PLATFORM.getGameRuleBoolean(level, FLUSH_OVERLAYS, clientFlushOverlays),
-                Services.PLATFORM.getGameRuleBoolean(level, STACKED_CAKES, clientStackedCakes),
-                Services.PLATFORM.getGameRuleBoolean(level, CHAIN_CLIMBING, clientChainClimbing),
+                platform.getGameRuleBoolean(level, FAST_LEAF_DECAY, false),
+                platform.getGameRuleBoolean(level, DISABLE_ENDERMAN_GRIEFING, false),
+                platform.getGameRuleBoolean(level, DISABLE_CREEPER_GRIEFING, false),
+                platform.getGameRuleBoolean(level, DISABLE_GHAST_GRIEFING, false),
+                platform.getGameRuleBoolean(level, IS_CAKE_STACK, clientCakeStacking),
+                platform.getGameRuleBoolean(level, IS_WATER_BOTTLE_STACK, clientWaterBottleStacking),
+                platform.getGameRuleBoolean(level, CUSHION_ENTITIES, clientCushionEntities),
+                platform.getGameRuleBoolean(level, FLUSH_OVERLAYS, clientFlushOverlays),
+                platform.getGameRuleBoolean(level, STACKED_CAKES, clientStackedCakes),
+                platform.getGameRuleBoolean(level, CHAIN_CLIMBING, clientChainClimbing),
                 serverPipeNetworkLimit,
                 serverHomemakerCooldownMinutes,
                 serverHomemakerDespawnDelayMinutes);

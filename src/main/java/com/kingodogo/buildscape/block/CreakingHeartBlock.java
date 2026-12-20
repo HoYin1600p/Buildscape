@@ -21,9 +21,11 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 public class CreakingHeartBlock extends RotatedPillarBlock {
     public static final BooleanProperty ACTIVE = ModBlockProperties.ACTIVE;
+    static final int RESIN_COOLDOWN_TICKS = 40;
 
     private final Supplier<Block> resinClumpSupplier;
 
@@ -43,18 +45,34 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
 
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         boolean emptyHand = player.getItemInHand(hand).isEmpty();
-        if (!emptyHand || level.isClientSide()) {
-            return resinInteractionResult(emptyHand, 0, level.isClientSide());
+        return handleInteract(
+                emptyHand,
+                level.isClientSide(),
+                state.getValue(ACTIVE),
+                () -> spawnResinOnHeart(level, pos),
+                () -> {
+                    level.setBlock(pos, state.setValue(ACTIVE, true), 3);
+                    level.scheduleTick(pos, this, RESIN_COOLDOWN_TICKS);
+                    level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+                    level.levelEvent(2005, pos, 0);
+                });
+    }
+
+    static InteractionResult handleInteract(
+            boolean emptyHand,
+            boolean clientSide,
+            boolean active,
+            IntSupplier resinSpawner,
+            Runnable onResinSpawned) {
+        if (!emptyHand || clientSide) {
+            return resinInteractionResult(emptyHand, 0, clientSide);
         }
-        if (state.getValue(ACTIVE)) {
+        if (active) {
             return InteractionResult.PASS;
         }
-        int spawned = spawnResinOnHeart(level, pos);
+        int spawned = resinSpawner.getAsInt();
         if (spawned > 0) {
-            level.setBlock(pos, state.setValue(ACTIVE, true), 3);
-            level.scheduleTick(pos, this, 40);
-            level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
-            level.levelEvent(2005, pos, 0);
+            onResinSpawned.run();
         }
         return resinInteractionResult(emptyHand, spawned, false);
     }

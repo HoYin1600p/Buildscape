@@ -2,12 +2,15 @@ package com.kingodogo.buildscape.network;
 
 import com.kingodogo.buildscape.config.BuildscapeClientConfig;
 import com.kingodogo.buildscape.config.ConfigSetting;
+import com.kingodogo.buildscape.platform.IPlatformAdapter;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import com.kingodogo.buildscape.world.ModGameRules;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+
+import java.util.function.Consumer;
 
 public class UpdateGameRulePacket implements CommonPacket {
 
@@ -85,8 +88,17 @@ public class UpdateGameRulePacket implements CommonPacket {
             }
             return;
         }
-        Services.PLATFORM.updateGameRule(serverPlayer, this.ruleName, this.value);
-        PacketFactory.sendToAll(ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
+        applyBooleanRuleAndSync(serverPlayer, this.ruleName, this.value, Services.PLATFORM, PacketFactory::sendToAll);
+    }
+
+    static void applyBooleanRuleAndSync(
+            ServerPlayer serverPlayer,
+            String ruleName,
+            boolean value,
+            IPlatformAdapter platform,
+            Consumer<CommonPacket> broadcaster) {
+        platform.updateGameRule(serverPlayer, ruleName, value);
+        broadcaster.accept(ModGameRules.snapshot(platform.getEntityLevel(serverPlayer), platform));
     }
 
     public String getRuleName() {

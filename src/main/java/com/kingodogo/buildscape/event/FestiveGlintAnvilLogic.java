@@ -20,6 +20,14 @@ public final class FestiveGlintAnvilLogic {
         }
     }
 
+    public static int computeRemainingLeftCount(int leftCount, int takenCount) {
+        if (leftCount <= 0) {
+            return 0;
+        }
+        int taken = Math.max(0, takenCount);
+        return Math.max(0, leftCount - taken);
+    }
+
     public static AnvilResult processAnvil(ItemStack left, ItemStack right, String renameText) {
         if (left.isEmpty() || right.isEmpty()) {
             return null;

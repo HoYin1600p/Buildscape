@@ -600,6 +600,11 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isClassicCreeperJar()) {
             return new ClassicCreeperJarBlock(props) {
+                @Override
+                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
                 @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
@@ -639,6 +644,11 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isGlassJar()) {
             return new GlassJarBlock(props) {
+                @Override
+                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
                 @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -1207,6 +1217,12 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isFestiveStocking()) {
             return new FestiveStockingBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    BlockState lost = stockingStateWithoutSupport(state, direction, level, pos);
+                    return lost != null ? lost : super.updateShape(state, level, tickAccess, pos, direction, neighborPos, neighborState, random);
+                }
                 @Override
                 protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
                     if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);

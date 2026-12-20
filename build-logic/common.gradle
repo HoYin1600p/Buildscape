@@ -54,7 +54,10 @@ repositories {
             excludeGroup 'de.oceanlabs.mcp'
         }
     }
+    // Plain Maven Central fallback, asked only after the Google mirror above. Its name exempts it
+    // from the mirror rewrite below so it keeps pointing at Central.
     mavenCentral {
+        name = 'MavenCentralFallback'
         content {
             excludeGroupByRegex 'xyz\\.wagyourtail.*'
             excludeGroupByRegex 'net\\.fabricmc.*'
@@ -95,10 +98,12 @@ repositories {
             maven {
                 name = 'MinecraftForge'
                 url = 'https://maven.minecraftforge.net/'
+                metadataSources { mavenPom(); artifact() }
             },
             maven {
                 name = 'NeoForged'
                 url = 'https://maven.neoforged.net/releases/'
+                metadataSources { mavenPom(); artifact() }
             }
         )
         filter { includeGroup 'de.oceanlabs.mcp' }
@@ -108,6 +113,7 @@ repositories {
             maven {
                 name = 'MojangLibraries'
                 url = 'https://libraries.minecraft.net/'
+                metadataSources { mavenPom(); artifact() }
             }
         }
         filter { includeGroup 'com.mojang' }
@@ -115,10 +121,12 @@ repositories {
 }
 
 // Redirect any unfiltered Maven Central repositories added by Loom/Unimined to Google's mirror
-// so CI never hits repo.maven.apache.org 429 rate limits.
+// so CI never hits repo.maven.apache.org 429 rate limits. The named Central fallbacks stay on
+// Central so a mirror miss can still fall back to it.
 repositories.all { repo ->
     if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository
             && repo.name != 'JeiLibsCentral'
+            && repo.name != 'MavenCentralFallback'
             && repo.url != null) {
         def host = repo.url.host?.toLowerCase()
         if (host == 'repo.maven.apache.org' || host == 'repo1.maven.org') {

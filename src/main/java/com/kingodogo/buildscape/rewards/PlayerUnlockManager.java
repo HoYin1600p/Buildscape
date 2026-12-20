@@ -73,6 +73,8 @@ public final class PlayerUnlockManager {
     private static final long VERSION_CHECK_INTERVAL_MS = 20_000L;
     private static volatile PlayerUnlockState clientState = PlayerUnlockState.EMPTY;
     private static volatile String lastKnownStateVersion;
+    /** Guards writes to lastKnownStateVersion; reads stay lock-free through the volatile field. */
+    private static final Object STATE_VERSION_LOCK = new Object();
     private static volatile long lastVersionCheckMs;
     private static final java.util.concurrent.atomic.AtomicBoolean VERSION_CHECK_IN_FLIGHT =
             new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -198,14 +200,22 @@ public final class PlayerUnlockManager {
 
     public static void noteRemoteStateVersion(String version) {
         if (version != null && !version.isBlank()) {
-            lastKnownStateVersion = version.trim();
+            synchronized (STATE_VERSION_LOCK) {
+                lastKnownStateVersion = version.trim();
+            }
         }
     }
 
-    /** Records {@code version} only when none is known yet, so an older answer never replaces a newer one. */
+    /**
+     * Records {@code version} only when none is known yet, so an older answer never replaces a newer one. The check
+     * and the write hold the same lock as {@link #noteRemoteStateVersion}, so a concurrent newer write is not lost.
+     */
     public static void noteRemoteStateVersionIfUnknown(String version) {
-        if (lastKnownStateVersion == null) {
-            noteRemoteStateVersion(version);
+        if (version == null || version.isBlank()) return;
+        synchronized (STATE_VERSION_LOCK) {
+            if (lastKnownStateVersion == null) {
+                lastKnownStateVersion = version.trim();
+            }
         }
     }
 

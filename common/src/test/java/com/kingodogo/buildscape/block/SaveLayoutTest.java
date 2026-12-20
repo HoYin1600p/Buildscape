@@ -138,6 +138,46 @@ class SaveLayoutTest {
         assertEquals(Items.STONE, items.get(29).getItem());
     }
 
+    @Test
+    void shelfItemListReadsNestedAndOlderFlatLayouts() {
+        // 26.x layout: {Slot:int, Item:{...}} written by ValueOutputData.putItemList.
+        var items = NonNullList.withSize(3, ItemStack.EMPTY);
+        items.set(1, new ItemStack(Items.STONE, 5));
+        var output = output();
+        new ValueOutputData(output).putItemList("Items", items);
+        CompoundTag nestedTag = output.buildResult();
+        List<ItemStack> nested = input(nestedTag).getItemListOrEmpty("Items", 3);
+        assertTrue(nested.get(0).isEmpty());
+        assertEquals(Items.STONE, nested.get(1).getItem());
+        assertEquals(5, nested.get(1).getCount());
+
+        // 1.21.1-1.21.4 layout: flat {Slot:byte, id, count:int}.
+        CompoundTag flat = new CompoundTag();
+        flat.putByte("Slot", (byte) 2);
+        flat.putString("id", "minecraft:dirt");
+        flat.putInt("count", 7);
+        ListTag flatList = new ListTag();
+        flatList.add(flat);
+        CompoundTag flatTag = new CompoundTag();
+        flatTag.put("Items", flatList);
+        List<ItemStack> fromFlat = input(flatTag).getItemListOrEmpty("Items", 3);
+        assertEquals(Items.DIRT, fromFlat.get(2).getItem());
+        assertEquals(7, fromFlat.get(2).getCount());
+
+        // 1.18.2-1.20.4 layout: flat {Slot:byte, id, Count:byte}.
+        CompoundTag legacy = new CompoundTag();
+        legacy.putByte("Slot", (byte) 0);
+        legacy.putString("id", "minecraft:stone");
+        legacy.putByte("Count", (byte) 3);
+        ListTag legacyList = new ListTag();
+        legacyList.add(legacy);
+        CompoundTag legacyTag = new CompoundTag();
+        legacyTag.put("Items", legacyList);
+        List<ItemStack> fromLegacy = input(legacyTag).getItemListOrEmpty("Items", 3);
+        assertEquals(Items.STONE, fromLegacy.get(0).getItem());
+        assertEquals(3, fromLegacy.get(0).getCount());
+    }
+
     private static ValueInputData input(CompoundTag tag) {
         return new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING,
                 RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY), tag));

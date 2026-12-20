@@ -62,6 +62,23 @@ class LegacyBlockEntityItemReadTest {
     }
 
     @Test
+    void goatHornFromThe120xKeepsItsInstrument() {
+        CompoundTag item = new CompoundTag();
+        item.putString("id", "minecraft:goat_horn");
+        item.putByte("Count", (byte) 1);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("instrument", "minecraft:sing_goat_horn");
+        item.put("tag", tag);
+        CompoundTag root = new CompoundTag();
+        root.put("StoredItem", item);
+        ItemStack stack = data(root).getItemOrEmpty("StoredItem");
+        assertTrue(stack.is(Items.GOAT_HORN));
+        var instrument = stack.get(DataComponents.INSTRUMENT);
+        assertTrue(instrument != null && instrument.is(net.minecraft.world.item.Instruments.SING_GOAT_HORN),
+                "a 1.20.x horn must not be turned into a ponder horn");
+    }
+
+    @Test
     void currentFormatStacksStillRoundTrip() {
         var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
         CompoundTag root = new CompoundTag();

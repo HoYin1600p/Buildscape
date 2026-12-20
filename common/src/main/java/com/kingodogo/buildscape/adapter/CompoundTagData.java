@@ -90,7 +90,7 @@ public final class CompoundTagData implements IBlockEntityData {
             var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
                     net.minecraft.util.datafix.fixes.References.ITEM_STACK,
                     new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                    2975, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+                    3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
             if (fixed.getValue() instanceof CompoundTag fixedTag) return ItemStack.parseOptional(registries, fixedTag);
             return ItemStack.EMPTY;
         }

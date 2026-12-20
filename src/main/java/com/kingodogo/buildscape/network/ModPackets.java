@@ -6,6 +6,18 @@ public final class ModPackets {
 
     private ModPackets() {}
 
+    /** True when a peer reporting {@code remoteVersion} speaks the same packet layout as this build. */
+    public static boolean isCompatible(int remoteVersion) {
+        return remoteVersion == PROTOCOL_VERSION;
+    }
+
+    /** Player-facing text for a version mismatch; {@code peer} is "server" or "client". */
+    public static String mismatchMessage(String peer, int remoteVersion) {
+        return "BuildScape version mismatch: this " + ("server".equals(peer) ? "client" : "server")
+                + " uses network protocol " + PROTOCOL_VERSION + " but the " + peer + " uses " + remoteVersion
+                + ". Install the same BuildScape version on both sides.";
+    }
+
     public static void registerAll() {
         PacketFactory.register(SyncBiomeTintPacket.ID, PacketDirection.SERVER_TO_CLIENT, SyncBiomeTintPacket::decode);
         PacketFactory.register(ActionBarMessagePacket.ID, PacketDirection.SERVER_TO_CLIENT, ActionBarMessagePacket::decode);
@@ -32,5 +44,7 @@ public final class ModPackets {
         PacketFactory.register(RequestUnlocksRefreshPacket.ID, PacketDirection.CLIENT_TO_SERVER, RequestUnlocksRefreshPacket::decode);
         PacketFactory.register(ClaimCodeCommandPacket.ID, PacketDirection.SERVER_TO_CLIENT, ClaimCodeCommandPacket::decode);
         PacketFactory.register(ReportClientUnlocksPacket.ID, PacketDirection.CLIENT_TO_SERVER, ReportClientUnlocksPacket::decode);
+        PacketFactory.register(ProtocolHelloPacket.ID, PacketDirection.SERVER_TO_CLIENT, ProtocolHelloPacket::decode);
+        PacketFactory.register(ProtocolReplyPacket.ID, PacketDirection.CLIENT_TO_SERVER, ProtocolReplyPacket::decode);
     }
 }

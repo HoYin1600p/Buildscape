@@ -43,7 +43,14 @@ public final class ClaimCodeClientHandler {
                 if (accepted) claim(mc, shown);
             }, ComponentHelper.literal("Claim reward code?"),
                     ComponentHelper.literal("The server asks you to claim the code \"" + shown
-                            + "\" with your Minecraft account. Only confirm a code you asked for.")));
+                            + "\" with your Minecraft account. Only confirm a code you asked for.")) {
+                /** Also runs when something else replaces the prompt (disconnect, another screen), so it cannot stay stuck. */
+                @Override
+                public void removed() {
+                    PROMPT_OPEN.set(false);
+                    super.removed();
+                }
+            });
         });
     }
 

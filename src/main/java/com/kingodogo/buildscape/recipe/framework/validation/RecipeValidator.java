@@ -36,7 +36,11 @@ public class RecipeValidator {
     public boolean validateCompiled(RecipeIR.CompiledRecipe recipe) {
         String reason = invalidReason(recipe);
         if (reason == null) return true;
-        BuildscapeCommon.LOGGER.warn("BDRE: Dropped recipe {}: {}", recipe.id(), reason);
+        if (reason.startsWith("result is a retired id:") || reason.startsWith("result resolves to air:")) {
+            BuildscapeCommon.LOGGER.debug("BDRE: Dropped recipe {}: {}", recipe.id(), reason);
+        } else {
+            BuildscapeCommon.LOGGER.warn("BDRE: Dropped recipe {}: {}", recipe.id(), reason);
+        }
         return false;
     }
 

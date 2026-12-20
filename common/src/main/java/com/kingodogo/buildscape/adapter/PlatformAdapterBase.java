@@ -1718,6 +1718,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean breaksDecoratedPot(ItemStack tool) {
+        return tool.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS);
+    }
+
+    @Override
     public void applyNauseaEffect(LivingEntity entity, int durationTicks, int amplifier) {
         if (entity != null) {
             entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, durationTicks, amplifier, true, true));

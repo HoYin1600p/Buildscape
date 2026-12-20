@@ -1432,6 +1432,11 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isFestiveStocking()) {
             return new FestiveStockingBlock(props) {
                 @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+                @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, hand, hit);
                 }

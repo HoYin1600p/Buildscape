@@ -73,15 +73,32 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             exit 1
         fi
         tip=$(remote_tip "$mod" "$target")
+        # Back on the canonical commit: nothing to push, but a companion branch still on the remote
+        # may be stale, even one already at that same commit. This runs before the up-to-date check so
+        # that case is reported too. The hook never deletes remote branches; when every companion
+        # commit is already in the canonical commit it prints the command to delete it, otherwise only
+        # a warning.
+        if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
+            if [ -n "$tip" ]; then
+                if ! git -C "$mod" cat-file -e "${tip}^{commit}" 2>/dev/null; then
+                    git -C "$mod" fetch -q "$remote" "refs/heads/$target" </dev/null 2>/dev/null || true
+                fi
+                if git -C "$mod" merge-base --is-ancestor "$tip" "$sha" 2>/dev/null; then
+                    echo "[pre-push] Warning: $mod is back on its canonical $canonical commit ($sha), but $remote still has the stale companion branch $target at $tip." >&2
+                    echo "[pre-push] Every commit on $target is already in $canonical. If it is no longer needed, delete it yourself with:" >&2
+                    echo "[pre-push]     git -C \"$mod\" push \"$remote\" --delete \"$target\"" >&2
+                else
+                    echo "[pre-push] Warning: $mod is back on its canonical $canonical commit ($sha), but $remote still has the companion branch $target at $tip, which has commits that are not on $canonical (or could not be checked). Not suggesting deletion; check it by hand." >&2
+                fi
+            fi
+            continue
+        fi
         if [ "$sha" = "$tip" ]; then
             continue
         fi
         # Never rewind a remote branch that is already ahead of the recorded commit.
         if [ -n "$tip" ] && git -C "$mod" fetch -q "$remote" "refs/heads/$target" </dev/null 2>/dev/null \
                 && git -C "$mod" merge-base --is-ancestor "$sha" "$tip" 2>/dev/null; then
-            continue
-        fi
-        if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
             continue
         fi
         echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"

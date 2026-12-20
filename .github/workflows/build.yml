@@ -2,16 +2,16 @@ name: build
 
 on:
   pull_request:
-    branches: [ main, 'dev/**', 'backport_*' ]
+    branches: [ main, 'dev/**', 'backport_*', '!shared', '!versions/**', '!**-shared', '!**-v[0-9]*' ]
   push:
-    branches: [ main, 'dev/**', 'backport_*' ]
+    branches: [ main, 'dev/**', 'backport_*', '!shared', '!versions/**', '!**-shared', '!**-v[0-9]*' ]
     paths-ignore:
       - '**.md'
       - 'docs/**'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 concurrency:
@@ -31,11 +31,15 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
-            OPEN_PRS=$(gh pr list --repo "${{ github.repository }}" --head "${{ github.ref_name }}" --state open --json number --jq 'length' 2>/dev/null || echo "0")
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF" != "refs/heads/main" ]; then
+            OPEN_PRS=$(gh pr list --repo "$REPO" --head "$REF_NAME" --state open --json number --jq 'length' 2>/dev/null || echo "0")
             if [ "${OPEN_PRS:-0}" -gt 0 ]; then
-              echo "Open PR already exists for branch '${{ github.ref_name }}'; skipping duplicate push build."
+              echo "Open PR already exists for branch '$REF_NAME'; skipping duplicate push build."
               echo "should_run=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -83,6 +87,7 @@ jobs:
           - minecraft: '26.4'
             tasks: ':fabric:26.4:assemble'
             java: 25
+            upcoming: true
 
     steps:
       - name: Checkout Repository
@@ -90,23 +95,29 @@ jobs:
         with:
           fetch-depth: 1
           submodules: false
+          persist-credentials: false
 
       - name: Initialize Target Submodules
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_MC: ${{ matrix.minecraft }}
         run: |
+          cleanup_git_token() {
+            git config --global --unset-all "url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" 2>/dev/null || true
+          }
+          trap cleanup_git_token EXIT
           if [ -n "${GH_TOKEN:-}" ]; then
             git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
           if [ -f .gitmodules ]; then
             git submodule sync --recursive
             for attempt in 1 2 3 4; do
-              if git submodule update --init --depth 1 shared "versions/${{ matrix.minecraft }}"; then
+              if git submodule update --init --depth 1 shared "versions/${TARGET_MC}"; then
                 break
               fi
               echo "Submodule update attempt $attempt failed; retrying..."
               if [ "$attempt" -eq 4 ]; then
-                for mod in shared "versions/${{ matrix.minecraft }}"; do
+                for mod in shared "versions/${TARGET_MC}"; do
                   rm -rf "$mod"
                   branch=$(git config -f .gitmodules "submodule.${mod}.branch")
                   sha=$(git ls-tree HEAD "$mod" | awk '{print $3}')
@@ -135,13 +146,22 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build Targets
+        env:
+          REF: ${{ github.ref }}
+          RUN_NUMBER: ${{ github.run_number }}
+          GRADLE_TASKS: ${{ matrix.tasks }}
         run: |
+          suffix_flag=""
+          if [ "$REF" != "refs/heads/main" ]; then
+            suffix_flag="-Pbuildscape.versionSuffix=dev.${RUN_NUMBER}"
+          fi
           for attempt in 1 2 3; do
             extra_flags=""
             if [ "$attempt" -gt 1 ]; then
               extra_flags="--refresh-dependencies"
             fi
-            if ./gradlew ${{ matrix.tasks }} $extra_flags --parallel --no-daemon --console=plain; then
+            # shellcheck disable=SC2086
+            if ./gradlew $GRADLE_TASKS $suffix_flag $extra_flags --parallel --no-daemon --console=plain; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -155,7 +175,7 @@ jobs:
       - name: Upload Target Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: "buildscape-${{ matrix.minecraft }}"
+          name: ${{ matrix.upcoming && format('buildscape-upcoming-{0}', matrix.minecraft) || format('buildscape-{0}', matrix.minecraft) }}
           path: |
             build/${{ matrix.minecraft }}/*/libs/*.jar
             !build/${{ matrix.minecraft }}/*/libs/*-dev.jar
@@ -165,6 +185,8 @@ jobs:
   dev-release:
     name: Publish Dev Pre-release
     needs: [check, build]
+    permissions:
+      contents: write
     if: >
       success() &&
       needs.check.outputs.should_run == 'true' &&
@@ -182,6 +204,7 @@ jobs:
         with:
           fetch-depth: 1
           submodules: false
+          persist-credentials: false
 
       - name: Download Built Jars
         uses: actions/download-artifact@v4
@@ -194,7 +217,16 @@ jobs:
         id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_NUMBER: ${{ github.run_number }}
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          REPO_SLUG: ${{ github.repository }}
         run: |
+          cleanup_git_token() {
+            git config --global --unset-all "url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" 2>/dev/null || true
+          }
+          trap cleanup_git_token EXIT
           if [ -n "${GH_TOKEN:-}" ]; then
             git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
@@ -217,14 +249,17 @@ jobs:
             fi
           done
           MOD_VER=$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d '\r\n[:space:]')
-          EFFECTIVE_VER="${MOD_VER}-dev.${{ github.run_number }}"
+          EFFECTIVE_VER="${MOD_VER}-dev.${RUN_NUMBER}"
           TAG_NAME="v${EFFECTIVE_VER}"
           RELEASE_TITLE="[ Dev Build ${EFFECTIVE_VER} ]"
 
           mkdir -p release-jars
           find raw-jars -type f -name "*.jar" | while read -r f; do
             base=$(basename "$f" .jar)
-            cp "$f" "release-jars/${base}-dev.${{ github.run_number }}.jar"
+            case "$base" in
+              *"-dev.${RUN_NUMBER}") cp "$f" "release-jars/${base}.jar" ;;
+              *) cp "$f" "release-jars/${base}-dev.${RUN_NUMBER}.jar" ;;
+            esac
           done
 
           ls -la release-jars/
@@ -240,8 +275,6 @@ jobs:
           echo "release_title=$RELEASE_TITLE" >> "$GITHUB_OUTPUT"
 
           TAG_NAME="$TAG_NAME" EFFECTIVE_VER="$EFFECTIVE_VER" JAR_COUNT="$JAR_COUNT" \
-          BRANCH_NAME="${{ github.head_ref || github.ref_name }}" COMMIT_SHA="${{ github.event.pull_request.head.sha || github.sha }}" \
-          REPO_URL="${{ github.server_url }}/${{ github.repository }}" REPO_SLUG="${{ github.repository }}" \
           python3 - << 'EOF'
           import os, subprocess
 

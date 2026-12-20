@@ -101,6 +101,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
                 && git -C "$mod" merge-base --is-ancestor "$sha" "$tip" 2>/dev/null; then
             continue
         fi
+        # Do not auto-push submodule commits straight to canonical branches on main/master
+        # before the root push lands; require explicit opt-in or manual push first.
+        if [ "$target" = "$canonical" ] && [ "${BUILDSCAPE_ALLOW_CANONICAL_AUTOPUSH:-0}" != "1" ]; then
+            if on_remote "$mod" "$sha"; then
+                continue
+            fi
+            echo "[pre-push] Error: $mod commit $sha is not yet on canonical $remote/$canonical." >&2
+            echo "[pre-push] Push it explicitly first (or set BUILDSCAPE_ALLOW_CANONICAL_AUTOPUSH=1):" >&2
+            echo "[pre-push]     git -C \"$mod\" push \"$remote\" \"$sha:refs/heads/$canonical\"" >&2
+            exit 1
+        fi
         echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
         if ! git -C "$mod" push "$remote" "$sha:refs/heads/$target" </dev/null; then
             if on_remote "$mod" "$sha"; then
@@ -124,10 +135,19 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             py="python"
         fi
         if [ -n "$py" ]; then
-            open_pr=$(gh pr list --head "$root_branch" --state open --json number --jq '.[0].number' </dev/null 2>/dev/null || true)
+            repo_arg=""
+            remote_url=$(git remote get-url "$remote" 2>/dev/null || true)
+            repo_slug=$(printf '%s\n' "$remote_url" | sed -nE 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#p')
+            if [ -n "$repo_slug" ]; then
+                open_pr=$(gh pr list --repo "$repo_slug" --head "$root_branch" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty' </dev/null || true)
+                repo_arg="--repo $repo_slug"
+            else
+                open_pr=$(gh pr list --head "$root_branch" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty' </dev/null || true)
+            fi
             if [ -n "$open_pr" ]; then
-                "$py" scripts/sync-companion-prs.py --pr "$open_pr" --branch "$root_branch" --quiet </dev/null \
-                    || echo "[pre-push] Warning: companion PR sync skipped." >&2
+                # shellcheck disable=SC2086
+                "$py" scripts/sync-companion-prs.py --pr "$open_pr" --branch "$root_branch" --remote "$remote" --local-diff $repo_arg --quiet </dev/null \
+                    || echo "[pre-push] Warning: companion PR sync failed for #$open_pr (run scripts/sync-companion-prs.py manually)." >&2
             fi
         fi
     fi

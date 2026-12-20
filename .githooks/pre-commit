@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Auto-commit dirty submodules and stage updated gitlinks before root commit.
+# Stage updated gitlinks for submodules whose HEAD moved relative to root HEAD.
+# Never run 'git add -A' or auto-commit untracked/unstaged submodule files.
 set -e
 
 [ -f .gitmodules ] || exit 0
@@ -10,17 +11,19 @@ PARENT_INDEX="${GIT_INDEX_FILE:-}"
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
 
 for mod in $(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}'); do
-    [ -d "$mod" ] || continue
-    if [ -n "$(git -C "$mod" status --porcelain 2>/dev/null)" ]; then
-        echo "[pre-commit] Auto-committing changes in submodule $mod..."
-        git -C "$mod" add -A
-        if ! git -C "$mod" diff --cached --quiet; then
-            git -C "$mod" commit -m "Update $mod"
-            if [ -n "$PARENT_INDEX" ]; then
-                GIT_INDEX_FILE="$PARENT_INDEX" git add "$mod"
-            else
-                git add "$mod"
-            fi
+    [ -d "$mod/.git" ] || [ -f "$mod/.git" ] || continue
+    if ! git -C "$mod" diff --cached --quiet; then
+        echo "[pre-commit] Note: submodule $mod has staged changes; commit them inside $mod first if intended." >&2
+    elif [ -n "$(git -C "$mod" status --porcelain 2>/dev/null)" ]; then
+        echo "[pre-commit] Note: submodule $mod has unstaged/untracked changes; leaving them untouched." >&2
+    fi
+    recorded=$(git ls-tree HEAD -- "$mod" | awk '$2 == "commit" {print $3}')
+    actual=$(git -C "$mod" rev-parse HEAD 2>/dev/null || true)
+    if [ -n "$recorded" ] && [ -n "$actual" ] && [ "$recorded" != "$actual" ]; then
+        if [ -n "$PARENT_INDEX" ]; then
+            GIT_INDEX_FILE="$PARENT_INDEX" git add "$mod"
+        else
+            git add "$mod"
         fi
     fi
 done

@@ -56,22 +56,11 @@ def resolveJdkHome(String majorVersion, Properties localProps) {
     return found ? found.absolutePath : null
 }
 
-def isLegacyForge6(Properties pins, String loader) {
-    if (loader != 'forge') return false
-    def fg = pins.getProperty('forge.gradle', '')
-    def plugin = pins.getProperty('forge.plugin', '')
-    return plugin != 'xyz.wagyourtail.unimined' && fg.startsWith('6.')
-}
-
-def resolveDaemonJvmVersion(Properties pins, String loader) {
-    return isLegacyForge6(pins, loader) ? '21' : '25'
-}
-
 def configureJavaHome(Exec task, String mc, String loader = 'fabric') {
     def localProps = loadPropertiesFile(file('local.properties'))
     def pins = loadPropertiesFile(file("shared/properties/${mc}.properties"))
     def mcRelease = pins.getProperty('java.release') ?: '21'
-    def daemonVersion = resolveDaemonJvmVersion(pins, loader)
+    def daemonVersion = '25'
     ['17', '21', '25'].each { ver ->
         def home = resolveJdkHome(ver, localProps)
         if (home) {
@@ -114,9 +103,8 @@ def prepareTargetRoot(File rootDir, String mc, String loader) {
         new File(targetDir, 'gradlew').setExecutable(true)
     }
 
-    def pins = loadPropertiesFile(new File(rootDir, "shared/properties/${mc}.properties"))
-    def gradleVer = isLegacyForge6(pins, loader) ? '8.10.2' : '9.6.0'
-    def daemonJvm = resolveDaemonJvmVersion(pins, loader)
+    def gradleVer = '9.6.0'
+    def daemonJvm = '25'
     new File(wrapperDir, 'gradle-wrapper.properties').text = """distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 distributionUrl=https\\://services.gradle.org/distributions/gradle-${gradleVer}-bin.zip
@@ -147,10 +135,6 @@ tasks.register('buildTarget', Exec) {
     }
 }
 
-tasks.named('build') {
-    dependsOn 'buildTarget'
-}
-
 tasks.register('cleanTarget', Exec) {
     def mc = project.findProperty('mc') ?: '1.20.1'
     def loader = project.findProperty('loader') ?: 'fabric'
@@ -158,10 +142,6 @@ tasks.register('cleanTarget', Exec) {
     doFirst {
         commandLine executeTarget(project, mc, loader, 'clean')
     }
-}
-
-tasks.named('clean') {
-    dependsOn 'cleanTarget'
 }
 
 tasks.register('runClient', Exec) {
@@ -244,6 +224,8 @@ tasks.register('collectModJars', Copy) {
 tasks.register('buildAll') {
     group = 'build'
     description = 'Assembles all available mod targets and collects jars into build/libs'
-    dependsOn subprojects.findAll { it.path != ':neoforge:26.4' }.collect { "${it.path}:assemble" }
+    dependsOn {
+        subprojects.findAll { it.parent != rootProject && it.tasks.findByName('assemble') != null }.collect { "${it.path}:assemble" }
+    }
     finalizedBy 'collectModJars'
 }

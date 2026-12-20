@@ -9,10 +9,20 @@
 root_branch=$(git symbolic-ref --short HEAD 2>/dev/null || true)
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
 git submodule sync --recursive >/dev/null 2>&1 || true
-if ! git submodule update --init --recursive; then
+if ! git submodule update --init --checkout --recursive; then
     echo "[post-checkout] Warning: git submodule update failed; leaving submodule branches untouched." >&2
     exit 0
 fi
+
+# Warn if any submodule HEAD differs from the gitlink recorded in root HEAD.
+for mod in $(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}'); do
+    [ -d "$mod/.git" ] || [ -f "$mod/.git" ] || continue
+    recorded=$(git ls-tree HEAD -- "$mod" | awk '$2 == "commit" {print $3}')
+    actual=$(git -C "$mod" rev-parse HEAD 2>/dev/null || true)
+    if [ -n "$recorded" ] && [ -n "$actual" ] && [ "$recorded" != "$actual" ]; then
+        echo "[post-checkout] Warning: $mod is at $actual, but HEAD records $recorded." >&2
+    fi
+done
 
 case "$root_branch" in
     ""|main|master)

@@ -145,6 +145,11 @@ public final class PlayerUnlockManager {
             return apiVerified;
         }
 
+        /** This state after a positive API refusal: no normal unlocks, verified, DEV fields unchanged. */
+        PlayerUnlockState refusedByApi() {
+            return new PlayerUnlockState(Set.of(), devUnlocks, isDev, updatedAt, clientReported, true);
+        }
+
         public Set<String> getUnlocks() {
             return unlocks;
         }
@@ -495,6 +500,24 @@ public final class PlayerUnlockManager {
         });
     }
 
+    /**
+     * The API answered for the player but refused (a 4xx other than 429, or ok:false): verified state with no normal
+     * unlocks, so normal rewards are gated. DEV fields stay as they were, so DEV gating does not change.
+     */
+    private static void onApiRefused(MinecraftServer server, UUID uuid, String errorCode) {
+        if (server == null || !server.isRunning()) return;
+        server.execute(() -> {
+            ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+            if (live == null) return;
+            PlayerUnlockState refused = getServerState(uuid, server).refusedByApi();
+            SERVER_STATES.put(uuid, refused);
+            AWAITING_CLIENT_REPORT.remove(uuid);
+            BuildscapeCommon.LOGGER.debug("Rewards API refused the unlocks request for {} ({}); normal rewards stay locked",
+                    uuid, errorCode);
+            sendState(live, refused, true, false);
+        });
+    }
+
     public static void refreshServerPlayerAsync(ServerPlayer player) {
         refreshServerPlayerAsync(player, true);
     }
@@ -512,6 +535,11 @@ public final class PlayerUnlockManager {
         }
 
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
+            if (result != null && !result.ok() && !result.isOutage()) {
+                // A 4xx or ok:false is an answer, not an outage: no normal unlocks, and the player is gated.
+                onApiRefused(server, uuid, result.errorCode());
+                return;
+            }
             if (result == null || !result.ok()) {
                 onApiFetchFailed(server, uuid);
                 return;

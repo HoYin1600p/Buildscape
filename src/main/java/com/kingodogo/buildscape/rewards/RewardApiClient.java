@@ -68,7 +68,23 @@ public final class RewardApiClient {
             String stateVersion,
             String errorCode,
             String errorMessage
-    ) {}
+    ) {
+        /**
+         * True when the API gave no answer for the player: a network failure, a 5xx (or other non-answer) status or
+         * a 429 rate limit. Any other failure (a 4xx, ok:false, a refused request) is a positive answer.
+         */
+        public boolean isOutage() {
+            return !ok && (ERROR_OFFLINE.equals(errorCode) || ERROR_UNAVAILABLE.equals(errorCode)
+                    || ERROR_RATE_LIMITED.equals(errorCode));
+        }
+    }
+
+    /** No connection or no response at all. */
+    public static final String ERROR_OFFLINE = "OFFLINE";
+    /** A 5xx, an unexpected non-4xx status or an unreadable 2xx body. */
+    public static final String ERROR_UNAVAILABLE = "UNAVAILABLE";
+    /** HTTP 429. */
+    public static final String ERROR_RATE_LIMITED = "RATE_LIMITED";
 
     private static String resolveBaseUrl() {
         String override = System.getProperty("buildscape.codes.apiUrl");
@@ -213,12 +229,20 @@ public final class RewardApiClient {
                         String stateVersion = getString(obj, "stateVersion");
                         return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null);
                     }
+                    int status = res.statusCode();
+                    boolean positiveAnswer = (status >= 400 && status < 500 && status != 429)
+                            || (status >= 200 && status < 300 && obj != null);
+                    if (!positiveAnswer) {
+                        String code = status == 429 ? ERROR_RATE_LIMITED : ERROR_UNAVAILABLE;
+                        return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
+                                code, getString(obj, "error"));
+                    }
                     return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
                             getString(obj, "code"), getString(obj, "error"));
                 })
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "OFFLINE", ex.getMessage());
+                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, ERROR_OFFLINE, ex.getMessage());
                 });
     }
 

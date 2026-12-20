@@ -240,8 +240,11 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
         modBlockEntities.put("glass_jar_block_entity", ModBlockEntities.GLASS_JAR_TYPE);
         modBlockEntities.put("builders_workbench", ModBlockEntities.BUILDERS_WORKBENCH_TYPE);
         if (!clusterTypes.isEmpty()) {
-            modBlockEntities.put("copper_chest", clusterTypes.get("copper_chest"));
-            modBlockEntities.put("potent_sulfur", clusterTypes.get("potent_sulfur"));
+            for (Map.Entry<String, BlockEntityType<?>> entry : clusterTypes.entrySet()) {
+                if (entry.getValue() != null && !modBlockEntities.containsKey(entry.getKey())) {
+                    modBlockEntities.put(entry.getKey(), entry.getValue());
+                }
+            }
         }
         modBlockEntities.put("shelf", ModBlockEntities.SHELF_TYPE);
         modBlockEntities.put("trophy_block_entity", ModBlockEntities.TROPHY_TYPE);

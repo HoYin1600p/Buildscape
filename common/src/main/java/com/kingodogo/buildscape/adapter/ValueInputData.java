@@ -49,7 +49,7 @@ public class ValueInputData implements IBlockEntityReadData {
         var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
                 net.minecraft.util.datafix.fixes.References.ITEM_STACK,
                 new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                2975, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
+                3465, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         return ItemStack.CODEC.parse(input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
                 fixed.getValue()).result().orElse(ItemStack.EMPTY);
     }

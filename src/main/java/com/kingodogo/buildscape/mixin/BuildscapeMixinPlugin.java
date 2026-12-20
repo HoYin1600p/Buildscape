@@ -102,7 +102,8 @@ public final class BuildscapeMixinPlugin implements IMixinConfigPlugin {
     }
 
     /**
-     * Classifies a Minecraft version string ("1.20.1", "1.21.4-rc1", "26.2", "25w14a") as 1.19.3 or newer.
+     * Classifies a Minecraft version string ("1.20.1", "1.21.4-rc1", "26.2") as 1.19.3 or newer.
+     * Snapshot names such as "25w14a" are not understood (null), so the caller falls back to the class lookup.
      *
      * @return null when the string cannot be understood
      */

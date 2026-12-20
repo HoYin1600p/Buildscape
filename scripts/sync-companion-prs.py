@@ -8,12 +8,21 @@ with a developer's normal gh session (either manually or from .githooks/pre-push
 import argparse
 import json
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404: invokes allowlisted git and gh CLIs without a shell
 import sys
 
 
+ALLOWED_BINARIES = {"git", "gh"}
+
+
 def run_cmd(cmd, check=True):
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    if not cmd or cmd[0] not in ALLOWED_BINARIES:
+        raise RuntimeError(f"Refusing to run disallowed command: {cmd[0] if cmd else ''!r}")
+    binary = shutil.which(cmd[0])
+    if not binary:
+        raise RuntimeError(f"Required executable not found on PATH: {cmd[0]}")
+    res = subprocess.run([binary, *cmd[1:]], check=False, shell=False, capture_output=True, text=True, encoding="utf-8")  # nosec B603
     if check and res.returncode != 0:
         detail = res.stderr.strip() or res.stdout.strip()
         raise RuntimeError(f"{' '.join(cmd)} failed: {detail}")

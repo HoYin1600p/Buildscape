@@ -9,11 +9,6 @@ on:
       - '**-shared'
       - '**-v[0-9]*'
   workflow_dispatch:
-    inputs:
-      pr_number:
-        description: 'Root PR number to sync companion PRs for'
-        required: true
-        type: string
 
 permissions:
   contents: write
@@ -34,7 +29,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SUBMODULE_PR_TOKEN || secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
-          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_ACTION: ${{ github.event.action }}
@@ -149,23 +143,6 @@ jobs:
               data = gh_json(["api", f"repos/{REPO}/compare/{base_branch}...{head_branch}"])
               return int(data.get("ahead_by", 0)) if data else 0
 
-          if EVENT_NAME == "workflow_dispatch":
-              dispatched_pr = os.environ.get("INPUT_PR_NUMBER", "").strip()
-              if not dispatched_pr.isdigit():
-                  raise RuntimeError(f"Invalid pr_number input: {dispatched_pr!r}")
-              pr_data = gh_json(["api", f"repos/{REPO}/pulls/{dispatched_pr}"])
-              PR_NUMBER = str(pr_data["number"])
-              PR_TITLE = pr_data["title"]
-              HEAD_REF = pr_data["head"]["ref"]
-              HEAD_SHA = pr_data["head"]["sha"]
-              BASE_REF = pr_data["base"]["ref"]
-              BASE_SHA = pr_data["base"]["sha"]
-              ACTION = "synchronize"
-              MERGED = False
-
-          # Make sure the PR head commit is present (squash merges and deleted head branches).
-          run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
-
           def close_removed_companions(active_mods):
               closed_notes = []
               active_set = set(active_mods)
@@ -186,12 +163,12 @@ jobs:
                       closed_notes.append(f"- `{mod}`: closed stale companion #{num} (removed from #{PR_NUMBER} diff)")
               return closed_notes
 
-          if ACTION in ("opened", "synchronize"):
+          def sync_open_or_updated_pr():
               mods = changed_submodules()
               stale_notes = close_removed_companions(mods) if ACTION == "synchronize" else []
               if not mods and not stale_notes:
-                  print("No changed submodules in this PR.")
-                  sys.exit(0)
+                  print(f"No changed submodules in #{PR_NUMBER}.")
+                  return
               lines = [f"### Companion Submodule PRs for #{PR_NUMBER}", ""]
               lines.extend(stale_notes)
               needs_manual_note = False
@@ -240,6 +217,34 @@ jobs:
                       "- Or enable `Settings -> Actions -> General -> Workflow permissions -> Allow GitHub Actions to create and approve pull requests`.",
                   ])
               upsert_root_comment("\n".join(lines))
+
+          if EVENT_NAME == "workflow_dispatch":
+              open_root_prs = gh_json([
+                  "pr", "list", "--repo", REPO, "--state", "open",
+                  "--json", "number,title,headRefName,baseRefName",
+              ]) or []
+              for pr_item in open_root_prs:
+                  base_name = pr_item["baseRefName"]
+                  if base_name in ("shared",) or base_name.startswith("versions/") or base_name.endswith("-shared") or re.search(r"-v[0-9]", base_name):
+                      continue
+                  pr_data = gh_json(["api", f"repos/{REPO}/pulls/{pr_item['number']}"])
+                  PR_NUMBER = str(pr_data["number"])
+                  PR_TITLE = pr_data["title"]
+                  HEAD_REF = pr_data["head"]["ref"]
+                  HEAD_SHA = pr_data["head"]["sha"]
+                  BASE_REF = pr_data["base"]["ref"]
+                  BASE_SHA = pr_data["base"]["sha"]
+                  ACTION = "synchronize"
+                  MERGED = False
+                  run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
+                  sync_open_or_updated_pr()
+              sys.exit(0)
+
+          # Make sure the PR head commit is present (squash merges and deleted head branches).
+          run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{PR_NUMBER}/head"], check=False)
+
+          if ACTION in ("opened", "synchronize"):
+              sync_open_or_updated_pr()
 
           elif ACTION == "closed":
               mods = changed_submodules()

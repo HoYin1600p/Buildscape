@@ -43,6 +43,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * The cache carries a per-install checksum that only detects corrupted or copied cache files; it is not tamper-proof.
  * Clients keep their own copy of their account's normal unlocks (rewards_client_unlocks_cache.json); a server that
  * cannot reach the API and has no record of a player uses that copy, unverified and never for DEV access.
+ * A normal reward is refused only when the rewards API has answered for the player in this session without it; while
+ * the API is down or has not answered, the server does not block normal rewards and the client shows its own cached
+ * unlocks. DEV gating does not depend on this.
  */
 public final class PlayerUnlockManager {
 
@@ -65,11 +68,15 @@ public final class PlayerUnlockManager {
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
     /** Players asked to report their client cache because the API failed and this server has no record of them. */
     private static final Set<UUID> AWAITING_CLIENT_REPORT = ConcurrentHashMap.newKeySet();
-    private static final Set<UUID> API_RETRY_SCHEDULED = ConcurrentHashMap.newKeySet();
+    /** Pending API retry per player, keyed to the token of the failed fetch that scheduled it. */
+    private static final Map<UUID, Long> API_RETRY_SCHEDULED = new ConcurrentHashMap<>();
+    /** Ties each async API callback to the fetch (and so the connection) that started it. */
+    private static final FetchGenerations FETCH_GENERATIONS = new FetchGenerations();
     private static final Object CACHE_LOCK = new Object();
     private static final long VERSION_CHECK_INTERVAL_MS = 20_000L;
     private static volatile PlayerUnlockState clientState = PlayerUnlockState.EMPTY;
-    private static volatile String lastKnownStateVersion;
+    /** The last rewards-API stateVersion this client knows. */
+    private static final StateVersionTracker STATE_VERSION = new StateVersionTracker();
     private static volatile long lastVersionCheckMs;
     private static final java.util.concurrent.atomic.AtomicBoolean VERSION_CHECK_IN_FLIGHT =
             new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -84,40 +91,85 @@ public final class PlayerUnlockManager {
         private final boolean isDev;
         private final long updatedAt;
         private final boolean clientReported;
+        private final boolean apiVerified;
+        private final boolean refused;
 
         public PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt) {
-            this(unlocks, devUnlocks, isDev, updatedAt, false);
+            this(unlocks, devUnlocks, isDev, updatedAt, false, false);
         }
 
         private PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt,
-                                  boolean clientReported) {
+                                  boolean clientReported, boolean apiVerified) {
+            this(unlocks, devUnlocks, isDev, updatedAt, clientReported, apiVerified, false);
+        }
+
+        private PlayerUnlockState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, long updatedAt,
+                                  boolean clientReported, boolean apiVerified, boolean refused) {
             this.unlocks = Collections.unmodifiableSet(normalizeSet(unlocks));
             this.devUnlocks = Collections.unmodifiableSet(normalizeSet(devUnlocks));
             this.isDev = isDev;
             this.updatedAt = updatedAt;
             this.clientReported = clientReported;
+            this.apiVerified = apiVerified;
+            this.refused = refused;
+        }
+
+        /** State taken from a rewards-API answer received in this session. */
+        public static PlayerUnlockState fromApi(Set<String> unlocks, Set<String> devUnlocks, boolean isDev,
+                                                long updatedAt) {
+            return new PlayerUnlockState(unlocks, devUnlocks, isDev, updatedAt, false, true);
         }
 
         /**
          * Unverified state taken from the client's local cache while the API is unreachable. It carries normal
-         * reward unlocks only: DEV access (isDev, devUnlocks) is never taken from a client.
+         * reward unlocks only, never isDev or devUnlocks. Like any state without an API answer it is
+         * {@link #isClientReported() client-reported}, so {@link #hasDevUnlock} still lets a core-dev UUID through,
+         * the same offline fallback a core dev gets when there is no state at all.
          */
         public static PlayerUnlockState fromClientReport(Collection<String> unlocks, long updatedAt) {
+            return new PlayerUnlockState(namedUnlocksOnly(unlocks), Set.of(), false, updatedAt, true, false);
+        }
+
+        /** Wildcards would unlock rewards the player never claimed; only named unlocks carry over. */
+        private static Set<String> namedUnlocksOnly(Collection<String> unlocks) {
             Set<String> kept = new LinkedHashSet<>();
             if (unlocks != null) {
                 for (String id : unlocks) {
-                    // Wildcards would unlock rewards the player never claimed; only named unlocks carry over.
                     if (id != null && !"all".equalsIgnoreCase(id.trim()) && !"*".equals(id.trim())) {
                         kept.add(id);
                     }
                 }
             }
-            return new PlayerUnlockState(kept, Set.of(), false, updatedAt, true);
+            return kept;
         }
 
-        /** True when this state came from a client report rather than the API or this server's own cache. */
+        /**
+         * True when this state was not built from a rewards-API answer or this server's own cache: a client report
+         * on the server, or on the client any state built while the server had no API answer for it.
+         */
         public boolean isClientReported() {
             return clientReported;
+        }
+
+        /** True when this state comes from a rewards-API answer received in this session. */
+        public boolean isApiVerified() {
+            return apiVerified;
+        }
+
+        /**
+         * This state after a positive API refusal: no normal unlocks, verified and never client-reported, so a later
+         * client report cannot replace it. isDev and devUnlocks are kept for DEV-only rewards ({@link #hasDevUnlock}),
+         * but no longer satisfy normal rewards ({@link #hasUnlock}). {@code keepCoreDevFallback} keeps the core-dev
+         * offline fallback of {@link #hasDevUnlock} (it stores updatedAt 0, which that check accepts).
+         */
+        PlayerUnlockState refusedByApi(boolean keepCoreDevFallback) {
+            return new PlayerUnlockState(Set.of(), devUnlocks, isDev, keepCoreDevFallback ? 0L : updatedAt,
+                    false, true, true);
+        }
+
+        /** True when this state records an explicit rewards-API refusal. */
+        public boolean isRefused() {
+            return refused;
         }
 
         public Set<String> getUnlocks() {
@@ -143,13 +195,22 @@ public final class PlayerUnlockManager {
 
         public boolean hasUnlock(String unlockId) {
             if (unlockId == null) return false;
-            if (hasAllUnlockTag()) return true;
             String key = unlockId.trim().toLowerCase(Locale.ROOT);
+            if (refused) {
+                // After an explicit API refusal only normal unlocks count; DEV unlocks and their wildcards do not.
+                return unlocks.contains("all") || unlocks.contains("*") || unlocks.contains(key);
+            }
+            if (hasAllUnlockTag()) return true;
             return unlocks.contains(key) || devUnlocks.contains(key);
         }
 
+        /** True when {@link #hasDevUnlock} lets a core-dev UUID through: no API answer or cache record, or a report. */
+        public boolean usesCoreDevFallback() {
+            return updatedAt == 0L || clientReported;
+        }
+
         public boolean hasDevUnlock(String unlockId, UUID uuid) {
-            if ((updatedAt == 0L || clientReported) && RewardRegistry.isCoreDev(uuid)) {
+            if (usesCoreDevFallback() && RewardRegistry.isCoreDev(uuid)) {
                 return true;
             }
             if (!isDev) return false;
@@ -167,9 +228,15 @@ public final class PlayerUnlockManager {
     }
 
     public static void noteRemoteStateVersion(String version) {
-        if (version != null && !version.isBlank()) {
-            lastKnownStateVersion = version.trim();
-        }
+        STATE_VERSION.note(version);
+    }
+
+    /**
+     * Records {@code version} only when none is known yet, so an older answer never replaces a newer one. The check
+     * and the write hold the same lock as {@link #noteRemoteStateVersion}, so a concurrent newer write is not lost.
+     */
+    public static void noteRemoteStateVersionIfUnknown(String version) {
+        STATE_VERSION.noteIfUnknown(version);
     }
 
     private static final long UI_VERSION_CHECK_INTERVAL_MS = 2_000L;
@@ -198,7 +265,7 @@ public final class PlayerUnlockManager {
             try {
                 if (ex == null && remoteVersion != null && !remoteVersion.isBlank()) {
                     String trimmed = remoteVersion.trim();
-                    String prev = lastKnownStateVersion;
+                    String prev = STATE_VERSION.get();
                     // Only one poll-triggered refresh at a time, so an older slow answer cannot overwrite newer state.
                     if ((prev == null || !prev.equals(trimmed)) && POLL_REFRESH_IN_FLIGHT.compareAndSet(false, true)) {
                         // Remember the new version only once /unlocks succeeded, so a failed refresh is retried
@@ -210,7 +277,7 @@ public final class PlayerUnlockManager {
                                     .whenComplete((outcome, refreshEx) -> {
                                         try {
                                             if (refreshEx == null && outcome != null && outcome.success()) {
-                                                String stored = lastKnownStateVersion;
+                                                String stored = STATE_VERSION.get();
                                                 if (stored == null || stored.equals(prev)) {
                                                     noteRemoteStateVersion(trimmed);
                                                 }
@@ -231,13 +298,39 @@ public final class PlayerUnlockManager {
         });
     }
 
-    public static void updateClientState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
+    /**
+     * Applies unlock state on the client. {@code fromApi} is true when the state comes from a rewards-API answer
+     * (this client's own, or one the server just fetched). Otherwise the server has no API answer for the player
+     * (API down, unreachable or not answered yet): the state is then marked client-reported, like a client report on
+     * the server, and this account's own cached unlocks are added to it, so a player who did unlock a reward keeps
+     * it during an outage.
+     */
+    public static void updateClientState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, boolean fromApi) {
         PlayerUnlockState prev = clientState;
-        PlayerUnlockState next = new PlayerUnlockState(unlocks, devUnlocks, isDev, System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        PlayerUnlockState next;
+        if (fromApi) {
+            next = PlayerUnlockState.fromApi(unlocks, devUnlocks, isDev, now);
+        } else {
+            Set<String> shown = new LinkedHashSet<>();
+            if (unlocks != null) shown.addAll(unlocks);
+            UUID account = parseUuid(Services.PLATFORM.getCurrentUserUuid());
+            if (account != null) {
+                shown.addAll(PlayerUnlockState.namedUnlocksOnly(getClientCachedUnlocks(account)));
+            }
+            // The packet cannot tell a state from the server's own disk record apart from one with no record, so
+            // all of these are client-reported here, and hasDevUnlock lets a core-dev account see every DEV id as
+            // allowed. That is display and client-side prediction only: the server decides with its own state.
+            next = new PlayerUnlockState(shown, devUnlocks, isDev, now, true, false);
+        }
         clientState = next;
+        // The core-dev fallback in hasDevUnlock depends on clientReported and updatedAt, so a change there can
+        // change which DEV rewards the creative tabs show even when the unlock sets are the same.
         if (prev.isDev() != next.isDev()
                 || !prev.getUnlocks().equals(next.getUnlocks())
-                || !prev.getDevUnlocks().equals(next.getDevUnlocks())) {
+                || !prev.getDevUnlocks().equals(next.getDevUnlocks())
+                || prev.isClientReported() != next.isClientReported()
+                || prev.usesCoreDevFallback() != next.usesCoreDevFallback()) {
             invalidateCreativeTabsCache();
         }
     }
@@ -248,7 +341,7 @@ public final class PlayerUnlockManager {
      * plant cached unlocks that are later reported to other servers.
      */
     public static void updateClientStateFromApi(UUID ownerUuid, Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
-        updateClientState(unlocks, devUnlocks, isDev);
+        updateClientState(unlocks, devUnlocks, isDev, true);
         saveClientCacheFromApi(ownerUuid, unlocks);
     }
 
@@ -373,15 +466,19 @@ public final class PlayerUnlockManager {
             SERVER_STATES.remove(uuid);
             AWAITING_CLIENT_REPORT.remove(uuid);
             API_RETRY_SCHEDULED.remove(uuid);
+            // Fetches and retries still in flight for this connection now see a stale token and do nothing.
+            FETCH_GENERATIONS.end(uuid);
         }
     }
 
     /**
      * True when the server holds no record of its own for the player: nothing from the API or its signed cache,
-     * only the remembered miss or an earlier client report.
+     * only the remembered miss or an earlier client report. A rewards-API answer from this session is always a record.
      */
     static boolean lacksServerRecord(PlayerUnlockState state) {
-        return state == null || state == PlayerUnlockState.EMPTY || state.isClientReported();
+        if (state == null) return true;
+        if (state.isApiVerified()) return false;
+        return state == PlayerUnlockState.EMPTY || state.isClientReported();
     }
 
     /** A client report fills in only where the server has no record of its own; API and cache state always win. */
@@ -416,30 +513,94 @@ public final class PlayerUnlockManager {
         ));
     }
 
-    /** Asks the client for its cached unlocks and retries the API later while the player has no verified state. */
-    private static void onApiFetchFailed(MinecraftServer server, UUID uuid) {
-        if (server == null || !server.isRunning()) return;
+    /**
+     * Retries the API later while the player has no verified state, one retry every API_RETRY_DELAY_MINUTES at most;
+     * retries stop once a fetch verifies the player (answer or refusal) or the player leaves. Only a player with no
+     * server record of its own (no signed disk cache) is asked for its client cache, so a disk record is never
+     * replaced by a client report. {@code token} is the failed fetch's; nothing happens when it is stale, and a
+     * delayed retry runs only if it is still the player's pending retry and its token is still current, so retries
+     * from an earlier connection or an older fetch never stack. {@code done} marks the fetch finished once handled.
+     */
+    private static void onApiFetchFailed(MinecraftServer server, UUID uuid, long token, Runnable done) {
+        if (server == null || !server.isRunning()) {
+            done.run();
+            return;
+        }
         server.execute(() -> {
-            ServerPlayer live = server.getPlayerList().getPlayer(uuid);
-            if (live == null) return;
-            PlayerUnlockState current = getServerState(uuid, server);
-            if (!lacksServerRecord(current)) return;
+            try {
+                scheduleRetryAfterFailure(server, uuid, token);
+            } finally {
+                done.run();
+            }
+        });
+    }
+
+    private static void scheduleRetryAfterFailure(MinecraftServer server, UUID uuid, long token) {
+        if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+        ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+        if (live == null) return;
+        PlayerUnlockState current = getServerState(uuid, server);
+        if (current.isApiVerified()) return;
+        if (lacksServerRecord(current)) {
             AWAITING_CLIENT_REPORT.add(uuid);
             sendState(live, current, false, true);
-            if (API_RETRY_SCHEDULED.add(uuid)) {
-                CompletableFuture.delayedExecutor(API_RETRY_DELAY_MINUTES, TimeUnit.MINUTES).execute(() -> {
-                    if (!server.isRunning()) {
-                        API_RETRY_SCHEDULED.remove(uuid);
-                        return;
-                    }
-                    server.execute(() -> {
-                        API_RETRY_SCHEDULED.remove(uuid);
-                        ServerPlayer again = server.getPlayerList().getPlayer(uuid);
-                        if (again != null && lacksServerRecord(SERVER_STATES.get(uuid))) {
-                            refreshServerPlayerAsync(again, false);
-                        }
-                    });
-                });
+        }
+        // This fetch's retry replaces any older pending one, which then finds itself stale and does nothing.
+        API_RETRY_SCHEDULED.put(uuid, token);
+        CompletableFuture.delayedExecutor(API_RETRY_DELAY_MINUTES, TimeUnit.MINUTES).execute(() -> {
+            if (!server.isRunning()) {
+                API_RETRY_SCHEDULED.remove(uuid, token);
+                return;
+            }
+            server.execute(() -> {
+                if (!API_RETRY_SCHEDULED.remove(uuid, token)) return;
+                if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+                ServerPlayer again = server.getPlayerList().getPlayer(uuid);
+                PlayerUnlockState latest = SERVER_STATES.get(uuid);
+                if (again != null && (latest == null || !latest.isApiVerified())) {
+                    refreshServerPlayerAsync(again, false);
+                }
+            });
+        });
+    }
+
+    /**
+     * The state after an explicit API refusal: an API-verified state is kept as it is (returned unchanged); any other
+     * state becomes {@link PlayerUnlockState#refusedByApi refused}. A core dev keeps the offline DEV fallback the
+     * state had before the refusal.
+     */
+    static PlayerUnlockState applyRefusal(PlayerUnlockState current, boolean coreDev) {
+        if (current.isApiVerified()) return current;
+        return current.refusedByApi(coreDev && current.usesCoreDevFallback());
+    }
+
+    /**
+     * The API answered for the player with its own refusal (ok:false or its own error code), or the request was
+     * refused locally (INSECURE_URL, INVALID_REQUEST): verified state with no normal unlocks, so normal rewards are
+     * gated. A player who already has a verified state this session keeps it. DEV fields stay as they were, so DEV
+     * gating does not change. {@code done} marks the fetch finished once handled.
+     */
+    private static void onApiRefused(MinecraftServer server, UUID uuid, long token, String errorCode, Runnable done) {
+        if (server == null || !server.isRunning()) {
+            done.run();
+            return;
+        }
+        server.execute(() -> {
+            try {
+                if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+                ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+                if (live == null) return;
+                PlayerUnlockState current = getServerState(uuid, server);
+                PlayerUnlockState refused = applyRefusal(current, RewardRegistry.isCoreDev(uuid));
+                if (refused == current) return;
+                SERVER_STATES.put(uuid, refused);
+                AWAITING_CLIENT_REPORT.remove(uuid);
+                BuildscapeCommon.LOGGER.debug(
+                        "Rewards API refused the unlocks request for {} ({}); normal rewards stay locked",
+                        uuid, errorCode);
+                sendState(live, refused, true, false);
+            } finally {
+                done.run();
             }
         });
     }
@@ -460,9 +621,25 @@ public final class PlayerUnlockManager {
             sendState(player, getServerState(uuid, server), false, false);
         }
 
+        // The token ties every callback below to this fetch; a result for a player who has since left, or who
+        // reconnected (a join always starts a new fetch), is ignored. A refresh or retry while a fetch is still in
+        // flight starts nothing, so repeated refresh requests cannot keep making the running fetch's answer stale.
+        // The fetch counts as in flight until its result has been applied on the server thread.
+        long token = sendInitialCache ? FETCH_GENERATIONS.begin(uuid) : FETCH_GENERATIONS.beginIfIdle(uuid);
+        if (token == FetchGenerations.NONE) return;
+        Runnable done = () -> FETCH_GENERATIONS.finish(uuid, token);
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
+            if (!FETCH_GENERATIONS.isCurrent(uuid, token)) {
+                done.run();
+                return;
+            }
+            if (result != null && !result.ok() && !result.outage()) {
+                // The API's own refusal is an answer, not an outage: no normal unlocks, and the player is gated.
+                onApiRefused(server, uuid, token, result.errorCode(), done);
+                return;
+            }
             if (result == null || !result.ok()) {
-                onApiFetchFailed(server, uuid);
+                onApiFetchFailed(server, uuid, token, done);
                 return;
             }
             if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
@@ -473,7 +650,7 @@ public final class PlayerUnlockManager {
                 noteRemoteStateVersion(result.stateVersion());
             }
             boolean isDev = result.isDev() || RewardRegistry.isCoreDev(uuid);
-            PlayerUnlockState updated = new PlayerUnlockState(
+            PlayerUnlockState updated = PlayerUnlockState.fromApi(
                     result.unlocks(),
                     result.devUnlocks(),
                     isDev,
@@ -483,16 +660,25 @@ public final class PlayerUnlockManager {
 
             if (server != null && server.isRunning()) {
                 server.execute(() -> {
-                    // Only keep the state in memory while the player is still here; a fetch that completes after
-                    // they left must not re-add state that onServerPlayerLeave already dropped.
-                    ServerPlayer live = server.getPlayerList().getPlayer(uuid);
-                    if (live != null) {
-                        SERVER_STATES.put(uuid, updated);
-                        AWAITING_CLIENT_REPORT.remove(uuid);
-                        sendState(live, updated, true, false);
+                    try {
+                        // Only keep the state in memory while the player is still here; a fetch that completes
+                        // after they left must not re-add state that onServerPlayerLeave already dropped.
+                        if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+                        ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+                        if (live != null) {
+                            SERVER_STATES.put(uuid, updated);
+                            AWAITING_CLIENT_REPORT.remove(uuid);
+                            sendState(live, updated, true, false);
+                        }
+                    } finally {
+                        done.run();
                     }
                 });
+            } else {
+                done.run();
             }
+        }).whenComplete((ignored, ex) -> {
+            if (ex != null) done.run();
         });
     }
 
@@ -505,14 +691,60 @@ public final class PlayerUnlockManager {
         if (player == null) {
             return false;
         }
-        UUID uuid = player.getUUID();
-        Level level = Services.PLATFORM.getEntityLevel(player);
-        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(player);
+        return playerCanUse(player, def);
+    }
 
+    /**
+     * DEV rewards need DEV access. A normal reward is refused only when the rewards API has positively answered for
+     * this player without it: on the server, while the API is down, unreachable or has not answered yet, a live
+     * connected player is not blocked; on the client, the shown state already includes this account's own cached
+     * unlocks. Fake players, automation and offline UUIDs are never verified, so they need the unlock itself.
+     */
+    private static boolean playerCanUse(Player player, RewardDefinition def) {
+        Level level = Services.PLATFORM.getEntityLevel(player);
+        boolean clientSide = level != null && level.isClientSide();
+        PlayerUnlockState state = clientSide ? clientState : getServerState(player);
         if (def.devOnly()) {
-            return state.hasDevUnlock(def.unlockId(), uuid);
+            return state.hasDevUnlock(def.unlockId(), player.getUUID());
         }
-        return state.hasUnlock(def.unlockId());
+        return allowsNormalReward(state, def.unlockId(), clientSide, () -> isConnectedPlayer(player));
+    }
+
+    /**
+     * The normal-reward rule: allowed when the state has the unlock; otherwise, on the server only, allowed while the
+     * state is not API-verified (outage or no answer yet) and the player is a real connected player.
+     */
+    static boolean allowsNormalReward(PlayerUnlockState state, String unlockId, boolean clientSide,
+                                      java.util.function.BooleanSupplier connectedPlayer) {
+        if (state.hasUnlock(unlockId)) return true;
+        return !clientSide && !state.isApiVerified() && connectedPlayer.getAsBoolean();
+    }
+
+    /**
+     * True for a real player connected to this server: the very ServerPlayer the player list holds for the UUID,
+     * with server state tracked for it. Fake players (deployers and other automation) are not in the player list.
+     */
+    private static boolean isConnectedPlayer(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return false;
+        UUID uuid = serverPlayer.getUUID();
+        if (uuid == null) return false;
+        MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
+        try {
+            Object listed = server != null && server.getPlayerList() != null
+                    ? server.getPlayerList().getPlayer(uuid) : null;
+            return isConnectedDecision(serverPlayer, listed, SERVER_STATES.containsKey(uuid));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The connected-player decision: {@code player} must be the very object the server's player list holds for its
+     * UUID ({@code listed}) and have server state tracked. A fake player, an offline UUID or a stale player object
+     * fails it.
+     */
+    static boolean isConnectedDecision(Object player, Object listed, boolean tracked) {
+        return player != null && tracked && listed == player;
     }
 
     public static boolean canHoldOrPlaceDevItem(Player player, ItemStack stack) {
@@ -524,10 +756,7 @@ public final class PlayerUnlockManager {
         if (player == null) {
             return false;
         }
-        UUID uuid = player.getUUID();
-        Level level = Services.PLATFORM.getEntityLevel(player);
-        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(player);
-        return def.devOnly() ? state.hasDevUnlock(def.unlockId(), uuid) : state.hasUnlock(def.unlockId());
+        return playerCanUse(player, def);
     }
 
     public static boolean canPlaceDevBlock(Player player, net.minecraft.world.level.block.Block block) {
@@ -539,10 +768,7 @@ public final class PlayerUnlockManager {
         if (player == null) {
             return false;
         }
-        UUID uuid = player.getUUID();
-        Level level = Services.PLATFORM.getEntityLevel(player);
-        PlayerUnlockState state = (level != null && level.isClientSide()) ? clientState : getServerState(player);
-        return def.devOnly() ? state.hasDevUnlock(def.unlockId(), uuid) : state.hasUnlock(def.unlockId());
+        return playerCanUse(player, def);
     }
 
     public static UUID parseUuid(String raw) {

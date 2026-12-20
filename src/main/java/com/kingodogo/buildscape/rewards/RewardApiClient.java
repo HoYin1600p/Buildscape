@@ -67,8 +67,22 @@ public final class RewardApiClient {
             List<RewardDefinition> catalog,
             String stateVersion,
             String errorCode,
-            String errorMessage
+            String errorMessage,
+            /*
+             * True when the API gave no answer for the player (network failure, 5xx, 408, 429, a 4xx without the
+             * API's own JSON refusal, an unreadable body). Set only by
+             * this client, never read from a response body; a failure with outage false is a positive answer.
+             */
+            boolean outage
     ) {}
+
+    // Error codes this client sets on an outage. Informational only: the outage flag, not the code, decides.
+    /** No connection or no response at all. */
+    public static final String ERROR_OFFLINE = "OFFLINE";
+    /** A 5xx, an unexpected non-4xx status or an unreadable 2xx body. */
+    public static final String ERROR_UNAVAILABLE = "UNAVAILABLE";
+    /** HTTP 429. */
+    public static final String ERROR_RATE_LIMITED = "RATE_LIMITED";
 
     private static String resolveBaseUrl() {
         String override = System.getProperty("buildscape.codes.apiUrl");
@@ -181,7 +195,8 @@ public final class RewardApiClient {
     public CompletableFuture<UnlocksResult> fetchUnlocks(UUID uuid, String username) {
         if (uuid == null) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required.",
+                            false));
         }
         StringBuilder urlBuilder = new StringBuilder(resolveBaseUrl())
                 .append("/unlocks?uuid=").append(encode(uuid.toString()));
@@ -191,7 +206,8 @@ public final class RewardApiClient {
         String url = urlBuilder.toString();
         if (!isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required.",
+                            false));
         }
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -203,23 +219,46 @@ public final class RewardApiClient {
                 .build();
 
         return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(res -> {
-                    JsonObject obj = parseJsonObject(res.body());
-                    if (res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", true)) {
-                        Set<String> unlocks = new LinkedHashSet<>(getStringList(obj, "unlocks"));
-                        Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
-                        boolean isDev = getBool(obj, "isDev", false);
-                        List<RewardDefinition> catalog = getCatalog(obj);
-                        String stateVersion = getString(obj, "stateVersion");
-                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null);
-                    }
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
-                            getString(obj, "code"), getString(obj, "error"));
-                })
+                .thenApply(res -> classifyUnlocksResponse(res.statusCode(), res.body()))
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "OFFLINE", ex.getMessage());
+                    return networkFailure(ex.getMessage());
                 });
+    }
+
+    /**
+     * Turns an /unlocks HTTP answer into a result. A 2xx with the API's JSON and ok not false is a success. A
+     * refusal (outage false) is the API's own JSON answer, ok:false or its own error code, on a 2xx or a 4xx other
+     * than 408 and 429. Anything else is an outage: 5xx, 408, 429, a 4xx page from a CDN or proxy without that JSON,
+     * an unreadable body, or any other status.
+     */
+    static UnlocksResult classifyUnlocksResponse(int status, String body) {
+        JsonObject obj = parseJsonObject(body);
+        if (status >= 200 && status < 300 && obj != null && getBool(obj, "ok", true)) {
+            Set<String> unlocks = new LinkedHashSet<>(getStringList(obj, "unlocks"));
+            Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
+            boolean isDev = getBool(obj, "isDev", false);
+            List<RewardDefinition> catalog = getCatalog(obj);
+            String stateVersion = getString(obj, "stateVersion");
+            return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null, false);
+        }
+        boolean apiJsonRefusal = obj != null
+                && ((obj.has("ok") && !getBool(obj, "ok", true)) || getString(obj, "code") != null);
+        boolean positiveAnswer = apiJsonRefusal
+                && ((status >= 200 && status < 300)
+                    || (status >= 400 && status < 500 && status != 408 && status != 429));
+        if (!positiveAnswer) {
+            String code = status == 429 ? ERROR_RATE_LIMITED : ERROR_UNAVAILABLE;
+            return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
+                    code, getString(obj, "error"), true);
+        }
+        return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
+                getString(obj, "code"), getString(obj, "error"), false);
+    }
+
+    /** The result for a request that got no response at all (connection failure, timeout): an outage. */
+    static UnlocksResult networkFailure(String message) {
+        return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, ERROR_OFFLINE, message, true);
     }
 
     public CompletableFuture<String> fetchStateVersion() {

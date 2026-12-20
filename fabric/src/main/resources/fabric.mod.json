@@ -26,7 +26,7 @@
   ],
   "accessWidener": "buildscape.accesswidener",
   "depends": {
-    "fabricloader": ">=0.16.14",
+    "fabricloader": ">=0.20.1",
     "fabric-api": ">=0.92.0",
     "minecraft": "~1.20.1",
     "java": ">=17"

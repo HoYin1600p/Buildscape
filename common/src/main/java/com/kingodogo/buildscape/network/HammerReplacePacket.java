@@ -98,6 +98,10 @@ public class HammerReplacePacket implements CommonPacket {
 
         BlockState newState = replacementBlock.defaultBlockState();
         if (isMultiBlockPart(newState) || !newState.canSurvive(level, pos)) return;
+        // Vanilla keeps command, structure and jigsaw blocks to players who may use game-master blocks.
+        if (isGameMasterBlock(replacementBlock) && !serverPlayer.canUseGameMasterBlocks()) return;
+        // Same locked-reward / DEV-only gate as the Forge and NeoForge placement event.
+        if (com.kingodogo.buildscape.event.ModCommonEvents.shouldBlockPlacement(level, pos, newState, serverPlayer)) return;
 
         int experience = Services.PLATFORM.beforeHammerReplacement(serverPlayer, pos, newState);
         if (experience < 0 || level.getBlockState(pos) != targetState) return;
@@ -129,6 +133,24 @@ public class HammerReplacePacket implements CommonPacket {
                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 8, 0.3, 0.3, 0.3, 0.05
         );
+    }
+
+    /** The GameMasterBlock marker interface (1.21.5+, also covers the test blocks); absent on older versions. */
+    private static final Class<?> GAME_MASTER_MARKER = findGameMasterMarker();
+
+    private static Class<?> findGameMasterMarker() {
+        try {
+            return Class.forName("net.minecraft.world.level.block.GameMasterBlock");
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
+    static boolean isGameMasterBlock(Block block) {
+        return block instanceof net.minecraft.world.level.block.CommandBlock
+                || block instanceof net.minecraft.world.level.block.StructureBlock
+                || block instanceof net.minecraft.world.level.block.JigsawBlock
+                || (GAME_MASTER_MARKER != null && GAME_MASTER_MARKER.isInstance(block));
     }
 
     private static boolean isMultiBlockPart(BlockState state) {

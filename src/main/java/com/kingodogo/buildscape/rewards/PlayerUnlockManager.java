@@ -492,16 +492,23 @@ public final class PlayerUnlockManager {
         ));
     }
 
-    /** Asks the client for its cached unlocks and retries the API later while the player has no verified state. */
+    /**
+     * Retries the API later while the player has no verified state, one retry every API_RETRY_DELAY_MINUTES at most;
+     * retries stop once a fetch verifies the player (answer or refusal) or the player leaves. Only a player with no
+     * server record of its own (no signed disk cache) is asked for its client cache, so a disk record is never
+     * replaced by a client report.
+     */
     private static void onApiFetchFailed(MinecraftServer server, UUID uuid) {
         if (server == null || !server.isRunning()) return;
         server.execute(() -> {
             ServerPlayer live = server.getPlayerList().getPlayer(uuid);
             if (live == null) return;
             PlayerUnlockState current = getServerState(uuid, server);
-            if (!lacksServerRecord(current)) return;
-            AWAITING_CLIENT_REPORT.add(uuid);
-            sendState(live, current, false, true);
+            if (current.isApiVerified()) return;
+            if (lacksServerRecord(current)) {
+                AWAITING_CLIENT_REPORT.add(uuid);
+                sendState(live, current, false, true);
+            }
             if (API_RETRY_SCHEDULED.add(uuid)) {
                 CompletableFuture.delayedExecutor(API_RETRY_DELAY_MINUTES, TimeUnit.MINUTES).execute(() -> {
                     if (!server.isRunning()) {
@@ -511,7 +518,8 @@ public final class PlayerUnlockManager {
                     server.execute(() -> {
                         API_RETRY_SCHEDULED.remove(uuid);
                         ServerPlayer again = server.getPlayerList().getPlayer(uuid);
-                        if (again != null && lacksServerRecord(SERVER_STATES.get(uuid))) {
+                        PlayerUnlockState latest = SERVER_STATES.get(uuid);
+                        if (again != null && (latest == null || !latest.isApiVerified())) {
                             refreshServerPlayerAsync(again, false);
                         }
                     });

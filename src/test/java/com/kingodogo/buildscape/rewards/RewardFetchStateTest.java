@@ -41,6 +41,37 @@ class RewardFetchStateTest {
     }
 
     @Test
+    void refreshRequestsDuringAnInFlightFetchDoNotMakeItsAnswerStale() {
+        FetchGenerations generations = new FetchGenerations();
+        UUID player = UUID.randomUUID();
+
+        long joinFetch = generations.begin(player);
+        // A client spamming refresh requests (or a retry) while the fetch is running starts nothing.
+        for (int i = 0; i < 50; i++) {
+            assertEquals(FetchGenerations.NONE, generations.beginIfIdle(player));
+        }
+        assertTrue(generations.isCurrent(player, joinFetch), "the running fetch's answer must still apply");
+
+        // Once that answer is applied, the next refresh may start a new fetch, which is then the current one.
+        generations.finish(player, joinFetch);
+        long refresh = generations.beginIfIdle(player);
+        assertNotEquals(FetchGenerations.NONE, refresh);
+        assertTrue(generations.isCurrent(player, refresh));
+        assertEquals(FetchGenerations.NONE, generations.beginIfIdle(player));
+
+        // Finishing with a stale token does not free the newer fetch's slot.
+        generations.finish(player, joinFetch);
+        assertEquals(FetchGenerations.NONE, generations.beginIfIdle(player));
+
+        // Leaving clears the in-flight fetch; the player's next fetch starts fresh.
+        generations.end(player);
+        assertFalse(generations.isCurrent(player, refresh));
+        long next = generations.beginIfIdle(player);
+        assertNotEquals(FetchGenerations.NONE, next);
+        assertTrue(generations.isCurrent(player, next));
+    }
+
+    @Test
     void ifUnknownRecordKeepsAKnownNewerVersion() {
         StateVersionTracker tracker = new StateVersionTracker();
         assertNull(tracker.get());

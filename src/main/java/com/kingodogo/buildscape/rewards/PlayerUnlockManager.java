@@ -519,46 +519,51 @@ public final class PlayerUnlockManager {
      * server record of its own (no signed disk cache) is asked for its client cache, so a disk record is never
      * replaced by a client report. {@code token} is the failed fetch's; nothing happens when it is stale, and a
      * delayed retry runs only if it is still the player's pending retry and its token is still current, so retries
-     * from an earlier connection or an older fetch never stack.
+     * from an earlier connection or an older fetch never stack. {@code done} marks the fetch finished once handled.
      */
-    private static void onApiFetchFailed(MinecraftServer server, UUID uuid, long token) {
-        if (server == null || !server.isRunning()) return;
+    private static void onApiFetchFailed(MinecraftServer server, UUID uuid, long token, Runnable done) {
+        if (server == null || !server.isRunning()) {
+            done.run();
+            return;
+        }
         server.execute(() -> {
-            if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
-            ServerPlayer live = server.getPlayerList().getPlayer(uuid);
-            if (live == null) return;
-            PlayerUnlockState current = getServerState(uuid, server);
-            if (current.isApiVerified()) return;
-            if (lacksServerRecord(current)) {
-                AWAITING_CLIENT_REPORT.add(uuid);
-                sendState(live, current, false, true);
+            try {
+                scheduleRetryAfterFailure(server, uuid, token);
+            } finally {
+                done.run();
             }
-            // This fetch's retry replaces any older pending one, which then finds itself stale and does nothing.
-            API_RETRY_SCHEDULED.put(uuid, token);
-            CompletableFuture.delayedExecutor(API_RETRY_DELAY_MINUTES, TimeUnit.MINUTES).execute(() -> {
-                if (!server.isRunning()) {
-                    API_RETRY_SCHEDULED.remove(uuid, token);
-                    return;
+        });
+    }
+
+    private static void scheduleRetryAfterFailure(MinecraftServer server, UUID uuid, long token) {
+        if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+        ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+        if (live == null) return;
+        PlayerUnlockState current = getServerState(uuid, server);
+        if (current.isApiVerified()) return;
+        if (lacksServerRecord(current)) {
+            AWAITING_CLIENT_REPORT.add(uuid);
+            sendState(live, current, false, true);
+        }
+        // This fetch's retry replaces any older pending one, which then finds itself stale and does nothing.
+        API_RETRY_SCHEDULED.put(uuid, token);
+        CompletableFuture.delayedExecutor(API_RETRY_DELAY_MINUTES, TimeUnit.MINUTES).execute(() -> {
+            if (!server.isRunning()) {
+                API_RETRY_SCHEDULED.remove(uuid, token);
+                return;
+            }
+            server.execute(() -> {
+                if (!API_RETRY_SCHEDULED.remove(uuid, token)) return;
+                if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+                ServerPlayer again = server.getPlayerList().getPlayer(uuid);
+                PlayerUnlockState latest = SERVER_STATES.get(uuid);
+                if (again != null && (latest == null || !latest.isApiVerified())) {
+                    refreshServerPlayerAsync(again, false);
                 }
-                server.execute(() -> {
-                    if (!API_RETRY_SCHEDULED.remove(uuid, token)) return;
-                    if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
-                    ServerPlayer again = server.getPlayerList().getPlayer(uuid);
-                    PlayerUnlockState latest = SERVER_STATES.get(uuid);
-                    if (again != null && (latest == null || !latest.isApiVerified())) {
-                        refreshServerPlayerAsync(again, false);
-                    }
-                });
             });
         });
     }
 
-    /**
-     * The API answered for the player with its own refusal (ok:false or its own error code), or the request was
-     * refused locally (INSECURE_URL, INVALID_REQUEST): verified state with no normal unlocks, so normal rewards are
-     * gated. A player who already has a verified state this session keeps it. DEV fields stay as they were, so DEV
-     * gating does not change.
-     */
     /**
      * The state after an explicit API refusal: an API-verified state is kept as it is (returned unchanged); any other
      * state becomes {@link PlayerUnlockState#refusedByApi refused}. A core dev keeps the offline DEV fallback the
@@ -569,20 +574,34 @@ public final class PlayerUnlockManager {
         return current.refusedByApi(coreDev && current.usesCoreDevFallback());
     }
 
-    private static void onApiRefused(MinecraftServer server, UUID uuid, long token, String errorCode) {
-        if (server == null || !server.isRunning()) return;
+    /**
+     * The API answered for the player with its own refusal (ok:false or its own error code), or the request was
+     * refused locally (INSECURE_URL, INVALID_REQUEST): verified state with no normal unlocks, so normal rewards are
+     * gated. A player who already has a verified state this session keeps it. DEV fields stay as they were, so DEV
+     * gating does not change. {@code done} marks the fetch finished once handled.
+     */
+    private static void onApiRefused(MinecraftServer server, UUID uuid, long token, String errorCode, Runnable done) {
+        if (server == null || !server.isRunning()) {
+            done.run();
+            return;
+        }
         server.execute(() -> {
-            if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
-            ServerPlayer live = server.getPlayerList().getPlayer(uuid);
-            if (live == null) return;
-            PlayerUnlockState current = getServerState(uuid, server);
-            PlayerUnlockState refused = applyRefusal(current, RewardRegistry.isCoreDev(uuid));
-            if (refused == current) return;
-            SERVER_STATES.put(uuid, refused);
-            AWAITING_CLIENT_REPORT.remove(uuid);
-            BuildscapeCommon.LOGGER.debug("Rewards API refused the unlocks request for {} ({}); normal rewards stay locked",
-                    uuid, errorCode);
-            sendState(live, refused, true, false);
+            try {
+                if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+                ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+                if (live == null) return;
+                PlayerUnlockState current = getServerState(uuid, server);
+                PlayerUnlockState refused = applyRefusal(current, RewardRegistry.isCoreDev(uuid));
+                if (refused == current) return;
+                SERVER_STATES.put(uuid, refused);
+                AWAITING_CLIENT_REPORT.remove(uuid);
+                BuildscapeCommon.LOGGER.debug(
+                        "Rewards API refused the unlocks request for {} ({}); normal rewards stay locked",
+                        uuid, errorCode);
+                sendState(live, refused, true, false);
+            } finally {
+                done.run();
+            }
         });
     }
 
@@ -603,17 +622,24 @@ public final class PlayerUnlockManager {
         }
 
         // The token ties every callback below to this fetch; a result for a player who has since left, or who
-        // started a newer fetch (for example after reconnecting), is ignored.
-        long token = FETCH_GENERATIONS.begin(uuid);
+        // reconnected (a join always starts a new fetch), is ignored. A refresh or retry while a fetch is still in
+        // flight starts nothing, so repeated refresh requests cannot keep making the running fetch's answer stale.
+        // The fetch counts as in flight until its result has been applied on the server thread.
+        long token = sendInitialCache ? FETCH_GENERATIONS.begin(uuid) : FETCH_GENERATIONS.beginIfIdle(uuid);
+        if (token == FetchGenerations.NONE) return;
+        Runnable done = () -> FETCH_GENERATIONS.finish(uuid, token);
         RewardApiClient.getInstance().fetchUnlocks(uuid, username).thenAccept(result -> {
-            if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+            if (!FETCH_GENERATIONS.isCurrent(uuid, token)) {
+                done.run();
+                return;
+            }
             if (result != null && !result.ok() && !result.outage()) {
                 // The API's own refusal is an answer, not an outage: no normal unlocks, and the player is gated.
-                onApiRefused(server, uuid, token, result.errorCode());
+                onApiRefused(server, uuid, token, result.errorCode(), done);
                 return;
             }
             if (result == null || !result.ok()) {
-                onApiFetchFailed(server, uuid, token);
+                onApiFetchFailed(server, uuid, token, done);
                 return;
             }
             if (result.catalog() != null && RewardRegistry.applyRemoteCatalog(result.catalog())) {
@@ -634,17 +660,25 @@ public final class PlayerUnlockManager {
 
             if (server != null && server.isRunning()) {
                 server.execute(() -> {
-                    // Only keep the state in memory while the player is still here; a fetch that completes after
-                    // they left must not re-add state that onServerPlayerLeave already dropped.
-                    if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
-                    ServerPlayer live = server.getPlayerList().getPlayer(uuid);
-                    if (live != null) {
-                        SERVER_STATES.put(uuid, updated);
-                        AWAITING_CLIENT_REPORT.remove(uuid);
-                        sendState(live, updated, true, false);
+                    try {
+                        // Only keep the state in memory while the player is still here; a fetch that completes
+                        // after they left must not re-add state that onServerPlayerLeave already dropped.
+                        if (!FETCH_GENERATIONS.isCurrent(uuid, token)) return;
+                        ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+                        if (live != null) {
+                            SERVER_STATES.put(uuid, updated);
+                            AWAITING_CLIENT_REPORT.remove(uuid);
+                            sendState(live, updated, true, false);
+                        }
+                    } finally {
+                        done.run();
                     }
                 });
+            } else {
+                done.run();
             }
+        }).whenComplete((ignored, ex) -> {
+            if (ex != null) done.run();
         });
     }
 

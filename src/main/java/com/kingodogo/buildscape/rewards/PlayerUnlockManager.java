@@ -561,8 +561,9 @@ public final class PlayerUnlockManager {
 
     /**
      * DEV rewards need DEV access. A normal reward is refused only when the rewards API has positively answered for
-     * this player without it: on the server, while the API is down, unreachable or has not answered yet, the player
-     * is not blocked; on the client, the shown state already includes this account's own cached unlocks.
+     * this player without it: on the server, while the API is down, unreachable or has not answered yet, a live
+     * connected player is not blocked; on the client, the shown state already includes this account's own cached
+     * unlocks. Fake players, automation and offline UUIDs are never verified, so they need the unlock itself.
      */
     private static boolean playerCanUse(Player player, RewardDefinition def) {
         Level level = Services.PLATFORM.getEntityLevel(player);
@@ -571,7 +572,25 @@ public final class PlayerUnlockManager {
         if (def.devOnly()) {
             return state.hasDevUnlock(def.unlockId(), player.getUUID());
         }
-        return state.hasUnlock(def.unlockId()) || (!clientSide && !state.isApiVerified());
+        if (state.hasUnlock(def.unlockId())) return true;
+        return !clientSide && !state.isApiVerified() && isConnectedPlayer(player);
+    }
+
+    /**
+     * True for a real player connected to this server: the very ServerPlayer the player list holds for the UUID,
+     * with server state tracked for it. Fake players (deployers and other automation) are not in the player list.
+     */
+    private static boolean isConnectedPlayer(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return false;
+        UUID uuid = serverPlayer.getUUID();
+        if (uuid == null || !SERVER_STATES.containsKey(uuid)) return false;
+        MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
+        try {
+            return server != null && server.getPlayerList() != null
+                    && server.getPlayerList().getPlayer(uuid) == serverPlayer;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     public static boolean canHoldOrPlaceDevItem(Player player, ItemStack stack) {

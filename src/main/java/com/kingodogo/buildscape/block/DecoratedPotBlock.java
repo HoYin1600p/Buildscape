@@ -186,11 +186,7 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
     }
 
     public List<ItemStack> getReferenceDrops(ItemStack tool) {
-        boolean isBreakingTool = tool != null && !tool.isEmpty()
-                && (tool.getItem() instanceof net.minecraft.world.item.DiggerItem
-                || tool.getItem() instanceof net.minecraft.world.item.SwordItem
-                || tool.getItem() instanceof net.minecraft.world.item.TridentItem);
-        return getReferenceDrops(isBreakingTool);
+        return getReferenceDrops(tool != null && !tool.isEmpty() && tool.isDamageableItem());
     }
 
     public List<ItemStack> getReferenceDrops(boolean hasTool) {

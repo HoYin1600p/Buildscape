@@ -76,7 +76,10 @@ if (targetPins.getProperty('fabric.plugin') == 'xyz.wagyourtail.unimined') {
 
         def jeiDep = resolveJeiArtifact('fabric')
         if (jeiDep != null) {
-            modImplementation jeiDep
+            modImplementation(jeiDep) {
+                exclude group: 'net.fabricmc'
+                exclude group: 'net.fabricmc.fabric-api'
+            }
         }
     }
 } else {

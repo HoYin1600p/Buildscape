@@ -39,7 +39,7 @@ if (targetPins.getProperty('neoforge.plugin') == 'xyz.wagyourtail.unimined' || t
 
     dependencies {
         def jeiDep = resolveJeiArtifact('neoforge')
-        if (jeiDep != null) {
+        if (jeiDep != null && !project.hasProperty('buildscape.skipJei')) {
             modImplementation jeiDep
         }
     }

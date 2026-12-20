@@ -18,16 +18,14 @@
     {
       "type": "minecraft:random_offset",
       "xz_spread": {
-        "type": "minecraft:trapezoid",
-        "min": -7,
-        "max": 7,
-        "plateau": 0
+        "type": "minecraft:uniform",
+        "min_inclusive": -7,
+        "max_inclusive": 7
       },
       "y_spread": {
-        "type": "minecraft:trapezoid",
-        "min": -2,
-        "max": 2,
-        "plateau": 0
+        "type": "minecraft:uniform",
+        "min_inclusive": -2,
+        "max_inclusive": 2
       }
     },
     {

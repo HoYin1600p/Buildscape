@@ -39,7 +39,7 @@ if (targetPins.getProperty('forge.plugin') == 'xyz.wagyourtail.unimined' || grad
 
     dependencies {
         def jeiDep = resolveJeiArtifact('forge')
-        if (jeiDep != null) {
+        if (jeiDep != null && !project.hasProperty('buildscape.skipJei')) {
             modImplementation jeiDep
         }
     }

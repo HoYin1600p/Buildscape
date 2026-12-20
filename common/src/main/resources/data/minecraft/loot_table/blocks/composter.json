@@ -6,7 +6,10 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:composter"
+          "name": "minecraft:composter",
+          "modifier": {
+            "type": "minecraft:explosion_decay"
+          }
         }
       ]
     },

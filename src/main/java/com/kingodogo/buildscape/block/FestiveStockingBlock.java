@@ -35,7 +35,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Collections;
 import java.util.List;
-public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, ICommonNeighborAware, ICommonInteractable, ICommonAnalogOutput {
+public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, ICommonNeighborAware, ICommonInteractable, ICommonAnalogOutput, ICommonRemoval {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -248,5 +248,14 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
             level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_FAIL.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
         }
         return Services.PLATFORM.sidedSuccess(level.isClientSide());
+    }
+
+    /** Before 1.21.5 vanilla does not drop container contents, and the loot table drops only the empty stocking. */
+    @Override
+    public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof FestiveStockingBlockEntity stocking) {
+            stocking.dropContents(pos);
+        }
     }
 }

@@ -197,6 +197,13 @@ public final class PlayerUnlockManager {
         }
     }
 
+    /** Records {@code version} only when none is known yet, so an older answer never replaces a newer one. */
+    public static void noteRemoteStateVersionIfUnknown(String version) {
+        if (lastKnownStateVersion == null) {
+            noteRemoteStateVersion(version);
+        }
+    }
+
     private static final long UI_VERSION_CHECK_INTERVAL_MS = 2_000L;
 
     public static void checkForRemoteUpdatesIfStale() {

@@ -143,6 +143,8 @@ public final class RewardClaimService {
                     PlayerUnlockManager.invalidateCreativeTabsCache();
                 }
                 PlayerUnlockManager.saveClientCacheFromApi(uuid, res.unlocks());
+                // Record the version so the first stale check (a tooltip hover) does not refetch unchanged state.
+                PlayerUnlockManager.noteRemoteStateVersionIfUnknown(res.stateVersion());
             });
         } catch (RuntimeException e) {
             BuildscapeCommon.LOGGER.debug("Buildscape: launch rewards fetch skipped: {}", e.getMessage());

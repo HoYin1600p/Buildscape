@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.mixin;
 
 import com.kingodogo.buildscape.block.BuildersWorkbenchBlockEntity;
+import com.kingodogo.buildscape.block.GlassJarBlock;
 import com.kingodogo.buildscape.block.HollowLogBlock;
 import com.kingodogo.buildscape.block.HollowPipeBlock;
 import com.kingodogo.buildscape.block.PillarBlock;
@@ -69,6 +70,9 @@ public abstract class LevelChunkMixin {
             pipe.onBlockRemoved(chunk.getLevel(), pos, oldState);
         } else if (!oldState.is(newState.getBlock()) && oldState.getBlock() instanceof PillarBlock pillar) {
             pillar.onBlockRemoved(chunk.getLevel(), pos, oldState);
+        } else if (!oldState.is(newState.getBlock()) && oldState.getBlock() instanceof GlassJarBlock jar) {
+            // The jar is not a Container, so the generic container drop skips its food and liquid.
+            jar.onBlockRemoved(chunk.getLevel(), pos, oldState);
         }
     }
 }

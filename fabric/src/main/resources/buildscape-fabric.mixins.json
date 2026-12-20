@@ -17,7 +17,9 @@
     "fabric.ExplosionGriefingMixin",
     "fabric.SneakBypassUseMixin",
     "fabric.StrawBedSpawnMixin",
-    "fabric.LivingEntityLadderMixin"
+    "fabric.LivingEntityLadderMixin",
+    "fabric.EntityLegacyDataMixin",
+    "fabric.BlockEntityLegacyDataMixin"
   ],
   "client": [
     "client.KeyboardInputMixin",

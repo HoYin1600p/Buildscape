@@ -1,6 +1,9 @@
 package com.kingodogo.buildscape.registry;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +19,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
 @Tag("needs-vanilla-minecraft")
 class BaseRegistryAdapterClusterBlockEntitiesTest {
+
+    /**
+     * Allocating a BlockEntityType initialises Blocks and the built-in registries, which need the game bootstrapped.
+     * Another test class bootstrapping first in the same JVM is not guaranteed, so do it here.
+     */
+    @BeforeAll
+    static void bootstrap() throws Exception {
+        try {
+            Class<?> testBootstrap = Class.forName("com.kingodogo.buildscape.TestBootstrap");
+            testBootstrap.getMethod("initialize").invoke(null);
+            return;
+        } catch (ClassNotFoundException ignored) {
+            // Older version clusters do not ship TestBootstrap.
+        }
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     void mergesClusterBlockEntitiesWithoutOverwritingOrAddingNulls() throws Exception {

@@ -16,6 +16,8 @@ public final class RequestUnlocksRefreshPacket implements CommonPacket {
 
     public static final CommonId ID = new CommonId("buildscape", "request_unlocks_refresh");
     private static final RateLimiter<UUID> PLAYER_LIMIT = new RateLimiter<>(2, 30_000L);
+    private static final long DEFER_MS = 31_000L;
+    private static final java.util.Set<UUID> DEFERRED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final RateLimiter<Boolean> SERVER_LIMIT = new RateLimiter<>(20, 3_000L);
 
     public RequestUnlocksRefreshPacket() {}
@@ -40,8 +42,29 @@ public final class RequestUnlocksRefreshPacket implements CommonPacket {
     @Override
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
-        if (!allowRefresh(serverPlayer.getUUID(), System.currentTimeMillis())) return;
+        if (!allowRefresh(serverPlayer.getUUID(), System.currentTimeMillis())) {
+            deferRefresh(serverPlayer);
+            return;
+        }
         PlayerUnlockManager.refreshServerPlayerAsync(serverPlayer, false);
+    }
+
+    /**
+     * A refused refresh may be the one that follows a code claim, which is never sent again, so it is remembered and
+     * run once when the player's limit has refilled (at most one deferred refresh per player at a time).
+     */
+    private static void deferRefresh(ServerPlayer player) {
+        UUID uuid = player.getUUID();
+        net.minecraft.server.MinecraftServer server = com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(player);
+        if (server == null || !DEFERRED.add(uuid)) return;
+        java.util.concurrent.CompletableFuture.delayedExecutor(DEFER_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+                .execute(() -> server.execute(() -> {
+                    DEFERRED.remove(uuid);
+                    ServerPlayer live = server.getPlayerList().getPlayer(uuid);
+                    if (live != null && allowRefresh(uuid, System.currentTimeMillis())) {
+                        PlayerUnlockManager.refreshServerPlayerAsync(live, false);
+                    }
+                }));
     }
 
     /**

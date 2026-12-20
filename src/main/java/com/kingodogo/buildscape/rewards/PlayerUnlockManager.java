@@ -100,7 +100,9 @@ public final class PlayerUnlockManager {
 
         /**
          * Unverified state taken from the client's local cache while the API is unreachable. It carries normal
-         * reward unlocks only: DEV access (isDev, devUnlocks) is never taken from a client.
+         * reward unlocks only, never isDev or devUnlocks. Like any state without an API answer it is
+         * {@link #isClientReported() client-reported}, so {@link #hasDevUnlock} still lets a core-dev UUID through,
+         * the same offline fallback a core dev gets when there is no state at all.
          */
         public static PlayerUnlockState fromClientReport(Collection<String> unlocks, long updatedAt) {
             Set<String> kept = new LinkedHashSet<>();
@@ -115,7 +117,10 @@ public final class PlayerUnlockManager {
             return new PlayerUnlockState(kept, Set.of(), false, updatedAt, true);
         }
 
-        /** True when this state came from a client report rather than the API or this server's own cache. */
+        /**
+         * True when this state was not built from a rewards-API answer or this server's own cache: a client report
+         * on the server, or on the client any state built while the server had no API answer for it.
+         */
         public boolean isClientReported() {
             return clientReported;
         }
@@ -231,9 +236,15 @@ public final class PlayerUnlockManager {
         });
     }
 
-    public static void updateClientState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
+    /**
+     * Applies unlock state on the client. {@code fromApi} is true when the state comes from a rewards-API answer
+     * (this client's own, or one the server just fetched). Otherwise the server has no API answer for the player
+     * (API down, unreachable or not answered yet) and the state is marked client-reported, like a client report on
+     * the server.
+     */
+    public static void updateClientState(Set<String> unlocks, Set<String> devUnlocks, boolean isDev, boolean fromApi) {
         PlayerUnlockState prev = clientState;
-        PlayerUnlockState next = new PlayerUnlockState(unlocks, devUnlocks, isDev, System.currentTimeMillis());
+        PlayerUnlockState next = new PlayerUnlockState(unlocks, devUnlocks, isDev, System.currentTimeMillis(), !fromApi);
         clientState = next;
         if (prev.isDev() != next.isDev()
                 || !prev.getUnlocks().equals(next.getUnlocks())
@@ -248,7 +259,7 @@ public final class PlayerUnlockManager {
      * plant cached unlocks that are later reported to other servers.
      */
     public static void updateClientStateFromApi(UUID ownerUuid, Set<String> unlocks, Set<String> devUnlocks, boolean isDev) {
-        updateClientState(unlocks, devUnlocks, isDev);
+        updateClientState(unlocks, devUnlocks, isDev, true);
         saveClientCacheFromApi(ownerUuid, unlocks);
     }
 

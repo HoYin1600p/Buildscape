@@ -43,7 +43,7 @@ public final class CopperRodPoi {
         Object existing = byState.get(Blocks.LIGHTNING_ROD.defaultBlockState());
         // Forge 1.20.1/1.20.4 patch PoiTypes.TYPE_BY_STATE to store raw PoiType values instead of Holder<PoiType>.
         boolean storesRawPoi = existing instanceof PoiType
-                || (existing == null && platform.startsWith("Forge"));
+                || (existing == null && (platform.startsWith("Forge") || platform.startsWith("NeoForge")));
         Object poiValue = storesRawPoi ? holder.value() : holder;
         for (String id : ROD_IDS) {
             Block rod = BuiltInRegistries.BLOCK.get(new ResourceLocation("buildscape", id));

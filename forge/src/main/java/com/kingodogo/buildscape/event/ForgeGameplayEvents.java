@@ -80,6 +80,7 @@ public final class ForgeGameplayEvents {
         PlayerEvent.PlayerChangedDimensionEvent.BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) ModCommonEvents.onPlayerChangedDimension(player);
         });
+        PlayerEvent.Clone.BUS.addListener((PlayerEvent.Clone event) -> ModCommonEvents.onPlayerClone(event.getOriginal(), event.getEntity()));
         PlayerWakeUpEvent.BUS.addListener((PlayerWakeUpEvent event) -> StrawBedHandler.onPlayerWakeUp(event.getEntity()));
         PlayerSetSpawnEvent.BUS.addListener((PlayerSetSpawnEvent event) -> {
             net.minecraft.core.BlockPos spawnPos = (event.getConfig() != null && event.getConfig().respawnData() != null)

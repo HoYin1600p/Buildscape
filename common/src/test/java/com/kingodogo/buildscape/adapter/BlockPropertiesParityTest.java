@@ -101,6 +101,14 @@ class BlockPropertiesParityTest {
             differences.put("buildscape:" + id + " properties", overlayProps);
             differences.put("buildscape:" + id + " defaultState", overlayDefault);
         }
+        // Vanilla 1.21.4 added waterlogged to MultifaceBlock, which wallpaper_flat extends.
+        String wallpaperFlatProps = "{down=[false, true], east=[false, true], north=[false, true], "
+                + "south=[false, true], up=[false, true], waterlogged=[false, true], west=[false, true]}";
+        String wallpaperFlatDefault = "down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false";
+        for (String color : dyeColors) {
+            differences.put("buildscape:" + color + "_wallpaper_flat properties", wallpaperFlatProps);
+            differences.put("buildscape:" + color + "_wallpaper_flat defaultState", wallpaperFlatDefault);
+        }
         return Map.copyOf(differences);
     }
     @Test

@@ -2465,7 +2465,7 @@ final class ReferenceBlockProperties {
             case "sculk_shrieker" -> BlockBehaviour.Properties.ofFullCopy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(3.0F, 3.0F).lightLevel(state -> 0).noOcclusion();
             case "sculk_sensor" -> BlockBehaviour.Properties.ofFullCopy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).lightLevel(state -> 0).lightLevel(state -> 1).noOcclusion();
             case "copper_torch" -> BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH).lightLevel(state -> 14);
-            case "copper_wall_torch" -> BlockBehaviour.Properties.ofFullCopy(Blocks.WALL_TORCH).lightLevel(state -> 14);
+            case "copper_wall_torch" -> BlockBehaviour.Properties.ofLegacyCopy(Blocks.WALL_TORCH).lightLevel(state -> 14);
             case "copper_rod" -> BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHTNING_ROD);
             case "waxed_copper_rod" -> BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHTNING_ROD);
             case "exposed_copper_rod" -> BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHTNING_ROD);
@@ -3540,7 +3540,7 @@ final class ReferenceBlockProperties {
             case "sculk_shrieker" -> BlockBehaviour.Properties.ofFullCopy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).strength(3.0F, 3.0F).lightLevel(state -> 0).noOcclusion();
             case "sculk_sensor" -> BlockBehaviour.Properties.ofFullCopy(Blocks.SCULK_SENSOR).emissiveRendering((state, level, pos) -> false).lightLevel(state -> 0).lightLevel(state -> 1).noOcclusion();
             case "copper_torch" -> BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH).lightLevel(state -> 14);
-            case "copper_wall_torch" -> BlockBehaviour.Properties.ofFullCopy(Blocks.WALL_TORCH).lightLevel(state -> 14);
+            case "copper_wall_torch" -> BlockBehaviour.Properties.ofLegacyCopy(Blocks.WALL_TORCH).lightLevel(state -> 14);
             case "copper_rod" -> BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHTNING_ROD);
             case "waxed_copper_rod" -> BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHTNING_ROD);
             case "exposed_copper_rod" -> BlockBehaviour.Properties.ofFullCopy(Blocks.LIGHTNING_ROD);

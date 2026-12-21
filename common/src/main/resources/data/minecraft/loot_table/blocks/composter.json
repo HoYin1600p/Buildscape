@@ -6,7 +6,10 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:composter"
+          "name": "minecraft:composter",
+          "modifier": {
+            "type": "minecraft:explosion_decay"
+          }
         }
       ]
     },
@@ -37,7 +40,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "buildscape:mud",
+          "name": "minecraft:mud",
           "condition": {
             "type": "minecraft:match_block",
             "blocks": "minecraft:composter",
@@ -103,7 +106,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "buildscape:pale_moss_block",
+          "name": "minecraft:pale_moss_block",
           "condition": {
             "type": "minecraft:match_block",
             "blocks": "minecraft:composter",
@@ -203,6 +206,22 @@
       ],
       "condition": {
         "type": "minecraft:survives_explosion"
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bone_meal"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "minecraft:composter",
+        "state": {
+          "level": "8"
+        }
       }
     }
   ]

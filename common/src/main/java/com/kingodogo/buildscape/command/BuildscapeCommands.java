@@ -1,14 +1,18 @@
 package com.kingodogo.buildscape.command;
 
 import com.kingodogo.buildscape.config.PillarIdManager;
+import com.kingodogo.buildscape.network.ClaimCodeCommandPacket;
+import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.platform.Services;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 public class BuildscapeCommands {
 
@@ -60,6 +64,26 @@ public class BuildscapeCommands {
                                 .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                                 .executes(context -> {
                                     Services.PLATFORM.sendCommandSuccess(context.getSource(), "All cosmetics unlocked for development!", true);
+                                    return 1;
+                                })))
+                .then(Commands.literal("code")
+                        .then(Commands.argument("code", StringArgumentType.greedyString())
+                                .executes(context -> {
+                                    CommandSourceStack source = context.getSource();
+                                    if (!(source.getEntity() instanceof ServerPlayer player)) {
+                                        Services.PLATFORM.sendCommandFailure(source, "Only players can redeem Buildscape Insider Reward codes.");
+                                        return 0;
+                                    }
+                                    String code = StringArgumentType.getString(context, "code").trim();
+                                    if (code.isEmpty()) {
+                                        Services.PLATFORM.sendCommandFailure(source, "Please provide a code.");
+                                        return 0;
+                                    }
+                                    if (code.length() > 128 || code.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 128) {
+                                        Services.PLATFORM.sendCommandFailure(source, "Code is too long (max 128 UTF-8 bytes).");
+                                        return 0;
+                                    }
+                                    PacketFactory.sendToPlayer(player, new ClaimCodeCommandPacket(code));
                                     return 1;
                                 })));
 

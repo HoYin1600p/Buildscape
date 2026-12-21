@@ -79,7 +79,7 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
     }
 
     public BlockState onUpdateShape(BlockState state, Direction direction, BlockState adjacentState, LevelReader level, BlockPos pos, BlockPos adjacentPos) {
-        if (state.getValue(WATERLOGGED) && level instanceof LevelAccessor la) {
+        if (state.getValue(WATERLOGGED) && level instanceof LevelAccessor la && (!(la instanceof Level l) || l.isLoaded(pos))) {
             la.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(la));
         }
         if (direction.getOpposite() == state.getValue(FACING) && !state.canSurvive(level, pos)) {
@@ -119,7 +119,7 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
                         itemStack.shrink(1);
                     }
                 }
-                CustomSoundType sound = CustomSoundType.COPPER;
+                CustomSoundType sound = CustomSoundType.of(state, level);
                 level.playSound(player, pos, sound.getPlaceSound(), SoundSource.BLOCKS, sound.getVolume(), sound.getPitch());
                 return Services.PLATFORM.sidedSuccess(level.isClientSide());
             }

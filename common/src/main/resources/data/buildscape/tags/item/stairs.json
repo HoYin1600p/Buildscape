@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "buildscape:sculk_stairs",
     "buildscape:acacia_wood_stairs",
     "buildscape:amethyst_block_stairs",
     "buildscape:ashpen_black_stairs",

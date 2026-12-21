@@ -13,6 +13,10 @@ public final class Services {
 
     public static final IPlatformAdapter PLATFORM = (IPlatformAdapter) Proxy.newProxyInstance(
             Services.class.getClassLoader(), new Class<?>[]{IPlatformAdapter.class}, (proxy, method, args) -> {
+                if ("breaksDecoratedPot".equals(method.getName())) {
+                    return com.kingodogo.buildscape.adapter.PlatformAdapterBase.breaksDecoratedPotItem(
+                            (net.minecraft.world.item.ItemStack) args[0]);
+                }
                 if (method.getReturnType() == java.nio.file.Path.class) {
                     // Anything the platform locates (game directory, config directory) lands in a scratch folder.
                     var scratch = java.nio.file.Path.of(System.getProperty("java.io.tmpdir"), "buildscape-unit-tests");

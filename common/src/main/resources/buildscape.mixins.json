@@ -16,6 +16,7 @@
     "BeaconStopperMixin",
     "BlockMixin",
     "BlockStatePlanterMixin",
+    "BoneMealItemMixin",
     "BaseCoralPlantTypeBlockMixin",
     "ComposterPlanterMixin",
     "CoralBlockMixin",

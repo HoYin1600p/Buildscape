@@ -29,7 +29,6 @@
     "LivingEntityLadderMixin",
     "PoiMapAccessor",
     "RecipeManagerMixin",
-    "BonemealMixin",
     "BeaconBlockEntityColorMixin",
     "BeaconStopperFabricMixin",
     "BlockExperienceMixin",

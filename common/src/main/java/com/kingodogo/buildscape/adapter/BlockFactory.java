@@ -761,6 +761,11 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isClassicCreeperJar()) {
             return new ClassicCreeperJarBlock(props) {
+                @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
                 @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, Random random) { onScheduledTick(level, pos); }
                 @Override
                 public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -790,6 +795,11 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isGlassJar()) {
             return new GlassJarBlock(props) {
+                @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
                 @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, Random random) { onScheduledTick(level, pos); }
                 @Override
                 public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -1432,6 +1442,17 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isFestiveStocking()) {
             return new FestiveStockingBlock(props) {
                 @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    BlockState lost = stockingStateWithoutSupport(state, direction, level, pos);
+                    return lost != null ? lost : super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
+                @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+                @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, hand, hit);
                 }
@@ -1780,10 +1801,21 @@ public class BlockFactory implements IBlockFactory {
             return new StringLightBlock(props) {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootContext.Builder builder) {
-                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
-                        return java.util.List.of(Services.PLATFORM.createStringLightDropStack(state));
+                    java.util.List<ItemStack> drops = super.getDrops(state, builder);
+                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT && !drops.isEmpty()) {
+                        java.util.List<ItemStack> updated = new java.util.ArrayList<>(drops.size());
+                        for (ItemStack drop : drops) {
+                            if (drop.is(this.asItem())) {
+                                ItemStack shaped = Services.PLATFORM.createStringLightDropStack(state);
+                                shaped.setCount(drop.getCount());
+                                updated.add(shaped);
+                            } else {
+                                updated.add(drop);
+                            }
+                        }
+                        return updated;
                     }
-                    return super.getDrops(state, builder);
+                    return drops;
                 }
                 @Override
                 public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
@@ -2623,7 +2655,7 @@ public class BlockFactory implements IBlockFactory {
             case "bamboo_door" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(3.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noOcclusion();
             case "bamboo_trapdoor" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(3.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noOcclusion() .isValidSpawn((state, reader, pos, entityType) -> false);
             case "bamboo_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission();
-            case "bamboo_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission() .dropsLike(restoredBlock("bamboo_sign"));
+            case "bamboo_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission();
             case "copper_chain" -> BlockBehaviour.Properties.of(Material.METAL, MaterialColor.COLOR_ORANGE) .strength(3.0f, 6.0f) .requiresCorrectToolForDrops() .sound(net.minecraft.world.level.block.SoundType.CHAIN) .noOcclusion() .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
             case "exposed_copper_chain" -> BlockBehaviour.Properties.of( Material.METAL, MaterialColor.TERRACOTTA_ORANGE) .strength(3.0f, 6.0f) .requiresCorrectToolForDrops() .sound(net.minecraft.world.level.block.SoundType.CHAIN) .noOcclusion() .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
             case "weathered_copper_chain" -> BlockBehaviour.Properties.of( Material.METAL, MaterialColor.WARPED_WART_BLOCK) .strength(3.0f, 6.0f) .requiresCorrectToolForDrops() .sound(net.minecraft.world.level.block.SoundType.CHAIN) .noOcclusion() .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
@@ -2648,7 +2680,7 @@ public class BlockFactory implements IBlockFactory {
             case "mangrove_button" -> BlockBehaviour.Properties.of( Material.DECORATION, MaterialColor.COLOR_RED) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "mangrove_pressure_plate" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "mangrove_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
-            case "mangrove_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission() .dropsLike(restoredBlock("mangrove_sign"));
+            case "mangrove_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "sulfur" -> BlockBehaviour.Properties.copy(Blocks.STONE);
             case "polished_sulfur" -> BlockBehaviour.Properties.copy(restoredBlock("sulfur"));
             case "chiseled_sulfur" -> BlockBehaviour.Properties.copy(restoredBlock("sulfur"));

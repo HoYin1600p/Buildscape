@@ -87,6 +87,15 @@
     "buildscape:orange_moss_block_vertical_stairs",
     "buildscape:red_moss_block_vertical_stairs",
     "buildscape:yellow_moss_block_vertical_stairs",
-    "buildscape:moss_block_vertical_stairs"
+    "buildscape:moss_block_vertical_stairs",
+    "buildscape:snowy_acacia_leaves",
+    "buildscape:snowy_azalea_leaves",
+    "buildscape:snowy_birch_leaves",
+    "buildscape:snowy_dark_oak_leaves",
+    "buildscape:snowy_jungle_leaves",
+    "buildscape:snowy_leaves",
+    "buildscape:snowy_mangrove_leaves",
+    "buildscape:snowy_oak_leaves",
+    "buildscape:snowy_spruce_leaves"
   ]
 }

@@ -168,7 +168,9 @@ public class BuildScapeRecipeCompiler {
             return null;
         }
 
-        String resultItem = aliasResolver.resolveString(spec.result() != null ? spec.result().item() : "minecraft:air");
+        String resultItem = LegacyItemIds.remapIfMissing(
+                aliasResolver.resolveString(spec.result() != null ? spec.result().item() : "minecraft:air"),
+                validator::hasItem);
         int resultCount = spec.result() != null ? spec.result().count() : 1;
         String resultNbt = (spec.result() != null && spec.result().nbt() != null) ? spec.result().nbt() : "";
         String group = spec.group() != null ? spec.group() : "";
@@ -367,13 +369,18 @@ public class BuildScapeRecipeCompiler {
 
     private String resolveIngredientSpec(String raw) {
         if (raw == null || raw.isEmpty()) return "";
-        if (raw.startsWith("{")) return raw;
-        if (raw.startsWith("[")) {
+        String resolved;
+        if (raw.startsWith("{")) {
+            resolved = raw;
+        } else if (raw.startsWith("[")) {
             String inner = raw.substring(1).stripLeading();
-            if (inner.startsWith("{") || inner.startsWith("\"")) return raw;
-            return RecipeCacheGenerator.resolveIngredientJson(raw, aliasResolver);
+            resolved = (inner.startsWith("{") || inner.startsWith("\""))
+                    ? raw
+                    : RecipeCacheGenerator.resolveIngredientJson(raw, aliasResolver);
+        } else {
+            resolved = aliasResolver.resolveString(raw);
         }
-        return aliasResolver.resolveString(raw);
+        return LegacyItemIds.remapIngredientString(resolved, validator::hasItem);
     }
     public void clear() {
         validator.clear();

@@ -128,41 +128,16 @@ public class RecipeValidator {
 
     public static List<RecipeIR.CompiledRecipe> filterCompiled(List<RecipeIR.CompiledRecipe> recipes) {
         RecipeValidator validator = new RecipeValidator();
-        boolean remapChainToIronChain = !validator.hasItem(CommonId.parse("minecraft:chain"))
-                && validator.hasItem(CommonId.parse("minecraft:iron_chain"));
         List<RecipeIR.CompiledRecipe> accepted = new ArrayList<>();
         for (RecipeIR.CompiledRecipe recipe : recipes) {
             if (recipe == null) continue;
-            if (remapChainToIronChain) {
-                recipe = remapLegacyChainId(recipe);
-            }
+            recipe = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                    .remapCompiled(recipe, validator::hasItem);
             if (validator.validateCompiled(recipe) && !validator.checkDuplicate(recipe.id())) {
                 accepted.add(recipe);
             }
         }
         return accepted;
-    }
-
-    private static RecipeIR.CompiledRecipe remapLegacyChainId(RecipeIR.CompiledRecipe recipe) {
-        boolean inputMatch = "minecraft:chain".equals(recipe.input());
-        boolean resultMatch = "minecraft:chain".equals(recipe.resultItem());
-        if (!inputMatch && !resultMatch) return recipe;
-        return new RecipeIR.CompiledRecipe(
-                recipe.id(),
-                recipe.type(),
-                recipe.group(),
-                recipe.width(),
-                recipe.height(),
-                recipe.ingredients(),
-                inputMatch ? "minecraft:iron_chain" : recipe.input(),
-                recipe.addition(),
-                resultMatch ? "minecraft:iron_chain" : recipe.resultItem(),
-                recipe.resultCount(),
-                recipe.resultNbt(),
-                recipe.experience(),
-                recipe.cookingTime(),
-                recipe.damageAmount()
-        );
     }
 
     public boolean validate(RecipeIR.RecipeSpec spec, AliasResolver aliasResolver) {
@@ -174,7 +149,8 @@ public class RecipeValidator {
             return false;
         }
 
-        String resultItemStr = aliasResolver.resolveString(spec.result().item());
+        String resultItemStr = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                .remapIfMissing(aliasResolver.resolveString(spec.result().item()), this::hasItem);
         CommonId resultLoc = parseId(resultItemStr);
         if (resultLoc == null || !hasItem(resultLoc) || isRetiredResult(resultLoc)) {
             return false;
@@ -231,7 +207,8 @@ public class RecipeValidator {
 
         if (rawSpec.startsWith("{") || (rawSpec.startsWith("[") && rawSpec.length() > 1
                 && (rawSpec.charAt(1) == '{' || rawSpec.charAt(1) == '"'))) {
-            return validCompiledIngredient(rawSpec);
+            return validCompiledIngredient(com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                    .remapIngredientString(rawSpec, this::hasItem));
         }
 
         if (rawSpec.startsWith("[") && rawSpec.endsWith("]")) {
@@ -244,7 +221,8 @@ public class RecipeValidator {
             return false;
         }
 
-        String resolved = aliasResolver.resolveString(rawSpec);
+        String resolved = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                .remapIfMissing(aliasResolver.resolveString(rawSpec), this::hasItem);
         if (resolved.startsWith("#")) {
             String tagId = resolved.substring(1);
             return parseId(tagId) != null;
@@ -270,7 +248,7 @@ public class RecipeValidator {
         }
     }
 
-    private boolean hasItem(CommonId loc) {
+    public boolean hasItem(CommonId loc) {
         return itemExists.test(loc);
     }
 

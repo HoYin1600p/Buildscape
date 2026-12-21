@@ -283,6 +283,8 @@ public class BinaryRecipeCache {
     static RecipeIR.CompiledRecipe readRecipe(DataInputStream in, String[] stringPool,
             com.kingodogo.buildscape.recipe.framework.validation.RecipeValidator validator) throws IOException {
         RecipeIR.CompiledRecipe recipe = readRecord(in, stringPool);
+        recipe = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                .remapCompiled(recipe, validator::hasItem);
         // Validate after consuming the whole record, including malformed ingredients.
         if (!validator.validateCompiled(recipe)) return null;
         if (recipe.type().equals("shaped") || recipe.type().equals("shaped_durability")) {

@@ -2655,7 +2655,7 @@ public class BlockFactory implements IBlockFactory {
             case "bamboo_door" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(3.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noOcclusion();
             case "bamboo_trapdoor" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(3.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noOcclusion() .isValidSpawn((state, reader, pos, entityType) -> false);
             case "bamboo_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission();
-            case "bamboo_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission() .dropsLike(restoredBlock("bamboo_sign"));
+            case "bamboo_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission();
             case "copper_chain" -> BlockBehaviour.Properties.of(Material.METAL, MaterialColor.COLOR_ORANGE) .strength(3.0f, 6.0f) .requiresCorrectToolForDrops() .sound(net.minecraft.world.level.block.SoundType.CHAIN) .noOcclusion() .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
             case "exposed_copper_chain" -> BlockBehaviour.Properties.of( Material.METAL, MaterialColor.TERRACOTTA_ORANGE) .strength(3.0f, 6.0f) .requiresCorrectToolForDrops() .sound(net.minecraft.world.level.block.SoundType.CHAIN) .noOcclusion() .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
             case "weathered_copper_chain" -> BlockBehaviour.Properties.of( Material.METAL, MaterialColor.WARPED_WART_BLOCK) .strength(3.0f, 6.0f) .requiresCorrectToolForDrops() .sound(net.minecraft.world.level.block.SoundType.CHAIN) .noOcclusion() .isSuffocating((state, reader, pos) -> false) .isViewBlocking((state, reader, pos) -> false);
@@ -2680,7 +2680,7 @@ public class BlockFactory implements IBlockFactory {
             case "mangrove_button" -> BlockBehaviour.Properties.of( Material.DECORATION, MaterialColor.COLOR_RED) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "mangrove_pressure_plate" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "mangrove_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
-            case "mangrove_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission() .dropsLike(restoredBlock("mangrove_sign"));
+            case "mangrove_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "sulfur" -> BlockBehaviour.Properties.copy(Blocks.STONE);
             case "polished_sulfur" -> BlockBehaviour.Properties.copy(restoredBlock("sulfur"));
             case "chiseled_sulfur" -> BlockBehaviour.Properties.copy(restoredBlock("sulfur"));

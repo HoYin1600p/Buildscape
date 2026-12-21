@@ -601,7 +601,7 @@ final class ReferenceBlockProperties {
             case "bamboo_door" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(3.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noOcclusion();
             case "bamboo_trapdoor" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(3.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noOcclusion() .isValidSpawn((state, reader, pos, entityType) -> false);
             case "bamboo_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission();
-            case "bamboo_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission() .dropsLike(resolve.apply("bamboo_sign"));
+            case "bamboo_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_YELLOW) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.BAMBOO) .noCollission();
             case "oak_wood_wall" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.WOOD) .strength(2.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD);
             case "spruce_wood_wall" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.PODZOL) .strength(2.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD);
             case "birch_wood_wall" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.WOOD) .strength(2.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD);
@@ -947,7 +947,7 @@ final class ReferenceBlockProperties {
             case "mangrove_button" -> BlockBehaviour.Properties.of( Material.DECORATION, MaterialColor.COLOR_RED) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "mangrove_pressure_plate" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(0.5f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             case "mangrove_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
-            case "mangrove_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission() .dropsLike(resolve.apply("mangrove_sign"));
+            case "mangrove_wall_sign" -> BlockBehaviour.Properties.of(Material.WOOD, MaterialColor.COLOR_RED) .strength(1.0f) .sound(net.minecraft.world.level.block.SoundType.WOOD) .noCollission();
             default -> null;
         };
     }

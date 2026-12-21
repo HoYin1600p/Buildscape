@@ -5,6 +5,7 @@ import com.kingodogo.buildscape.network.ClaimCodeCommandPacket;
 import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.platform.Services;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
@@ -67,7 +68,7 @@ public class BuildscapeCommands {
                                     return 1;
                                 })))
                 .then(Commands.literal("code")
-                        .then(Commands.argument("code", StringArgumentType.greedyString())
+                        .then(Commands.argument("code", greedyStringArgument())
                                 .executes(context -> {
                                     CommandSourceStack source = context.getSource();
                                     if (!(source.getEntity() instanceof ServerPlayer player)) {
@@ -88,5 +89,16 @@ public class BuildscapeCommands {
                                 })));
 
         dispatcher.register(buildscapeCommand);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArgumentType<String> greedyStringArgument() {
+        try {
+            // Minecraft 26.4 release requires SerializableArgument wrappers; 26.4-pre.1 uses raw Brigadier.
+            Class<?> stringArgument = Class.forName("net.minecraft.commands.arguments.StringArgument");
+            return (ArgumentType<String>) stringArgument.getMethod("greedyString").invoke(null);
+        } catch (ReflectiveOperationException ignored) {
+            return StringArgumentType.greedyString();
+        }
     }
 }

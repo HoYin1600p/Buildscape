@@ -1,15 +1,20 @@
 package com.kingodogo.buildscape.recipe.framework.compiler;
 
+import com.kingodogo.buildscape.recipe.framework.BuildScapeRecipeLoader;
+import com.kingodogo.buildscape.recipe.framework.cache.BinaryRecipeCache;
 import com.kingodogo.buildscape.recipe.framework.parser.RecipeIR;
 import com.kingodogo.buildscape.recipe.framework.validation.RecipeValidator;
 import com.kingodogo.buildscape.util.CommonId;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.List;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -97,5 +102,43 @@ class LegacyItemIdsTest {
         assertEquals("minecraft:iron_chain", remapped.resultItem());
         assertEquals("{\"item\":\"minecraft:iron_chain\"}", remapped.ingredients().get(0));
         assertEquals("[minecraft:iron_chain,minecraft:stick]", remapped.ingredients().get(1));
+    }
+
+    @Test
+    void roundTripsLegacyChainThroughBinaryRecipeCache() throws IOException {
+        RecipeIR.CompiledRecipe stonecutting = new RecipeIR.CompiledRecipe(
+                "buildscape:ancient_steel_chain_from_chain",
+                "stonecutting",
+                "",
+                0,
+                0,
+                List.of(),
+                "minecraft:chain",
+                "",
+                "minecraft:ancient_steel_chain",
+                1,
+                "",
+                0f,
+                0,
+                0
+        );
+        byte[] bytes = BinaryRecipeCache.serializeCache("test-hash", List.of(stonecutting));
+        List<RecipeIR.CompiledRecipe> loaded = BinaryRecipeCache.loadCacheFromStream(
+                new ByteArrayInputStream(bytes),
+                "test-hash",
+                new RecipeValidator(HAS_IRON_CHAIN_ONLY)
+        );
+        assertEquals(1, loaded.size());
+        assertEquals("minecraft:iron_chain", loaded.get(0).input());
+    }
+
+    @Test
+    void localCacheKeyIncludesVersionCluster() {
+        String base = "abc123";
+        String oldKey = BuildScapeRecipeLoader.localCacheKey(base, "minecraft1211");
+        String newKey = BuildScapeRecipeLoader.localCacheKey(base, "minecraft263");
+        assertNotEquals(oldKey, newKey);
+        assertEquals(base, BuildScapeRecipeLoader.localCacheKey(base, ""));
+        assertEquals(base, BuildScapeRecipeLoader.localCacheKey(base, null));
     }
 }

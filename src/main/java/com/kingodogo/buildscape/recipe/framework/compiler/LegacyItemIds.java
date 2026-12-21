@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.kingodogo.buildscape.recipe.framework.parser.RecipeIR;
 import com.kingodogo.buildscape.util.CommonId;
 
@@ -42,8 +43,17 @@ public final class LegacyItemIds {
         return id;
     }
 
+    private static boolean mayContainLegacyId(String value) {
+        for (String key : RENAMES.keySet()) {
+            if (value.contains(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static String remapIngredientString(String value, Predicate<CommonId> itemExists) {
-        if (value == null || value.isBlank()) {
+        if (value == null || value.isBlank() || !mayContainLegacyId(value)) {
             return value;
         }
         if (value.startsWith("[") && value.endsWith("]")) {
@@ -65,7 +75,7 @@ public final class LegacyItemIds {
                             String raw = entry.getAsString();
                             String remapped = remapIfMissing(raw, itemExists);
                             if (!remapped.equals(raw)) {
-                                array.set(i, JsonParser.parseString("\"" + remapped + "\""));
+                                array.set(i, new JsonPrimitive(remapped));
                                 changed = true;
                             }
                         } else if (entry.isJsonObject()) {

@@ -26,10 +26,19 @@ class FestiveGlintAnvilLogicTest {
         assertEquals(0, FestiveGlintAnvilLogic.computeOutputCount(0));
         assertEquals(0, FestiveGlintAnvilLogic.computeOutputCount(-1));
         assertEquals(15, FestiveGlintAnvilLogic.computeRemainingLeftCount(16, FestiveGlintAnvilLogic.computeOutputCount(16)));
-        // Shift-click calls onTake after quickMoveStack shrinks the passed stack to 0.
-        // Passing 0 leaves the full stack; passing computeOutputCount(left) consumes 1 per take.
-        assertEquals(1, FestiveGlintAnvilLogic.computeRemainingLeftCount(1, 0));
-        assertEquals(0, FestiveGlintAnvilLogic.computeRemainingLeftCount(1, FestiveGlintAnvilLogic.computeOutputCount(1)));
-        assertEquals(63, FestiveGlintAnvilLogic.computeRemainingLeftCount(64, FestiveGlintAnvilLogic.computeOutputCount(64)));
+        // Simulate shift-click QUICK_MOVE loop: each pass consumes computeOutputCount(left),
+        // regardless of the shrunk stack count passed into onTake.
+        for (int start : new int[]{1, 64}) {
+            int remaining = start;
+            int passes = 0;
+            while (remaining > 0) {
+                int out = FestiveGlintAnvilLogic.computeOutputCount(remaining);
+                assertEquals(1, out);
+                remaining = FestiveGlintAnvilLogic.computeRemainingLeftCount(remaining, out);
+                passes++;
+            }
+            assertEquals(start, passes);
+            assertEquals(0, remaining);
+        }
     }
 }

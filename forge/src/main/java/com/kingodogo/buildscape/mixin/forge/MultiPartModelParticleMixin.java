@@ -26,8 +26,7 @@ public abstract class MultiPartModelParticleMixin {
     @Inject(
             method = "particleMaterial(Lnet/minecraftforge/client/model/data/ModelData;)Lnet/minecraft/client/resources/model/sprite/Material$Baked;",
             at = @At(value = "INVOKE", target = "Ljava/util/List;getFirst()Ljava/lang/Object;"),
-            cancellable = true,
-            require = 0
+            cancellable = true
     )
     private void buildscape$fallbackEmptyPartList(ModelData data, CallbackInfoReturnable<Material.Baked> cir) {
         if (this.models == null || this.models.isEmpty()) {

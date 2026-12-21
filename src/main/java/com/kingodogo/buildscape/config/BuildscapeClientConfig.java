@@ -17,6 +17,7 @@ public class BuildscapeClientConfig {
     public static final String KEY_PARALLEL_MODEL_BAKING = "OptimizeBuildscapeModelBaking";
     public static final String KEY_PARALLEL_BLOCK_STATE_CACHE = "OptimizeBuildscapeBlockStateCache";
     public static final String KEY_MAX_PIPE_NETWORK_SIZE = "MaxPipeNetworkSize";
+    public static final String KEY_REWARDS_API_ENABLED = "RewardsApiEnabled";
     public static final String KEY_HOMEMAKER_COOLDOWN_MINUTES = "HomemakerCooldownMinutes";
     public static final String KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES = "HomemakerDespawnDelayMinutes";
     public static final int DEFAULT_MAX_PIPE_NETWORK_SIZE = 512;
@@ -46,6 +47,7 @@ public class BuildscapeClientConfig {
         DEFAULTS.put(KEY_PARALLEL_MODEL_BAKING, "true");
         DEFAULTS.put(KEY_PARALLEL_BLOCK_STATE_CACHE, "true");
         DEFAULTS.put(KEY_MAX_PIPE_NETWORK_SIZE, String.valueOf(DEFAULT_MAX_PIPE_NETWORK_SIZE));
+        DEFAULTS.put(KEY_REWARDS_API_ENABLED, "true");
         DEFAULTS.put(KEY_HOMEMAKER_COOLDOWN_MINUTES, String.valueOf(DEFAULT_HOMEMAKER_COOLDOWN_MINUTES));
         DEFAULTS.put(KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES, String.valueOf(DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES));
         DEFAULTS.put(KEY_CAKE_STACKING, "true");
@@ -172,7 +174,7 @@ public class BuildscapeClientConfig {
         try {
             boolean moveState = client && saveUiState();
             StringBuilder text = new StringBuilder("# BuildScape Configuration\n# Changes take effect on the next game launch.\n");
-            for (String section : new String[]{"Gameplay", "Performance", "Visuals & particles", "Interface", "Other"}) {
+            for (String section : new String[]{"Gameplay", "Performance", "Visuals & particles", "Interface", "Network", "Other"}) {
                 text.append("\n# --- ").append(section).append(" ---\n");
                 for (Map.Entry<String, String> entry : values.entrySet()) {
                     String key = entry.getKey();
@@ -227,6 +229,7 @@ public class BuildscapeClientConfig {
     private static String section(String key) {
         return switch (key) {
             case KEY_CAKE_STACKING, KEY_WATER_BOTTLE_STACKING, KEY_MAX_PIPE_NETWORK_SIZE -> "Gameplay";
+            case KEY_REWARDS_API_ENABLED -> "Network";
             case KEY_PARALLEL_MODEL_LOADING, KEY_CACHE_MODEL_MATERIALS,
                     KEY_PARALLEL_MODEL_BAKING, KEY_PARALLEL_BLOCK_STATE_CACHE -> "Performance";
             case KEY_HIDE_CONFIG_BUTTON, KEY_UI_THEME, KEY_UI_BACKGROUND, KEY_ANIMATION_SPEED,
@@ -240,6 +243,7 @@ public class BuildscapeClientConfig {
             case KEY_CAKE_STACKING -> "Default cake-stacking game rule (stacks of 64).";
             case KEY_WATER_BOTTLE_STACKING -> "Default water-bottle-stacking game rule (stacks of 16).";
             case KEY_MAX_PIPE_NETWORK_SIZE -> "Maximum number of pipes in one network.";
+            case KEY_REWARDS_API_ENABLED -> "Contact the BuildScape rewards API (sends each player's UUID and name; servers on join, clients once per launch and when claiming a code). Set false to send nothing: rewards then rely on the local cache only, unverified players are trusted as during an API outage, and code claiming is unavailable. Applies to servers and clients; takes effect on the next game launch.";
             case KEY_PARALLEL_MODEL_LOADING -> "Load bundled block models in parallel.";
             case KEY_CACHE_MODEL_MATERIALS -> "Cache block-model material lookups.";
             case KEY_PARALLEL_MODEL_BAKING -> "Bake bundled block models in parallel.";
@@ -286,6 +290,10 @@ public class BuildscapeClientConfig {
 
     public boolean isParallelBlockStateCacheEnabled() {
         return getBoolean(KEY_PARALLEL_BLOCK_STATE_CACHE);
+    }
+
+    public boolean isRewardsApiEnabled() {
+        return getBoolean(KEY_REWARDS_API_ENABLED);
     }
 
     public int getMaxPipeNetworkSize() {

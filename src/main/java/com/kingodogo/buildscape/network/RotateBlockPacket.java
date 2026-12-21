@@ -94,6 +94,8 @@ public class RotateBlockPacket implements CommonPacket {
                 && level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity hollowBe
                 && hollowBe.hasAnyDecoration()
                 && !com.kingodogo.buildscape.block.HollowLogBlock.isValidFullBlockDecoration(hollowBe.getDecorationState().getBlock())) {
+            // The scale change edits the block entity, so claim protection applies like any rotation.
+            if (!com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, pos)) return;
             if (hollowBe.getArmorStandData().isPresent()) {
                 if (direction == ArrowDirection.UP) {
                     hollowBe.getRenderConfig().stepScaleUp();

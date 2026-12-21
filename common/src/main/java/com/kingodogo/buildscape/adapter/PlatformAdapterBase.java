@@ -1641,6 +1641,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean breaksDecoratedPot(ItemStack tool) {
+        return breaksDecoratedPotItem(tool);
+    }
+
+    /** Static so the unit-test platform stub can answer breaksDecoratedPot with the real rule. */
+    public static boolean breaksDecoratedPotItem(ItemStack tool) {
+        return tool != null && !tool.isEmpty() && tool.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS);
+    }
+
+    @Override
     public void applyNauseaEffect(LivingEntity entity, int durationTicks, int amplifier) {
         if (entity != null) {
             entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, durationTicks, amplifier, true, true));
@@ -2038,7 +2048,13 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public BlockItem createGlassJarItem(Block block, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.GlassJarItem(block, properties);
+        return new com.kingodogo.buildscape.item.GlassJarItem(block, properties) {
+            @Override
+            public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                super.appendHoverText(stack, level, tooltip, flag);
+                com.kingodogo.buildscape.item.GlassJarItem.appendStoredTooltipFromTag(stack.getTagElement("BlockEntityTag"), tooltip::add);
+            }
+        };
     }
 
     @Override
@@ -2096,6 +2112,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             @Override
             public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, level, tooltip, flag);
+                net.minecraft.nbt.CompoundTag explosion = stack.getTagElement("Explosion");
+                if (explosion != null) {
+                    net.minecraft.world.item.FireworkStarItem.appendHoverText(explosion, tooltip);
+                }
                 com.kingodogo.buildscape.item.InfinitePhoenixFireworkStarItem.appendInfiniteUsesTooltip(tooltip::add);
             }
         };

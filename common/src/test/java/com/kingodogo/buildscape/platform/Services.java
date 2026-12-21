@@ -12,8 +12,18 @@ public final class Services {
     public static boolean isVersionCluster(String cluster) { return "minecraft1211".equals(cluster); }
     public static final IRegistryAdapter REGISTRY = new BaseRegistryAdapter("buildscape") {};
     public static final java.util.Map<String, net.minecraft.world.level.block.Block> PARITY_BLOCKS = new java.util.LinkedHashMap<>();
+    static {
+        if ("fabric".equals(System.getProperty("buildscape.targetLoader"))) {
+            net.minecraft.SharedConstants.tryDetectVersion();
+            net.minecraft.server.Bootstrap.bootStrap();
+        }
+    }
     public static final IPlatformAdapter PLATFORM = (IPlatformAdapter) Proxy.newProxyInstance(
             Services.class.getClassLoader(), new Class<?>[]{IPlatformAdapter.class}, (proxy, method, args) -> {
+                if ("breaksDecoratedPot".equals(method.getName())) {
+                    return com.kingodogo.buildscape.adapter.PlatformAdapterBase.breaksDecoratedPotItem(
+                            (net.minecraft.world.item.ItemStack) args[0]);
+                }
                 if (method.getName().equals("wrapRegistryAction")) {
                     withIntrusiveHolders((Runnable) args[0]);
                     return null;

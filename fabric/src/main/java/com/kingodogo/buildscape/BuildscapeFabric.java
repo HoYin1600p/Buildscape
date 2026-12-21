@@ -59,6 +59,9 @@ public final class BuildscapeFabric implements ModInitializer {
                 PacketFactory.setServer(server);
                 BuildScapeRecipeLoader.INSTANCE.setCurrentRecipeManager(server.getRecipeManager());
             });
+            // A respawn or End exit creates a new player; carry the mod persistent keys over.
+            net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
+                    com.kingodogo.buildscape.event.ModCommonEvents.onPlayerClone(oldPlayer, newPlayer));
             ServerLifecycleEvents.SERVER_STARTED.register(server -> {
                 BuildscapeCommon.setServerFullyInitialized(true);
                 com.kingodogo.buildscape.event.ModCommonEvents.onServerStarted(server);

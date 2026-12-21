@@ -20,6 +20,10 @@ public final class FestiveGlintAnvilLogic {
         }
     }
 
+    public static int computeOutputCount(int leftCount) {
+        return leftCount > 0 ? 1 : 0;
+    }
+
     public static int computeRemainingLeftCount(int leftCount, int takenCount) {
         if (leftCount <= 0) {
             return 0;
@@ -40,6 +44,7 @@ public final class FestiveGlintAnvilLogic {
             }
 
             ItemStack output = left.copy();
+            output.setCount(computeOutputCount(left.getCount()));
             FestiveGlintHelper.applyFestiveGlint(output);
             if (renameText != null && !renameText.isEmpty()) {
                 if (!renameText.equals(left.getHoverName().getString())) {

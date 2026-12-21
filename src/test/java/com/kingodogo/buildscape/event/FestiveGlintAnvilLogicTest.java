@@ -17,4 +17,14 @@ class FestiveGlintAnvilLogicTest {
         assertEquals(0, FestiveGlintAnvilLogic.computeRemainingLeftCount(-3, 1));
         assertEquals(5, FestiveGlintAnvilLogic.computeRemainingLeftCount(5, -2));
     }
+
+    @Test
+    void outputsSingleItemPerAnvilTakeAndLeavesRemainingStack() {
+        assertEquals(1, FestiveGlintAnvilLogic.computeOutputCount(1));
+        assertEquals(1, FestiveGlintAnvilLogic.computeOutputCount(16));
+        assertEquals(1, FestiveGlintAnvilLogic.computeOutputCount(64));
+        assertEquals(0, FestiveGlintAnvilLogic.computeOutputCount(0));
+        assertEquals(0, FestiveGlintAnvilLogic.computeOutputCount(-1));
+        assertEquals(15, FestiveGlintAnvilLogic.computeRemainingLeftCount(16, FestiveGlintAnvilLogic.computeOutputCount(16)));
+    }
 }

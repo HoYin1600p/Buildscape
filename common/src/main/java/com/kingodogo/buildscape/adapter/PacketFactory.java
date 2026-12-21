@@ -76,7 +76,8 @@ public class PacketFactory implements IPacketFactory {
         try {
             CommonPacket pkt = reg.decoder.apply(buf);
             if (buf.readableBytes() > 0) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Packet {} had {} trailing unread bytes", id, buf.readableBytes());
+                com.kingodogo.buildscape.network.MalformedPacketLog.trailingBytes(id, buf.readableBytes());
+                return;
             }
             MinecraftServer server = player.getServer();
             if (server != null) {
@@ -85,7 +86,7 @@ public class PacketFactory implements IPacketFactory {
                 pkt.handle(player);
             }
         } catch (Throwable t) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to decode or handle serverbound packet {}", id, t);
+            com.kingodogo.buildscape.network.MalformedPacketLog.decodeFailure("serverbound", id, t);
         }
     }
 
@@ -104,11 +105,12 @@ public class PacketFactory implements IPacketFactory {
         try {
             CommonPacket pkt = reg.decoder.apply(buf);
             if (buf.readableBytes() > 0) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Packet {} had {} trailing unread bytes", id, buf.readableBytes());
+                com.kingodogo.buildscape.network.MalformedPacketLog.trailingBytes(id, buf.readableBytes());
+                return;
             }
             com.kingodogo.buildscape.adapter.client.ClientAccess.handleOnClientThread(pkt, player);
         } catch (Throwable t) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to decode or handle clientbound packet {}", id, t);
+            com.kingodogo.buildscape.network.MalformedPacketLog.decodeFailure("clientbound", id, t);
         }
     }
 
@@ -133,13 +135,14 @@ public class PacketFactory implements IPacketFactory {
         return new ResourceLocation(packet.getId().getNamespace(), packet.getId().getPath());
     }
 
+    public record RawPayload(ResourceLocation id, byte[] data) implements CustomPacketPayload {
+        @Override public void write(FriendlyByteBuf out) { out.writeBytes(data); }
+    }
+
     private static CustomPacketPayload toPayload(ResourceLocation id, FriendlyByteBuf buf) {
         byte[] bytes = new byte[buf.readableBytes()];
         buf.readBytes(bytes);
-        return new CustomPacketPayload() {
-            @Override public void write(FriendlyByteBuf out) { out.writeBytes(bytes); }
-            @Override public ResourceLocation id() { return id; }
-        };
+        return new RawPayload(id, bytes);
     }
 
     @Override

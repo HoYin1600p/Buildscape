@@ -53,15 +53,12 @@ public class BuildscapeNeoForge {
         modEventBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent event) -> {
             net.neoforged.neoforge.network.registration.IPayloadRegistrar registrar = event.registrar(BuildscapeCommon.MOD_ID)
                     .versioned(com.kingodogo.buildscape.network.ModPackets.PROTOCOL_NAME);
-            record RawPayload(net.minecraft.resources.ResourceLocation id, byte[] data) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
-                @Override public void write(net.minecraft.network.FriendlyByteBuf out) { out.writeBytes(data); }
-            }
             for (com.kingodogo.buildscape.network.IPacketFactory.PacketDescriptor desc : com.kingodogo.buildscape.platform.Services.PACKET_FACTORY.getRegisteredDescriptors()) {
                 net.minecraft.resources.ResourceLocation loc = new net.minecraft.resources.ResourceLocation(desc.id().getNamespace(), desc.id().getPath());
                 registrar.play(loc, reader -> {
                     byte[] bytes = new byte[reader.readableBytes()];
                     reader.readBytes(bytes);
-                    return new RawPayload(loc, bytes);
+                    return new com.kingodogo.buildscape.adapter.PacketFactory.RawPayload(loc, bytes);
                 }, (payload, context) -> {
                     net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload.data()));
                     context.workHandler().submitAsync(() -> {

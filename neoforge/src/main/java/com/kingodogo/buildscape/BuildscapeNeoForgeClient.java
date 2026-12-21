@@ -53,8 +53,7 @@ public final class BuildscapeNeoForgeClient {
                         }, Services.PLATFORM::registerRenderers)));
         bus.addListener(BuildscapeNeoForgeClient::registerPoplarBoatRenderer);
         bus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) ->
-                event.register(new net.minecraft.client.resources.model.ModelResourceLocation(
-                        new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "block/stringlight_frame"), "standalone")));
+                event.register(new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "block/stringlight_frame")));
         bus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();

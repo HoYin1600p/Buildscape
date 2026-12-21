@@ -4,6 +4,10 @@
     "buildscape:crying_obsidian_slab",
     "buildscape:crying_obsidian_stairs",
     "buildscape:crying_obsidian_vertical_slab",
-    "buildscape:crying_obsidian_vertical_stairs"
+    "buildscape:crying_obsidian_vertical_stairs",
+    "buildscape:obsidian_slab",
+    "buildscape:obsidian_stairs",
+    "buildscape:obsidian_vertical_slab",
+    "buildscape:obsidian_vertical_stairs"
   ]
 }

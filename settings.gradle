@@ -31,11 +31,11 @@ pluginManagement {
 
 rootProject.name = 'Buildscape'
 
-if (System.getenv('CI') == null && file('.githooks').isDirectory() && file('.git').exists()) {
+if (gradle.startParameter.projectProperties.get('installGitHooks') == 'true' && file('.githooks').isDirectory() && file('.git').exists()) {
     try {
         def p = new ProcessBuilder('git', 'config', '--get', 'core.hooksPath').directory(rootDir).start()
         def out = p.inputStream.text.trim()
-        if (p.waitFor() != 0 || out != '.githooks') {
+        if (p.waitFor() != 0 || out.isEmpty()) {
             new ProcessBuilder('git', 'config', 'core.hooksPath', '.githooks').directory(rootDir).start().waitFor()
         }
     } catch (Exception ignored) {}
@@ -78,11 +78,14 @@ def tasks = gradle.startParameter.taskNames
 def activeTargets = [] as Set
 
 if (!tasks.isEmpty()) {
-    def taskStr = tasks.join(' ')
     for (target in targetsData) {
-        def mc = target['minecraft']
+        def mc = target['minecraft'].toString()
         target['loaders'].keySet().each { loader ->
-            if (taskStr.contains(":${loader}:${mc}") || taskStr.contains("${loader}:${mc}")) {
+            def matched = tasks.any { t ->
+                def parts = t.toString().replaceFirst(/^:/, '').split(':')
+                parts.length >= 2 && parts[0] == loader && parts[1] == mc
+            }
+            if (matched) {
                 activeTargets << [mc: mc, loader: loader]
             }
         }

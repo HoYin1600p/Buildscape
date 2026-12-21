@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # Auto-push the submodule commits recorded in the pushed root commits: to dev-derived
 # branches when pushing a dev/* root branch, or to canonical .gitmodules branches when
-# pushing main. Tag pushes and branch deletions are skipped.
+# pushing main. Docs branches (docs/*), tag pushes, and branch deletions are skipped so
+# docs stay on a single branch.
 set -e
 
 # $1 is a remote name or a URL; both work directly with ls-remote, fetch and push.
@@ -39,6 +40,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         *) continue ;;
     esac
     case "$remote_ref" in
+        refs/heads/docs/*) continue ;;
         refs/heads/*) root_branch="${remote_ref#refs/heads/}" ;;
         *) continue ;;
     esac
@@ -73,6 +75,26 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             exit 1
         fi
         tip=$(remote_tip "$mod" "$target")
+        # Back on the canonical commit: nothing to push, but a companion branch still on the remote
+        # may be stale, even one already at that same commit. This runs before the up-to-date check so
+        # that case is reported too. The hook never deletes remote branches; when every companion
+        # commit is already in the canonical commit it prints the command to delete it, otherwise only
+        # a warning.
+        if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
+            if [ -n "$tip" ]; then
+                if ! git -C "$mod" cat-file -e "${tip}^{commit}" 2>/dev/null; then
+                    git -C "$mod" fetch -q "$remote" "refs/heads/$target" </dev/null 2>/dev/null || true
+                fi
+                if git -C "$mod" merge-base --is-ancestor "$tip" "$sha" 2>/dev/null; then
+                    echo "[pre-push] Warning: $mod is back on its canonical $canonical commit ($sha), but $remote still has the stale companion branch $target at $tip." >&2
+                    echo "[pre-push] Every commit on $target is already in $canonical. If it is no longer needed, delete it yourself with:" >&2
+                    echo "[pre-push]     git -C \"$mod\" push \"$remote\" --delete \"$target\"" >&2
+                else
+                    echo "[pre-push] Warning: $mod is back on its canonical $canonical commit ($sha), but $remote still has the companion branch $target at $tip, which has commits that are not on $canonical (or could not be checked). Not suggesting deletion; check it by hand." >&2
+                fi
+            fi
+            continue
+        fi
         if [ "$sha" = "$tip" ]; then
             continue
         fi
@@ -81,8 +103,16 @@ while read -r local_ref local_sha remote_ref remote_sha; do
                 && git -C "$mod" merge-base --is-ancestor "$sha" "$tip" 2>/dev/null; then
             continue
         fi
-        if [ "$target" != "$canonical" ] && [ "$sha" = "$(remote_tip "$mod" "$canonical")" ]; then
-            continue
+        # Do not auto-push submodule commits straight to canonical branches on main/master
+        # before the root push lands; require explicit opt-in or manual push first.
+        if [ "$target" = "$canonical" ] && [ "${BUILDSCAPE_ALLOW_CANONICAL_AUTOPUSH:-0}" != "1" ]; then
+            if on_remote "$mod" "$sha"; then
+                continue
+            fi
+            echo "[pre-push] Error: $mod commit $sha is not yet on canonical $remote/$canonical." >&2
+            echo "[pre-push] Push it explicitly first (or set BUILDSCAPE_ALLOW_CANONICAL_AUTOPUSH=1):" >&2
+            echo "[pre-push]     git -C \"$mod\" push \"$remote\" \"$sha:refs/heads/$canonical\"" >&2
+            exit 1
         fi
         echo "[pre-push] Syncing submodule $mod ($sha) -> $remote refs/heads/$target"
         if ! git -C "$mod" push "$remote" "$sha:refs/heads/$target" </dev/null; then
@@ -95,4 +125,32 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             fi
         fi
     done
+
+    if [ "$root_branch" != "main" ] && [ "$root_branch" != "master" ] \
+            && [ "${BUILDSCAPE_SKIP_COMPANION_PR_SYNC:-0}" != "1" ] \
+            && [ -f scripts/sync-companion-prs.py ] \
+            && command -v gh >/dev/null 2>&1; then
+        py=""
+        if command -v python3 >/dev/null 2>&1; then
+            py="python3"
+        elif command -v python >/dev/null 2>&1; then
+            py="python"
+        fi
+        if [ -n "$py" ]; then
+            repo_arg=""
+            remote_url=$(git remote get-url "$remote" 2>/dev/null || true)
+            repo_slug=$(printf '%s\n' "$remote_url" | sed -nE 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#p')
+            if [ -n "$repo_slug" ]; then
+                open_pr=$(gh pr list --repo "$repo_slug" --head "$root_branch" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty' </dev/null || true)
+                repo_arg="--repo $repo_slug"
+            else
+                open_pr=$(gh pr list --head "$root_branch" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty' </dev/null || true)
+            fi
+            if [ -n "$open_pr" ]; then
+                # shellcheck disable=SC2086
+                "$py" scripts/sync-companion-prs.py --pr "$open_pr" --branch "$root_branch" --remote "$remote" --local-diff $repo_arg --quiet </dev/null \
+                    || echo "[pre-push] Warning: companion PR sync failed for #$open_pr (run scripts/sync-companion-prs.py manually)." >&2
+            fi
+        fi
+    fi
 done

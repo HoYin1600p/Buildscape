@@ -36,8 +36,7 @@ public class BuildscapeNeoForge {
 
     public BuildscapeNeoForge(IEventBus modBus) {
         ATTACHMENT_TYPES.register(modBus);
-        com.kingodogo.buildscape.data.PersistentData.install(owner ->
-                ((net.neoforged.neoforge.attachment.IAttachmentHolder) owner).getData(PERSISTENT_DATA.get()));
+        com.kingodogo.buildscape.data.PersistentData.install(BuildscapeNeoForge::persistentData);
         BuildscapeCommon.prepareRegistration();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) ->
                 com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.getServer().overworld()));
@@ -53,6 +52,23 @@ public class BuildscapeNeoForge {
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStopped);
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
         if (FMLEnvironment.getDist().isClient()) BuildscapeNeoForgeClient.register(modBus);
+    }
+
+    /**
+     * Returns the attachment holding the mod's persistent data. Saves from 1.21.x and older kept it in NeoForge's own
+     * persistent data tag (NeoForgeData), so the first time an owner gets its attachment, copy that tag across.
+     */
+    private static net.minecraft.nbt.CompoundTag persistentData(Object owner) {
+        var holder = (net.neoforged.neoforge.attachment.IAttachmentHolder) owner;
+        boolean fresh = !holder.hasData(PERSISTENT_DATA.get());
+        net.minecraft.nbt.CompoundTag data = holder.getData(PERSISTENT_DATA.get());
+        if (fresh) {
+            net.minecraft.nbt.CompoundTag legacy = null;
+            if (owner instanceof net.minecraft.world.entity.Entity entity) legacy = entity.getPersistentData();
+            else if (owner instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) legacy = blockEntity.getPersistentData();
+            com.kingodogo.buildscape.data.PersistentData.migrateLegacy(data, legacy);
+        }
+        return data;
     }
 
     public static void init() {

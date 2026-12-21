@@ -751,10 +751,19 @@ public final class RecipeFactory {
             }
             case "shaped" -> {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
+                boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
-                    Ingredient ing = parseIngredient(cr.ingredients().get(i));
-                    ings.add(Optional.ofNullable(ing));
+                    String raw = cr.ingredients().get(i);
+                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                        ings.add(Optional.empty());
+                    } else {
+                        Ingredient ing = parseIngredient(raw);
+                        if (ing == null) return null;
+                        ings.add(Optional.of(ing));
+                        hasAny = true;
+                    }
                 }
+                if (!hasAny) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 return new RecipeHolder<>(key, new ShapedRecipe(common, book, pattern, result));
             }
@@ -762,8 +771,10 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new RecipeHolder<>(key, new HazeBushDyeRecipe(common, book, result, ings));
             }
             case "jar_contents_copy" -> {
@@ -773,22 +784,34 @@ public final class RecipeFactory {
                     if (ing == null) return null;
                     ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new RecipeHolder<>(key, new JarContentsCopyRecipe(common, book, result, ings));
             }
             case "shapeless" -> {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new RecipeHolder<>(key, new ShapelessRecipe(common, book, result, ings));
             }
             case "shaped_durability" -> {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
+                boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
-                    Ingredient ing = parseIngredient(cr.ingredients().get(i));
-                    ings.add(Optional.ofNullable(ing));
+                    String raw = cr.ingredients().get(i);
+                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                        ings.add(Optional.empty());
+                    } else {
+                        Ingredient ing = parseIngredient(raw);
+                        if (ing == null) return null;
+                        ings.add(Optional.of(ing));
+                        hasAny = true;
+                    }
                 }
+                if (!hasAny) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new RecipeHolder<>(key, new ShapedDurabilityRecipe(common, book, pattern, result, dmg));
@@ -797,8 +820,10 @@ public final class RecipeFactory {
                 List<Ingredient> ings = new ArrayList<>();
                 for (String s : cr.ingredients()) {
                     Ingredient ing = parseIngredient(s);
-                    if (ing != null) ings.add(ing);
+                    if (ing == null) return null;
+                    ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new RecipeHolder<>(key, new ShapelessDurabilityRecipe(common, book, result, ings, dmg));
             }

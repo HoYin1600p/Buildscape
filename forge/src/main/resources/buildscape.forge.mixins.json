@@ -4,6 +4,6 @@
   "package": "com.kingodogo.buildscape.mixin.forge",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["BlockEntityDataMixin", "TradeSetAccessor", "CauldronDispatcherInvoker", "PlacementEventAccessor", "BeaconStopperColorMixin"],
-  "client": ["SpecialModelRenderersAccessor", "WorldOverlaySubmissionMixin"],
+  "client": ["SpecialModelRenderersAccessor", "WorldOverlaySubmissionMixin", "MultiPartModelParticleMixin"],
   "injectors": {"defaultRequire": 1}
 }

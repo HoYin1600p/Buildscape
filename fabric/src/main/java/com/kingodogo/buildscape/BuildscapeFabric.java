@@ -27,8 +27,16 @@ public class BuildscapeFabric implements ModInitializer {
                             .persistent(com.kingodogo.buildscape.data.PersistentData.CODEC)
                             .buildAndRegister(Identifier.fromNamespaceAndPath(
                                     BuildscapeCommon.MOD_ID, com.kingodogo.buildscape.data.PersistentData.ATTACHMENT_PATH));
-            com.kingodogo.buildscape.data.PersistentData.install(owner ->
-                    ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) owner).getAttachedOrCreate(persistentData));
+            com.kingodogo.buildscape.data.PersistentData.install(owner -> {
+                var target = (net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) owner;
+                boolean fresh = !target.hasAttached(persistentData);
+                net.minecraft.nbt.CompoundTag data = target.getAttachedOrCreate(persistentData);
+                // Saves from 1.21.x and older kept this data under ForgeData: copy it across once.
+                if (fresh && owner instanceof com.kingodogo.buildscape.data.LegacyPersistentData legacy) {
+                    com.kingodogo.buildscape.data.PersistentData.migrateLegacy(data, legacy.buildscape$takeLegacyPersistentData());
+                }
+                return data;
+            });
             BuildscapeCommon.init();
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server ->
                     com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(server.overworld()));
@@ -61,6 +69,9 @@ public class BuildscapeFabric implements ModInitializer {
                 com.kingodogo.buildscape.adapter.PacketFactory.setServer(null);
                 BuildscapeCommon.setServerFullyInitialized(false);
             });
+            // A respawn or End exit creates a new player; carry the mod persistent keys over.
+            net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
+                    com.kingodogo.buildscape.event.ModCommonEvents.onPlayerClone(oldPlayer, newPlayer));
             ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildscapeCommon.setServerFullyInitialized(true));
             registerNetworking();
             com.kingodogo.buildscape.event.FabricGameplayEvents.register();

@@ -1548,6 +1548,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public boolean breaksDecoratedPot(net.minecraft.world.item.ItemStack tool) {
+        return breaksDecoratedPotItem(tool);
+    }
+
+    /** Static so the unit-test platform stub can answer breaksDecoratedPot with the real rule. */
+    public static boolean breaksDecoratedPotItem(net.minecraft.world.item.ItemStack tool) {
+        return tool != null && !tool.isEmpty() && tool.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS);
+    }
+
+    @Override
     public void applyNauseaEffect(net.minecraft.world.entity.LivingEntity entity, int durationTicks, int amplifier) {
         if (entity != null) {
             entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, durationTicks, amplifier, true, true));
@@ -1995,7 +2005,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public BlockItem createGlassJarItem(Block block, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.GlassJarItem(block, properties);
+        return new com.kingodogo.buildscape.item.GlassJarItem(block, properties) {
+            @Override
+            public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay displayContext, Consumer<Component> tooltip, TooltipFlag flag) {
+                super.appendHoverText(stack, context, displayContext, tooltip, flag);
+                if (displayContext.shows(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA)) {
+                    net.minecraft.world.item.component.TypedEntityData<?> beData = stack.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+                    com.kingodogo.buildscape.item.GlassJarItem.appendStoredTooltipFromTag(beData != null ? beData.copyTagWithoutId() : null, tooltip);
+                }
+            }
+        };
     }
 
     @Override
@@ -2054,6 +2073,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay displayContext, Consumer<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, context, displayContext, tooltip, flag);
+                // ItemStack.addDetailsToTooltip already draws the FIREWORK_EXPLOSION component whenever it is
+                // present and shown, so adding it here too would list the explosion twice.
                 com.kingodogo.buildscape.item.InfinitePhoenixFireworkStarItem.appendInfiniteUsesTooltip(tooltip);
             }
         };

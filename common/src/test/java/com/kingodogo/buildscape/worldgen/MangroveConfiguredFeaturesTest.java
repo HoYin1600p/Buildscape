@@ -165,7 +165,10 @@ class MangroveConfiguredFeaturesTest {
                     assertEquals(tries, modifier.get("count").getAsInt()); foundCount = true;
                 }
                 case "minecraft:random_offset" -> {
-                    assertEquals(7, modifier.getAsJsonObject("xz_spread").get("max").getAsInt());
+                    JsonObject spread = modifier.getAsJsonObject("xz_spread");
+                    JsonObject val = spread.has("value") ? spread.getAsJsonObject("value") : spread;
+                    int maxVal = val.has("max_inclusive") ? val.get("max_inclusive").getAsInt() : val.get("max").getAsInt();
+                    assertEquals(7, maxVal);
                     foundOffset = true;
                 }
             }

@@ -1323,7 +1323,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     net.minecraft.world.item.ItemInstance tool = builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-                    return getReferenceDrops(tool != null && tool.count() > 0);
+                    return getReferenceDrops(tool instanceof ItemStack stack && !stack.isEmpty() && stack.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS));
                 }
             };
         } else if (def.isDecoratedPot()) {
@@ -1354,11 +1354,17 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     net.minecraft.world.item.ItemInstance tool = builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-                    return getReferenceDrops(tool != null && tool.count() > 0);
+                    return getReferenceDrops(tool instanceof ItemStack stack && !stack.isEmpty() && stack.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS));
                 }
             };
         } else if (def.isFestiveStocking()) {
             return new FestiveStockingBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    BlockState lost = stockingStateWithoutSupport(state, direction, level, pos);
+                    return lost != null ? lost : super.updateShape(state, level, tickAccess, pos, direction, neighborPos, neighborState, random);
+                }
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, hand, hit);
@@ -1760,10 +1766,21 @@ public class BlockFactory implements IBlockFactory {
             return new StringLightBlock(props) {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT) {
-                        return java.util.List.of(Services.PLATFORM.createStringLightDropStack(state));
+                    java.util.List<ItemStack> drops = super.getDrops(state, builder);
+                    if (state.getValue(SHAPE) != com.kingodogo.buildscape.block.StringLightShape.DEFAULT && !drops.isEmpty()) {
+                        java.util.List<ItemStack> updated = new java.util.ArrayList<>(drops.size());
+                        for (ItemStack drop : drops) {
+                            if (drop.is(this.asItem())) {
+                                ItemStack shaped = Services.PLATFORM.createStringLightDropStack(state);
+                                shaped.setCount(drop.getCount());
+                                updated.add(shaped);
+                            } else {
+                                updated.add(drop);
+                            }
+                        }
+                        return updated;
                     }
-                    return super.getDrops(state, builder);
+                    return drops;
                 }
                 @Override
                 public MapCodec<? extends Block> codec() {

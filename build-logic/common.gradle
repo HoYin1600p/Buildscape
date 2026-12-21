@@ -291,6 +291,12 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     @Input
     abstract Property<Boolean> getStripForgeDataFromModels()
 
+    @Input
+    abstract Property<Boolean> getExcludeModernItemDefs()
+
+    @Input
+    abstract Property<Boolean> getExcludeRemovedMudBrickWall()
+
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
@@ -310,9 +316,18 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     private static final java.util.regex.Pattern SHARED_WORLDGEN_FEATURE = java.util.regex.Pattern.compile(
         '^data/[^/]+/worldgen/(configured_feature|placed_feature)/.*')
 
+    private static final java.util.regex.Pattern MODERN_ITEM_DEF = java.util.regex.Pattern.compile(
+        '^assets/[^/]+/items/.*')
+
+    private static final java.util.regex.Pattern MUD_BRICK_WALL_RESOURCE = java.util.regex.Pattern.compile(
+        '^(assets/buildscape/(blockstates|items|models/item)/mud_brick_wall\\.json|' +
+        'assets/buildscape/models/block/mud_brick_wall_[^/]+\\.json|' +
+        'data/buildscape/loot_tables?/blocks/mud_brick_wall\\.json)$')
+
     protected boolean isExcluded(String relPath) {
-        if (!legacyDataLayout.get()) return false
-        return MODERN_DATA_FOLDER.matcher(relPath).matches()
+        return (legacyDataLayout.get() && MODERN_DATA_FOLDER.matcher(relPath).matches())
+            || (excludeModernItemDefs.get() && MODERN_ITEM_DEF.matcher(relPath).matches())
+            || (excludeRemovedMudBrickWall.get() && MUD_BRICK_WALL_RESOURCE.matcher(relPath).matches())
     }
 
     protected boolean isExcludedFromSource(String relPath, File srcRoot) {
@@ -339,10 +354,10 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
             if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
                 destFile.setText(rendered, 'UTF-8')
             }
-        } else if (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.endsWith('.json')) {
+        } else if (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.contains('/models/') && relPath.endsWith('.json')) {
             def text = srcFile.getText('UTF-8')
             if (text.contains('"forge_data"')) {
-                def parsed = new groovy.json.JsonSlurper().parseText(text)
+                def parsed = new groovy.json.JsonSlurper().setType(groovy.json.JsonParserType.LAX).parseText(text)
                 stripKey(parsed, 'forge_data')
                 def rendered = groovy.json.JsonOutput.toJson(parsed)
                 if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
@@ -418,7 +433,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
                     File srcFile = p.toFile()
                     File destFile = new File(outRoot, relPath)
                     if (EXPAND_TARGETS.contains(relPath) ||
-                        (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.endsWith('.json')) ||
+                        (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.contains('/models/') && relPath.endsWith('.json')) ||
                         !destFile.isFile() ||
                         destFile.length() != srcFile.length() ||
                         destFile.lastModified() != srcFile.lastModified()) {
@@ -464,6 +479,8 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     excludeSharedWorldgen.set(targetMinecraft in ['1.18.2', '1.19.2'])
     stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft in ['1.20.4', '1.20.6', '1.21.1', '1.21.4'])
+    excludeModernItemDefs.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6', '1.21.1'])
+    excludeRemovedMudBrickWall.set(targetMinecraft in ['26.2', '26.3', '26.4'])
     outputDir.set(sourceSets.main.output.resourcesDir)
 }
 

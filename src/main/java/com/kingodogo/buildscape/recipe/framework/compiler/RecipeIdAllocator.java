@@ -35,11 +35,10 @@ public final class RecipeIdAllocator {
             return base;
         }
         String candidate = base;
-        int collision = 0;
+        int ordinal = 2;
         while (assigned.containsKey(candidate) && !assigned.get(candidate).equals(spec)) {
-            candidate = base + "_" + Integer.toUnsignedString(spec.hashCode())
-                    + (collision == 0 ? "" : "_" + collision);
-            collision++;
+            candidate = base + "_" + ordinal;
+            ordinal++;
         }
         assigned.putIfAbsent(candidate, spec);
         return candidate;

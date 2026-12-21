@@ -128,13 +128,41 @@ public class RecipeValidator {
 
     public static List<RecipeIR.CompiledRecipe> filterCompiled(List<RecipeIR.CompiledRecipe> recipes) {
         RecipeValidator validator = new RecipeValidator();
+        boolean remapChainToIronChain = !validator.hasItem(CommonId.parse("minecraft:chain"))
+                && validator.hasItem(CommonId.parse("minecraft:iron_chain"));
         List<RecipeIR.CompiledRecipe> accepted = new ArrayList<>();
         for (RecipeIR.CompiledRecipe recipe : recipes) {
-            if (recipe != null && validator.validateCompiled(recipe) && !validator.checkDuplicate(recipe.id())) {
+            if (recipe == null) continue;
+            if (remapChainToIronChain) {
+                recipe = remapLegacyChainId(recipe);
+            }
+            if (validator.validateCompiled(recipe) && !validator.checkDuplicate(recipe.id())) {
                 accepted.add(recipe);
             }
         }
         return accepted;
+    }
+
+    private static RecipeIR.CompiledRecipe remapLegacyChainId(RecipeIR.CompiledRecipe recipe) {
+        boolean inputMatch = "minecraft:chain".equals(recipe.input());
+        boolean resultMatch = "minecraft:chain".equals(recipe.resultItem());
+        if (!inputMatch && !resultMatch) return recipe;
+        return new RecipeIR.CompiledRecipe(
+                recipe.id(),
+                recipe.type(),
+                recipe.group(),
+                recipe.width(),
+                recipe.height(),
+                recipe.ingredients(),
+                inputMatch ? "minecraft:iron_chain" : recipe.input(),
+                recipe.addition(),
+                resultMatch ? "minecraft:iron_chain" : recipe.resultItem(),
+                recipe.resultCount(),
+                recipe.resultNbt(),
+                recipe.experience(),
+                recipe.cookingTime(),
+                recipe.damageAmount()
+        );
     }
 
     public boolean validate(RecipeIR.RecipeSpec spec, AliasResolver aliasResolver) {

@@ -288,6 +288,9 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     @Input
     abstract Property<Boolean> getExcludeSharedWorldgen()
 
+    @Input
+    abstract Property<Boolean> getStripForgeDataFromModels()
+
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
@@ -318,6 +321,16 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
             SHARED_WORLDGEN_FEATURE.matcher(relPath).matches()
     }
 
+    private static void stripKey(Object node, String key) {
+        if (node instanceof Map) {
+            Map map = (Map) node
+            map.remove(key)
+            map.values().each { v -> stripKey(v, key) }
+        } else if (node instanceof List) {
+            ((List) node).each { v -> stripKey(v, key) }
+        }
+    }
+
     protected void copyOrExpand(File srcFile, File destFile, String relPath, Map<String, String> values) {
         destFile.parentFile.mkdirs()
         if (EXPAND_TARGETS.contains(relPath)) {
@@ -325,6 +338,23 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
             def rendered = template.make(new HashMap<>(values)).toString()
             if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
                 destFile.setText(rendered, 'UTF-8')
+            }
+        } else if (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.endsWith('.json')) {
+            def text = srcFile.getText('UTF-8')
+            if (text.contains('"forge_data"')) {
+                def parsed = new groovy.json.JsonSlurper().parseText(text)
+                stripKey(parsed, 'forge_data')
+                def rendered = groovy.json.JsonOutput.toJson(parsed)
+                if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
+                    destFile.setText(rendered, 'UTF-8')
+                }
+            } else {
+                Files.copy(
+                    srcFile.toPath(),
+                    destFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.COPY_ATTRIBUTES
+                )
             }
         } else {
             Files.copy(
@@ -388,6 +418,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
                     File srcFile = p.toFile()
                     File destFile = new File(outRoot, relPath)
                     if (EXPAND_TARGETS.contains(relPath) ||
+                        (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.endsWith('.json')) ||
                         !destFile.isFile() ||
                         destFile.length() != srcFile.length() ||
                         destFile.lastModified() != srcFile.lastModified()) {
@@ -432,6 +463,7 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     expansionValues.set(resourceExpansionValues)
     legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     excludeSharedWorldgen.set(targetMinecraft in ['1.18.2', '1.19.2'])
+    stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft in ['1.20.4', '1.20.6', '1.21.1', '1.21.4'])
     outputDir.set(sourceSets.main.output.resourcesDir)
 }
 

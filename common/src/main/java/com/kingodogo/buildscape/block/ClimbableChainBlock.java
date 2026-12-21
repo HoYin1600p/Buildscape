@@ -92,7 +92,9 @@ public class ClimbableChainBlock extends RotatedPillarBlock implements SimpleWat
         return Shapes.empty();
     }
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
-        return entity instanceof Player && state.getValue(AXIS) == Direction.Axis.Y;
+        return com.kingodogo.buildscape.world.ModGameRules.isChainClimbingEnabled()
+                && entity instanceof Player
+                && state.getValue(AXIS) == Direction.Axis.Y;
     }
 
     @Override

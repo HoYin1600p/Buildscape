@@ -43,31 +43,7 @@ public final class ForgePacketFactory implements IPacketFactory {
 
     public void installChannel() {
         if (channel != null) throw new IllegalStateException("Forge channel already installed");
-        types.put(SyncBiomeTintPacket.ID, SyncBiomeTintPacket.class);
-        types.put(ActionBarMessagePacket.ID, ActionBarMessagePacket.class);
-        types.put(SyncConfigPacket.ID, SyncConfigPacket.class);
-        types.put(SyncConfigChunkPacket.ID, SyncConfigChunkPacket.class);
-        types.put(TreeChopPacket.ID, TreeChopPacket.class);
-        types.put(UpdatePillarDataPacket.ID, UpdatePillarDataPacket.class);
-        types.put(SyncPillarIdsPacket.ID, SyncPillarIdsPacket.class);
-        types.put(RequestPillarIdsPacket.ID, RequestPillarIdsPacket.class);
-        types.put(UpdateConfigPacket.ID, UpdateConfigPacket.class);
-        types.put(RemovePillarPacket.ID, RemovePillarPacket.class);
-        types.put(SyncGameRulesPacket.ID, SyncGameRulesPacket.class);
-        types.put(UpdateGameRulePacket.ID, UpdateGameRulePacket.class);
-        types.put(SyncHomemakerCooldownPacket.ID, SyncHomemakerCooldownPacket.class);
-        types.put(RotateBlockPacket.ID, RotateBlockPacket.class);
-        types.put(HammerReplacePacket.ID, HammerReplacePacket.class);
-        types.put(BuildersWorkbenchResultsPacket.ID, BuildersWorkbenchResultsPacket.class);
-        types.put(ClearBiomeBrushPacket.ID, ClearBiomeBrushPacket.class);
-        types.put(SyncSignFramePacket.ID, SyncSignFramePacket.class);
-        types.put(ConfettiBurstPacket.ID, ConfettiBurstPacket.class);
-        types.put(ResetPillarsPacket.ID, ResetPillarsPacket.class);
-        types.put(EditRefusedPacket.ID, EditRefusedPacket.class);
-        types.put(SyncPlayerUnlocksPacket.ID, SyncPlayerUnlocksPacket.class);
-        types.put(RequestUnlocksRefreshPacket.ID, RequestUnlocksRefreshPacket.class);
-        types.put(ClaimCodeCommandPacket.ID, ClaimCodeCommandPacket.class);
-        types.put(ReportClientUnlocksPacket.ID, ReportClientUnlocksPacket.class);
+        types.putAll(com.kingodogo.buildscape.network.ModPackets.packetTypes());
         if (!types.keySet().equals(packets.keySet())) throw new IllegalStateException("Forge packet types differ from shared descriptors");
         channel = NetworkRegistry.newSimpleChannel(new ResourceLocation(BuildscapeCommon.MOD_ID, "main"),
                 () -> ModPackets.PROTOCOL_NAME, ModPackets.PROTOCOL_NAME::equals, ModPackets.PROTOCOL_NAME::equals);

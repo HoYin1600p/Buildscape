@@ -28,7 +28,6 @@
     "ItemStackMaxSizeMixin",
     "LivingEntityLadderMixin",
     "RecipeManagerMixin",
-    "BonemealMixin",
     "BeaconBlockEntityColorMixin",
     "BeaconStopperFabricMixin",
     "BlockExperienceMixin",

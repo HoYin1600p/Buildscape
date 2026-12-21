@@ -66,7 +66,13 @@ public class CopperRodHandler {
             }
 
             ImmutableSet<BlockState> immutableStates = ImmutableSet.copyOf(newStates);
-            ((PoiTypeAccessor) (Object) lightningRod).setMatchingStates(immutableStates);
+            // PoiType is a record: changing matchingStates changes its hash code. Forge
+            // uses the registered value as an ownership-map key, so mutation loses the
+            // owner during save snapshots. The state lookup alone supplies rod POIs.
+            String platform = Services.PLATFORM.getPlatformName();
+            if (!platform.startsWith("Forge") && !platform.startsWith("NeoForge")) {
+                ((PoiTypeAccessor) (Object) lightningRod).setMatchingStates(immutableStates);
+            }
             Set<BlockState> allStates = new HashSet<>(PoiTypesAccessor.getAllStates());
             allStates.addAll(immutableStates);
             PoiTypesAccessor.setAllStates(ImmutableSet.copyOf(allStates));

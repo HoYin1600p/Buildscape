@@ -1641,6 +1641,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean breaksDecoratedPot(ItemStack tool) {
+        return breaksDecoratedPotItem(tool);
+    }
+
+    /** Static so the unit-test platform stub can answer breaksDecoratedPot with the real rule. */
+    public static boolean breaksDecoratedPotItem(ItemStack tool) {
+        return tool != null && !tool.isEmpty() && tool.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS);
+    }
+
+    @Override
     public void applyNauseaEffect(LivingEntity entity, int durationTicks, int amplifier) {
         if (entity != null) {
             entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, durationTicks, amplifier, true, true));

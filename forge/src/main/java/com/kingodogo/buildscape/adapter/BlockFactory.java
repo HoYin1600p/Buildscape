@@ -1243,7 +1243,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     net.minecraft.world.item.ItemInstance tool = builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-                    return getReferenceDrops(tool != null && tool.count() > 0);
+                    return getReferenceDrops(tool instanceof ItemStack stack && !stack.isEmpty() && stack.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS));
                 }
             };
         } else if (def.isDecoratedPot()) {
@@ -1274,7 +1274,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     net.minecraft.world.item.ItemInstance tool = builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-                    return getReferenceDrops(tool != null && tool.count() > 0);
+                    return getReferenceDrops(tool instanceof ItemStack stack && !stack.isEmpty() && stack.is(net.minecraft.tags.ItemTags.BREAKS_DECORATED_POTS));
                 }
             };
         } else if (def.isFestiveStocking()) {
@@ -2506,6 +2506,23 @@ public class BlockFactory implements IBlockFactory {
     private BlockState getBaseState(BlockDefinition def) {
         return getBaseBlock(def).defaultBlockState();
     }
+    private BlockBehaviour.Properties applyTransparentOcclusion(BlockDefinition def, BlockBehaviour.Properties props) {
+        String id = def.getId();
+        if (def.getProperties().isNoOcclusion()
+                || id.contains("glass")
+                || id.contains("grate")
+                || id.contains("mesh")
+                || id.contains("bars")
+                || id.contains("pane")
+                || def.isLeaves()
+                || def.isTrapdoor()
+                || id.contains("ladder")) {
+            props.noOcclusion();
+            props.isSuffocating((state, reader, pos) -> false);
+            props.isViewBlocking((state, reader, pos, aabb) -> false);
+        }
+        return props;
+    }
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
         CommonBlockProperties cp = def.getProperties();
         BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(
@@ -2518,15 +2535,7 @@ public class BlockFactory implements IBlockFactory {
         if (cp.isNoCollision()) {
             props.noCollision();
         }
-        if (cp.isNoOcclusion()
-                || def.getId().contains("glass")
-                || def.isLeaves()
-                || def.isTrapdoor()
-                || def.getId().contains("ladder")) {
-            props.noOcclusion();
-            props.isSuffocating((state, reader, pos) -> false);
-            props.isViewBlocking((state, reader, pos, aabb) -> false);
-        }
+        applyTransparentOcclusion(def, props);
         if (cp.getLightLevel() > 0) {
             final int light = cp.getLightLevel();
             props.lightLevel(state -> light);

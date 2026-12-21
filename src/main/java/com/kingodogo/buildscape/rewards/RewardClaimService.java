@@ -72,7 +72,8 @@ public final class RewardClaimService {
 
                             if (!result.unlocks().isEmpty() || !result.devUnlocks().isEmpty() || result.isDev()) {
                                 boolean dev = result.isDev() || RewardRegistry.isCoreDev(uuid);
-                                PlayerUnlockManager.updateClientStateFromApi(uuid, result.unlocks(), result.devUnlocks(), dev);
+                                applyOnClientThread(() ->
+                                        PlayerUnlockManager.updateClientStateFromApi(uuid, result.unlocks(), result.devUnlocks(), dev));
                             }
 
                             if (!result.ok()) {
@@ -120,7 +121,7 @@ public final class RewardClaimService {
             }
             PlayerUnlockManager.noteRemoteStateVersion(res.stateVersion());
             boolean dev = res.isDev() || RewardRegistry.isCoreDev(uuid);
-            PlayerUnlockManager.updateClientStateFromApi(uuid, res.unlocks(), res.devUnlocks(), dev);
+            applyOnClientThread(() -> PlayerUnlockManager.updateClientStateFromApi(uuid, res.unlocks(), res.devUnlocks(), dev));
             return new ClaimOutcome(true, "Unlocks refreshed (" + res.unlocks().size() + " claimed).", List.of());
         });
     }
@@ -143,9 +144,37 @@ public final class RewardClaimService {
                     PlayerUnlockManager.invalidateCreativeTabsCache();
                 }
                 PlayerUnlockManager.saveClientCacheFromApi(uuid, res.unlocks());
+                // A shown state the server sent without an API answer merged the older cache; merge the fresh one
+                // too, so recording the version below cannot leave that state stale until the version changes.
+                // Runs on the client thread so it cannot overwrite a sync packet applied meanwhile.
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) {
+                    mc.execute(() -> {
+                        PlayerUnlockManager.PlayerUnlockState cs = PlayerUnlockManager.getClientState();
+                        if (cs != PlayerUnlockManager.PlayerUnlockState.EMPTY && !cs.isApiVerified()) {
+                            PlayerUnlockManager.updateClientState(cs.getUnlocks(), cs.getDevUnlocks(), cs.isDev(), false);
+                        }
+                    });
+                }
+                // Record the version so the first stale check (a tooltip hover) does not refetch unchanged state.
+                PlayerUnlockManager.noteRemoteStateVersionIfUnknown(res.stateVersion());
             });
         } catch (RuntimeException e) {
             BuildscapeCommon.LOGGER.debug("Buildscape: launch rewards fetch skipped: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * The API answer arrives on the HTTP client's thread, while a sync packet from the server applies state on the
+     * client thread. Both read, rebuild and write the client state, so the API answer is applied on the client
+     * thread too and cannot interleave with (or be overwritten halfway by) a packet.
+     */
+    private static void applyOnClientThread(Runnable apply) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.isSameThread()) {
+            apply.run();
+        } else {
+            mc.execute(apply);
         }
     }
 

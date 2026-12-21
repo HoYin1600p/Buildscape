@@ -360,7 +360,7 @@ public final class CopperOxidationHandler {
             BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
             level.setBlock(pos, nextState, 3);
             // A rod changed within its 8-tick strike pulse keeps POWERED; the new block needs its own unpower tick.
-            if (targetBlock instanceof LightningRodBlock && nextState.getValue(LightningRodBlock.POWERED)) {
+            if (targetBlock instanceof LightningRodBlock && nextState.getValue(LightningRodBlock.POWERED) && level.isLoaded(pos)) {
                 level.scheduleTick(pos, targetBlock, 8);
             }
         }

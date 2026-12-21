@@ -93,7 +93,10 @@ public final class SyncPlayerUnlocksPacket implements CommonPacket {
         // The state belongs to the UUID this server knows the player by; the client cache is keyed by account UUID.
         UUID owner = player != null ? player.getUUID()
                 : PlayerUnlockManager.parseUuid(Services.PLATFORM.getCurrentUserUuid());
-        PlayerUnlockManager.updateClientState(unlocks, devUnlocks, isDev);
+        // The packet carries no stateVersion and adding one would change the protocol. The fetch that produced the
+        // state records it instead: in singleplayer the integrated server's fetch, otherwise this client's launch
+        // fetch (RewardClaimService.refreshClientCacheOnce).
+        PlayerUnlockManager.updateClientState(unlocks, devUnlocks, isDev, fromApi);
         if (requestReport) {
             Set<String> cached = PlayerUnlockManager.getClientCachedUnlocks(owner);
             if (!cached.isEmpty()) {

@@ -67,8 +67,25 @@ public final class RewardApiClient {
             List<RewardDefinition> catalog,
             String stateVersion,
             String errorCode,
-            String errorMessage
+            String errorMessage,
+            /*
+             * True when the API gave no answer for the player (network failure, 5xx, 408, 429, a 4xx without the
+             * API's own JSON refusal, an unreadable body). Set only by
+             * this client, never read from a response body; a failure with outage false is a positive answer.
+             */
+            boolean outage
     ) {}
+
+    // Error codes this client sets on an outage. Informational only: the outage flag, not the code, decides.
+    /** No connection or no response at all. */
+    public static final String ERROR_OFFLINE = "OFFLINE";
+    /** A 5xx, an unexpected non-4xx status or an unreadable 2xx body. */
+    public static final String ERROR_UNAVAILABLE = "UNAVAILABLE";
+    /** HTTP 429. */
+    public static final String ERROR_RATE_LIMITED = "RATE_LIMITED";
+    /** The rewards API is switched off in buildscape.cfg; nothing was sent. */
+    public static final String ERROR_DISABLED = "DISABLED";
+    private static final String DISABLED_MESSAGE = "The rewards API is turned off (RewardsApiEnabled in buildscape.cfg).";
 
     private static String resolveBaseUrl() {
         String override = System.getProperty("buildscape.codes.apiUrl");
@@ -79,16 +96,65 @@ public final class RewardApiClient {
         return url;
     }
 
-    private static boolean isAllowedUrl(String url) {
-        return url.startsWith("https://")
-                || url.startsWith("http://127.0.0.1")
-                || url.startsWith("http://localhost");
+    /**
+     * https with a real host is always allowed; plain http only when the parsed host is exactly localhost,
+     * 127.0.0.1 or [::1]. The host is compared after parsing, so {@code http://localhost.example.com} or
+     * {@code http://127.0.0.1.example.com} do not pass as local addresses.
+     */
+    static boolean isAllowedUrl(String url) {
+        if (url == null) return false;
+        final URI uri;
+        try {
+            uri = new URI(url.trim());
+        } catch (java.net.URISyntaxException e) {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null || host.isEmpty() || uri.getUserInfo() != null) return false;
+        if ("https".equalsIgnoreCase(scheme)) return true;
+        if (!"http".equalsIgnoreCase(scheme)) return false;
+        return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "[::1]".equals(host);
+    }
+
+    /**
+     * The serverId the API returns is passed to the Mojang session join, so it must look like a plain token: 8 to
+     * 128 characters from letters, digits and . _ : + / = -. Anything else (whitespace, control characters, an
+     * absurd length) is refused before the join.
+     */
+    static boolean isValidServerId(String serverId) {
+        if (serverId == null) return false;
+        int length = serverId.length();
+        if (length < 8 || length > 128) return false;
+        for (int i = 0; i < length; i++) {
+            char c = serverId.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || c == '.' || c == '_' || c == ':' || c == '+' || c == '/' || c == '=' || c == '-';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Server and client switch for every request to the rewards API (BuildscapeClientConfig
+     * {@code RewardsApiEnabled}, default true). While off, no player UUID or name leaves the machine.
+     */
+    public static boolean isApiEnabled() {
+        try {
+            return com.kingodogo.buildscape.config.BuildscapeClientConfig.get().isRewardsApiEnabled();
+        } catch (RuntimeException | LinkageError e) {
+            return true;
+        }
     }
 
     public CompletableFuture<ChallengeResult> fetchChallenge(UUID uuid, String username) {
         if (uuid == null || username == null || username.isBlank()) {
             return CompletableFuture.completedFuture(
                     new ChallengeResult(false, null, 0, "INVALID_REQUEST", "Player identity unavailable."));
+        }
+        if (!isApiEnabled()) {
+            return CompletableFuture.completedFuture(
+                    new ChallengeResult(false, null, 0, ERROR_DISABLED, DISABLED_MESSAGE));
         }
         String url = resolveBaseUrl() + "/challenge?uuid=" + encode(uuid.toString())
                 + "&username=" + encode(username.trim());
@@ -111,8 +177,12 @@ public final class RewardApiClient {
                     if (res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", true)) {
                         String serverId = getString(obj, "serverId");
                         int expiresIn = getInt(obj, "expiresIn", 60);
-                        if (serverId != null && !serverId.isBlank()) {
+                        if (isValidServerId(serverId)) {
                             return new ChallengeResult(true, serverId, expiresIn, null, null);
+                        }
+                        if (serverId != null && !serverId.isBlank()) {
+                            return new ChallengeResult(false, null, 0, "INVALID_SERVER_ID",
+                                    "The rewards API sent a malformed verification challenge.");
                         }
                     }
                     String errCode = getString(obj, "code");
@@ -131,6 +201,10 @@ public final class RewardApiClient {
         if (uuid == null || username == null || username.isBlank() || code == null || code.isBlank() || serverId == null) {
             return CompletableFuture.completedFuture(new ClaimResult(
                     false, code, List.of(), Set.of(), Set.of(), false, null, "INVALID_REQUEST", "Missing claim fields."));
+        }
+        if (!isApiEnabled()) {
+            return CompletableFuture.completedFuture(new ClaimResult(
+                    false, code, List.of(), Set.of(), Set.of(), false, null, ERROR_DISABLED, DISABLED_MESSAGE));
         }
         String url = resolveBaseUrl() + "/claim";
         if (!isAllowedUrl(url)) {
@@ -181,7 +255,11 @@ public final class RewardApiClient {
     public CompletableFuture<UnlocksResult> fetchUnlocks(UUID uuid, String username) {
         if (uuid == null) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INVALID_REQUEST", "UUID required.",
+                            false));
+        }
+        if (!isApiEnabled()) {
+            return CompletableFuture.completedFuture(networkFailure(DISABLED_MESSAGE, ERROR_DISABLED));
         }
         StringBuilder urlBuilder = new StringBuilder(resolveBaseUrl())
                 .append("/unlocks?uuid=").append(encode(uuid.toString()));
@@ -191,7 +269,8 @@ public final class RewardApiClient {
         String url = urlBuilder.toString();
         if (!isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(
-                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required."));
+                    new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "INSECURE_URL", "HTTPS is required.",
+                            false));
         }
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -203,28 +282,55 @@ public final class RewardApiClient {
                 .build();
 
         return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(res -> {
-                    JsonObject obj = parseJsonObject(res.body());
-                    if (res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", true)) {
-                        Set<String> unlocks = new LinkedHashSet<>(getStringList(obj, "unlocks"));
-                        Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
-                        boolean isDev = getBool(obj, "isDev", false);
-                        List<RewardDefinition> catalog = getCatalog(obj);
-                        String stateVersion = getString(obj, "stateVersion");
-                        return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null);
-                    }
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
-                            getString(obj, "code"), getString(obj, "error"));
-                })
+                .thenApply(res -> classifyUnlocksResponse(res.statusCode(), res.body()))
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
-                    return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, "OFFLINE", ex.getMessage());
+                    return networkFailure(ex.getMessage());
                 });
+    }
+
+    /**
+     * Turns an /unlocks HTTP answer into a result. A 2xx with the API's JSON and ok not false is a success. A
+     * refusal (outage false) is the API's own JSON answer, ok:false or its own error code, on a 2xx or a 4xx other
+     * than 408 and 429. Anything else is an outage: 5xx, 408, 429, a 4xx page from a CDN or proxy without that JSON,
+     * an unreadable body, or any other status.
+     */
+    static UnlocksResult classifyUnlocksResponse(int status, String body) {
+        JsonObject obj = parseJsonObject(body);
+        if (status >= 200 && status < 300 && obj != null && getBool(obj, "ok", true)) {
+            Set<String> unlocks = new LinkedHashSet<>(getStringList(obj, "unlocks"));
+            Set<String> devUnlocks = new LinkedHashSet<>(getStringList(obj, "devUnlocks"));
+            boolean isDev = getBool(obj, "isDev", false);
+            List<RewardDefinition> catalog = getCatalog(obj);
+            String stateVersion = getString(obj, "stateVersion");
+            return new UnlocksResult(true, unlocks, devUnlocks, isDev, catalog, stateVersion, null, null, false);
+        }
+        boolean apiJsonRefusal = obj != null
+                && ((obj.has("ok") && !getBool(obj, "ok", true)) || getString(obj, "code") != null);
+        boolean positiveAnswer = apiJsonRefusal
+                && ((status >= 200 && status < 300)
+                    || (status >= 400 && status < 500 && status != 408 && status != 429));
+        if (!positiveAnswer) {
+            String code = status == 429 ? ERROR_RATE_LIMITED : ERROR_UNAVAILABLE;
+            return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
+                    code, getString(obj, "error"), true);
+        }
+        return new UnlocksResult(false, Set.of(), Set.of(), false, null, null,
+                getString(obj, "code"), getString(obj, "error"), false);
+    }
+
+    /** The result for a request that got no response at all (connection failure, timeout): an outage. */
+    static UnlocksResult networkFailure(String message) {
+        return networkFailure(message, ERROR_OFFLINE);
+    }
+
+    private static UnlocksResult networkFailure(String message, String code) {
+        return new UnlocksResult(false, Set.of(), Set.of(), false, null, null, code, message, true);
     }
 
     public CompletableFuture<String> fetchStateVersion() {
         String url = resolveBaseUrl() + "/version";
-        if (!isAllowedUrl(url)) {
+        if (!isApiEnabled() || !isAllowedUrl(url)) {
             return CompletableFuture.completedFuture(null);
         }
         HttpRequest request = HttpRequest.newBuilder()

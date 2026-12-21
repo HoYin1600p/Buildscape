@@ -262,7 +262,7 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
                 level.setBlock(pos, validatedState, 2);
             }
 
-            if (level instanceof ServerLevel serverLevel) {
+            if (level instanceof ServerLevel serverLevel && serverLevel.isLoaded(pos)) {
                 serverLevel.scheduleTick(pos, this, 2);
             }
             updateDripstoneNeighbors(level, pos);
@@ -455,7 +455,7 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
     @Override
     public BlockState onUpdateShape(BlockState state, Direction direction, BlockState neighborState, LevelReader level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) {
-            if (level instanceof LevelAccessor accessor) {
+            if (level instanceof LevelAccessor accessor && (!(accessor instanceof Level l) || l.isLoaded(pos))) {
                 accessor.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
             }
         }
@@ -485,13 +485,13 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
 
             if (neighborPos.equals(supportPos)) {
                 if (!canSurvive(state, level, pos)) {
-                    if (level instanceof ServerLevel sl) {
+                    if (level instanceof ServerLevel sl && sl.isLoaded(pos)) {
                         sl.scheduleTick(pos, this, 2);
                     }
-                } else if (level instanceof ServerLevel sl) {
+                } else if (level instanceof ServerLevel sl && sl.isLoaded(pos)) {
                     sl.scheduleTick(pos, this, 2);
                 }
-            } else if (level instanceof ServerLevel sl) {
+            } else if (level instanceof ServerLevel sl && sl.isLoaded(pos)) {
                 sl.scheduleTick(pos, this, 2);
             }
         }

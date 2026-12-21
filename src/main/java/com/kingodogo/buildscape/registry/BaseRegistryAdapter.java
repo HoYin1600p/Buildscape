@@ -240,8 +240,7 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
         modBlockEntities.put("glass_jar_block_entity", ModBlockEntities.GLASS_JAR_TYPE);
         modBlockEntities.put("builders_workbench", ModBlockEntities.BUILDERS_WORKBENCH_TYPE);
         if (!clusterTypes.isEmpty()) {
-            modBlockEntities.put("copper_chest", clusterTypes.get("copper_chest"));
-            modBlockEntities.put("potent_sulfur", clusterTypes.get("potent_sulfur"));
+            mergeClusterBlockEntities(modBlockEntities, clusterTypes);
         }
         modBlockEntities.put("shelf", ModBlockEntities.SHELF_TYPE);
         modBlockEntities.put("trophy_block_entity", ModBlockEntities.TROPHY_TYPE);
@@ -250,6 +249,19 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
             Object obj = entry.getValue().get();
             if (obj instanceof BlockEntityType<?> beType) {
                 modBlockEntities.put(entry.getKey(), beType);
+            }
+        }
+    }
+
+    static void mergeClusterBlockEntities(
+            Map<String, BlockEntityType<?>> target,
+            Map<String, BlockEntityType<?>> clusterTypes) {
+        if (clusterTypes == null || clusterTypes.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, BlockEntityType<?>> entry : clusterTypes.entrySet()) {
+            if (entry.getValue() != null && !target.containsKey(entry.getKey())) {
+                target.put(entry.getKey(), entry.getValue());
             }
         }
     }

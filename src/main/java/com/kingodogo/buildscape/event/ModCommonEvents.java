@@ -458,6 +458,9 @@ public final class ModCommonEvents {
     public static void onPlayerJoin(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.add(player.getUUID());
+        // Fabric has no channel-version handshake; the client answers this with its own protocol version.
+        SafeEventHooks.run("protocolHello", () -> com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(player,
+                new com.kingodogo.buildscape.network.ProtocolHelloPacket(com.kingodogo.buildscape.network.ModPackets.PROTOCOL_VERSION)));
         com.kingodogo.buildscape.rewards.PlayerUnlockManager.refreshServerPlayerAsync(player);
         AdvancementEvents.checkFullCubeAdvancement(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
@@ -598,6 +601,20 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.block.CascadeWaterManager.onLevelUnload(level);
         TreeChopJobManager.onLevelUnload(level);
         FrostRoseDropHandler.onLevelUnload(level);
+    }
+
+    /**
+     * A respawn or End exit creates a new player object, which starts without the mod's persistent keys (milestone
+     * baselines, homemaker cooldown and square). Carry them over, keeping anything the loader already restored.
+     */
+    public static void onPlayerClone(Player original, Player clone) {
+        if (original == null || clone == null || original == clone) return;
+        if (Services.PLATFORM.getEntityLevel(clone).isClientSide()) return;
+        SafeEventHooks.run("playerClone", () -> {
+            CompoundTag from = Services.PLATFORM.getEntityData(original);
+            com.kingodogo.buildscape.data.PersistentData.copyPlayerKeys(
+                    Services.PLATFORM.getTagKeys(from), from, Services.PLATFORM.getEntityData(clone));
+        });
     }
 
     public static void onPlayerChangedDimension(ServerPlayer player) {

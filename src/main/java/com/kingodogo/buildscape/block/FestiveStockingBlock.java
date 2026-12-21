@@ -35,7 +35,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Collections;
 import java.util.List;
-public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, ICommonNeighborAware, ICommonInteractable, ICommonAnalogOutput {
+public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, ICommonNeighborAware, ICommonInteractable, ICommonAnalogOutput, ICommonRemoval {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -107,6 +107,25 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
         BlockPos attachPos = pos.relative(facing.getOpposite());
         return canAttachTo(level, attachPos, facing);
     }
+    /**
+     * True when a neighbour update from {@code updateDirection} removes the stocking's support: the update comes from
+     * the block it hangs on and it can no longer survive there.
+     */
+    public static boolean losesSupport(Direction facing, Direction updateDirection, boolean canSurvive) {
+        return updateDirection == facing.getOpposite() && !canSurvive;
+    }
+
+    /**
+     * Shared updateShape rule used by each version's adapter. Returns air when the supporting block is gone (so
+     * destroyBlock drops the loot and leaves the fluid), otherwise null. The caller schedules the water tick.
+     */
+    protected BlockState stockingStateWithoutSupport(BlockState state, Direction updateDirection, LevelReader level, BlockPos pos) {
+        if (losesSupport(state.getValue(FACING), updateDirection, state.canSurvive(level, pos))) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return null;
+    }
+
     private boolean canAttachTo(LevelReader level, BlockPos pos, Direction direction) {
         BlockState state = level.getBlockState(pos);
         return state.isFaceSturdy(level, pos, direction);
@@ -248,5 +267,14 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
             level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_FAIL.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
         }
         return Services.PLATFORM.sidedSuccess(level.isClientSide());
+    }
+
+    /** Before 1.21.5 vanilla does not drop container contents, and the loot table drops only the empty stocking. */
+    @Override
+    public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof FestiveStockingBlockEntity stocking) {
+            stocking.dropContents(pos);
+        }
     }
 }

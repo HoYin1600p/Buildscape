@@ -29,14 +29,14 @@ public class FallingSandBlock extends Block implements ICommonNeighborAware {
             BlockState oldState,
             boolean isMoving
     ) {
-        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && serverLevel.isLoaded(pos)) {
             serverLevel.scheduleTick(pos, this, this.getDelayAfterPlace());
         }
     }
 
     @Override
     public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
-        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && serverLevel.isLoaded(pos)) {
             serverLevel.scheduleTick(pos, this, this.getDelayAfterPlace());
         }
     }

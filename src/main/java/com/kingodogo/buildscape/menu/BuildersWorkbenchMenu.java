@@ -269,8 +269,11 @@ public class BuildersWorkbenchMenu extends AbstractContainerMenu {
         Slot slot = this.slots.get(index);
         if (slot != null && slot.hasItem()) {
             int tab = getActiveTab();
-            if (tab == 0 && index >= 1 && index <= 9) return ItemStack.EMPTY;
-            if (tab == 1 && index >= 48 && index <= 56) return ItemStack.EMPTY;
+            // Generated preview slots of either tab are never takeable, and a crafted click can name a hidden
+            // slot or one that refuses pickup: quickMoveStack bypasses mayPickup/isActive, so check them here.
+            if (index >= 1 && index <= 9) return ItemStack.EMPTY;
+            if (index >= 48 && index <= 56) return ItemStack.EMPTY;
+            if (!slot.isActive() || !slot.mayPickup(player)) return ItemStack.EMPTY;
 
             ItemStack stack = slot.getItem();
             result = stack.copy();

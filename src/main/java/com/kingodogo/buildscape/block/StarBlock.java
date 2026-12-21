@@ -128,7 +128,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
     }
 
     public BlockState onUpdateShape(BlockState state, Direction direction, BlockState neighborState, LevelReader level, BlockPos pos, BlockPos neighborPos) {
-        if (state.getValue(WATERLOGGED) && level instanceof LevelAccessor la) {
+        if (state.getValue(WATERLOGGED) && level instanceof LevelAccessor la && (!(la instanceof Level l) || l.isLoaded(pos))) {
             la.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(la));
         }
         if (direction == Direction.DOWN) {

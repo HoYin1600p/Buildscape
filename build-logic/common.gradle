@@ -11,7 +11,9 @@ def metadata = new Properties()
 new File(templateRoot, 'shared/properties/mod.properties').withReader('UTF-8') { metadata.load(it) }
 ext.modMetadata = metadata
 group = metadata.getProperty('mod.group')
-version = metadata.getProperty('mod.version')
+def baseVersion = metadata.getProperty('mod.version')
+def versionSuffix = (project.findProperty('buildscape.versionSuffix') ?: '').toString().trim()
+version = versionSuffix ? "${baseVersion}-${versionSuffix}" : baseVersion
 buildDir = new File(templateRoot, "build/${targetMinecraft}/${targetLoader}")
 base.archivesName = "${metadata.getProperty('mod.id')}-${targetMinecraft}-${targetLoader}"
 
@@ -54,7 +56,10 @@ repositories {
             excludeGroup 'de.oceanlabs.mcp'
         }
     }
+    // Plain Maven Central fallback, asked only after the Google mirror above. Its name exempts it
+    // from the mirror rewrite below so it keeps pointing at Central.
     mavenCentral {
+        name = 'MavenCentralFallback'
         content {
             excludeGroupByRegex 'xyz\\.wagyourtail.*'
             excludeGroupByRegex 'net\\.fabricmc.*'
@@ -95,10 +100,12 @@ repositories {
             maven {
                 name = 'MinecraftForge'
                 url = 'https://maven.minecraftforge.net/'
+                metadataSources { mavenPom(); artifact() }
             },
             maven {
                 name = 'NeoForged'
                 url = 'https://maven.neoforged.net/releases/'
+                metadataSources { mavenPom(); artifact() }
             }
         )
         filter { includeGroup 'de.oceanlabs.mcp' }
@@ -108,6 +115,7 @@ repositories {
             maven {
                 name = 'MojangLibraries'
                 url = 'https://libraries.minecraft.net/'
+                metadataSources { mavenPom(); artifact() }
             }
         }
         filter { includeGroup 'com.mojang' }
@@ -115,10 +123,12 @@ repositories {
 }
 
 // Redirect any unfiltered Maven Central repositories added by Loom/Unimined to Google's mirror
-// so CI never hits repo.maven.apache.org 429 rate limits.
+// so CI never hits repo.maven.apache.org 429 rate limits. The named Central fallbacks stay on
+// Central so a mirror miss can still fall back to it.
 repositories.all { repo ->
     if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository
             && repo.name != 'JeiLibsCentral'
+            && repo.name != 'MavenCentralFallback'
             && repo.url != null) {
         def host = repo.url.host?.toLowerCase()
         if (host == 'repo.maven.apache.org' || host == 'repo1.maven.org') {
@@ -278,6 +288,15 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     @Input
     abstract Property<Boolean> getExcludeSharedWorldgen()
 
+    @Input
+    abstract Property<Boolean> getStripForgeDataFromModels()
+
+    @Input
+    abstract Property<Boolean> getExcludeModernItemDefs()
+
+    @Input
+    abstract Property<Boolean> getExcludeRemovedMudBrickWall()
+
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
@@ -297,15 +316,34 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     private static final java.util.regex.Pattern SHARED_WORLDGEN_FEATURE = java.util.regex.Pattern.compile(
         '^data/[^/]+/worldgen/(configured_feature|placed_feature)/.*')
 
+    private static final java.util.regex.Pattern MODERN_ITEM_DEF = java.util.regex.Pattern.compile(
+        '^assets/[^/]+/items/.*')
+
+    private static final java.util.regex.Pattern MUD_BRICK_WALL_RESOURCE = java.util.regex.Pattern.compile(
+        '^(assets/buildscape/(blockstates|items|models/item)/mud_brick_wall\\.json|' +
+        'assets/buildscape/models/block/mud_brick_wall_[^/]+\\.json|' +
+        'data/buildscape/loot_tables?/blocks/mud_brick_wall\\.json)$')
+
     protected boolean isExcluded(String relPath) {
-        if (!legacyDataLayout.get()) return false
-        return MODERN_DATA_FOLDER.matcher(relPath).matches()
+        return (legacyDataLayout.get() && MODERN_DATA_FOLDER.matcher(relPath).matches())
+            || (excludeModernItemDefs.get() && MODERN_ITEM_DEF.matcher(relPath).matches())
+            || (excludeRemovedMudBrickWall.get() && MUD_BRICK_WALL_RESOURCE.matcher(relPath).matches())
     }
 
     protected boolean isExcludedFromSource(String relPath, File srcRoot) {
         return excludeSharedWorldgen.get() && srcRoot != null &&
             srcRoot == sharedDir.orNull?.asFile &&
             SHARED_WORLDGEN_FEATURE.matcher(relPath).matches()
+    }
+
+    private static void stripKey(Object node, String key) {
+        if (node instanceof Map) {
+            Map map = (Map) node
+            map.remove(key)
+            map.values().each { v -> stripKey(v, key) }
+        } else if (node instanceof List) {
+            ((List) node).each { v -> stripKey(v, key) }
+        }
     }
 
     protected void copyOrExpand(File srcFile, File destFile, String relPath, Map<String, String> values) {
@@ -315,6 +353,23 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
             def rendered = template.make(new HashMap<>(values)).toString()
             if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
                 destFile.setText(rendered, 'UTF-8')
+            }
+        } else if (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.contains('/models/') && relPath.endsWith('.json')) {
+            def text = srcFile.getText('UTF-8')
+            if (text.contains('"forge_data"')) {
+                def parsed = new groovy.json.JsonSlurper().setType(groovy.json.JsonParserType.LAX).parseText(text)
+                stripKey(parsed, 'forge_data')
+                def rendered = groovy.json.JsonOutput.toJson(parsed)
+                if (!destFile.isFile() || destFile.getText('UTF-8') != rendered) {
+                    destFile.setText(rendered, 'UTF-8')
+                }
+            } else {
+                Files.copy(
+                    srcFile.toPath(),
+                    destFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.COPY_ATTRIBUTES
+                )
             }
         } else {
             Files.copy(
@@ -378,6 +433,7 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
                     File srcFile = p.toFile()
                     File destFile = new File(outRoot, relPath)
                     if (EXPAND_TARGETS.contains(relPath) ||
+                        (stripForgeDataFromModels.get() && relPath.startsWith('assets/') && relPath.contains('/models/') && relPath.endsWith('.json')) ||
                         !destFile.isFile() ||
                         destFile.length() != srcFile.length() ||
                         destFile.lastModified() != srcFile.lastModified()) {
@@ -422,6 +478,9 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     expansionValues.set(resourceExpansionValues)
     legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     excludeSharedWorldgen.set(targetMinecraft in ['1.18.2', '1.19.2'])
+    stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft in ['1.20.4', '1.20.6', '1.21.1', '1.21.4'])
+    excludeModernItemDefs.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6', '1.21.1'])
+    excludeRemovedMudBrickWall.set(targetMinecraft in ['26.2', '26.3', '26.4'])
     outputDir.set(sourceSets.main.output.resourcesDir)
 }
 
@@ -496,12 +555,12 @@ tasks.register('verifyBundledRecipeCache', JavaExec) {
 }
 
 def isCiBuild = Boolean.parseBoolean(System.getenv('CI') ?: 'false') || project.hasProperty('ci')
-if (!isCiBuild) {
-    // Auto-regenerate recipes.bscb whenever recipes_pack/*.json changes before packing resources.
-    syncResourcesTask.configure { dependsOn 'syncBundledRecipeCache' }
-    tasks.named('verifyBundledRecipeCache').configure { mustRunAfter 'syncBundledRecipeCache' }
-} else {
-    // In CI, inspect committed inputs before any rewrite so stale committed caches still fail check.
+if (isCiBuild) {
+    // In CI, inspect committed inputs before any rewrite and gate assemble on cache freshness.
     tasks.named('syncBundledRecipeCache').configure { mustRunAfter 'verifyBundledRecipeCache' }
+    tasks.named('assemble').configure { dependsOn 'verifyBundledRecipeCache' }
+} else {
+    // Keep local builds from silently dirtying tracked recipes.bscb; run syncBundledRecipeCache explicitly after editing recipes_pack/*.json.
+    tasks.named('verifyBundledRecipeCache').configure { mustRunAfter 'syncBundledRecipeCache' }
 }
 tasks.named('check').configure { dependsOn 'verifyBundledRecipeCache' }

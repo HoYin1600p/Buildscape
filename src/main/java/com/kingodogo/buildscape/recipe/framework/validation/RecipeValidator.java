@@ -36,7 +36,11 @@ public class RecipeValidator {
     public boolean validateCompiled(RecipeIR.CompiledRecipe recipe) {
         String reason = invalidReason(recipe);
         if (reason == null) return true;
-        BuildscapeCommon.LOGGER.warn("BDRE: Dropped recipe {}: {}", recipe.id(), reason);
+        if (reason.startsWith("result is a retired id:") || reason.startsWith("result resolves to air:")) {
+            BuildscapeCommon.LOGGER.debug("BDRE: Dropped recipe {}: {}", recipe.id(), reason);
+        } else {
+            BuildscapeCommon.LOGGER.warn("BDRE: Dropped recipe {}: {}", recipe.id(), reason);
+        }
         return false;
     }
 
@@ -126,7 +130,10 @@ public class RecipeValidator {
         RecipeValidator validator = new RecipeValidator();
         List<RecipeIR.CompiledRecipe> accepted = new ArrayList<>();
         for (RecipeIR.CompiledRecipe recipe : recipes) {
-            if (recipe != null && validator.validateCompiled(recipe) && !validator.checkDuplicate(recipe.id())) {
+            if (recipe == null) continue;
+            recipe = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                    .remapCompiled(recipe, validator::hasItem);
+            if (validator.validateCompiled(recipe) && !validator.checkDuplicate(recipe.id())) {
                 accepted.add(recipe);
             }
         }
@@ -142,7 +149,8 @@ public class RecipeValidator {
             return false;
         }
 
-        String resultItemStr = aliasResolver.resolveString(spec.result().item());
+        String resultItemStr = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                .remapIfMissing(aliasResolver.resolveString(spec.result().item()), this::hasItem);
         CommonId resultLoc = parseId(resultItemStr);
         if (resultLoc == null || !hasItem(resultLoc) || isRetiredResult(resultLoc)) {
             return false;
@@ -199,7 +207,8 @@ public class RecipeValidator {
 
         if (rawSpec.startsWith("{") || (rawSpec.startsWith("[") && rawSpec.length() > 1
                 && (rawSpec.charAt(1) == '{' || rawSpec.charAt(1) == '"'))) {
-            return validCompiledIngredient(rawSpec);
+            return validCompiledIngredient(com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                    .remapIngredientString(rawSpec, this::hasItem));
         }
 
         if (rawSpec.startsWith("[") && rawSpec.endsWith("]")) {
@@ -212,7 +221,8 @@ public class RecipeValidator {
             return false;
         }
 
-        String resolved = aliasResolver.resolveString(rawSpec);
+        String resolved = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                .remapIfMissing(aliasResolver.resolveString(rawSpec), this::hasItem);
         if (resolved.startsWith("#")) {
             String tagId = resolved.substring(1);
             return parseId(tagId) != null;
@@ -238,7 +248,7 @@ public class RecipeValidator {
         }
     }
 
-    private boolean hasItem(CommonId loc) {
+    public boolean hasItem(CommonId loc) {
         return itemExists.test(loc);
     }
 

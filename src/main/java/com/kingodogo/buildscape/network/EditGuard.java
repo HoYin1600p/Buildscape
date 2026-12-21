@@ -6,14 +6,31 @@ import com.kingodogo.buildscape.config.PillarIdManager;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.ComponentHelper;
+import com.kingodogo.buildscape.util.RateLimiter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
+
+import java.util.UUID;
 
 public final class EditGuard {
     private EditGuard() {}
 
+    /**
+     * Each accepted pillar or config edit saves to disk and broadcasts to every player, so one player gets a burst
+     * of 30 edits and then 6 per second (a bulk reset or removal arrives as a handful of batch packets).
+     */
+    private static final RateLimiter<UUID> EDIT_RATE = new RateLimiter<>(30, 170L);
+
     public static boolean requirePillarEdit(ServerPlayer player) {
-        return require(player, ConfigSetting.PILLAR_EDIT);
+        return require(player, ConfigSetting.PILLAR_EDIT) && withinEditRate(player);
+    }
+
+    /** Consumes one edit permit; false (after an action-bar notice) when the player is editing too fast. */
+    public static boolean withinEditRate(ServerPlayer player) {
+        if (player == null || EDIT_RATE.tryAcquire(player.getUUID())) return true;
+        Services.PLATFORM.sendActionBarMessage(player,
+                ComponentHelper.literal("BuildScape: Too many edits at once, slow down.").withStyle(ChatFormatting.RED));
+        return false;
     }
 
     public static boolean require(ServerPlayer player, ConfigSetting setting) {

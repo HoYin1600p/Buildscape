@@ -123,6 +123,12 @@ public class BinaryRecipeCache {
     }
 
     public static List<RecipeIR.CompiledRecipe> loadCacheFromStream(InputStream rawStream, String expectedHash) {
+        return loadCacheFromStream(rawStream, expectedHash,
+                new com.kingodogo.buildscape.recipe.framework.validation.RecipeValidator());
+    }
+
+    public static List<RecipeIR.CompiledRecipe> loadCacheFromStream(InputStream rawStream, String expectedHash,
+            com.kingodogo.buildscape.recipe.framework.validation.RecipeValidator validator) {
         List<RecipeIR.CompiledRecipe> recipes = new ArrayList<>();
         if (rawStream == null) {
             return recipes;
@@ -152,7 +158,6 @@ public class BinaryRecipeCache {
             int recipeCount = in.readInt();
             validateSize(recipeCount, MAX_RECIPE_COUNT, "recipe count");
             recipes = new ArrayList<>(recipeCount);
-            var validator = new com.kingodogo.buildscape.recipe.framework.validation.RecipeValidator();
             for (int i = 0; i < recipeCount; i++) {
                 RecipeIR.CompiledRecipe r = readRecipe(in, stringPool, validator);
                 // Consume the whole record before validation so a rejected recipe cannot
@@ -283,6 +288,8 @@ public class BinaryRecipeCache {
     static RecipeIR.CompiledRecipe readRecipe(DataInputStream in, String[] stringPool,
             com.kingodogo.buildscape.recipe.framework.validation.RecipeValidator validator) throws IOException {
         RecipeIR.CompiledRecipe recipe = readRecord(in, stringPool);
+        recipe = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
+                .remapCompiled(recipe, validator::hasItem);
         // Validate after consuming the whole record, including malformed ingredients.
         if (!validator.validateCompiled(recipe)) return null;
         if (recipe.type().equals("shaped") || recipe.type().equals("shaped_durability")) {

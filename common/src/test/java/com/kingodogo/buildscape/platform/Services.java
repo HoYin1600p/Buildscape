@@ -30,6 +30,10 @@ public class Services {
 
     public static final IPlatformAdapter PLATFORM = (IPlatformAdapter) Proxy.newProxyInstance(
             Services.class.getClassLoader(), new Class<?>[]{IPlatformAdapter.class}, (proxy, method, args) -> {
+                if ("breaksDecoratedPot".equals(method.getName())) {
+                    return com.kingodogo.buildscape.adapter.PlatformAdapterBase.breaksDecoratedPotItem(
+                            (net.minecraft.world.item.ItemStack) args[0]);
+                }
                 // Registry actions run directly: blocks are constructed through the same wrapper at runtime.
                 if (method.getName().equals("wrapRegistryAction")) {
                     ((Runnable) args[0]).run();

@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # Auto-push the submodule commits recorded in the pushed root commits: to dev-derived
 # branches when pushing a dev/* root branch, or to canonical .gitmodules branches when
-# pushing main. Tag pushes and branch deletions are skipped.
+# pushing main. Docs branches (docs/*), tag pushes, and branch deletions are skipped so
+# docs stay on a single branch.
 set -e
 
 # $1 is a remote name or a URL; both work directly with ls-remote, fetch and push.
@@ -39,6 +40,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         *) continue ;;
     esac
     case "$remote_ref" in
+        refs/heads/docs/*) continue ;;
         refs/heads/*) root_branch="${remote_ref#refs/heads/}" ;;
         *) continue ;;
     esac

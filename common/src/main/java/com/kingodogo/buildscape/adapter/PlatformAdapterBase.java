@@ -1610,6 +1610,24 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean breaksDecoratedPot(ItemStack tool) {
+        return breaksDecoratedPotItem(tool);
+    }
+
+    /** Static so the unit-test platform stub can answer breaksDecoratedPot with the real rule. */
+    public static boolean breaksDecoratedPotItem(ItemStack tool) {
+        // Vanilla has no decorated pots or breaks_decorated_pots tag before 1.20: use its tool classes.
+        if (tool == null || tool.isEmpty()) return false;
+        net.minecraft.world.item.Item item = tool.getItem();
+        return item instanceof net.minecraft.world.item.SwordItem
+                || item instanceof net.minecraft.world.item.AxeItem
+                || item instanceof net.minecraft.world.item.PickaxeItem
+                || item instanceof net.minecraft.world.item.ShovelItem
+                || item instanceof net.minecraft.world.item.HoeItem
+                || item instanceof net.minecraft.world.item.TridentItem;
+    }
+
+    @Override
     public void applyNauseaEffect(LivingEntity entity, int durationTicks, int amplifier) {
         if (entity != null) {
             entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, durationTicks, amplifier, true, true));

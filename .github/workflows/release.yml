@@ -224,13 +224,24 @@ jobs:
           TAG_NAME: ${{ steps.vars.outputs.tag }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
+          NOTES_FILE="changelogs/changelog_4.1.3_to_4.2.0.md"
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             echo "Release '$TAG_NAME' exists. Uploading artifacts..."
             gh release upload "$TAG_NAME" release-jars/*.jar --clobber
+            if [ -f "$NOTES_FILE" ]; then
+              gh release edit "$TAG_NAME" --notes-file "$NOTES_FILE"
+            fi
           else
             echo "Creating release '$TAG_NAME' at ${COMMIT_SHA}..."
-            gh release create "$TAG_NAME" release-jars/*.jar \
-              --target "$COMMIT_SHA" \
-              --title "Buildscape $TAG_NAME" \
-              --generate-notes
+            if [ -f "$NOTES_FILE" ]; then
+              gh release create "$TAG_NAME" release-jars/*.jar \
+                --target "$COMMIT_SHA" \
+                --title "Buildscape $TAG_NAME" \
+                --notes-file "$NOTES_FILE"
+            else
+              gh release create "$TAG_NAME" release-jars/*.jar \
+                --target "$COMMIT_SHA" \
+                --title "Buildscape $TAG_NAME" \
+                --generate-notes
+            fi
           fi

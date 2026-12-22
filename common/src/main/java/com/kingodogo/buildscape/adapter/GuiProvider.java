@@ -189,6 +189,7 @@ public final class GuiProvider {
                 if (this.minecraft != null) {
                     this.minecraft.textInputManager().stopTextInput(this);
                 }
+                delegate.removed();
                 super.removed();
             }
 

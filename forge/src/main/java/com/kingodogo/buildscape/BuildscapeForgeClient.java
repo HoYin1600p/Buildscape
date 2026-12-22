@@ -115,6 +115,7 @@ final class BuildscapeForgeClient {
     private static void disconnect(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
         com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+        com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
         com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
         com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
     }
@@ -122,6 +123,7 @@ final class BuildscapeForgeClient {
         if (event.getLevel().isClientSide()) {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
             com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+            com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         }

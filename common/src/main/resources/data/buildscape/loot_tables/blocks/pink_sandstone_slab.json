@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:pink_sandstone_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

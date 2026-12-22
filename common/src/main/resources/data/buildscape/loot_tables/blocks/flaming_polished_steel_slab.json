@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:flaming_polished_steel_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

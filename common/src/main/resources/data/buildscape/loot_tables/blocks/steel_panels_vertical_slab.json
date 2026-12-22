@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:steel_panels_vertical_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

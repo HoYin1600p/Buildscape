@@ -5,6 +5,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(Level.class)
@@ -19,5 +20,11 @@ public abstract class ExplosionGriefingMixin {
         if (key == GameRules.RULE_MOBGRIEFING && source != null
                 && com.kingodogo.buildscape.event.ModCommonEvents.isMobGriefingDisabled(source, (Level) (Object) this)) return false;
         return rules.getBoolean(key);
+    }
+
+    @ModifyVariable(method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Z)Lnet/minecraft/world/level/Explosion;",
+            at = @At("HEAD"), ordinal = 0, argsOnly = true)
+    private boolean buildscape$griefingFire(boolean fire, Entity source) {
+        return fire && !com.kingodogo.buildscape.event.ModCommonEvents.isMobGriefingDisabled(source, (Level) (Object) this);
     }
 }

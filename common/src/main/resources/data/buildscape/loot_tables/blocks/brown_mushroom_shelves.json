@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:brown_mushroom_shelves"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

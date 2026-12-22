@@ -259,16 +259,17 @@ public final class ClientAccess {
     public static void blitTinted(Object context, CommonId texture, int x, int y, int width, int height,
                                   int textureWidth, int textureHeight, int color) {
         if (texture == null || !(graphics(context) instanceof net.minecraft.client.gui.GuiGraphics gui)) return;
-        gui.setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f,
-                (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        boolean wasBlendEnabled = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         try {
+            gui.setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f,
+                    (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
             gui.blit(new ResourceLocation(texture.getNamespace(), texture.getPath()),
                     x, y, width, height, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight);
         } finally {
             gui.setColor(1, 1, 1, 1);
-            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+            if (!wasBlendEnabled) com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         }
     }
 

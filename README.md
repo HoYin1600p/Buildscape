@@ -18,7 +18,7 @@
 [![NeoForge](https://img.shields.io/badge/NeoForge-Planned-e54b4b?style=flat-square&logo=neoforge&logoColor=white)](#supported-versions--loaders)
 [![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-blue.svg?style=flat-square)](LICENSE)
 
-| [Overview](#buildscape) | [Features](#features) | [Supported Versions](#supported-versions--loaders) | [Links](#links--documentation) | [Changelog](CHANGELOG.md) | [Contributing](CONTRIBUTING.md) |
+| [Overview](#buildscape) | [Features](#features) | [Supported Versions](#supported-versions--loaders) | [Links](#links--documentation) | [Changelog](changelogs/) | [Contributing](CONTRIBUTING.md) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 
 </div>
@@ -66,16 +66,16 @@ Currently **Minecraft 1.18.2** is published, with additional Minecraft versions 
 
 | Minecraft | Status | Fabric | Forge | NeoForge |
 | :---: | :---: | :---: | :---: | :---: |
-| **1.18.2** | Published | Published | Published | - |
-| **1.19.2** | Planned | Planned | Planned | - |
-| **1.20.1** | Planned | Planned | Planned | Planned |
-| **1.20.4** | Planned | Planned | Planned | Planned |
-| **1.20.6** | Planned | Planned | Planned | Planned |
-| **1.21.1** | Planned | Planned | Planned | Planned |
-| **1.21.4** | Planned | Planned | Planned | Planned |
-| **26.2** | Planned | Planned | Planned | Planned |
-| **26.3** | Planned | Planned | Planned | Planned |
-| **26.4** | Planned | Planned | - | Planned |
+| **1.18.2** | Supported | Supported | Supported | - |
+| **1.19.2** | Supported | Supported | Supported | - |
+| **1.20.1** | Supported | Supported | Supported | Supported |
+| **1.20.4** | Supported | Supported | Supported | Supported |
+| **1.20.6** | Supported | Supported | Supported | Supported |
+| **1.21.1** | Supported | Supported | Supported | Supported |
+| **1.21.4** | Supported | Supported | Supported | Supported |
+| **26.2** | Supported | Supported | Supported | Supported |
+| **26.3** | Supported | Supported | Supported | Supported |
+| **26.4** | Supported | Supported | Planned | Planned |
 
 ---
 
@@ -87,7 +87,7 @@ Currently **Minecraft 1.18.2** is published, with additional Minecraft versions 
 - [GitHub Releases](https://github.com/HoYin1600p/Buildscape/releases) - Release archive
 - [Report a Bug](https://buildscape.online/report) - Issue reporting portal
 - [Ko-fi](https://ko-fi.com/itzmedga) - Support continued BuildScape development
-- [CHANGELOG.md](CHANGELOG.md) - Release history index
+- [Changelogs](changelogs/) - Release history and version notes
 - [Upcoming 4.2.0 Changelog](changelogs/changelog_unreleased.md) - Upcoming release notes
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution and issue reporting guidelines
 - [SECURITY.md](SECURITY.md) - Vulnerability reporting policy

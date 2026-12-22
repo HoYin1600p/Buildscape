@@ -88,12 +88,11 @@ jobs:
           REPO: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          # Only reuse jars from push builds of the release branch (tags release from main).
-          # Pull request runs build a merge commit, not this SHA, so they are never reused.
-          RELEASE_BRANCH=main
-          if [ "$REF_TYPE" = "branch" ]; then
-            RELEASE_BRANCH="$REF_NAME"
+          # Only reuse jars from push builds of main so dev-branch builds are never attached to a release tag.
+          if [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" != "main" ]; then
+            fallback "Refusing to reuse build jars from non-main branch '$REF_NAME'"
           fi
+          RELEASE_BRANCH=main
           fallback() {
             echo "$1; falling back to full build."
             echo "reused=false" >> "$GITHUB_OUTPUT"
@@ -224,24 +223,23 @@ jobs:
           TAG_NAME: ${{ steps.vars.outputs.tag }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          NOTES_FILE="changelogs/changelog_4.1.3_to_4.2.0.md"
+          if ls release-jars/*-dev.*.jar >/dev/null 2>&1; then
+            echo "ERROR: Refusing to publish dev jars under release tag '$TAG_NAME'." >&2
+            exit 1
+          fi
+          VER="${TAG_NAME#v}"
+          NOTES_FILE=$(ls -1 "changelogs/changelog_"*"_to_${VER}.md" 2>/dev/null | tail -n 1 || true)
+          if [ -z "$NOTES_FILE" ] || [ ! -f "$NOTES_FILE" ]; then
+            echo "ERROR: Missing release notes file for tag '$TAG_NAME' (expected changelogs/changelog_*_to_${VER}.md)." >&2
+            exit 1
+          fi
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            echo "Release '$TAG_NAME' exists. Uploading artifacts..."
+            echo "Release '$TAG_NAME' exists. Uploading artifacts without overwriting notes..."
             gh release upload "$TAG_NAME" release-jars/*.jar --clobber
-            if [ -f "$NOTES_FILE" ]; then
-              gh release edit "$TAG_NAME" --notes-file "$NOTES_FILE"
-            fi
           else
-            echo "Creating release '$TAG_NAME' at ${COMMIT_SHA}..."
-            if [ -f "$NOTES_FILE" ]; then
-              gh release create "$TAG_NAME" release-jars/*.jar \
-                --target "$COMMIT_SHA" \
-                --title "Buildscape $TAG_NAME" \
-                --notes-file "$NOTES_FILE"
-            else
-              gh release create "$TAG_NAME" release-jars/*.jar \
-                --target "$COMMIT_SHA" \
-                --title "Buildscape $TAG_NAME" \
-                --generate-notes
-            fi
+            echo "Creating release '$TAG_NAME' at ${COMMIT_SHA} using ${NOTES_FILE}..."
+            gh release create "$TAG_NAME" release-jars/*.jar \
+              --target "$COMMIT_SHA" \
+              --title "Buildscape $TAG_NAME" \
+              --notes-file "$NOTES_FILE"
           fi

@@ -1,6 +1,6 @@
 <div align="center">
 
-| [Home](https://github.com/HoYin1600p/Buildscape) | [Changelog](CHANGELOG.md) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md) | [Code of Conduct](CODE_OF_CONDUCT.md) |
+| [Home](https://github.com/HoYin1600p/Buildscape) | [Changelog](changelogs/) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md) | [Code of Conduct](CODE_OF_CONDUCT.md) |
 | :---: | :---: | :---: | :---: | :---: |
 
 </div>

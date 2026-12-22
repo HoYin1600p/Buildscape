@@ -962,7 +962,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 .noOcclusion()) {
             @Override
             protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-                return null;
+                return simpleCodec(properties -> this);
             }
 
             @Override

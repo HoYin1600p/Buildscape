@@ -76,6 +76,17 @@ class ContentRemovalPolicyTest {
     }
 
     @Test
+    void mudBlocksAreExplicitlyRetiredInFavourOfVanillaMud() {
+        for (String cluster : List.of("minecraft1201", "minecraft1211")) {
+            for (String path : List.of("mud", "packed_mud", "mud_bricks",
+                    "mud_brick_slab", "mud_brick_stairs", "mud_brick_wall")) {
+                assertTrue(ContentRemovalPolicy.removals(cluster).stream()
+                        .anyMatch(removal -> removal.id().equals("buildscape:" + path)), cluster + " " + path);
+            }
+        }
+    }
+
+    @Test
     void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
         for (String cluster : List.of("minecraft1182", "minecraft1201", "minecraft1211", "minecraft262")) {
             assertTrue(ContentRemovalPolicy.removals(cluster).stream()

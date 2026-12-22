@@ -209,15 +209,11 @@ public final class ModCommonEvents {
                 || player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) {
             return InteractionResult.PASS;
         }
-        if (!(player instanceof ServerPlayer sp1) || Services.PLATFORM.canPlayerBreakBlock(sp1, pos)) {
-            if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
-                return InteractionResult.SUCCESS;
-            }
+        if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
+            return InteractionResult.SUCCESS;
         }
-        if (!(player instanceof ServerPlayer sp2) || Services.PLATFORM.canPlayerBreakBlock(sp2, pos.above())) {
-            if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
-                return InteractionResult.SUCCESS;
-            }
+        if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
+            return InteractionResult.SUCCESS;
         }
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         if (held.getItem() instanceof com.kingodogo.buildscape.item.SawItem saw && player.isShiftKeyDown()) {

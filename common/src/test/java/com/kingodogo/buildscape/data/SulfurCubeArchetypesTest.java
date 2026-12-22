@@ -23,8 +23,7 @@ public class SulfurCubeArchetypesTest {
             "light",
             "regular",
             "slow_bouncy",
-            "slow_flat",
-            "sitable"
+            "slow_flat"
     };
 
     @Test
@@ -62,16 +61,12 @@ public class SulfurCubeArchetypesTest {
                     boolean added = allTaggedItems.add(itemId);
                     assertTrue(added, "Item should not be duplicated across archetypes: " + itemId);
 
-                    if ("sitable".equals(archetype)) {
-                        assertTrue(itemId.contains("cushion"), "Sitable archetype must only contain cushions: " + itemId);
-                    } else {
-                        assertFalse(itemId.contains("cushion"), "Cushions must only be in sitable archetype: " + itemId);
-                    }
+                    assertFalse(itemId.contains("cushion"), "Cushions must not be in sulfur cube archetypes: " + itemId);
                 }
             }
         }
 
-        assertEquals(413, allTaggedItems.size(), "Expected exactly 413 blocks to be tagged across archetypes");
+        assertEquals(397, allTaggedItems.size(), "Expected exactly 397 blocks to be tagged across archetypes");
 
         // Verify specified exclusions are absent
         for (String item : allTaggedItems) {

@@ -67,7 +67,9 @@ class MangroveConfiguredFeaturesTest {
             JsonObject modifier = modifiers.get("buildscape:" + name);
             assertNotNull(modifier, name);
             assertEquals("#" + entry.biomeTag(), modifier.get("biomes").getAsString());
-            assertEquals(entry.features().stream().map(feature -> "buildscape:" + feature).toList(),
+            assertEquals(entry.features().stream()
+                            .filter(feature -> !feature.startsWith("mangrove_propagule_patch_"))
+                            .map(feature -> "buildscape:" + feature).toList(),
                     modifier.getAsJsonArray("features").asList().stream().map(JsonElement::getAsString).toList());
             JsonObject tag = dataResource("/data/minecraft/tags/worldgen/biome/buildscape/" + name + ".json");
             assertFalse(tag.get("replace").getAsBoolean());

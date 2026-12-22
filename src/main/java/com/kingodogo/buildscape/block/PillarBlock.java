@@ -568,7 +568,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
             BlockPos targetPos = findTopBlock(level, pos);
-            if (!level.isLoaded(targetPos) || !level.mayInteract(player, targetPos)) {
+            if (!level.isLoaded(targetPos) || !level.mayInteract(player, targetPos)
+                    || !targetPos.equals(pos) && player instanceof ServerPlayer serverPlayer
+                    && !Services.PLATFORM.canRotateBlock(serverPlayer, targetPos)) {
                 return InteractionResult.CONSUME;
             }
             BlockEntity targetEntity = level.getBlockEntity(targetPos);
@@ -607,7 +609,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         BlockPos topBlockPos = findTopBlock(level, pos);
         if (!topBlockPos.equals(pos)) {
             // The top of a tall stack can sit inside spawn protection or a claim the clicked block is outside.
-            if (!level.isLoaded(topBlockPos) || !level.mayInteract(player, topBlockPos)) {
+            if (!level.isLoaded(topBlockPos) || !level.mayInteract(player, topBlockPos)
+                    || player instanceof ServerPlayer serverPlayer
+                    && !Services.PLATFORM.canRotateBlock(serverPlayer, topBlockPos)) {
                 return InteractionResult.CONSUME;
             }
             BlockEntity topEntity = level.getBlockEntity(topBlockPos);

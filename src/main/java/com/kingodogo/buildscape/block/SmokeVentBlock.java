@@ -118,8 +118,8 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         if (!level.isClientSide()) {
-            if (!oldState.is(state.getBlock())) {
-                adoptStackActive(level, pos);
+            if (!oldState.is(state.getBlock()) && adoptStackActive(level, pos) && state.getValue(POWERED)) {
+                applyActiveToStack(level, pos, true);
             }
             boolean powered = hasRedstonePowerInStack(level, pos);
             if (powered != state.getValue(POWERED)) {
@@ -309,15 +309,19 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         }
     }
 
-    /** A newly placed vent takes over the on/off state of the stack it joins; the part above holds the top. */
-    private void adoptStackActive(Level level, BlockPos pos) {
+    /**
+     * A newly placed vent takes over the on/off state of the stack it joins; the part above holds the top.
+     * Returns true when that stack was off.
+     */
+    private boolean adoptStackActive(Level level, BlockPos pos) {
         for (BlockPos neighbor : new BlockPos[]{pos.above(), pos.below()}) {
             if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
                     && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined) {
                 applyActiveToStack(level, pos, joined.isActive());
-                return;
+                return !joined.isActive();
             }
         }
+        return false;
     }
 
     private void applyColorToStack(Level level, BlockPos pos, String color) {

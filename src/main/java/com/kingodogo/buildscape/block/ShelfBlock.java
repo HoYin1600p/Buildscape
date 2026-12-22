@@ -221,8 +221,9 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
             for (int shelfPartIndex = 0; shelfPartIndex < connectedBlocks.size(); ++shelfPartIndex) {
                 BlockPos partPos = connectedBlocks.get(shelfPartIndex);
                 // Only the clicked part passed the interaction checks; a chain can cross a protection boundary.
+                // The clicked part skips the rotate check so container-only claims can still swap it.
                 if (!level.isLoaded(partPos) || !level.mayInteract(player, partPos)
-                        || player instanceof ServerPlayer serverPlayer
+                        || !partPos.equals(pos) && player instanceof ServerPlayer serverPlayer
                         && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, partPos)) {
                     continue;
                 }

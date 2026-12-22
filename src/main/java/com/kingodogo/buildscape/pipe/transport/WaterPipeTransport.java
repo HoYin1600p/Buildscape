@@ -157,8 +157,8 @@ public class WaterPipeTransport extends PipeFluidTransport {
                 calculated = new PipeFlowState();
             }
             if (prepared.truncated() && !calculated.hasFluid()) {
-                if (unfed.contains(pos)) {
-                    drainPipe(level, pos);
+                // Only pipes that just went dry re-queue neighbours, so already dry runs cannot loop updates.
+                if (unfed.contains(pos) && drainPipe(level, pos)) {
                     drained.add(pos);
                 }
                 continue;
@@ -202,9 +202,12 @@ public class WaterPipeTransport extends PipeFluidTransport {
         return true;
     }
 
-    private static void drainPipe(Level level, BlockPos pos) {
+    /** Returns true when the pipe was not already dry or draining. */
+    private static boolean drainPipe(Level level, BlockPos pos) {
+        boolean wasWet = false;
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof HollowLogBlockEntity hollowBe) {
+            wasWet = hollowBe.getTargetFlowState().hasFluid();
             PipeFlowState oldState = hollowBe.getPipeFlowState();
             if (!oldState.isEmpty()) {
                 int delay = (oldState.getDistance() + 1) * 2;
@@ -218,6 +221,7 @@ public class WaterPipeTransport extends PipeFluidTransport {
         if (pipeState.hasProperty(HollowPipeBlock.WATER_LEVEL) && pipeState.getValue(HollowPipeBlock.WATER_LEVEL) > 0) {
             level.setBlock(pos, pipeState.setValue(HollowPipeBlock.WATER_LEVEL, 0), 2);
         }
+        return wasWet;
     }
 
     private static PipeFlowState targetFlow(Level level, BlockPos pos) {
@@ -226,7 +230,8 @@ public class WaterPipeTransport extends PipeFluidTransport {
 
     /**
      * Follows each pipe's stored inflow upstream. A pipe is unfed when that chain ends inside the searched region
-     * without reaching a source; a chain that leaves the region may still be fed, so it is kept.
+     * without reaching a source; a chain that leaves the region is kept if the pipe it enters still holds fluid,
+     * or if that chunk is not loaded and cannot be checked.
      */
     private static Set<BlockPos> findUnfedPipes(Level level, PreparedNetwork prepared) {
         WorldPipeTopologyAccess topology = new WorldPipeTopologyAccess(level);
@@ -257,7 +262,8 @@ public class WaterPipeTransport extends PipeFluidTransport {
                 }
                 if (!topology.isConnected(current, flow.getInflowDirection()) || !topology.isHollowPipe(next)) break;
                 if (!prepared.component().contains(next)) {
-                    fed = true;
+                    PipeFlowState upstream = targetFlow(level, next);
+                    fed = upstream != null && upstream.hasFluid();
                     break;
                 }
                 current = next;
@@ -272,7 +278,10 @@ public class WaterPipeTransport extends PipeFluidTransport {
         return unfed;
     }
 
-    /** Re-queues wet pipes just outside the region that were fed by a pipe drained here, so the drain carries on. */
+    /**
+     * Re-queues wet pipes just outside the region that touch a pipe drained here, so the drain carries on
+     * downstream and another source can refill the drained run.
+     */
     private static void queueDownstreamFrontier(Level level, Set<BlockPos> component, List<BlockPos> drained) {
         WorldPipeTopologyAccess topology = new WorldPipeTopologyAccess(level);
         for (BlockPos pos : drained) {
@@ -283,7 +292,7 @@ public class WaterPipeTransport extends PipeFluidTransport {
                     continue;
                 }
                 PipeFlowState flow = targetFlow(level, neighbor);
-                if (flow != null && flow.hasFluid() && flow.getInflowDirection() == direction.getOpposite()) {
+                if (flow != null && flow.hasFluid()) {
                     HollowPipeTransportManager.markDirty(level, neighbor);
                 }
             }

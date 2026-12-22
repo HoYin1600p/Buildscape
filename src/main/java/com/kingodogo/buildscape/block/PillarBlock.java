@@ -642,7 +642,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     private boolean wouldInteract(Level level, BlockPos pos, PillarBlockEntity pillarBE, Player player, ItemStack heldItem) {
         if (player.isShiftKeyDown()) return true;
         if (!heldItem.isEmpty()) {
-            if (getDyeColorAndName(heldItem) != null && stackHasAnyItem(level, pos)) return true;
+            if (getDyeColorAndName(heldItem) != null && stackHasAnyItem(level, pos) && pillarBE.canAddMoreColors()) return true;
             if (heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
                 PillarBlockEntity target = level.getBlockEntity(findTopBlock(level, pos)) instanceof PillarBlockEntity top
                         && top.hasDisplayItem() ? top : pillarBE;

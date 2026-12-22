@@ -92,15 +92,10 @@ public final class NeoForgeGameplayEvents {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
             if (event.isCanceled()) return;
-            if (event.getLevel().getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    && event.getLevel().isEmptyBlock(event.getPos().above())) {
+            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos())) {
+                // A cancelled event skips the vanilla consumption, dispensers included.
                 if (!event.getLevel().isClientSide()) {
-                    event.getLevel().setBlock(event.getPos().above(),
-                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
-                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
-                    // A cancelled event skips the vanilla consumption, dispensers included.
-                    var player = event.getPlayer();
-                    if (player == null || !player.getAbilities().instabuild) event.getStack().shrink(1);
+                    PodzolBonemealHelper.consumeBonemeal(event.getPlayer(), event.getStack());
                 }
                 event.setSuccessful(true);
             }

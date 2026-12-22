@@ -90,15 +90,10 @@ public final class ForgeGameplayEvents {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
             }
         });
-        bus.addListener((net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+        bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
             if (event.isCanceled() || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
-            if (event.getLevel().getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    && event.getLevel().isEmptyBlock(event.getPos().above())) {
-                if (!event.getLevel().isClientSide()) {
-                    event.getLevel().setBlock(event.getPos().above(),
-                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
-                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
-                }
+            // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos())) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
             }
         });

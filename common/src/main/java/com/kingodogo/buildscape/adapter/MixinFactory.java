@@ -15,8 +15,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.StonecutterMenu;
 import net.minecraft.world.item.CreativeModeTab;
@@ -133,6 +135,18 @@ public class MixinFactory implements IMixinFactory {
 
     @Override
     public void handleStonecutterCutAll(StonecutterMenu menu, Player player) {
+        handleStonecutterCutAll(menu, player, ClickType.PICKUP, 0);
+    }
+
+    /** Cuts the input into the destination chosen by the click on the result slot. */
+    public void handleStonecutterCutAll(StonecutterMenu menu, Player player, ClickType clickType, int button) {
+        boolean swap = clickType == ClickType.SWAP;
+        boolean throwing = clickType == ClickType.THROW;
+        if (swap && !(button >= 0 && button < 9 || button == Inventory.SLOT_OFFHAND)) return;
+        if (throwing && !menu.getCarried().isEmpty()) return;
+        // As in vanilla, Q throws a single craft while Ctrl+Q throws everything.
+        boolean singleCraft = throwing && button == 0;
+
         ItemStack inputStack = menu.getSlot(0).getItem();
         if (inputStack.isEmpty()) return;
 
@@ -153,7 +167,7 @@ public class MixinFactory implements IMixinFactory {
         List<Integer> playerInvSlots = new ArrayList<>();
 
         // Main inventory only; armour and offhand slots are never consumed.
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
+        for (int i = 0; !singleCraft && i < player.getInventory().items.size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && Services.PLATFORM.isSameItemSameComponents(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();
@@ -164,7 +178,8 @@ public class MixinFactory implements IMixinFactory {
         if (totalInputCount <= 0) return;
 
         int outputMultiplier = resultPrototype.getCount();
-        int toConsume = totalInputCount;
+        int requested = singleCraft ? 1 : totalInputCount;
+        int toConsume = requested;
 
         int fromInput = Math.min(toConsume, inputStack.getCount());
         inputStack.shrink(fromInput);
@@ -180,24 +195,44 @@ public class MixinFactory implements IMixinFactory {
             toConsume -= fromInv;
         }
 
-        int totalConsumed = totalInputCount - toConsume;
+        int totalConsumed = requested - toConsume;
         int totalOutput = totalConsumed * outputMultiplier;
         int maxStackSize = resultPrototype.getMaxStackSize();
         int remainingOutput = totalOutput;
+        if (swap) remainingOutput -= fillSwapSlot(player, button, resultPrototype, remainingOutput);
 
         while (remainingOutput > 0) {
             int toGive = Math.min(remainingOutput, maxStackSize);
             ItemStack outputStack = resultPrototype.copy();
             outputStack.setCount(toGive);
-            if (!player.getInventory().add(outputStack)) {
+            if (throwing) {
+                player.drop(outputStack, true);
+            } else if (!player.getInventory().add(outputStack)) {
                 player.drop(outputStack, false);
             }
             remainingOutput -= toGive;
         }
 
         player.awardRecipes(Collections.singleton(recipeHolder.get()));
-        ((StonecutterMenuAccessor) menu).buildscape$setupRecipeList(menu.getSlot(0).getItem());
+        // A single craft can leave input behind; keep the selected recipe in that case.
+        if (menu.getSlot(0).getItem().isEmpty()) {
+            ((StonecutterMenuAccessor) menu).buildscape$setupRecipeList(menu.getSlot(0).getItem());
+        }
         menu.broadcastChanges();
+    }
+
+    /** Fills the swapped hotbar or offhand slot if it is empty or holds the same item. */
+    private static int fillSwapSlot(Player player, int slot, ItemStack result, int available) {
+        ItemStack target = player.getInventory().getItem(slot);
+        if (!target.isEmpty() && !ItemStack.isSameItemSameComponents(target, result)) return 0;
+        int added = Math.min(available, result.getMaxStackSize() - target.getCount());
+        if (added <= 0) return 0;
+        ItemStack filled = result.copy();
+        filled.setCount(target.getCount() + added);
+        player.getInventory().setItem(slot, filled);
+        // The offhand is not a stonecutter menu slot, so the open menu never syncs it.
+        if (slot == Inventory.SLOT_OFFHAND) player.inventoryMenu.broadcastChanges();
+        return added;
     }
 
     @Override

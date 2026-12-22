@@ -3804,12 +3804,11 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             if (this.level().isClientSide()) {
                 return;
             }
-            ItemStack storedItem = this.getItem().copy();
-            this.setItem(ItemStack.EMPTY);
-
             if (!this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                 return;
             }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
             if (entity instanceof Player player && player.getAbilities().instabuild) {
                 return;
             }
@@ -3987,7 +3986,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 if (!this.level().isClientSide()) {
                     this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);

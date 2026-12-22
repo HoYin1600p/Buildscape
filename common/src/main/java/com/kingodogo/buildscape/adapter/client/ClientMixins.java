@@ -175,7 +175,8 @@ public final class ClientMixins {
             net.minecraft.world.inventory.Slot slot, Object graphicsObject) {
         if (!(graphicsObject instanceof net.minecraft.client.gui.GuiGraphics graphics)
                 || slot.hasItem() || !slot.isActive()
-                || !(menu instanceof com.kingodogo.buildscape.util.GhostFilterMenu filters)) return;
+                || !(menu instanceof com.kingodogo.buildscape.util.GhostFilterMenu filters)
+                || slot.index < 0 || slot.index >= filters.buildscape$getFilterSlotCount()) return;
         net.minecraft.world.item.Item filter = filters.buildscape$getFilterItem(slot.index);
         if (filter == null) return;
         graphics.renderFakeItem(new net.minecraft.world.item.ItemStack(filter), slot.x, slot.y);

@@ -110,10 +110,14 @@ public class HammerReplacePacket implements CommonPacket {
         if (newState.hasProperty(BlockStateProperties.PERSISTENT)) {
             newState = newState.setValue(BlockStateProperties.PERSISTENT, true);
         }
-        if (newState.hasProperty(BlockStateProperties.WATERLOGGED)
-                && targetState.getFluidState().getType() == Fluids.WATER
-                && targetState.getFluidState().isSource()) {
-            newState = newState.setValue(BlockStateProperties.WATERLOGGED, true);
+        boolean wasWaterlogged = targetState.getFluidState().getType() == Fluids.WATER
+                && targetState.getFluidState().isSource();
+        if (newState.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            newState = newState.setValue(BlockStateProperties.WATERLOGGED, wasWaterlogged);
+            if (wasWaterlogged && replacementBlock instanceof net.minecraft.world.level.block.CampfireBlock
+                    && newState.hasProperty(BlockStateProperties.LIT)) {
+                newState = newState.setValue(BlockStateProperties.LIT, false);
+            }
         }
         if (isMultiBlockPart(newState) || !newState.canSurvive(level, pos)) return;
         newState = Block.updateFromNeighbourShapes(newState, level, pos);

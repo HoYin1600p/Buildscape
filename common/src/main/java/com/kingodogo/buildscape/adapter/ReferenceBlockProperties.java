@@ -19,7 +19,34 @@ final class ReferenceBlockProperties {
     private ReferenceBlockProperties() {}
 
 
+    private static final java.util.Set<String> LAVA_IGNITABLE = java.util.Set.of(
+            "oak_leaf_layers", "spruce_leaf_layers", "birch_leaf_layers", "jungle_leaf_layers", "acacia_leaf_layers",
+            "dark_oak_leaf_layers", "azalea_leaf_layers", "flowering_azalea_leaf_layers", "mangrove_leaf_layers",
+            "cherry_leaf_layers", "pale_oak_leaf_layers", "orange_poplar_leaf_layers", "red_poplar_leaf_layers",
+            "yellow_poplar_leaf_layers", "snowy_oak_leaf_layers", "snowy_spruce_leaf_layers",
+            "snowy_birch_leaf_layers", "snowy_jungle_leaf_layers", "snowy_acacia_leaf_layers",
+            "snowy_dark_oak_leaf_layers", "snowy_mangrove_leaf_layers", "snowy_azalea_leaf_layers",
+            "snowy_flowering_azalea_leaf_layers", "snowy_cherry_leaf_layers", "snowy_pale_oak_leaf_layers",
+            "mangrove_leaves", "snowy_leaves", "snowy_oak_leaves", "snowy_spruce_leaves", "snowy_birch_leaves",
+            "snowy_jungle_leaves", "snowy_acacia_leaves", "snowy_dark_oak_leaves", "snowy_mangrove_leaves",
+            "snowy_azalea_leaves", "snowy_flowering_azalea_leaves", "snowy_cherry_leaves", "snowy_pale_oak_leaves",
+            "snowy_orange_poplar_leaves", "snowy_red_poplar_leaves", "snowy_yellow_poplar_leaves",
+            "moss_layers", "moss_overlay", "snow_overlay", "red_rose_vines", "black_rose_vines", "blue_rose_vines",
+            "white_rose_vines", "snowy_tall_grass", "snowy_large_fern",
+            "glow_lights", "multicolor_glow_lights", "white_glow_lights", "light_gray_glow_lights",
+            "gray_glow_lights", "black_glow_lights", "brown_glow_lights", "red_glow_lights", "orange_glow_lights",
+            "yellow_glow_lights", "lime_glow_lights", "green_glow_lights", "cyan_glow_lights",
+            "light_blue_glow_lights", "blue_glow_lights", "purple_glow_lights", "magenta_glow_lights",
+            "pink_glow_lights");
+
+
     static BlockBehaviour.Properties create(String id, java.util.function.Function<String, Block> resolve) {
+        BlockBehaviour.Properties properties = lookup(id, resolve);
+        if (properties != null && LAVA_IGNITABLE.contains(id)) properties.ignitedByLava();
+        return properties;
+    }
+
+    private static BlockBehaviour.Properties lookup(String id, java.util.function.Function<String, Block> resolve) {
         BlockBehaviour.Properties properties;
         properties = part0(id, resolve);
         if (properties != null) return properties;
@@ -845,22 +872,22 @@ final class ReferenceBlockProperties {
             case "big_black_ornament" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.3f).sound(net.minecraft.world.level.block.SoundType.GLASS).noOcclusion().lightLevel(state -> state.getValue(BigOrnamentBlock.LIT) ? 15 : 0);
             case "big_glass_ornament" -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.3f).sound(net.minecraft.world.level.block.SoundType.GLASS).noOcclusion().lightLevel(state -> state.getValue(BigOrnamentBlock.LIT) ? 15 : 0);
             case "big_tinted_glass_ornament" -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.3f).sound(net.minecraft.world.level.block.SoundType.GLASS).noOcclusion().dynamicShape().lightLevel(state -> state.getValue(BigOrnamentBlock.LIT) ? 4 : 0);
-            case "white_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "orange_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "magenta_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "light_blue_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "yellow_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "lime_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "pink_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "gray_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "light_gray_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "cyan_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "purple_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "blue_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "brown_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "green_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "red_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
-            case "black_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion();
+            case "white_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "orange_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "magenta_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "light_blue_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "yellow_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "lime_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "pink_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "gray_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "light_gray_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "cyan_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "purple_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "blue_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "brown_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "green_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "red_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
+            case "black_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
             case "multicolor_string_light" -> BlockBehaviour.Properties.of().mapColor(MapColor.NONE) .strength(0.3f) .sound(net.minecraft.world.level.block.SoundType.GLASS) .noOcclusion() .lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : 0);
             case "white_star" -> BlockBehaviour.Properties.of().mapColor(MapColor.SNOW) .noCollission() .instabreak() .sound(net.minecraft.world.level.block.SoundType.GLASS) .lightLevel(state -> state.getValue(StarBlock.LIT) ? 15 : 0).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
             case "orange_star" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE) .noCollission() .instabreak() .sound(net.minecraft.world.level.block.SoundType.GLASS) .lightLevel(state -> state.getValue(StarBlock.LIT) ? 15 : 0).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
@@ -3393,7 +3420,7 @@ final class ReferenceBlockProperties {
         return switch (id) {
             case "pale_oak_shelf" -> BlockBehaviour.Properties.copy(resolve.apply("pale_oak_planks")).strength(2.0f, 3.0f);
             case "poplar_shelf" -> BlockBehaviour.Properties.copy(resolve.apply("poplar_planks")).strength(2.0f, 3.0f);
-            case "experience_liquid" -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER) .noCollission() .strength(100.0F) .noLootTable() .lightLevel(state -> 15);
+            case "experience_liquid" -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER) .noCollission() .strength(100.0F) .noLootTable() .lightLevel(state -> 15) .replaceable() .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY) .liquid();
             case "experience_cauldron" -> BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY) .requiresCorrectToolForDrops() .strength(2.0F) .lightLevel(state -> 15) .noOcclusion();
             default -> null;
         };

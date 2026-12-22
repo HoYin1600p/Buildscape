@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "buildscape:flaming_steel_nugget"
+    "buildscape:flaming_steel_nugget",
+    {
+      "id": "#forge:nuggets/flaming_steel",
+      "required": false
+    }
   ]
 }

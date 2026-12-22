@@ -4,20 +4,53 @@ import net.neoforged.fml.common.Mod;
 
 @Mod("buildscape")
 public class BuildscapeNeoForge {
+    private static final net.neoforged.neoforge.registries.DeferredRegister<net.neoforged.neoforge.fluids.FluidType> FLUID_TYPES =
+            net.neoforged.neoforge.registries.DeferredRegister.create(
+                    net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.FLUID_TYPES, BuildscapeCommon.MOD_ID);
+    private static final net.neoforged.neoforge.registries.DeferredHolder<net.neoforged.neoforge.fluids.FluidType,
+            net.neoforged.neoforge.fluids.FluidType> EXPERIENCE_FLUID_TYPE =
+            FLUID_TYPES.register("experience", () -> new net.neoforged.neoforge.fluids.FluidType(
+                    net.neoforged.neoforge.fluids.FluidType.Properties.create()
+                            .descriptionId("block.buildscape.experience_liquid")
+                            .lightLevel(15)
+                            .density(1000)
+                            .viscosity(1000)
+                            .canSwim(true)
+                            .canExtinguish(true)
+                            .supportsBoating(true)
+                            .fallDistanceModifier(0.0F)
+                            .canHydrate(true)
+                            .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                            .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)
+                            .sound(net.neoforged.neoforge.common.SoundActions.FLUID_VAPORIZE, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH)) {
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+                        @Override public net.minecraft.resources.ResourceLocation getStillTexture() {
+                            return new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still");
+                        }
+                        @Override public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                            return new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow");
+                        }
+                    });
+                }
+            });
+
     public BuildscapeNeoForge(net.neoforged.bus.api.IEventBus modEventBus) {
+        FLUID_TYPES.register(modEventBus);
         com.kingodogo.buildscape.adapter.ExperienceFluids.installFactories(
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Source() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
                             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { return false; }
                     @Override public net.neoforged.neoforge.fluids.FluidType getFluidType() {
-                        return net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
+                        return EXPERIENCE_FLUID_TYPE.get();
                     }
                 },
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Flowing() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
                             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { return false; }
                     @Override public net.neoforged.neoforge.fluids.FluidType getFluidType() {
-                        return net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
+                        return EXPERIENCE_FLUID_TYPE.get();
                     }
                 });
         com.kingodogo.buildscape.BuildscapeCommon.prepareRegistration();

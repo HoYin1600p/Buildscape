@@ -147,6 +147,7 @@ public class PacketFactory implements IPacketFactory {
 
     @Override
     public void sendToServer(CommonPacket packet) {
+        if (!com.kingodogo.buildscape.platform.Services.PLATFORM.isClient()) return;
         try {
             ClientPackets.sendToServer(() -> new ServerboundCustomPayloadPacket(toPayload(getLoc(packet), encode(packet))));
         } catch (Throwable t) {

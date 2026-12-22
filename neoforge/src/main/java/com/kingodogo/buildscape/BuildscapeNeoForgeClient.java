@@ -16,6 +16,10 @@ public final class BuildscapeNeoForgeClient {
     private BuildscapeNeoForgeClient() {}
 
     public static void register(IEventBus bus) {
+        net.neoforged.fml.ModLoadingContext.get().registerExtensionPoint(
+                net.neoforged.neoforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new net.neoforged.neoforge.client.ConfigScreenHandler.ConfigScreenFactory(
+                        (minecraft, parent) -> GuiProvider.createConfigScreen(parent)));
         com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(rl));
         com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
                 (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));

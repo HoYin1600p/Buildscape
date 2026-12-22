@@ -622,7 +622,8 @@ public final class RecipeFactory {
                             }
                         }
                     } else {
-                        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(partId);
+                        net.minecraft.world.item.Item item = com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                                new com.kingodogo.buildscape.util.CommonId(partId.getNamespace(), partId.getPath()));
                         if (item != null && item != net.minecraft.world.item.Items.AIR) holders.add(BuiltInRegistries.ITEM.wrapAsHolder(item));
                     }
                 }
@@ -638,12 +639,17 @@ public final class RecipeFactory {
                 collectIngredientHolders(parsed, holders);
                 return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
             } else if (s.startsWith("#")) {
-                Identifier tagId = Identifier.tryParse(s.substring(1));
+                String resolved = ALIASES.resolveString(s);
+                Identifier tagId = Identifier.tryParse(resolved.startsWith("#") ? resolved.substring(1) : resolved);
                 if (tagId != null) {
                     return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
                 }
             } else if (s.contains(":")) {
-                net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(s));
+                String resolved = ALIASES.resolveString(s);
+                Identifier parsedId = Identifier.tryParse(resolved);
+                net.minecraft.world.item.Item item = parsedId == null ? null
+                        : com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                                new com.kingodogo.buildscape.util.CommonId(parsedId.getNamespace(), parsedId.getPath()));
                 if (item != null && item != net.minecraft.world.item.Items.AIR) {
                     return Ingredient.of(item);
                 }
@@ -697,13 +703,18 @@ public final class RecipeFactory {
                 for (var holder : resolvedTag.get()) holders.add(holder);
             }
         } else {
-            var item = BuiltInRegistries.ITEM.getValue(id);
+            var item = com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                    new com.kingodogo.buildscape.util.CommonId(id.getNamespace(), id.getPath()));
             if (item != null && item != net.minecraft.world.item.Items.AIR) holders.add(BuiltInRegistries.ITEM.wrapAsHolder(item));
         }
     }
 
     private static ItemStackTemplate parseResult(String recipeId, String itemStr, int count, String nbt) {
-        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(itemStr != null && !itemStr.isBlank() ? itemStr : "minecraft:air"));
+        String resolved = itemStr != null && !itemStr.isBlank() ? ALIASES.resolveString(itemStr) : "minecraft:air";
+        Identifier parsedId = Identifier.tryParse(resolved);
+        net.minecraft.world.item.Item item = parsedId == null ? null
+                : com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                        new com.kingodogo.buildscape.util.CommonId(parsedId.getNamespace(), parsedId.getPath()));
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Skipping recipe {} with unknown or empty result item '{}'", recipeId, itemStr);
             return null;
@@ -857,12 +868,15 @@ public final class RecipeFactory {
                 return new RecipeHolder<>(key, new net.minecraft.world.item.crafting.CampfireCookingRecipe(common, cookBook, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smithing" -> {
-                Optional<Ingredient> template = (cr.addition() != null && cr.addition().contains("minecraft:netherite_ingot"))
-                        ? Optional.ofNullable(parseIngredient("minecraft:netherite_upgrade_smithing_template"))
-                        : Optional.empty();
+                boolean hasAddition = cr.addition() != null && !cr.addition().isBlank();
+                boolean needsTemplate = hasAddition && cr.addition().contains("minecraft:netherite_ingot");
+                Ingredient templateIng = needsTemplate ? parseIngredient("minecraft:netherite_upgrade_smithing_template") : null;
+                if (needsTemplate && templateIng == null) return null;
+                Optional<Ingredient> template = Optional.ofNullable(templateIng);
                 Ingredient base = parseIngredient(cr.input());
                 if (base == null) return null;
-                Ingredient addition = parseIngredient(cr.addition());
+                Ingredient addition = hasAddition ? parseIngredient(cr.addition()) : null;
+                if (hasAddition && addition == null) return null;
                 return new RecipeHolder<>(key, new net.minecraft.world.item.crafting.SmithingTransformRecipe(common, template, base, Optional.ofNullable(addition), result));
             }
             default -> {

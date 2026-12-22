@@ -45,6 +45,7 @@ public final class ForgeGameplayEvents {
         bus.addListener(ForgeGameplayEvents::rightClickBlock);
         bus.addListener(ForgeGameplayEvents::rightClickItem);
         bus.addListener(ForgeGameplayEvents::entityInteract);
+        bus.addListener(ForgeGameplayEvents::entityInteractSpecific);
         bus.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
             InteractionResult result = ModCommonEvents.onLeftClickBlock(event.getEntity(), event.getLevel(), event.getPos());
             if (result != InteractionResult.PASS) {
@@ -152,6 +153,14 @@ public final class ForgeGameplayEvents {
     private static void entityInteract(PlayerInteractEvent.EntityInteract event) {
         InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result == InteractionResult.PASS) result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result != InteractionResult.PASS) {
+            event.setCancellationResult(result);
+            event.setCanceled(true);
+        }
+    }
+
+    private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

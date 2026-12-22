@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:burnt_smooth_cardboard_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

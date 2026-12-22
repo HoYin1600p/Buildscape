@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:peppermint_grape_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

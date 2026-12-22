@@ -21,7 +21,7 @@ public abstract class ItemClientExtensionsMixin {
 
     @Dynamic
     @Inject(method = "getRenderPropertiesInternal", at = @At("HEAD"), cancellable = true,
-            remap = false, require = 0)
+            remap = false)
     private void buildscape$itemRenderer(CallbackInfoReturnable<Object> callback) {
         Item item = (Item) (Object) this;
         var id = BuiltInRegistries.ITEM.getKey(item);

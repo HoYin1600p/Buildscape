@@ -2080,6 +2080,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                if (mc != null && mc.isSameThread() && mc.level != null) return mc.level.registryAccess();
+            } catch (Throwable ignored) {}
+        }
         var server = PacketFactory.getServer();
         if (server != null) return server.registryAccess();
         if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
@@ -2093,14 +2099,21 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     private static ItemStack parseStoredItemNormalized(CompoundTag tag, net.minecraft.core.RegistryAccess access) {
         if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
-        CompoundTag normalized = tag;
-        if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count")) {
+        if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
             int count = tag.getByte("Count") & 255;
             if (count <= 0) return ItemStack.EMPTY;
-            normalized = tag.copy();
-            normalized.putInt("count", count);
+            CompoundTag legacy = new CompoundTag();
+            legacy.putString("id", tag.getString("id"));
+            legacy.putByte("Count", (byte) count);
+            if (tag.contains("tag", net.minecraft.nbt.Tag.TAG_COMPOUND)) legacy.put("tag", tag.getCompound("tag").copy());
+            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                    net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
+                    3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+            if (fixed.getValue() instanceof CompoundTag fixedTag) return ItemStack.parseOptional(access, fixedTag);
+            return ItemStack.EMPTY;
         }
-        return ItemStack.parseOptional(access, normalized);
+        return ItemStack.parseOptional(access, tag);
     }
 
     @Override

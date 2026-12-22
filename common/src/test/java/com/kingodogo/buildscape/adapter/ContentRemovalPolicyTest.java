@@ -13,6 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Prevents a later vanilla release's removal policy from leaking into 1.20.x and 1.21.1. */
 class ContentRemovalPolicyTest {
+    @org.junit.jupiter.api.BeforeEach
+    void clearAutoAliases() {
+        ContentRemovalPolicy.clearAutoRemovedAliasesForTest();
+    }
+
     private static final Set<String> KINDS = Set.of("block", "item", "block+item");
 
     @Test

@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:blue_flaming_pressed_steel_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

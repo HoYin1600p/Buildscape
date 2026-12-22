@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:smooth_cardboard_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

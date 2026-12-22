@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:framed_caution_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

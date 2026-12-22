@@ -119,12 +119,14 @@ final class BuildscapeForgeClient {
     }
     private static void disconnect(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
+        com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
         com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
         com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
     }
     private static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
+            com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         }

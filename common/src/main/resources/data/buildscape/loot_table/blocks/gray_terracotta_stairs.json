@@ -12,10 +12,7 @@
           },
           "name": "buildscape:gray_terracotta_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:yellow_stained_bricks_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

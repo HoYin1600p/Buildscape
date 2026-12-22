@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:packed_mud_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

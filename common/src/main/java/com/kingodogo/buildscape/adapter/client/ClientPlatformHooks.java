@@ -228,17 +228,28 @@ public final class ClientPlatformHooks {
     }
 
     public static CommonId registerExternalTexture(String name, java.io.InputStream stream) {
+        com.mojang.blaze3d.platform.NativeImage image = null;
+        net.minecraft.client.renderer.texture.DynamicTexture texture = null;
+        boolean registered = false;
         try {
-            com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(stream);
+            image = com.mojang.blaze3d.platform.NativeImage.read(stream);
             if (com.kingodogo.buildscape.client.screen.BackgroundImageLimits.oversized(image.getWidth(), image.getHeight())) {
-                image.close();
                 return null;
             }
-            var texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image);
+            texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image);
+            image = null;
             texture.upload();
-            return registerDynamicTexture(name, texture);
+            CommonId id = registerDynamicTexture(name, texture);
+            registered = true;
+            return id;
         } catch (Throwable error) {
             return null;
+        } finally {
+            if (!registered && texture != null) {
+                texture.close();
+            } else if (image != null) {
+                image.close();
+            }
         }
     }
 
@@ -511,6 +522,10 @@ public final class ClientPlatformHooks {
 
     public static net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) {
         return camera != null ? camera.position() : net.minecraft.world.phys.Vec3.ZERO;
+    }
+
+    public static net.minecraft.world.phys.Vec3 getMainCameraPosition() {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
     }
 
     public static void renderFallingIcicleBlock(net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState blockState, net.minecraft.core.BlockPos blockPos, net.minecraft.core.BlockPos startPos, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource) {

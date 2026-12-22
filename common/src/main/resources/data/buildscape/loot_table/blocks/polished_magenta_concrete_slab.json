@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:polished_magenta_concrete_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

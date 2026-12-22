@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:packed_ice_tiles_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

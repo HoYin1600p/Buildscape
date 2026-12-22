@@ -12,10 +12,7 @@
           },
           "name": "buildscape:red_mushroom_shelves"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

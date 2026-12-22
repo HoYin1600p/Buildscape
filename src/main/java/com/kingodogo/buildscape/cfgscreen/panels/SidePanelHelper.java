@@ -711,10 +711,7 @@ public final class SidePanelHelper {
         List<String> list = new ArrayList<>(data.dyeColors);
         while (list.size() < targetCount) {
             int idx = list.size();
-            String nextColor = (globalCfg.particle_color != null && idx < globalCfg.particle_color.size())
-                    ? globalCfg.particle_color.get(idx)
-                    : PillarParticleConfig.DEFAULT_COLORS[Math.min(idx, PillarParticleConfig.DEFAULT_COLORS.length - 1)];
-            list.add(nextColor);
+            list.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(idx, PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
         }
         data.dyeColors = list;
     }

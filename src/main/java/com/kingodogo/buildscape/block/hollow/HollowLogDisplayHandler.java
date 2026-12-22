@@ -195,12 +195,6 @@ public final class HollowLogDisplayHandler {
                 && decoration.hasProperty(BlockStateProperties.FACING);
     }
 
-    /** Takes Object so that this server-loaded class exposes no client class in its signatures. */
-    public static void applyAmethystTransform(Object poseStack, Direction facing, float scale) {
-        com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.applyAmethystTransform(
-                (com.mojang.blaze3d.vertex.PoseStack) poseStack, facing, scale);
-    }
-
     public static InteractionResult tryCustomizeDecoration(Level level, BlockPos pos, Player player,
                                                          InteractionHand hand, HollowLogBlockEntity hollowBe) {
         return tryCustomizeDecoration(level, pos, player, hand, hollowBe, Direction.Axis.Y);

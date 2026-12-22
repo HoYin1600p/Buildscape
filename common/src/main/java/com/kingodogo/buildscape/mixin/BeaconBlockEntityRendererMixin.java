@@ -43,10 +43,6 @@ public abstract class BeaconBlockEntityRendererMixin {
         Integer height = buildscape$beamHeights.get(state);
         if (height == null || height < 0 || height >= com.kingodogo.buildscape.util.BeaconBeamScanState.UNLIMITED) return;
         if (state.sections.isEmpty()) {
-            BeaconRenderer.submitBeaconBeam(poses, collector, BeaconRenderer.BEAM_LOCATION,
-                    state.beamRadiusScale, state.animationTime, 0, height, 0xFFFFFFFF,
-                    BeaconRenderer.SOLID_BEAM_RADIUS, BeaconRenderer.BEAM_GLOW_RADIUS);
-            ci.cancel();
             return;
         }
         int offset = 0;

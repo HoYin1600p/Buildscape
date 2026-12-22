@@ -28,13 +28,7 @@
           ],
           "name": "buildscape:hay_bale_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]
 }
-

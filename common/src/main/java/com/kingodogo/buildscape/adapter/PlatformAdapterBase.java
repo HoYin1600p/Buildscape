@@ -161,7 +161,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             return new net.minecraft.world.item.StandingAndWallBlockItem(block,
                     com.kingodogo.buildscape.block.ModBlocks.get(com.kingodogo.buildscape.block.ModBlocks.COPPER_WALL_TORCH), properties);
         }
-        if (block instanceof net.minecraft.world.level.block.DoorBlock || id.equals("tall_dry_grass")) {
+        if (block instanceof net.minecraft.world.level.block.DoorBlock) {
             return new net.minecraft.world.item.DoubleHighBlockItem(block, properties);
         }
         return IPlatformAdapter.super.createRegisteredItem(definition, block);
@@ -471,6 +471,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public abstract Fluid getBucketFluid(Item item);
+
+    @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && level.dimensionType().ultraWarm();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return net.minecraft.world.level.material.Fluids.WATER.getSource(false);
+    }
 
     @Override
     public Block getFlowerPotPlant(net.minecraft.world.level.block.FlowerPotBlock pot) {
@@ -3605,11 +3615,13 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             }
         }
 
-        private final java.util.Map<java.util.UUID, Integer> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Long> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Object> syncedMapIds = new java.util.HashMap<>();
 
         @Override
         public void remove(RemovalReason reason) {
             this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
             super.remove(reason);
         }
 
@@ -3626,6 +3638,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             ItemStack stack = this.getItem();
             if (!(stack.getItem() instanceof net.minecraft.world.item.MapItem)) {
                 this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
                 return;
             }
             Integer mapId = net.minecraft.world.item.MapItem.getMapId(stack);
@@ -3633,37 +3646,49 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                     : net.minecraft.world.item.MapItem.getSavedData(stack, this.level);
             if (savedData == null) {
                 this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
                 return;
             }
             java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
             for (var decoration : savedData.getDecorations()) {
                 decorations.add(decoration);
             }
-            int stateHash = java.util.Arrays.hashCode(savedData.colors);
-            stateHash = 31 * stateHash + decorations.hashCode();
-            stateHash = 31 * stateHash + java.util.Objects.hashCode(mapId);
-            stateHash = 31 * stateHash + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            int colorHash = java.util.Arrays.hashCode(savedData.colors);
+            int metaHash = 31 * decorations.hashCode() + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            long stateKey = ((long) colorHash << 32) | (metaHash & 0xFFFFFFFFL);
             java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
-            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket fullPacket = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket decorationPacket = null;
             for (net.minecraft.world.entity.player.Player player : this.level.players()) {
                 if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                         && !serverPlayer.isRemoved()
                         && serverPlayer.distanceToSqr(this) <= 160.0D * 160.0D) {
                     java.util.UUID playerId = serverPlayer.getUUID();
                     nearbyIds.add(playerId);
-                    if (!Integer.valueOf(stateHash).equals(this.syncedMapViewers.get(playerId))) {
-                        if (packet == null) {
-                            packet = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                    boolean sameMap = java.util.Objects.equals(this.syncedMapIds.get(playerId), mapId);
+                    Long sent = sameMap ? this.syncedMapViewers.get(playerId) : null;
+                    if (sent != null && sent == stateKey) continue;
+                    if (sent != null && (int) (sent >>> 32) == colorHash) {
+                        if (decorationPacket == null) {
+                            decorationPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                    mapId, savedData.scale, savedData.locked, decorations, null);
+                        }
+                        serverPlayer.connection.send(decorationPacket);
+                    } else {
+                        if (fullPacket == null) {
+                            fullPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
                                     mapId, savedData.scale, savedData.locked, decorations,
                                     new net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch(
                                             0, 0, 128, 128, savedData.colors.clone()));
                         }
-                        serverPlayer.connection.send(packet);
-                        this.syncedMapViewers.put(playerId, stateHash);
+                        serverPlayer.connection.send(fullPacket);
                     }
+                    this.syncedMapViewers.put(playerId, stateKey);
+                    this.syncedMapIds.put(playerId, mapId);
                 }
             }
             this.syncedMapViewers.keySet().retainAll(nearbyIds);
+            this.syncedMapIds.keySet().retainAll(nearbyIds);
         }
 
         @Override

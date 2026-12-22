@@ -456,8 +456,8 @@ public final class RecipeFactory {
                 json = com.kingodogo.buildscape.recipe.framework.compiler.RecipeCacheGenerator
                         .resolveIngredientJson(value, ALIASES);
             }
-            com.google.gson.JsonElement element = com.google.gson.JsonParser.parseString(json);
-            if (!pruneIngredientItems(element)) return Ingredient.EMPTY;
+            com.google.gson.JsonElement element = pruneIngredientItems(com.google.gson.JsonParser.parseString(json));
+            if (element == null) return Ingredient.EMPTY;
             return Ingredient.fromJson(element);
         } catch (RuntimeException exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Invalid recipe ingredient {}", value, exception);
@@ -465,34 +465,59 @@ public final class RecipeFactory {
         }
     }
 
-    private static boolean pruneIngredientItems(com.google.gson.JsonElement element) {
-        if (element.isJsonArray()) {
-            com.google.gson.JsonArray array = element.getAsJsonArray();
-            for (int i = array.size() - 1; i >= 0; i--) {
-                if (!pruneIngredientItems(array.get(i))) {
-                    array.remove(i);
-                }
-            }
-            return array.size() > 0;
-        }
+    /** Drops unresolved alternatives; null when nothing that satisfies the ingredient is left. */
+    private static com.google.gson.JsonElement pruneIngredientItems(com.google.gson.JsonElement element) {
+        if (element.isJsonArray()) return pruneIngredientArray(element.getAsJsonArray(), false);
         if (element.isJsonObject()) {
             com.google.gson.JsonObject object = element.getAsJsonObject();
             if (object.has("item") && object.get("item").isJsonPrimitive()
                     && object.get("item").getAsJsonPrimitive().isString()) {
                 ResourceLocation id = ResourceLocation.tryParse(object.get("item").getAsString());
-                if (id == null) return false;
+                if (id == null) return null;
                 Item item = Registry.ITEM.get(id);
-                if (item == null || item == net.minecraft.world.item.Items.AIR) return false;
+                if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
             }
+            boolean intersection = isIntersection(object);
             for (String nestedKey : java.util.List.of("children", "values", "ingredient", "ingredients", "base", "subtracted", "first", "second")) {
                 com.google.gson.JsonElement nested = object.get(nestedKey);
-                if (nested != null && (nested.isJsonArray() || nested.isJsonObject())
-                        && !pruneIngredientItems(nested)) {
-                    return false;
+                if (nested == null || !(nested.isJsonArray() || nested.isJsonObject())) continue;
+                com.google.gson.JsonElement pruned = intersection && nested.isJsonArray()
+                        ? pruneIngredientArray(nested.getAsJsonArray(), true)
+                        : pruneIngredientItems(nested);
+                if (pruned == null) {
+                    // Subtracting something that does not exist leaves the base as it is.
+                    return nestedKey.equals("subtracted") ? object.get("base") : null;
                 }
+                object.add(nestedKey, pruned);
             }
         }
-        return true;
+        return element;
+    }
+
+    private static com.google.gson.JsonArray pruneIngredientArray(com.google.gson.JsonArray array, boolean requireAll) {
+        com.google.gson.JsonArray kept = new com.google.gson.JsonArray();
+        for (com.google.gson.JsonElement child : array) {
+            com.google.gson.JsonElement pruned = pruneIngredientItems(child);
+            if (pruned == null) {
+                if (requireAll) return null;
+            } else if (!requireAll && pruned.isJsonArray()) {
+                kept.addAll(pruned.getAsJsonArray());
+            } else {
+                kept.add(pruned);
+            }
+        }
+        return kept.size() > 0 ? kept : null;
+    }
+
+    private static boolean isIntersection(com.google.gson.JsonObject object) {
+        for (String typeKey : java.util.List.of("type", "fabric:type")) {
+            com.google.gson.JsonElement type = object.get(typeKey);
+            if (type != null && type.isJsonPrimitive()
+                    && (type.getAsString().endsWith(":intersection") || type.getAsString().equals("fabric:all"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isAirPlaceholder(String raw) {
@@ -531,7 +556,9 @@ public final class RecipeFactory {
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {
-        Item item = Registry.ITEM.get(new ResourceLocation(itemStr));
+        ResourceLocation itemId = ResourceLocation.tryParse(itemStr);
+        if (itemId == null) return null;
+        Item item = Registry.ITEM.get(itemId);
         if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
         ItemStack stack = new ItemStack(item, count > 0 ? count : 1);
         if (nbt != null && !nbt.isBlank()) {

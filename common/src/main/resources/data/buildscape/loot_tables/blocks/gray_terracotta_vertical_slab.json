@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:gray_terracotta_vertical_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

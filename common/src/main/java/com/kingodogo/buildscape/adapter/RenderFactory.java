@@ -183,17 +183,26 @@ public final class RenderFactory {
         });
     }
 
+    private static final java.util.Set<Object> LOGGED_ENTITY_RENDER_FAILURES =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
     public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks, PoseStack poseStack, Object bufferSource, int packedLight) {
         if (entity == null) return;
+        // A renderer that throws mid-push must not leave the caller's stack unbalanced.
+        PoseStack entityPose = new PoseStack();
+        entityPose.last().pose().load(poseStack.last().pose());
+        entityPose.last().normal().load(poseStack.last().normal());
+        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        dispatcher.setRenderShadow(false);
         try {
-            var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-            dispatcher.setRenderShadow(false);
-            try {
-                dispatcher.render(entity, x, y, z, yaw, partialTicks, poseStack, (MultiBufferSource) bufferSource, packedLight);
-            } finally {
-                dispatcher.setRenderShadow(true);
+            dispatcher.render(entity, x, y, z, yaw, partialTicks, entityPose, (MultiBufferSource) bufferSource, packedLight);
+        } catch (RuntimeException | LinkageError e) {
+            if (LOGGED_ENTITY_RENDER_FAILURES.add(entity.getType())) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to render display entity {}", entity.getType(), e);
             }
-        } catch (Throwable ignored) {}
+        } finally {
+            dispatcher.setRenderShadow(true);
+        }
     }
 
     public static VertexConsumer getTranslucentBuffer(Object bufferSource) {

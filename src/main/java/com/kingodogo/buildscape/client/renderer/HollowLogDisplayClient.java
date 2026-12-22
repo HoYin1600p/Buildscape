@@ -188,6 +188,7 @@ public final class HollowLogDisplayClient {
         ARMOR_STAND_HASHES.clear();
         DISPLAY_ENTITY_CACHE.clear();
         DISPLAY_ITEM_CACHE.clear();
+        HollowLogBlockEntityRenderer.clearFailedRenderCache();
     }
 
     public static void zeroEntityRotations(Entity entity) {

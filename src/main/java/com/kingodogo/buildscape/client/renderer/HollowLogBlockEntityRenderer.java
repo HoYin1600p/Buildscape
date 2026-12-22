@@ -69,7 +69,10 @@ public class HollowLogBlockEntityRenderer {
                 || (blockState.hasProperty(HollowLogBlock.HAS_GLASS_POS) && blockState.getValue(HollowLogBlock.HAS_GLASS_POS));
 
         // Contents can change in place, so drop cached entities that are no longer shown.
-        if (!hasArmorStand) HollowLogDisplayClient.removeArmorStand(pos);
+        if (!hasArmorStand) {
+            HollowLogDisplayClient.removeArmorStand(pos);
+            evictArmorStandFailures(pos, null);
+        }
         if (!hasDisplayItem || !Services.PLATFORM.isSpawnEgg(displayItem)) HollowLogDisplayClient.removeDisplayEntity(pos);
 
         if (blockState.getBlock() instanceof HollowPipeBlock) {
@@ -104,22 +107,26 @@ public class HollowLogBlockEntityRenderer {
             }
         }
 
-        // One broken stand must not stop stands in other logs from rendering, so it is keyed by position.
-        if (hasArmorStand && level != null && !hasRenderFailed(armorStandKey(pos))) {
-            poseStack.pushPose();
-            try {
-                ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
-                if (stand != null) {
-                    HollowLogDisplayClient.applyTransform(renderConfig, poseStack, Direction.Axis.Y, 0.216F,
-                            HollowLogRenderConfig.INTERIOR_MIN, false);
-                    Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
-                    HollowLogDisplayClient.zeroEntityRotations(stand);
-                    Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+        // One broken stand must not stop stands in other logs from rendering, so it is keyed by position + stateHash.
+        if (hasArmorStand && level != null) {
+            String standKey = armorStandKey(pos, standData);
+            evictArmorStandFailures(pos, standKey);
+            if (!hasRenderFailed(standKey)) {
+                poseStack.pushPose();
+                try {
+                    ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
+                    if (stand != null) {
+                        HollowLogDisplayClient.applyTransform(renderConfig, poseStack, Direction.Axis.Y, 0.216F,
+                                HollowLogRenderConfig.INTERIOR_MIN, false);
+                        Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
+                        HollowLogDisplayClient.zeroEntityRotations(stand);
+                        Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+                    }
+                } catch (Exception | LinkageError e) {
+                    logEntityRenderFailure(standKey, e);
+                } finally {
+                    poseStack.popPose();
                 }
-            } catch (Exception | LinkageError e) {
-                logEntityRenderFailure(armorStandKey(pos), e);
-            } finally {
-                poseStack.popPose();
             }
         }
 
@@ -167,8 +174,18 @@ public class HollowLogBlockEntityRenderer {
     // Resource generation in which each entity failed to render; not retried until resources change.
     private static final Map<String, Integer> FAILED_ENTITY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static String armorStandKey(BlockPos pos) {
-        return "armor_stand@" + pos.toShortString();
+    public static void clearFailedRenderCache() {
+        FAILED_ENTITY_RENDERS.clear();
+    }
+
+    private static String armorStandKey(BlockPos pos, HollowLogArmorStandData standData) {
+        return "armor_stand@" + pos.toShortString() + ":" + standData.stateHash();
+    }
+
+    private static void evictArmorStandFailures(BlockPos pos, String activeKey) {
+        if (FAILED_ENTITY_RENDERS.isEmpty()) return;
+        String prefix = "armor_stand@" + pos.toShortString() + ":";
+        FAILED_ENTITY_RENDERS.keySet().removeIf(k -> k.startsWith(prefix) && !k.equals(activeKey));
     }
 
     private static boolean hasRenderFailed(String what) {

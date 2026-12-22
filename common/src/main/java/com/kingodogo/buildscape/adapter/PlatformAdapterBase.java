@@ -2085,7 +2085,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             net.minecraft.nbt.CompoundTag entry = list.getCompound(i).orElse(null);
             if (entry == null || entry.isEmpty()) continue;
             int slot = entry.getByteOr("Slot", (byte) -1) & 255;
-            if (slot < items.size()) {
+            if (slot >= 0 && slot < items.size()) {
                 net.minecraft.world.level.storage.ValueInput entryInput =
                         net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, entry);
                 items.set(slot, ValueInputData.readSavedItem(entryInput));

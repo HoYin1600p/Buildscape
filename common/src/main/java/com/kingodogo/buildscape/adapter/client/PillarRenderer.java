@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.adapter.client;
 
 import com.kingodogo.buildscape.block.PillarBlockEntity;
+import com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog;
 import com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -24,6 +26,9 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         final ItemStackRenderState item = new ItemStackRenderState();
         final Matrix4f transform = new Matrix4f();
         EntityRenderState display;
+        long posLong;
+        int failureFingerprint;
+        Item failureItem;
         int overlay = OverlayTexture.NO_OVERLAY;
 
         public void extractItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, int light, int overlay, int seed) {
@@ -44,6 +49,51 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
             display.shadowPieces.clear();
             transform.set(pose.last().pose());
         }
+    }
+
+    private record FailedDisplay(int generation, int fingerprint) {}
+
+    private static final int MAX_FAILED_CACHE_SIZE = 512;
+    private static final java.util.Map<Long, FailedDisplay> FAILED_DISPLAY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void clearFailedRenderCache() {
+        FAILED_DISPLAY_RENDERS.clear();
+    }
+
+    private static boolean hasRenderFailed(long posLong, int fingerprint) {
+        FailedDisplay failed = FAILED_DISPLAY_RENDERS.get(posLong);
+        if (failed == null) {
+            return false;
+        }
+        int gen = ClientBlockColorCatalog.generation();
+        if (failed.generation() == gen && failed.fingerprint() == fingerprint) {
+            return true;
+        }
+        FAILED_DISPLAY_RENDERS.remove(posLong, failed);
+        return false;
+    }
+
+    private static void logDisplayRenderFailure(long posLong, int fingerprint, Item item, Throwable e) {
+        int gen = ClientBlockColorCatalog.generation();
+        if (FAILED_DISPLAY_RENDERS.size() >= MAX_FAILED_CACHE_SIZE && !FAILED_DISPLAY_RENDERS.containsKey(posLong)) {
+            FAILED_DISPLAY_RENDERS.clear();
+        }
+        FailedDisplay entry = new FailedDisplay(gen, fingerprint);
+        FailedDisplay prev = FAILED_DISPLAY_RENDERS.put(posLong, entry);
+        if (!entry.equals(prev)) {
+            Object itemDesc = item == null ? "empty" : com.kingodogo.buildscape.platform.Services.PLATFORM.getItemId(item);
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} at {} on a pillar", itemDesc, posLong, e);
+        }
+    }
+
+    private static int displayFingerprint(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return 0;
+        }
+        int h = System.identityHashCode(stack.getItem());
+        h = 31 * h + stack.getCount();
+        h = 31 * h + stack.getComponents().hashCode();
+        return h;
     }
 
     private final PillarBlockEntityRenderer placement = new PillarBlockEntityRenderer() {
@@ -68,16 +118,44 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         state.item.clear();
         state.display = null;
         state.transform.identity();
-        placement.render(entity, partialTick, new PoseStack(), state, state.lightCoords, OverlayTexture.NO_OVERLAY);
+        long posLong = entity.getBlockPos().asLong();
+        ItemStack stack = entity.getDisplayedItem();
+        int fingerprint = displayFingerprint(stack);
+        Item failureItem = (stack == null || stack.isEmpty()) ? null : stack.getItem();
+        state.posLong = posLong;
+        state.failureFingerprint = fingerprint;
+        state.failureItem = failureItem;
+        if (!FAILED_DISPLAY_RENDERS.isEmpty() && hasRenderFailed(posLong, fingerprint)) {
+            return;
+        }
+        try {
+            placement.render(entity, partialTick, new PoseStack(), state, state.lightCoords, OverlayTexture.NO_OVERLAY);
+        } catch (Exception | LinkageError e) {
+            state.item.clear();
+            state.display = null;
+            logDisplayRenderFailure(posLong, fingerprint, failureItem, e);
+        }
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        pose.pushPose();
+        if (state.display == null && state.item.isEmpty()) {
+            return;
+        }
+        if (!FAILED_DISPLAY_RENDERS.isEmpty() && hasRenderFailed(state.posLong, state.failureFingerprint)) {
+            return;
+        }
+        PoseStack isolated = new PoseStack();
+        isolated.last().set(pose.last());
+        isolated.mulPose(state.transform);
         try {
-            pose.mulPose(state.transform);
-            if (state.display != null) Minecraft.getInstance().getEntityRenderDispatcher()
-                    .submit(state.display, camera, 0, 0, 0, pose, collector);
-            else state.item.submit(pose, collector, state.lightCoords, state.overlay, 0);
-        } finally { pose.popPose(); }
+            if (state.display != null) {
+                Minecraft.getInstance().getEntityRenderDispatcher()
+                        .submit(state.display, camera, 0, 0, 0, isolated, collector);
+            } else {
+                state.item.submit(isolated, collector, state.lightCoords, state.overlay, 0);
+            }
+        } catch (Exception | LinkageError e) {
+            logDisplayRenderFailure(state.posLong, state.failureFingerprint, state.failureItem, e);
+        }
     }
 }

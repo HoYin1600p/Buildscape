@@ -49,8 +49,7 @@ public final class PipeSpillVertexConsumer implements VertexConsumer {
     }
 
     public static List<Outlet> findOutlets(BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
-        return PipeWaterSurface.findSpillOutlets(level, pos, state, fluid,
-                !fluid.getValue(net.minecraft.world.level.material.FlowingFluid.SOURCE))
+        return PipeWaterSurface.findSpillOutlets(level, pos, state, fluid, fluid.isFalling())
                 .stream().map(o -> new Outlet(o.direction(), o.height())).toList();
     }
 

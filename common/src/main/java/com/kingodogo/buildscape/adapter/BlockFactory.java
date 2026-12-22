@@ -1097,7 +1097,13 @@ public class BlockFactory implements IBlockFactory {
                     }
                 }
                 @Override
-                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) { return canPlaceLiquid(level, pos, state, fluid.getType()); }
+                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+                    return fluid.isSourceOfType(Fluids.WATER) && canPlaceLiquid(level, pos, state, fluid.getType());
+                }
+                @Override
+                public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluidState) {
+                    return fluidState.isSourceOfType(Fluids.WATER) && super.placeLiquid(level, pos, state, fluidState);
+                }
                 @Override
                 public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos, BlockState state) {
                     return pickupBlock(level, pos, state);
@@ -1147,7 +1153,9 @@ public class BlockFactory implements IBlockFactory {
                     onBlockTick(level, pos, state);
                 }
                 @Override
-                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) { return canPlaceLiquid(level, pos, state, fluid.getType()); }
+                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+                    return canPlaceLiquid(level, pos, state, fluid.getType());
+                }
                 @Override
                 public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos, BlockState state) {
                     return pickupBlock(level, pos, state);

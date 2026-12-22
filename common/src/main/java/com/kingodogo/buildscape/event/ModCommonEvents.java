@@ -251,7 +251,7 @@ public final class ModCommonEvents {
                 && entity.getY() < entityPos.getY() + feetFluid.getHeight(level, entityPos)) {
             entity.resetFallDistance();
             if (!(entity instanceof Player flyingPlayer && flyingPlayer.getAbilities().flying)) {
-                entity.setDeltaMovement(boostExperienceSwimming(entity.getDeltaMovement()));
+                entity.setDeltaMovement(boostExperienceSwimmingCapped(entity.getDeltaMovement()));
             }
         }
 
@@ -306,6 +306,21 @@ public final class ModCommonEvents {
 
     static net.minecraft.world.phys.Vec3 boostExperienceSwimming(net.minecraft.world.phys.Vec3 velocity) {
         return velocity.multiply(1.175D, 1.06D, 1.175D);
+    }
+
+    private static final double MAX_HORIZONTAL_SPEED = 0.40D;
+    private static final double MAX_VERTICAL_SPEED = 0.40D;
+
+    // The boost outpaces water drag, so uncapped it compounds every tick. Faster incoming motion is kept, not amplified.
+    static net.minecraft.world.phys.Vec3 boostExperienceSwimmingCapped(net.minecraft.world.phys.Vec3 velocity) {
+        net.minecraft.world.phys.Vec3 boosted = boostExperienceSwimming(velocity);
+        double before = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+        double after = Math.sqrt(boosted.x * boosted.x + boosted.z * boosted.z);
+        double limit = Math.max(before, MAX_HORIZONTAL_SPEED);
+        double scale = after > limit ? limit / after : 1.0D;
+        double verticalLimit = Math.max(Math.abs(velocity.y), MAX_VERTICAL_SPEED);
+        double y = Math.max(-verticalLimit, Math.min(verticalLimit, boosted.y));
+        return new net.minecraft.world.phys.Vec3(boosted.x * scale, y, boosted.z * scale);
     }
 
     public static void onItemCrafted(Player player, ItemStack stack) {
@@ -494,14 +509,8 @@ public final class ModCommonEvents {
         PacketFactory.sendToPlayer(player, new SyncConfigPacket(PillarParticleConfig.getServerConfig(), player));
 
         if (server != null && server.isRunning()) {
-            PacketFactory.sendToPlayer(player, new SyncGameRulesPacket(
-                    ModGameRules.isFastLeafDecayEnabled(),
-                    ModGameRules.isEndermanGriefingDisabled(),
-                    ModGameRules.isCreeperGriefingDisabled(),
-                    ModGameRules.isGhastGriefingDisabled(),
-                    ModGameRules.isCakeStackingEnabled(),
-                    ModGameRules.isWaterBottleStackingEnabled()
-            ));
+            // Snapshot here on the server thread; the packet may be encoded where no rule level is visible.
+            PacketFactory.sendToPlayer(player, ModGameRules.snapshot(server.overworld()));
 
             SyncPillarIdsPacket.sendToPlayer(player, manager.getAllPillarDataForSync());
 

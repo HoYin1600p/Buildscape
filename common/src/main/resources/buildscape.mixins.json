@@ -22,6 +22,7 @@
     "DispenserBlockMixin",
     "EntityAccessor",
     "EntityExperienceFluidMixin",
+    "ExperienceFallDamageMixin",
     "EntityMixin",
     "FarmlandHydrationMixin",
     "FeatureMixin",

@@ -218,24 +218,43 @@ public final class ClientPlatformHooks {
         if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor) extractor.disableScissor();
     }
 
+    private static final java.util.Map<net.minecraft.resources.Identifier, DynamicTextureCompat> DYNAMIC_TEXTURES =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     public static CommonId registerDynamicTexture(String name, DynamicTextureCompat texture) {
         net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", name);
-        texture.attachId(id);
-        texture.upload();
+        DynamicTextureCompat previous = DYNAMIC_TEXTURES.put(id, texture);
+        try {
+            if (previous != null && previous != texture) {
+                previous.close();
+            }
+            texture.attachId(id);
+            texture.upload();
+        } catch (Throwable error) {
+            DYNAMIC_TEXTURES.remove(id, texture);
+            texture.close();
+            throw error;
+        }
         return CommonId.of(id.getNamespace(), id.getPath());
     }
 
     public static CommonId registerExternalTexture(String name, java.io.InputStream stream) {
+        com.mojang.blaze3d.platform.NativeImage image = null;
+        boolean ownershipTransferred = false;
         try {
-            com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(stream);
+            image = com.mojang.blaze3d.platform.NativeImage.read(stream);
             if (com.kingodogo.buildscape.client.screen.BackgroundImageLimits.oversized(image.getWidth(), image.getHeight())) {
-                image.close();
                 return null;
             }
             var texture = new DynamicTextureCompat(name, image);
+            ownershipTransferred = true;
             return registerDynamicTexture(name, texture);
         } catch (Throwable error) {
             return null;
+        } finally {
+            if (!ownershipTransferred && image != null) {
+                image.close();
+            }
         }
     }
 

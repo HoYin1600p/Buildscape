@@ -28,6 +28,7 @@ import net.minecraft.world.level.material.Fluids;
 import java.util.Set;
 
 public class HollowLogBlockEntityRenderer {
+    private static final Set<CommonId> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static int getViewDistance() {
         return 48;
@@ -182,7 +183,9 @@ public class HollowLogBlockEntityRenderer {
                 : new CommonId("minecraft", fluid == Fluids.WATER && flowing ? "block/water_flow" : "block/water_still");
         TextureAtlasSprite sprite = Services.PLATFORM.getBlockAtlasSprite(texture);
         if (sprite == null) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Missing hollow-log fluid sprite {}", texture);
+            if (MISSING_SPRITES.add(texture)) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Missing hollow-log fluid sprite {}", texture);
+            }
             return null;
         }
         int color = fluid == Fluids.WATER ? 0xFF000000 | (level == null ? 0x3F76E4 : Services.PLATFORM.getWaterColor(level, pos)) : -1;

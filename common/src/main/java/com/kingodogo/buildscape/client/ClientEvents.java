@@ -321,6 +321,8 @@ public class ClientEvents {
         PillarParticleConfig.clearServerConfig();
         com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.clearClientState();
+        com.kingodogo.buildscape.rewards.PlayerUnlockManager.clearClientState();
+        com.kingodogo.buildscape.cfgscreen.ConfigScreenDataManager.lastPillarsSyncTime = 0L;
         MuffBlockManager.clear();
         AuroraSkyManager.clear();
     }

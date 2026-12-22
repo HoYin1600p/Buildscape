@@ -33,6 +33,9 @@ public final class RemovedIdAliases {
                     target = perWood;
                 }
                 if (!registry.containsKey(target)) {
+                    if (com.kingodogo.buildscape.registry.ContentRemovalPolicy.getAutoRemovedAliases().containsKey(alias.source())) {
+                        continue;
+                    }
                     throw new IllegalStateException("Missing vanilla replacement for " + source + ": " + target);
                 }
                 install.accept(source, target);

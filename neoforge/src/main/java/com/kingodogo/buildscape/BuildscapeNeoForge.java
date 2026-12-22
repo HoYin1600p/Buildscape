@@ -28,6 +28,8 @@ public class BuildscapeNeoForge {
         registerServerRecipeReloading();
         modEventBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
                 com.kingodogo.buildscape.platform.Services.PLATFORM.registerEntityAttributes(event::put));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) ->
+                com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
             com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer());
             BuildscapeCommon.setServerFullyInitialized(true);

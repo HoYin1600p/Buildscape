@@ -230,7 +230,7 @@ jobs:
           TAG_NAME: ${{ steps.vars.outputs.tag }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          if ls release-jars/*-dev.jar release-jars/*-dev.*.jar >/dev/null 2>&1; then
+          if find release-jars -maxdepth 1 \( -name '*-dev.jar' -o -name '*-dev.*.jar' \) | grep -q .; then
             echo "ERROR: Refusing to publish dev jars under release tag '$TAG_NAME'." >&2
             exit 1
           fi

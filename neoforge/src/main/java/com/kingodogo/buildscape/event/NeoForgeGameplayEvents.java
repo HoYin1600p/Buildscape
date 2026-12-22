@@ -84,8 +84,20 @@ public final class NeoForgeGameplayEvents {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);
         });
         bus.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity == null) return;
+            if (ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setCanGrief(false);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled()) return;
+            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos())) {
+                // A cancelled event skips the vanilla consumption, dispensers included.
+                if (!event.getLevel().isClientSide()) {
+                    PodzolBonemealHelper.consumeBonemeal(event.getPlayer(), event.getStack());
+                }
+                event.setSuccessful(true);
             }
         });
         bus.addListener(NeoForgeGameplayEvents::anvilUpdate);

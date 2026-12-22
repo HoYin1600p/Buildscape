@@ -2795,7 +2795,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     @SuppressWarnings("unchecked")
     public void updateGameRule(Player player, String ruleName, boolean value) {
-        if (!(player instanceof ServerPlayer serverPlayer)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !hasPermission(serverPlayer, 2)) {
             return;
         }
         net.minecraft.server.MinecraftServer server = serverPlayer.level().getServer();
@@ -4259,12 +4259,42 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        applyStarItemShape(stack, shape);
+    }
+
+    static void applyStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            net.minecraft.world.item.component.BlockItemStateProperties props =
+                    stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+            String shapeKey = com.kingodogo.buildscape.block.StarBlock.SHAPE.getName();
+            if (props == null || !props.properties().containsKey(shapeKey)) return;
+            java.util.Map<String, String> remaining = new java.util.LinkedHashMap<>(props.properties());
+            remaining.remove(shapeKey);
+            if (remaining.isEmpty()) {
+                stack.remove(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+            } else {
+                stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                        new net.minecraft.world.item.component.BlockItemStateProperties(remaining));
+            }
+            return;
+        }
         net.minecraft.world.item.component.BlockItemStateProperties props =
                 stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_STATE,
                         net.minecraft.world.item.component.BlockItemStateProperties.EMPTY);
         stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
                 props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
+    }
+
+    public static void registerServerConfigReloadBroadcast() {
+        com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
+            var server = com.kingodogo.buildscape.adapter.PacketFactory.getServer();
+            if (!remote && server != null && server.isRunning()) {
+                server.execute(() -> com.kingodogo.buildscape.network.PacketFactory.sendToAll(
+                        new com.kingodogo.buildscape.network.SyncConfigPacket(
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
+            }
+        });
     }
 
     @Override

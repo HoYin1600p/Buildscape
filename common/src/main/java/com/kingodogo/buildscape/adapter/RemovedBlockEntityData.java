@@ -279,7 +279,7 @@ public final class RemovedBlockEntityData {
         return upgraded;
     }
 
-    private record UpgradedStack(CompoundTag tag, int overflowCount) {}
+    record UpgradedStack(CompoundTag tag, int overflowCount) {}
     private record OverflowStack(CompoundTag template, int remaining) {}
 
     private static void distributeOverflows(ListTag items, Set<Integer> usedSlots,
@@ -309,6 +309,12 @@ public final class RemovedBlockEntityData {
 
     /** Pre-26.2 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
     private static UpgradedStack upgradeItemStack(CompoundTag stackTag, int parentDataVersion) {
+        return upgradeItemStack(stackTag, parentDataVersion,
+                (legacy, dv) -> ValueInputData.upgradeStackTag(legacy, currentDataVersion(), dv));
+    }
+
+    static UpgradedStack upgradeItemStack(CompoundTag stackTag, int parentDataVersion,
+            java.util.function.BiFunction<CompoundTag, Integer, CompoundTag> stackUpgrader) {
         CompoundTag copy = stackTag.copy();
         int realCount = copy.getIntOr("RealCount", 0);
         int fromVersion = ValueInputData.detectLegacyStackVersion(copy, parentDataVersion);
@@ -325,9 +331,9 @@ public final class RemovedBlockEntityData {
             }
             legacy.remove("RealCount");
             legacy.remove("Slot");
-            CompoundTag fixed = ValueInputData.upgradeStackTag(legacy, currentDataVersion(), parentDataVersion);
+            CompoundTag fixed = stackUpgrader.apply(legacy, parentDataVersion);
             if (fixed == legacy) {
-                upgraded = copy;
+                return new UpgradedStack(copy, 0);
             } else {
                 upgraded = fixed;
                 for (String key : copy.keySet()) {

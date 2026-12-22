@@ -155,6 +155,46 @@ class RemovedBlockEntityDataTest {
     }
 
     @Test
+    void decoratedPotRenamesStoredItemToItemAndPreservesOtherData() {
+        CompoundTag saved = saved("buildscape:decorated_pot_block_entity");
+        CompoundTag stored = stack("minecraft:emerald", 5);
+        saved.put("StoredItem", stored);
+        saved.putLong("WobbleStartTick", 42L);
+        saved.putString("LastWobbleStyle", "POSITIVE");
+        saved.putString("LootTable", "minecraft:archaeology/ocean_ruin_warm");
+        saved.putLong("LootTableSeed", 777L);
+
+        var migration = RemovedBlockEntityData.prepare(Blocks.DECORATED_POT.defaultBlockState(), saved);
+        assertNotNull(migration);
+        CompoundTag converted = migration.tag();
+        assertNotNull(converted);
+        assertEquals("minecraft:decorated_pot", converted.getStringOr("id", ""));
+        assertFalse(converted.contains("StoredItem"));
+        assertEquals(stored, converted.get("item"));
+        assertEquals(42L, converted.getLongOr("WobbleStartTick", 0L));
+        assertEquals("POSITIVE", converted.getStringOr("LastWobbleStyle", ""));
+        assertEquals("minecraft:archaeology/ocean_ruin_warm", converted.getStringOr("LootTable", ""));
+        assertEquals(777L, converted.getLongOr("LootTableSeed", 0L));
+        assertEquals("buildscape:decorated_pot_block_entity", saved.getStringOr("id", ""));
+        assertTrue(saved.contains("StoredItem"), "Conversion must not mutate the chunk's original tag");
+        assertNull(RemovedBlockEntityData.prepare(Blocks.DECORATED_POT.defaultBlockState(), converted),
+                "Rewritten tags must bypass migration on the nested load");
+    }
+
+    @Test
+    void decoratedPotDoesNotOverwriteExistingItemField() {
+        CompoundTag saved = saved("buildscape:decorated_pot_block_entity");
+        CompoundTag existing = stack("minecraft:diamond", 1);
+        saved.put("item", existing);
+        saved.put("StoredItem", stack("minecraft:coal", 3));
+
+        CompoundTag converted = RemovedBlockEntityData.convertDecoratedPot(saved, "minecraft:decorated_pot");
+        assertEquals("minecraft:decorated_pot", converted.getStringOr("id", ""));
+        assertEquals(existing, converted.get("item"));
+        assertTrue(converted.contains("StoredItem"));
+    }
+
+    @Test
     void keptBuildscapeShelfAndValidTypesBypassMigrationAndUnknownTypesDrop() {
         assertFalse(RemovedBlockEntityData.isCandidate(Identifier.parse("buildscape:shelf"),
                 Identifier.parse("buildscape:stripped_bamboo_shelf"), false));
@@ -169,6 +209,105 @@ class RemovedBlockEntityDataTest {
                 saved("buildscape:copper_chest"));
         assertNotNull(wrongFamily);
         assertNull(wrongFamily.tag());
+    }
+
+    @Test
+    void decoratedPotUpgradesLegacyStacks() {
+        for (String key : new String[] {"StoredItem", "item"}) {
+            CompoundTag saved = saved("buildscape:decorated_pot_block_entity");
+            CompoundTag legacy = legacyStack();
+            saved.put(key, legacy);
+            CompoundTag converted = RemovedBlockEntityData.convertDecoratedPot(saved, "minecraft:decorated_pot");
+            assertUpgraded(converted.getCompoundOrEmpty("item"));
+            assertEquals(legacyStack(), legacy, "Conversion must not mutate the chunk's original tag");
+        }
+    }
+
+    @Test
+    void shelfUpgradesLegacyStacksAndKeepsSlots() {
+        CompoundTag saved = saved("buildscape:shelf");
+        ListTag items = new ListTag();
+        CompoundTag flat = legacyStack();
+        flat.putByte("Slot", (byte) 2);
+        items.add(flat);
+        items.add(shelfItem(0, legacyStack()));
+        saved.put("Items", items);
+        ListTag converted = RemovedBlockEntityData.convertShelf(saved, "minecraft:shelf").getListOrEmpty("Items");
+        assertEquals(2, converted.size());
+        assertUpgraded(converted.getCompoundOrEmpty(0));
+        assertEquals((byte) 2, converted.getCompoundOrEmpty(0).getByteOr("Slot", (byte) -1));
+        assertUpgraded(converted.getCompoundOrEmpty(1));
+        assertEquals((byte) 0, converted.getCompoundOrEmpty(1).getByteOr("Slot", (byte) -1));
+    }
+
+    @Test
+    void chestUpgradesLegacyStacksAndKeepsSlots() {
+        CompoundTag saved = saved("buildscape:copper_chest");
+        ListTag items = new ListTag();
+        CompoundTag stack = legacyStack();
+        stack.putByte("Slot", (byte) 26);
+        items.add(stack);
+        saved.put("Items", items);
+        CompoundTag upgraded = RemovedBlockEntityData.convertChest(saved, "minecraft:chest")
+                .getListOrEmpty("Items").getCompoundOrEmpty(0);
+        assertUpgraded(upgraded);
+        assertEquals((byte) 26, upgraded.getByteOr("Slot", (byte) -1));
+        assertTrue(stack.contains("Count"), "Conversion must not mutate the chunk's original tag");
+    }
+
+    @Test
+    void legacyRealCountOverridesTheByteCountUpToTheVanillaLimit() {
+        CompoundTag saved = saved("buildscape:decorated_pot_block_entity");
+        CompoundTag stored = legacyStack();
+        stored.putInt("RealCount", 200);
+        saved.put("StoredItem", stored);
+        CompoundTag item = RemovedBlockEntityData.convertDecoratedPot(saved, "minecraft:decorated_pot")
+                .getCompoundOrEmpty("item");
+        assertEquals(99, item.getIntOr("count", 0));
+        assertFalse(item.contains("RealCount"));
+    }
+
+    @Test
+    void oversizedLegacyStacksDistributeOverflowAndPreserveExtraRootFields() {
+        CompoundTag saved = saved("buildscape:copper_chest");
+        ListTag items = new ListTag();
+        CompoundTag oversized = legacyStack();
+        oversized.putByte("Slot", (byte) 0);
+        oversized.putInt("RealCount", 150);
+        CompoundTag caps = new CompoundTag();
+        caps.putInt("energy", 5000);
+        oversized.put("ForgeCaps", caps);
+        items.add(oversized);
+        saved.put("Items", items);
+
+        ListTag converted = RemovedBlockEntityData.convertChest(saved, "minecraft:chest").getListOrEmpty("Items");
+        assertEquals(2, converted.size());
+        CompoundTag primary = converted.getCompoundOrEmpty(0);
+        CompoundTag overflow = converted.getCompoundOrEmpty(1);
+        assertEquals(99, primary.getIntOr("count", 0));
+        assertEquals((byte) 0, primary.getByteOr("Slot", (byte) -1));
+        assertEquals(caps, primary.get("ForgeCaps"));
+        assertEquals(51, overflow.getIntOr("count", 0));
+        assertEquals((byte) 1, overflow.getByteOr("Slot", (byte) -1));
+        assertEquals(caps, overflow.get("ForgeCaps"));
+    }
+
+    private static CompoundTag legacyStack() {
+        CompoundTag display = new CompoundTag();
+        display.putString("Name", "{\"text\":\"Relic\"}");
+        CompoundTag tag = new CompoundTag();
+        tag.put("display", display);
+        CompoundTag stack = new CompoundTag();
+        stack.putString("id", "minecraft:diamond");
+        stack.putByte("Count", (byte) 64);
+        stack.put("tag", tag);
+        return stack;
+    }
+
+    private static void assertUpgraded(CompoundTag stack) {
+        assertEquals(64, stack.getIntOr("count", 0));
+        assertFalse(stack.contains("Count"));
+        assertTrue(stack.getCompoundOrEmpty("components").contains("minecraft:custom_name"));
     }
 
     private static CompoundTag saved(String type) {

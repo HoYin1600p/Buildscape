@@ -91,8 +91,9 @@ public final class GuiProvider {
                                 int mouseY = extractor.mouseY();
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderBg(extractor, 0.0f, mouseX, mouseY, delegateLeft(), this.topPos));
-                                super.extractContents(extractor);
+                                // First writer wins on GuiGraphicsExtractor's deferred tooltip, so custom/reroll tooltips suppress slot tooltips.
                                 delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
+                                super.extractContents(extractor);
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderRerollControls(extractor, mouseX, mouseY, delegateLeft(), this.topPos));
                             }

@@ -558,9 +558,7 @@ public class HollowLogBlockEntityRenderer {
 
     private static boolean isMatchingFluid(Fluid a, Fluid b) {
         if (a == null || b == null) return false;
-        if ((a == b)) return true;
-        return com.kingodogo.buildscape.fluid.ModFluids.isExperience(a)
-                && com.kingodogo.buildscape.fluid.ModFluids.isExperience(b);
+        return Services.PLATFORM.isSameFluid(a, b);
     }
 
     public static float getOwnFluidHeight(BlockGetter level, BlockState state, BlockPos pos, Fluid fluid) {

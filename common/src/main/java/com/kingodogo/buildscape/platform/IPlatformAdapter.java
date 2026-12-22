@@ -777,4 +777,8 @@ public interface IPlatformAdapter {
         com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(stack, shape);
     }
     default boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) { return false; }
+
+    default boolean areItemComponentsBound(net.minecraft.world.item.Item item) {
+        return true;
+    }
 }

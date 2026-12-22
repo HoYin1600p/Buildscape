@@ -16,6 +16,10 @@ abstract class BeaconStopperColorMixin {
     private static int buildscape$stopperColor(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
         if (BeaconBeamStoppers.isStopper(state)) return -1;
         Integer beam = com.kingodogo.buildscape.util.BeaconScanContext.beamColor(state, level, pos, beaconPos);
-        return beam != null ? beam : state.getBeaconColorMultiplier(level, pos, beaconPos);
+        if (beam != null) {
+            int argb = 0xFF000000 | beam;
+            return argb == -1 ? 0xFFF9FFFE : argb;
+        }
+        return state.getBeaconColorMultiplier(level, pos, beaconPos);
     }
 }

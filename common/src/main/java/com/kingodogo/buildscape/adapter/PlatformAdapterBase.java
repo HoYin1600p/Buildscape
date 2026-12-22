@@ -3338,6 +3338,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return images != null && images.length > 0 ? images[0] : null;
     }
 
+    @Override
     public void clearSpriteCache() {
         spriteCache.clear();
     }

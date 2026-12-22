@@ -45,7 +45,7 @@
     "buildscape:ashpen_white_button",
     "buildscape:ashpen_yellow_button",
     {
-      "id": "minecraft:pale_oak_button",
+      "id": "buildscape:pale_oak_button",
       "required": false
     }
   ]

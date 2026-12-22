@@ -2982,6 +2982,7 @@ public class BlockFactory implements IBlockFactory {
             case "CALCITE" -> SoundType.CALCITE;
             case "DEEPSLATE" -> SoundType.DEEPSLATE;
             case "NETHER_BRICKS" -> SoundType.NETHER_BRICKS;
+            case "NETHERITE_BLOCK" -> SoundType.NETHERITE_BLOCK;
             case "NETHER_WOOD", "BAMBOO_WOOD", "CHERRY_WOOD" -> SoundType.WOOD;
             case "STEM" -> SoundType.STEM;
             case "AMETHYST" -> SoundType.AMETHYST;

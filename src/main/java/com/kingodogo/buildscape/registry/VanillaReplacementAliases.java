@@ -23,6 +23,8 @@ public final class VanillaReplacementAliases {
             base = ALL;
         } else if ("minecraft263".equals(cluster)) {
             base = MINECRAFT_263;
+        } else if ("minecraft264".equals(cluster)) {
+            base = MINECRAFT_264;
         } else {
             var list = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()
                     .filter(removal -> removal.vanillaEquivalent() != null)
@@ -295,8 +297,23 @@ public final class VanillaReplacementAliases {
             if (retiredBefore.contains(removal.id()) || removal.vanillaEquivalent() == null) continue;
             // Vanilla 26.3 cushions are entities placed by an item; only the item has a vanilla twin.
             boolean block = removal.block() && !removal.id().endsWith("_cushion");
-            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), block, removal.item()));
+            boolean entity = removal.id().equals("buildscape:poplar_boat");
+            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), block, removal.item(), entity));
         }
         MINECRAFT_263 = List.copyOf(aliases);
+    }
+
+    /** The 26.3 aliases plus the content 26.4 retired in favour of its own vanilla additions. */
+    public static final List<Alias> MINECRAFT_264;
+
+    static {
+        var aliases = new java.util.ArrayList<>(MINECRAFT_263);
+        var retiredBefore = ContentRemovalPolicy.MINECRAFT_263.stream().map(ContentRemovalPolicy.Removal::id)
+                .collect(java.util.stream.Collectors.toSet());
+        for (var removal : ContentRemovalPolicy.MINECRAFT_264) {
+            if (retiredBefore.contains(removal.id()) || removal.vanillaEquivalent() == null) continue;
+            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), removal.block(), removal.item()));
+        }
+        MINECRAFT_264 = List.copyOf(aliases);
     }
 }

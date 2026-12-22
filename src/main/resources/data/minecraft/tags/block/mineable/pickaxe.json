@@ -419,11 +419,20 @@
     "buildscape:brown_tiles_wall",
     "buildscape:brown_trapped_decorated_pot",
     "buildscape:calcite_pillar",
-    "buildscape:calcite_slab",
-    "buildscape:calcite_stairs",
+    {
+      "id": "buildscape:calcite_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:calcite_stairs",
+      "required": false
+    },
     "buildscape:calcite_vertical_slab",
     "buildscape:calcite_vertical_stairs",
-    "buildscape:calcite_wall",
+    {
+      "id": "buildscape:calcite_wall",
+      "required": false
+    },
     "buildscape:cascade_block",
     "buildscape:cascade_block_no_mist",
     "buildscape:caution_black",
@@ -2068,12 +2077,24 @@
     "buildscape:smooth_stone_stairs",
     "buildscape:smooth_stone_vertical_slab",
     "buildscape:smooth_stone_vertical_stairs",
-    "buildscape:snow_bricks",
-    "buildscape:snow_bricks_slab",
-    "buildscape:snow_bricks_stairs",
+    {
+      "id": "buildscape:snow_bricks",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_bricks_stairs",
+      "required": false
+    },
     "buildscape:snow_bricks_vertical_slab",
     "buildscape:snow_bricks_vertical_stairs",
-    "buildscape:snow_bricks_wall",
+    {
+      "id": "buildscape:snow_bricks_wall",
+      "required": false
+    },
     "buildscape:snow_slab",
     "buildscape:snow_stairs",
     "buildscape:snow_vertical_slab",
@@ -2457,11 +2478,20 @@
     "buildscape:bone_brick_wall",
     "buildscape:chiseled_bone_block",
     "buildscape:bone_pillar",
-    "buildscape:ice_crystal",
+    {
+      "id": "buildscape:ice_crystal",
+      "required": false
+    },
     "buildscape:polished_packed_ice",
-    "buildscape:packed_ice_bricks",
+    {
+      "id": "buildscape:packed_ice_bricks",
+      "required": false
+    },
     "buildscape:packed_ice_tiles",
-    "buildscape:chiseled_packed_ice",
+    {
+      "id": "buildscape:chiseled_packed_ice",
+      "required": false
+    },
     "buildscape:chiseled_packed_ice_bricks",
     "buildscape:packed_ice_pillar",
     "buildscape:polished_blue_ice",
@@ -2535,7 +2565,10 @@
     "buildscape:chiseled_blue_ice",
     "buildscape:chiseled_blue_ice_bricks",
     "buildscape:polished_packed_ice_slab",
-    "buildscape:packed_ice_bricks_slab",
+    {
+      "id": "buildscape:packed_ice_bricks_slab",
+      "required": false
+    },
     "buildscape:packed_ice_tiles_slab",
     "buildscape:polished_blue_ice_slab",
     "buildscape:blue_ice_bricks_slab",
@@ -2548,7 +2581,10 @@
     "buildscape:blue_ice_tiles_vertical_slab",
     "buildscape:polished_packed_ice_stairs",
     "buildscape:polished_packed_ice_vertical_stairs",
-    "buildscape:packed_ice_bricks_stairs",
+    {
+      "id": "buildscape:packed_ice_bricks_stairs",
+      "required": false
+    },
     "buildscape:packed_ice_bricks_vertical_stairs",
     "buildscape:packed_ice_tiles_stairs",
     "buildscape:packed_ice_tiles_vertical_stairs",
@@ -2559,7 +2595,10 @@
     "buildscape:blue_ice_tiles_stairs",
     "buildscape:blue_ice_tiles_vertical_stairs",
     "buildscape:polished_packed_ice_wall",
-    "buildscape:packed_ice_bricks_wall",
+    {
+      "id": "buildscape:packed_ice_bricks_wall",
+      "required": false
+    },
     "buildscape:packed_ice_tiles_wall",
     "buildscape:polished_blue_ice_wall",
     "buildscape:blue_ice_bricks_wall",

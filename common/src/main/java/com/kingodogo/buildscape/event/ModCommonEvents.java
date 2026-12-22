@@ -247,10 +247,10 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(entity);
         BlockPos entityPos = entity.blockPosition();
         net.minecraft.world.level.material.FluidState feetFluid = level.getFluidState(entityPos);
-        if (com.kingodogo.buildscape.fluid.ModFluids.isExperience(feetFluid.getType())) {
+        if (com.kingodogo.buildscape.fluid.ModFluids.isExperience(feetFluid.getType())
+                && entity.getY() < entityPos.getY() + feetFluid.getHeight(level, entityPos)) {
             entity.resetFallDistance();
-            if (entity.getY() < entityPos.getY() + feetFluid.getHeight(level, entityPos)
-                    && !(entity instanceof Player flyingPlayer && flyingPlayer.getAbilities().flying)) {
+            if (!(entity instanceof Player flyingPlayer && flyingPlayer.getAbilities().flying)) {
                 entity.setDeltaMovement(boostExperienceSwimming(entity.getDeltaMovement()));
             }
         }

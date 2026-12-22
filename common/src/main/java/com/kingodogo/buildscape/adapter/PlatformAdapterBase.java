@@ -1655,6 +1655,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public void spawnMobFromEgg(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack eggStack) {
+        if (!isSpawnEggStack(eggStack)) return;
         net.minecraft.world.entity.EntityType<?> entityType = net.minecraft.world.item.component.TypedEntityData.getType(eggStack);
         if (entityType != null) {
             net.minecraft.world.phys.Vec3 spawnPos = net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0);
@@ -3365,11 +3366,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
 
         private void dropItem(ServerLevel level, @Nullable Entity entity, boolean dropSelf) {
-            ItemStack storedItem = this.getItem().copy();
-            this.setItem(ItemStack.EMPTY);
             if (!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
                 return;
             }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
             if (entity instanceof Player player && player.hasInfiniteMaterials()) {
                 return;
             }
@@ -3517,7 +3518,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
             if (this.isInvulnerableToBase(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 this.dropItem(level, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
                 return true;
@@ -3892,9 +3893,18 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override public void updateArmorStand(Entity stand, ItemStack stack, net.minecraft.world.entity.EquipmentSlot slot, boolean standItem) {
         com.kingodogo.buildscape.adapter.client.ClientPillarEntities.updateArmorStand(stand, stack, slot, standItem);
     }
-    // 26.x spawn eggs are plain items carrying the spawn_egg data, not SpawnEggItem instances.
+    // 26.4 attaches default entity_data to ordinary boats and minecarts as well, so gate on SpawnEggItem first.
+    public static boolean isSpawnEggStack(ItemStack stack) {
+        if (stack == null || stack.isEmpty()
+                || !(stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem)) {
+            return false;
+        }
+        net.minecraft.world.entity.EntityType<?> type = net.minecraft.world.item.component.TypedEntityData.getType(stack);
+        return type != null && net.minecraft.world.item.SpawnEggItem.spawnsEntity(stack, type);
+    }
+
     @Override public boolean isSpawnEgg(ItemStack stack) {
-        return net.minecraft.world.item.component.TypedEntityData.getType(stack) != null;
+        return isSpawnEggStack(stack);
     }
     @Override public boolean isArmor(ItemStack stack) {
         return com.kingodogo.buildscape.adapter.client.ClientPillarEntities.isArmor(stack);

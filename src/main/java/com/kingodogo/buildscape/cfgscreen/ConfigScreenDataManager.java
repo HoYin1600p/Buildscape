@@ -384,6 +384,10 @@ public final class ConfigScreenDataManager {
     }
 
     public static void syncPillars() {
+        syncPillars(false);
+    }
+
+    public static void syncPillars(boolean force) {
         // No player means no connection (title screen), where sending a packet crashes on Forge.
         if (Services.PLATFORM.getClientPlayer() == null) return;
         long now = System.currentTimeMillis();
@@ -391,7 +395,7 @@ public final class ConfigScreenDataManager {
             return;
         }
         lastPillarsSyncTime = now;
-        PacketFactory.sendToServer(new RequestPillarIdsPacket());
+        PacketFactory.sendToServer(new RequestPillarIdsPacket(force));
     }
 
     public static boolean matchesConfigSearch(String id, String displayName, String query) {

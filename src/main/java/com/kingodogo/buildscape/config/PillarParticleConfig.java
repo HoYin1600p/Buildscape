@@ -621,6 +621,9 @@ public class PillarParticleConfig {
             return true;
         }
 
+        // Stamped before reading, so a save that finishes during a failed parse still counts as a later change.
+        long modifiedBeforeRead = file.lastModified();
+        long sizeBeforeRead = file.length();
         try (java.io.StringReader r = new java.io.StringReader(ConfigLayoutIO.readText(file.toPath()))) {
             StringBuilder content = new StringBuilder();
             int ch;
@@ -727,8 +730,8 @@ public class PillarParticleConfig {
             corruptedProperties = true;
             return false;
         } finally {
-            lastLoadedProperties = file.lastModified();
-            lastFileSizeProperties = file.length();
+            lastLoadedProperties = modifiedBeforeRead;
+            lastFileSizeProperties = sizeBeforeRead;
         }
     }
 

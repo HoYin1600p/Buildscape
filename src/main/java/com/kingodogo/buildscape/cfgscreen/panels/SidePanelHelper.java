@@ -842,7 +842,7 @@ public final class SidePanelHelper {
                 boolean wasApplied = doomed != null
                         && (currentKey.equals(presetsCfg.getLastAppliedPreset())
                         || currentKey.equals(BuildscapeClientConfig.get().getLastPreset()))
-                        && doomed.items.equals(PillarParticleConfig.get().items);
+                        && doomed.items != null && doomed.items.equals(PillarParticleConfig.get().items);
                 if (wasApplied && !requirePresetApplyAccess(s, presetsCfg, "default")) return true;
                 if (!presetsCfg.deletePreset(currentKey)) {
                     showPresetEditFailure(s, presetsCfg);

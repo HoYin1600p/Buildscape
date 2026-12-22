@@ -22,9 +22,20 @@ public class RequestPillarIdsPacket implements CommonPacket {
     // Weak keys: a reconnecting player is a new entity, so it is always sent the full list again.
     private static final Map<ServerPlayer, Long> LAST_SYNCED_REVISION = Collections.synchronizedMap(new WeakHashMap<>());
 
-    public RequestPillarIdsPacket() {}
+    /** Set by the manual Reload button: send the list even when its revision has not changed. */
+    private final boolean force;
 
-    public RequestPillarIdsPacket(FriendlyByteBuf buf) {}
+    public RequestPillarIdsPacket() {
+        this(false);
+    }
+
+    public RequestPillarIdsPacket(boolean force) {
+        this.force = force;
+    }
+
+    public RequestPillarIdsPacket(FriendlyByteBuf buf) {
+        this.force = buf.isReadable() && buf.readBoolean();
+    }
 
     public static RequestPillarIdsPacket decode(FriendlyByteBuf buf) {
         return new RequestPillarIdsPacket(buf);
@@ -41,7 +52,9 @@ public class RequestPillarIdsPacket implements CommonPacket {
     }
 
     @Override
-    public void write(FriendlyByteBuf buf) {}
+    public void write(FriendlyByteBuf buf) {
+        buf.writeBoolean(force);
+    }
 
     @Override
     public void handle(Player player) {
@@ -69,7 +82,7 @@ public class RequestPillarIdsPacket implements CommonPacket {
             List<PillarIdManager.PillarData> current = manager.getAllPillarDataForSync();
             long revision = manager.getSyncRevision();
             Long synced = LAST_SYNCED_REVISION.get(serverPlayer);
-            if (synced != null && synced == revision) {
+            if (!force && synced != null && synced == revision) {
                 return;
             }
             SyncPillarIdsPacket.sendToPlayer(serverPlayer, current);

@@ -8,9 +8,13 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.ComponentHelper;
 import com.kingodogo.buildscape.util.RateLimiter;
 import net.minecraft.ChatFormatting;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public final class EditGuard {
     private EditGuard() {}
@@ -21,11 +25,61 @@ public final class EditGuard {
      */
     private static final RateLimiter<UUID> EDIT_RATE = new RateLimiter<>(30, 170L);
 
-    /** A resync can carry every pillar record, so repeated refused packets only trigger one per window. */
-    private static final RateLimiter<UUID> RESYNC_RATE = new RateLimiter<>(1, 2000L);
+    /**
+     * A resync can carry every item or pillar record, so each player gets one of each kind per window. Refusal
+     * notices are never limited; a resync held back by the window is sent by the server tick once it reopens.
+     */
+    private static final RateLimiter<UUID> CONFIG_RESYNC_RATE = new RateLimiter<>(1, 2000L);
+    private static final RateLimiter<UUID> PILLAR_RESYNC_RATE = new RateLimiter<>(1, 2000L);
+    private static final Set<UUID> PENDING_CONFIG_RESYNCS = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> PENDING_PILLAR_RESYNCS = ConcurrentHashMap.newKeySet();
 
-    static boolean tryRefusalResync(UUID playerId) {
-        return RESYNC_RATE.tryAcquire(playerId);
+    static void resyncConfig(ServerPlayer player) {
+        UUID id = player.getUUID();
+        if (!CONFIG_RESYNC_RATE.tryAcquire(id)) {
+            PENDING_CONFIG_RESYNCS.add(id);
+            return;
+        }
+        PENDING_CONFIG_RESYNCS.remove(id);
+        PacketFactory.sendToPlayer(player, new SyncConfigPacket(PillarParticleConfig.getServerConfig(), player));
+    }
+
+    private static void resyncPillars(ServerPlayer player) {
+        UUID id = player.getUUID();
+        if (!PILLAR_RESYNC_RATE.tryAcquire(id)) {
+            PENDING_PILLAR_RESYNCS.add(id);
+            return;
+        }
+        PENDING_PILLAR_RESYNCS.remove(id);
+        PillarIdManager manager = PillarIdManager.get();
+        if (manager.hasLoaded()) SyncPillarIdsPacket.sendToPlayer(player, manager.getAllPillarDataForSync());
+    }
+
+    public static void onServerTick(MinecraftServer server) {
+        flushResyncs(server, PENDING_CONFIG_RESYNCS, EditGuard::resyncConfig);
+        flushResyncs(server, PENDING_PILLAR_RESYNCS, EditGuard::resyncPillars);
+    }
+
+    public static void clearPendingResyncs() {
+        PENDING_CONFIG_RESYNCS.clear();
+        PENDING_PILLAR_RESYNCS.clear();
+    }
+
+    private static void flushResyncs(MinecraftServer server, Set<UUID> pending, Consumer<ServerPlayer> resync) {
+        if (pending.isEmpty()) return;
+        for (UUID id : pending) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) {
+                pending.remove(id);
+                continue;
+            }
+            try {
+                resync.accept(player);
+            } catch (RuntimeException exception) {
+                pending.remove(id);
+                BuildscapeCommon.LOGGER.warn("Unable to resync after a refused edit", exception);
+            }
+        }
     }
 
     public static boolean requirePillarEdit(ServerPlayer player) {
@@ -45,13 +99,11 @@ public final class EditGuard {
         if (PillarParticleConfig.canPlayerEdit(player, config.edit_permission_mode, setting.scope)) return true;
         Services.PLATFORM.sendActionBarMessage(player,
                 ComponentHelper.literal("BuildScape: This setting is locked by the server edit policy.").withStyle(ChatFormatting.RED));
-        if (!tryRefusalResync(player.getUUID())) return false;
         try {
             PacketFactory.sendToPlayer(player, new EditRefusedPacket(setting));
-            PacketFactory.sendToPlayer(player, new SyncConfigPacket(config, player));
+            resyncConfig(player);
             if (setting == ConfigSetting.PILLAR_EDIT) {
-                PillarIdManager manager = PillarIdManager.get();
-                if (manager.hasLoaded()) SyncPillarIdsPacket.sendToPlayer(player, manager.getAllPillarDataForSync());
+                resyncPillars(player);
             } else if (setting == ConfigSetting.WORLD_RULES) {
                 PacketFactory.sendToPlayer(player, com.kingodogo.buildscape.world.ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(player)));
             }

@@ -93,9 +93,10 @@ public final class ConfigScreenPersistence {
         Set<ConfigSetting> changed = s.uploadBatch.pendingSettings();
         try {
             List<UpdateConfigPacket> packets = UpdateConfigPacket.split(config, changed);
+            for (UpdateConfigPacket packet : packets) PacketFactory.sendToServer(packet);
+            // Only a batch that went out moves to in-flight; after a failed send the edits can still be reverted.
             s.uploadBatch.take();
             s.uploadBatch.measureFrom(config);
-            for (UpdateConfigPacket packet : packets) PacketFactory.sendToServer(packet);
         } catch (RuntimeException exception) {
             BuildscapeCommon.LOGGER.warn("Unable to send the config update", exception);
             // Retrying an unsendable batch every tick would fail the same way, so drop it.

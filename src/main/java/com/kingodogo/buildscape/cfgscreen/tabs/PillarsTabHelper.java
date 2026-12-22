@@ -455,7 +455,7 @@ public final class PillarsTabHelper {
         int relX = x + 6;
         if (mouseX >= relX && mouseX <= relX + relW && mouseY >= barY && mouseY <= barY + btnH) {
             ConfigScreenDataManager.lastPillarsSyncTime = 0L;
-            s.syncPillars();
+            ConfigScreenDataManager.syncPillars(true);
             return true;
         }
 

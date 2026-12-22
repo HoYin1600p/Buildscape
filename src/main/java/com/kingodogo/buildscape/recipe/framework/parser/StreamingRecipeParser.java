@@ -376,20 +376,24 @@ public class StreamingRecipeParser {
             } else if (resEl.isJsonObject()) {
                 com.google.gson.JsonObject resObj = resEl.getAsJsonObject();
                 String item = text(resObj.get("item"), null);
-                int count = isPrimitive(resObj.get("count")) ? resObj.get("count").getAsInt() : 1;
+                int count = isNumber(resObj.get("count")) ? resObj.get("count").getAsInt() : 1;
                 String nbt = resObj.has("nbt") ? resObj.get("nbt").toString() : null;
                 result = new RecipeIR.ResultSpec(item, count, nbt);
             }
         }
         com.google.gson.JsonElement timeElement = json.has("cookingtime") ? json.get("cookingtime") : json.get("cookingTime");
-        int cookingTime = isPrimitive(timeElement) ? timeElement.getAsInt() : 200;
-        float experience = isPrimitive(json.get("experience")) ? json.get("experience").getAsFloat() : 0.1f;
+        int cookingTime = isNumber(timeElement) ? timeElement.getAsInt() : 200;
+        float experience = isNumber(json.get("experience")) ? json.get("experience").getAsFloat() : 0.1f;
 
         return new RecipeIR.RecipeSpec(id, type, group, pattern, keys, ingredients, input, result, cookingTime, experience, rawJson);
     }
 
     private static boolean isPrimitive(com.google.gson.JsonElement element) {
         return element != null && element.isJsonPrimitive();
+    }
+
+    private static boolean isNumber(com.google.gson.JsonElement element) {
+        return isPrimitive(element) && element.getAsJsonPrimitive().isNumber();
     }
 
     private static String text(com.google.gson.JsonElement element, String fallback) {

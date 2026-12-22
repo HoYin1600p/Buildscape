@@ -23,8 +23,8 @@ public final class BeaconScanContext {
     }
 
     /**
-     * Beam colour (0xRRGGBB) of a block the beacon scan passes through, or null when the block does not colour the beam.
-     * Forge and NeoForge dispatch their own per-block hooks; Fabric has none, so its beacon mixins call this.
+     * Beam colour (opaque ARGB, {@code 0xFFRRGGBB}) of a block the beacon scan passes through, or null when the block does not colour the beam.
+     * Forge and NeoForge dispatch their own per-block hooks (and 1.21.1+ beacon mixins also delegate to this method); Fabric has none, so its beacon mixins call this.
      * Tinted ornaments mark the beam blocked while they report their colour, like the reference hook.
      */
     public static Integer beamColor(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
@@ -33,7 +33,9 @@ public final class BeaconScanContext {
         if (block instanceof com.kingodogo.buildscape.block.OrnamentBlock ornament) return ornament.getBeaconColor(state, level, pos, beaconPos);
         if (block instanceof com.kingodogo.buildscape.block.BigOrnamentBlock ornament) return ornament.getBeaconColor(state, level, pos, beaconPos);
         if (block instanceof com.kingodogo.buildscape.block.SilkTouchOnlyGlassBlock
-                || block instanceof com.kingodogo.buildscape.block.SilkTouchOnlyPaneBlock) return state.getMapColor(level, pos).col;
+                || block instanceof com.kingodogo.buildscape.block.SilkTouchOnlyPaneBlock) {
+            return 0xFF000000 | (state.getMapColor(level, pos).col & 0x00FFFFFF);
+        }
         return null;
     }
 

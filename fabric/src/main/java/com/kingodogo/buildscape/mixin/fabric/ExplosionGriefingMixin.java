@@ -22,4 +22,12 @@ public abstract class ExplosionGriefingMixin {
                 && com.kingodogo.buildscape.event.ModCommonEvents.isMobGriefingDisabled(source, (Level) (Object) this)) return false;
         return rules.getBoolean(key);
     }
+
+    // LargeFireball reads mobGriefing itself and passes the result in as the fire flag.
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;ZLnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/level/Explosion;",
+            at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private boolean buildscape$fire(boolean fire, Entity source) {
+        return fire && !(source != null
+                && com.kingodogo.buildscape.event.ModCommonEvents.isMobGriefingDisabled(source, (Level) (Object) this));
+    }
 }

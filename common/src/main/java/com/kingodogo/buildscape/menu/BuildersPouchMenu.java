@@ -93,7 +93,7 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
 
                 @Override
                 public boolean mayPickup(Player player) {
-                    return BuildersPouchMenu.this.stillValid(player);
+                    return BuildersPouchMenu.this.stillValid(player) && super.mayPickup(player);
                 }
             });
         }

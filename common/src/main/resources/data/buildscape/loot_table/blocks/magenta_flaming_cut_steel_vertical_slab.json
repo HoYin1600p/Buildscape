@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:magenta_flaming_cut_steel_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

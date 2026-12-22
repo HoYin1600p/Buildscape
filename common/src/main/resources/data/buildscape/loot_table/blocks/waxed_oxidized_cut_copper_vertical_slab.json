@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:waxed_oxidized_cut_copper_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

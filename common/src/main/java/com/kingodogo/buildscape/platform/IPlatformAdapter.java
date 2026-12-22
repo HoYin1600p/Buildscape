@@ -400,6 +400,10 @@ public interface IPlatformAdapter {
 
     net.minecraft.world.InteractionResult sidedSuccess(boolean clientSide);
     boolean doesBedExplode(net.minecraft.world.level.Level level);
+    default boolean doesWaterEvaporate(Level level, net.minecraft.core.BlockPos pos) { return false; }
+    default net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return net.minecraft.world.level.material.Fluids.WATER.defaultFluidState();
+    }
     net.minecraft.world.item.trading.MerchantOffer createMerchantOffer(net.minecraft.world.item.ItemStack cost, net.minecraft.world.item.ItemStack result, int maxUses, int xp, float priceMultiplier);
     net.minecraft.world.item.crafting.Ingredient createTagIngredient(CommonId id);
     net.minecraft.tags.TagKey<net.minecraft.world.item.Item> createItemTagKey(CommonId id);

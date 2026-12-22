@@ -43,14 +43,21 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         HollowLogBlockEntityRenderer.FluidDisplay fluid;
     }
 
-    private static final java.util.Set<String> FAILED_ENTITY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Map<String, Integer> FAILED_ENTITY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void clearFailedRenderCache() {
         FAILED_ENTITY_RENDERS.clear();
     }
 
+    private static boolean hasRenderFailed(String what) {
+        Integer generation = FAILED_ENTITY_RENDERS.get(what);
+        return generation != null && generation == com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.generation();
+    }
+
     private static void logEntityRenderFailure(String what, Throwable e) {
-        if (FAILED_ENTITY_RENDERS.add(what)) {
+        int gen = com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.generation();
+        Integer prev = FAILED_ENTITY_RENDERS.put(what, gen);
+        if (prev == null || prev != gen) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
         }
     }
@@ -67,7 +74,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         if (FAILED_ENTITY_RENDERS.isEmpty()) {
             return;
         }
-        FAILED_ENTITY_RENDERS.removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
+        FAILED_ENTITY_RENDERS.keySet().removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
     }
 
     private final BlockModelResolver models = new BlockModelResolver(Minecraft.getInstance().getModelManager());
@@ -152,7 +159,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
     private void extractDisplayEntity(State state, float partialTick, String failureKey,
             java.util.function.Supplier<Entity> supplier,
             java.util.function.BiConsumer<Entity, PoseStack> applyPose) {
-        if (FAILED_ENTITY_RENDERS.contains(failureKey)) {
+        if (hasRenderFailed(failureKey)) {
             return;
         }
         try {
@@ -210,7 +217,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             } finally { pose.popPose(); }
         }
         if (state.displayEntity != null
-                && (state.displayEntityFailureKey == null || !FAILED_ENTITY_RENDERS.contains(state.displayEntityFailureKey))) {
+                && (state.displayEntityFailureKey == null || !hasRenderFailed(state.displayEntityFailureKey))) {
             PoseStack entityPose = new PoseStack();
             entityPose.last().set(pose.last());
             entityPose.mulPose(state.entityTransform);

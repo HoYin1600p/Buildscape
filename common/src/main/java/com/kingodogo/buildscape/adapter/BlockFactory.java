@@ -614,9 +614,13 @@ public class BlockFactory implements IBlockFactory {
             return new TrapDoorBlock(BlockSetType.OAK, props) {};
         } else if (def.isButton()) {
             if (def.getBlockType().equals("ModButtonBlock")) {
-                return new ButtonBlock(BlockSetType.STONE, 20, props) {};
+                return new ButtonBlock(BlockSetType.STONE, 20, props) {
+                    @Override protected SoundType getSoundType(BlockState state) { return referenceControlSound(def); }
+                };
             }
-            return new ButtonBlock(BlockSetType.OAK, 30, props) {};
+            return new ButtonBlock(BlockSetType.OAK, 30, props) {
+                @Override protected SoundType getSoundType(BlockState state) { return referenceControlSound(def); }
+            };
         } else if (def.isWeightedPressurePlate()) {
             // 1.18.2 ModPressurePlateBlock: a weighted plate (max weight 150) with the 'power' property.
             return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.OAK, props) {

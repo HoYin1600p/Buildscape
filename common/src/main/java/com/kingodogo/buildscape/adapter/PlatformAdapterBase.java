@@ -4147,10 +4147,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         private void dropItem(@Nullable Entity entity, boolean dropSelf) {
             if (this.level.isClientSide) return;
+            if (!this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) return;
             ItemStack storedItem = this.getItem().copy();
             this.setItem(ItemStack.EMPTY);
-
-            if (!this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) return;
             if (entity instanceof Player player && player.getAbilities().instabuild) return;
 
             if (dropSelf) {
@@ -4328,7 +4327,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.isExplosion() && !this.getItem().isEmpty()) {
+            } else if (!source.isExplosion() && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, silkPlayer.getMainHandItem()) > 0)) {
                 if (!this.level.isClientSide) {
                     this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);

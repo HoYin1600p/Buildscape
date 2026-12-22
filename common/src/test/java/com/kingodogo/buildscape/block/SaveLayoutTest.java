@@ -97,7 +97,8 @@ class SaveLayoutTest {
         var output = output();
         BuildersWorkbenchBlockEntity.saveItems(new ValueOutputData(output), items);
         CompoundTag tag = output.buildResult();
-        assertEquals(Set.of("Items"), tag.keySet());
+        assertEquals(Set.of("Items", "DataVersion"), tag.keySet());
+        assertEquals(net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version(), tag.getIntOr("DataVersion", 0));
         ListTag list = tag.getList("Items").orElseThrow();
         assertEquals(2, list.size());
         CompoundTag first = list.getCompound(0).orElseThrow();

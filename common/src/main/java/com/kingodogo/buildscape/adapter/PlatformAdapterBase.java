@@ -611,8 +611,13 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public boolean areItemComponentsBound(Item item) {
+        return item != null && item.builtInRegistryHolder().areComponentsBound();
+    }
+
+    @Override
     public Level getEntityLevel(Entity entity) {
-        return entity.level();
+        return entity == null ? null : entity.level();
     }
 
     @Override
@@ -985,7 +990,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 .noOcclusion()) {
             @Override
             protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-                return null;
+                return simpleCodec(properties -> this);
             }
 
             @Override
@@ -2934,9 +2939,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
                 level.setBlockAndUpdate(pos, xpCauldron.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
                 level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
-                if (!player.getAbilities().instabuild) {
-                    player.setItemInHand(hand, new ItemStack(net.minecraft.world.item.Items.BUCKET));
-                }
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(
+                        stack, player, new ItemStack(net.minecraft.world.item.Items.BUCKET)));
             }
             return sidedSuccess(level.isClientSide());
         });
@@ -2945,13 +2949,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
                 level.setBlockAndUpdate(pos, xpCauldron.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 1));
                 level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                    ItemStack returnStack = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
-                    if (!player.getInventory().add(returnStack)) {
-                        player.drop(returnStack, false);
-                    }
-                }
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(
+                        stack, player, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
             }
             return sidedSuccess(level.isClientSide());
         });
@@ -3183,6 +3182,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            input.child("Item").ifPresent(itemInput -> {
+                if (ValueInputData.isLegacyStack(itemInput)) {
+                    ItemStack upgraded = ValueInputData.readSavedItem(itemInput);
+                    this.setItem(upgraded, false);
+                }
+            });
             this.setColorVariant(input.getStringOr("ColorVariant", "white"));
             this.setParticlePattern(input.getStringOr("BuildScapeParticlePattern", input.getStringOr("PATTERN", "none")));
             this.setParticleColorsRaw(input.getStringOr("BuildScapeParticleColorsRaw", ""));
@@ -3353,8 +3358,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -3367,7 +3372,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
             super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
             }
@@ -3380,12 +3385,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -3402,6 +3407,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             super.defineSynchedData(builder);
             builder.define(DATA_ITEM, ItemStack.EMPTY);
+            builder.define(DATA_COLOR, "festive");
         }
 
         @Override
@@ -3501,7 +3507,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             }
 
             if (dropSelf) {
-                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
 
                 if (hasSilkTouch && !storedItem.isEmpty()) {
                     Services.PLATFORM.updateCustomData(stockingItem, tag -> {
@@ -3610,15 +3616,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             if (!storedItem.isEmpty()) {
                 output.store("Item", ItemStack.CODEC, storedItem);
             }
-            output.putString("ColorVariant", colorVariant);
+            output.store("Facing", Direction.LEGACY_ID_CODEC, this.getDirection());
+            output.putString("ColorVariant", this.getColorVariant());
         }
 
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
-            ItemStack item = input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+            input.read("Facing", Direction.LEGACY_ID_CODEC).ifPresent(this::setDirection);
+            ItemStack item = input.child("Item").map(ValueInputData::readSavedItem).orElse(ItemStack.EMPTY);
             this.setItem(item, false);
-            this.colorVariant = input.getStringOr("ColorVariant", "festive");
+            this.setColorVariant(input.getStringOr("ColorVariant", "festive"));
         }
 
         @Override
@@ -3652,7 +3660,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 Services.PLATFORM.updateCustomData(result, tag -> {

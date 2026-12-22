@@ -53,7 +53,6 @@ public class EyeblossomBlock extends FlowerBlock implements BonemealableBlock {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         EyeblossomTransitionHandler.track(level, pos);
         synchronizeWithTime(level, pos, state, false);
-        level.scheduleTick(pos, level.getBlockState(pos).getBlock(), 20);
     }
 
     @Override
@@ -75,7 +74,7 @@ public class EyeblossomBlock extends FlowerBlock implements BonemealableBlock {
 
     void synchronizeWithTime(ServerLevel level, BlockPos pos, BlockState state, boolean playSound) {
         if (level.dimensionType().hasFixedTime()) return;
-        boolean night = !level.isDay();
+        boolean night = level.isNight();
         if (!EyeblossomTransitionHandler.shouldTransition(isOpen, state.getValue(WAXED), night)) {
             return;
         }

@@ -56,7 +56,8 @@ public class MixinFactory implements IMixinFactory {
             if (!copy.contains("front_text") && (copy.contains("Text1") || copy.contains("Text2")
                     || copy.contains("Text3") || copy.contains("Text4")
                     || copy.contains("Color") || copy.contains("GlowingText"))) {
-                copy = upgradeSavedData(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY, copy, 2975);
+                // Start at 1.19.2 (3120): fixers from 1.18.2 up to there would strip the FilteredText lines.
+                copy = upgradeSavedData(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY, copy, 3120);
             }
         } else if ("buildscape:decorated_pot_block_entity".equals(id)
                 // Only pots whose block was replaced by the vanilla one change their block entity type.
@@ -66,7 +67,7 @@ public class MixinFactory implements IMixinFactory {
             if (copy.contains("StoredItem", 10) && !copy.contains("item", 10)) {
                 net.minecraft.nbt.CompoundTag stored = copy.getCompound("StoredItem");
                 if (stored.contains("Count")) {
-                    stored = upgradeSavedData(net.minecraft.util.datafix.fixes.References.ITEM_STACK, stored, 3700);
+                    stored = upgradeSavedData(net.minecraft.util.datafix.fixes.References.ITEM_STACK, stored, 2975);
                 }
                 copy.put("item", stored);
                 copy.remove("StoredItem");

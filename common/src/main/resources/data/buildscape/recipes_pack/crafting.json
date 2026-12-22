@@ -1882,7 +1882,7 @@
     ["BS:snow_bricks_stairs",["#  ","## ","###"],[["#","BS:snow_bricks"]],4],
     ["BS:snow_bricks_wall",["###","###"],[["#","BS:snow_bricks"]],6],
     ["BS:snow_overlay",["##"],[["#","MC:snow"]],2],
-    ["BS:snow_slab",["###"],[["#","MC:snow_block"]],6],
+    ["BS:snow_slab",["##"],[["#","MC:snow_block"]],4],
     ["BS:snow_stairs",["#  ","## ","###"],[["#","MC:snow_block"]],4],
     ["BS:snowy_acacia_leaf_hedge",["   ","BBB","BBB"],[["B","BS:snowy_acacia_leaves"]],6],
     ["BS:snowy_acacia_leaf_layers",["###"],[["#","BS:snowy_acacia_leaves"]],8],

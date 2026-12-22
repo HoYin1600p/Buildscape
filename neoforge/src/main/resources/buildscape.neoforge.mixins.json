@@ -4,5 +4,6 @@
   "package": "com.kingodogo.buildscape.mixin.neoforge121",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["FluidInteractionMixin", "BeaconStopperColorMixin"],
+  "client": ["ItemClientExtensionsMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -83,11 +83,20 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     @Override public net.minecraft.nbt.CompoundTag getBlockEntityData(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity.getPersistentData(); }
     @Override
     public net.minecraft.world.item.Item createMusicDiscItem(String id, net.minecraft.world.item.Item.Properties properties) {
-        String songName = id.replace("music_disc_", "");
-        net.minecraft.resources.ResourceLocation soundId = new net.minecraft.resources.ResourceLocation("buildscape", songName);
-        return new net.minecraft.world.item.RecordItem(15,
+        int analog = switch (id) {
+            case "music_disc_celebration" -> 13;
+            case "music_disc_snowfall" -> 14;
+            default -> 15;
+        };
+        int lengthTicks = switch (id) {
+            case "music_disc_celebration" -> 90 * 20;
+            case "music_disc_snowfall" -> 180 * 20;
+            default -> 135 * 20;
+        };
+        net.minecraft.resources.ResourceLocation soundId = new net.minecraft.resources.ResourceLocation("buildscape", id);
+        return new net.minecraft.world.item.RecordItem(analog,
                 () -> net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(soundId),
-                properties.stacksTo(1), 2400);
+                properties.stacksTo(1), lengthTicks);
     }
 
     @Override public <T extends net.minecraft.world.inventory.AbstractContainerMenu> net.minecraft.world.inventory.MenuType<T>

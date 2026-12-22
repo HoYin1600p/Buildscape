@@ -100,9 +100,11 @@ public final class BuildscapeNeoForgeClient {
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.MouseScrolled.Pre event) -> {
             if (event.getScreen() instanceof net.minecraft.client.gui.screens.advancements.AdvancementsScreen screen) {
-                com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(screen.selectedTab,
-                        event.getScrollDeltaX(), event.getScrollDeltaY());
-                event.setCanceled(true);
+                if (screen.selectedTab != null) {
+                    com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(screen.selectedTab,
+                            event.getScrollDeltaX(), event.getScrollDeltaY());
+                    event.setCanceled(true);
+                }
             }
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event) -> {

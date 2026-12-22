@@ -99,8 +99,37 @@ public final class ForgeGameplayEvents {
         bus.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 ModCommonEvents.onLevelUnload(level);
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
             }
         });
+        bus.addListener((net.minecraftforge.event.TickEvent.LevelTickEvent.Post event) -> {
+            if (event.level instanceof ServerLevel level) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldTick(level);
+            }
+        });
+        bus.addListener((net.minecraftforge.event.level.ChunkEvent.Load event) -> {
+            if (event.getLevel() instanceof ServerLevel level
+                    && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkLoad(level, chunk);
+            }
+        });
+        bus.addListener((net.minecraftforge.event.level.ChunkEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, event.getChunk().getPos());
+            }
+        });
+        bus.addListener((net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+            if (event.getBlock().is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    && event.getLevel().isEmptyBlock(event.getPos().above())) {
+                if (!event.getLevel().isClientSide()) {
+                    event.getLevel().setBlock(event.getPos().above(),
+                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
+                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
+                }
+                event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+            }
+        });
+        bus.addListener(ForgeGameplayEvents::entityInteractSpecific);
         bus.addListener((ServerStartedEvent event) -> ModCommonEvents.onServerStarted(event.getServer()));
         bus.addListener((net.minecraftforge.event.server.ServerStoppingEvent event) -> ModCommonEvents.onServerStopping());
         bus.addListener((ServerTickEvent.Post event) -> { ModCommonEvents.onServerTick(event.getServer()); com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.getServer().overworld()); });
@@ -137,6 +166,14 @@ public final class ForgeGameplayEvents {
     private static void entityInteract(PlayerInteractEvent.EntityInteract event) {
         InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result == InteractionResult.PASS) result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result != InteractionResult.PASS) {
+            event.setCancellationResult(result);
+            event.setCanceled(true);
+        }
+    }
+
+    private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

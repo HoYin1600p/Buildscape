@@ -23,7 +23,9 @@
     "PlayerSpawnMixin",
     "EndermanGriefingMixin",
     "EndermanLeaveBlockGriefingMixin",
-    "ExplosionGriefingMixin"
+    "ExplosionGriefingMixin",
+    "EnchantmentMixin",
+    "EnchantmentHelperMixin"
   ],
   "client": [
     "client.ScreenWidgetAccess",

@@ -359,6 +359,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
     @Override
     public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
+        ClientAccess.renderPillarMarkers(poseStack, camera);
+    }
+
+    @Override
+    public net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(CommonId id) {
+        return ClientAccess.getBlockAtlasSprite(id);
     }
     @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return player.walkDist; }
     @Override public boolean isWalkAnimationMoving(net.minecraft.world.entity.player.Player player) { return player.walkDist > player.walkDistO; }
@@ -1050,6 +1056,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public Item createBiomeBrushItem(com.kingodogo.buildscape.item.BiomeBrushItem.BiomeBrushTier tier, Item.Properties properties) {
         return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties) {
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+                return supportsBiomeBrushEnchantment(stack, enchantment);
+            }
+
             @Override
             public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, level, tooltip, flag);
@@ -1688,7 +1698,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             EntityType<?> entityType = spawnEgg.getType(eggStack.getTag());
             if (entityType != null) {
                 Vec3 spawnPos = Vec3.atCenterOf(pos).add(0, 0.5, 0);
-                spawnMob(level, entityType, eggStack, new BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+                spawnMob(level, entityType, eggStack, pos.above());
                 level.sendParticles(ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
             }
         }
@@ -3181,7 +3191,6 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         }
                     }
                 } else {
-                    this.playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
                     this.setRotation(this.getRotation() + 1);
                 }
                 return InteractionResult.CONSUME;
@@ -3461,6 +3470,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
             if (!this.level().isClientSide() && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -3667,7 +3677,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         private void dropItem(@Nullable Entity entity, boolean dropSelf) {
             if (this.level().isClientSide()) return;
-            if (!this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) return;
+            if (!this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
+                }
+                return;
+            }
             ItemStack storedItem = this.getItem().copy();
             this.setItem(ItemStack.EMPTY);
             if (entity instanceof Player player && player.getAbilities().instabuild) return;
@@ -3725,7 +3740,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(toTake);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -3740,7 +3755,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(canAdd);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -3848,7 +3863,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()
+                    && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)
+                    && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 if (!this.level().isClientSide()) {
                     this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
@@ -3890,6 +3907,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
     public static class FestiveWanderingHomemakerEntityImpl extends WanderingTrader implements FestiveWanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public FestiveWanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -3905,6 +3923,14 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -3916,6 +3942,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -3924,6 +3951,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4149,6 +4177,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     public static class WanderingHomemakerEntityImpl extends WanderingTrader implements WanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public WanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -4164,6 +4193,14 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4175,6 +4212,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4183,6 +4221,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override

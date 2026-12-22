@@ -92,7 +92,8 @@ public final class NeoForgeGameplayEvents {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);
         });
         bus.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity != null && ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setCanGrief(false);
             }
         });

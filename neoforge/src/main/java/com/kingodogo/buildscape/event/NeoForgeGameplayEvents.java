@@ -102,6 +102,20 @@ public final class NeoForgeGameplayEvents {
                 com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
             }
         });
+        bus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level) com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldTick(level);
+        });
+        bus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> {
+            if (event.getLevel() instanceof ServerLevel level
+                    && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkLoad(level, chunk);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, event.getChunk().getPos());
+            }
+        });
         bus.addListener((ServerStartedEvent event) -> ModCommonEvents.onServerStarted(event.getServer()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) -> ModCommonEvents.onServerStopping());
         bus.addListener((ServerTickEvent.Post event) -> { ModCommonEvents.onServerTick(event.getServer()); com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.getServer().overworld()); });

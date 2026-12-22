@@ -33,7 +33,9 @@ public class CactusFlowerBlock extends BushBlock {
 
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.isFaceSturdy(level, pos, net.minecraft.core.Direction.UP);
+        return state.is(net.minecraft.world.level.block.Blocks.CACTUS)
+                || state.is(net.minecraft.world.level.block.Blocks.FARMLAND)
+                || state.isFaceSturdy(level, pos, net.minecraft.core.Direction.UP, net.minecraft.world.level.block.SupportType.CENTER);
     }
 
     @Override

@@ -1070,7 +1070,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.copy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.STONE)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -3019,8 +3019,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer)) return;
         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         net.minecraft.client.resources.model.BakedModel model = dispatcher.getBlockModel(blockState);
-        net.minecraft.client.renderer.RenderType renderType = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(blockState, true);
+        net.minecraft.client.renderer.RenderType renderType = blockModelRenderType(blockState);
         dispatcher.getModelRenderer().renderModel(poseStack.last(), buffer.getBuffer(renderType), blockState, model, 1.0F, 1.0F, 1.0F, light, overlay);
+    }
+
+    private static net.minecraft.client.renderer.RenderType blockModelRenderType(net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.Registry.BLOCK.getKey(state.getBlock());
+        if ("buildscape".equals(id.getNamespace())
+                && com.kingodogo.buildscape.adapter.client.BuildscapeRenderLayers.getRenderType(id.getPath()) == net.minecraft.client.renderer.RenderType.translucent()) {
+            return net.minecraft.client.renderer.Sheets.translucentCullBlockSheet();
+        }
+        return net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state, true);
     }
 
     @Override
@@ -3028,7 +3037,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer)) return;
         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         net.minecraft.client.resources.model.BakedModel model = dispatcher.getBlockModel(state);
-        net.minecraft.client.renderer.RenderType renderType = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state, true);
+        net.minecraft.client.renderer.RenderType renderType = blockModelRenderType(state);
         float r = 1.0F, g = 1.0F, b = 1.0F;
         int color = (level != null && pos != null)
                 ? net.minecraft.client.Minecraft.getInstance().getBlockColors().getColor(state, level, pos, 0)
@@ -3327,6 +3336,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static com.mojang.blaze3d.platform.NativeImage getSpriteImage(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
         var images = ((com.kingodogo.buildscape.mixin.SpriteAccessor) sprite).buildscape$getImages();
         return images != null && images.length > 0 ? images[0] : null;
+    }
+
+    @Override
+    public void clearSpriteCache() {
+        spriteCache.clear();
     }
 
     @Override

@@ -73,6 +73,14 @@ public final class GuiProvider {
                         }
 
                         @Override
+                        protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int button) {
+                            if (delegate.isInsideGui(mouseX, mouseY, guiLeft, guiTop)) {
+                                return false;
+                            }
+                            return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button);
+                        }
+
+                        @Override
                         public boolean mouseClicked(double mouseX, double mouseY, int button) {
                             if (delegate.mouseClicked(mouseX, mouseY, button, this.leftPos, this.topPos)) {
                                 return true;

@@ -114,7 +114,7 @@ public final class WorldGenFactory {
 
     private static boolean solidMangroveGround(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return !state.is(com.kingodogo.buildscape.block.ModBlocks.MUD.get().getBlock())
+        return !state.is(net.minecraft.world.level.block.Blocks.MUD)
                 && state.isFaceSturdy(level, pos, Direction.UP) && state.isSolid() && !state.canBeReplaced();
     }
 

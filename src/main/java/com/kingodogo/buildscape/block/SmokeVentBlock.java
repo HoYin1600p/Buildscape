@@ -118,11 +118,18 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         if (!level.isClientSide()) {
-            if (!oldState.is(state.getBlock()) && adoptStackActive(level, pos) && state.getValue(POWERED)) {
-                applyActiveToStack(level, pos, true);
+            boolean placed = !oldState.is(state.getBlock());
+            if (placed) {
+                adoptStackActive(level, pos);
             }
             boolean powered = hasRedstonePowerInStack(level, pos);
-            if (powered != state.getValue(POWERED)) {
+            // Power anywhere in the joined stack turns all of it on, not only power at the new vent.
+            if (placed && powered) {
+                applyActiveToStack(level, pos, true);
+                updateStackOutput(level, pos);
+            }
+            // The new vent can already match while the vents it joined do not.
+            if (placed || powered != state.getValue(POWERED)) {
                 setPoweredAndSync(level, pos, powered);
             }
         }
@@ -148,12 +155,7 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
             setPoweredAndSync(level, pos, powered);
             applyActiveToStack(level, pos, powered);
-
-            BlockPos current = findBottomBlock(level, pos);
-            while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
-                level.updateNeighbourForOutputSignal(current, this);
-                current = current.above();
-            }
+            updateStackOutput(level, pos);
 
             Services.PLATFORM.playButtonClick(level, pos, powered ? 1.2f : 0.8f);
         }
@@ -309,19 +311,23 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         }
     }
 
-    /**
-     * A newly placed vent takes over the on/off state of the stack it joins; the part above holds the top.
-     * Returns true when that stack was off.
-     */
-    private boolean adoptStackActive(Level level, BlockPos pos) {
+    /** A newly placed vent takes over the on/off state of the stack it joins; the part above holds the top. */
+    private void adoptStackActive(Level level, BlockPos pos) {
         for (BlockPos neighbor : new BlockPos[]{pos.above(), pos.below()}) {
             if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
                     && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined) {
                 applyActiveToStack(level, pos, joined.isActive());
-                return !joined.isActive();
+                return;
             }
         }
-        return false;
+    }
+
+    private void updateStackOutput(Level level, BlockPos pos) {
+        BlockPos current = findBottomBlock(level, pos);
+        while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
+            level.updateNeighbourForOutputSignal(current, this);
+            current = current.above();
+        }
     }
 
     private void applyColorToStack(Level level, BlockPos pos, String color) {

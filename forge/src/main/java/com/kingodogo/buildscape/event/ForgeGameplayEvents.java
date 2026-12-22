@@ -160,7 +160,12 @@ public final class ForgeGameplayEvents {
     }
 
     private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        // Only intercept ArmorStand here; other entities proceed through EntityInteract.
+        if (!(event.getTarget() instanceof net.minecraft.world.entity.decoration.ArmorStand)) return;
+        InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result == InteractionResult.PASS) {
+            result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        }
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

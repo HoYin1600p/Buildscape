@@ -949,6 +949,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
                         Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId())))
                 .strength(definition.getHardness(), definition.getResistance())
+                .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
                 .emissiveRendering(state -> true)
@@ -1777,17 +1779,30 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             case DIAMOND -> Items.DIAMOND;
             case NETHERITE -> Items.NETHERITE_INGOT;
         };
-        net.minecraft.world.item.component.Tool pickaxe = tier.getHarvestToolItem().components()
-                .get(net.minecraft.core.component.DataComponents.TOOL);
-        if (pickaxe != null) {
-            properties.component(net.minecraft.core.component.DataComponents.TOOL,
-                    new net.minecraft.world.item.component.Tool(
-                            pickaxe.rules(), pickaxe.defaultMiningSpeed(), 0, pickaxe.canDestroyBlocksInCreative()));
-        }
+        net.minecraft.world.item.ToolMaterial material = switch (tier) {
+            case IRON -> net.minecraft.world.item.ToolMaterial.IRON;
+            case DIAMOND -> net.minecraft.world.item.ToolMaterial.DIAMOND;
+            case NETHERITE -> net.minecraft.world.item.ToolMaterial.NETHERITE;
+        };
+        properties.delayedComponent(net.minecraft.core.component.DataComponents.TOOL, lookup -> {
+            net.minecraft.core.HolderGetter<net.minecraft.world.level.block.Block> blocks =
+                    lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK);
+            return new net.minecraft.world.item.component.Tool(
+                    java.util.List.of(
+                            net.minecraft.world.item.component.Tool.Rule.deniesDrops(
+                                    blocks.getOrThrow(material.incorrectBlocksForDrops())),
+                            net.minecraft.world.item.component.Tool.Rule.minesAndDrops(
+                                    blocks.getOrThrow(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                                    material.speed())),
+                    1.0F,
+                    0,
+                    true);
+        });
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repair)) {
             @Override
             public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-                return new ItemStack(tier.getHarvestToolItem()).isCorrectToolForDrops(state);
+                net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
+                return tool != null ? tool.isCorrectForDrops(state) : super.isCorrectToolForDrops(stack, state);
             }
 
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
@@ -2021,19 +2036,24 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     };
 
     private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
+        var server = PacketFactory.getServer();
+        if (server != null && server.isSameThread()) return server.registryAccess();
         if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
             try {
                 var access = com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getClientRegistryAccess(true);
                 if (access != null) return access;
-            } catch (Throwable ignored) {}
+            } catch (RuntimeException | LinkageError e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Failed to resolve client registry access (requireLevel=true)", e);
+            }
         }
-        var server = PacketFactory.getServer();
         if (server != null) return server.registryAccess();
         if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
             try {
                 var access = com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getClientRegistryAccess(false);
                 if (access != null) return access;
-            } catch (Throwable ignored) {}
+            } catch (RuntimeException | LinkageError e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Failed to resolve client registry access (requireLevel=false)", e);
+            }
         }
         return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
     }
@@ -2096,7 +2116,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public void clearSpriteCache() {
-        com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearSpriteCache();
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearSpriteCache();
+        }
     }
 
     @Override
@@ -3202,6 +3224,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
             if (!this.level().isClientSide() && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -3498,9 +3521,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
-                        if (heldItem.isEmpty()) {
-                            player.setItemInHand(hand, ItemStack.EMPTY);
+                        if (!player.getAbilities().instabuild) {
+                            heldItem.shrink(toTake);
+                            if (heldItem.isEmpty()) {
+                                player.setItemInHand(hand, ItemStack.EMPTY);
+                            }
                         }
                     }
                     return InteractionResult.SUCCESS;
@@ -3513,9 +3538,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
-                        if (heldItem.isEmpty()) {
-                            player.setItemInHand(hand, ItemStack.EMPTY);
+                        if (!player.getAbilities().instabuild) {
+                            heldItem.shrink(canAdd);
+                            if (heldItem.isEmpty()) {
+                                player.setItemInHand(hand, ItemStack.EMPTY);
+                            }
                         }
                     }
                     return InteractionResult.SUCCESS;

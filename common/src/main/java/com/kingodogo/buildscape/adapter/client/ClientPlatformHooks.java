@@ -100,7 +100,7 @@ public final class ClientPlatformHooks {
 
     public static net.minecraft.core.RegistryAccess getClientRegistryAccess(boolean requireLevel) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc == null) return null;
+        if (mc == null || !mc.isSameThread()) return null;
         if (mc.level != null) return mc.level.registryAccess();
         if (!requireLevel && mc.getConnection() != null) return mc.getConnection().registryAccess();
         return null;

@@ -8,6 +8,11 @@
           "type": "minecraft:item",
           "name": "buildscape:packed_mud_stairs"
         }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
       ]
     }
   ]

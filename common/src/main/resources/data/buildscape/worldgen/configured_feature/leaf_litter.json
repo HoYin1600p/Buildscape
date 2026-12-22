@@ -13,7 +13,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "1",
+                      "flower_amount": "1",
                       "facing": "north"
                     }
                   },
@@ -23,7 +23,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "1",
+                      "flower_amount": "1",
                       "facing": "south"
                     }
                   },
@@ -33,7 +33,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "1",
+                      "flower_amount": "1",
                       "facing": "east"
                     }
                   },
@@ -43,7 +43,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "1",
+                      "flower_amount": "1",
                       "facing": "west"
                     }
                   },
@@ -53,7 +53,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "2",
+                      "flower_amount": "2",
                       "facing": "north"
                     }
                   },
@@ -63,7 +63,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "2",
+                      "flower_amount": "2",
                       "facing": "south"
                     }
                   },
@@ -73,7 +73,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "2",
+                      "flower_amount": "2",
                       "facing": "east"
                     }
                   },
@@ -83,7 +83,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "2",
+                      "flower_amount": "2",
                       "facing": "west"
                     }
                   },
@@ -93,7 +93,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "3",
+                      "flower_amount": "3",
                       "facing": "north"
                     }
                   },
@@ -103,7 +103,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "3",
+                      "flower_amount": "3",
                       "facing": "south"
                     }
                   },
@@ -113,7 +113,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "3",
+                      "flower_amount": "3",
                       "facing": "east"
                     }
                   },
@@ -123,7 +123,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "3",
+                      "flower_amount": "3",
                       "facing": "west"
                     }
                   },
@@ -133,7 +133,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "4",
+                      "flower_amount": "4",
                       "facing": "north"
                     }
                   },
@@ -143,7 +143,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "4",
+                      "flower_amount": "4",
                       "facing": "south"
                     }
                   },
@@ -153,7 +153,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "4",
+                      "flower_amount": "4",
                       "facing": "east"
                     }
                   },
@@ -163,7 +163,7 @@
                   "data": {
                     "Name": "buildscape:leaf_litter",
                     "Properties": {
-                      "segment_amount": "4",
+                      "flower_amount": "4",
                       "facing": "west"
                     }
                   },

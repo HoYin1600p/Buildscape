@@ -14,6 +14,9 @@ abstract class BeaconStopperColorMixin {
     @Redirect(method = "tick", at = @At(value = "INVOKE", remap = false,
             target = "Lnet/minecraft/world/level/block/state/BlockState;getBeaconColorMultiplier(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Ljava/lang/Integer;"))
     private static Integer buildscape$stopperColor(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-        return BeaconBeamStoppers.isStopper(state) ? null : state.getBeaconColorMultiplier(level, pos, beaconPos);
+        if (BeaconBeamStoppers.isStopper(state)) return null;
+        Integer beam = com.kingodogo.buildscape.util.BeaconScanContext.beamColor(state, level, pos, beaconPos);
+        if (beam != null) return 0xFF000000 | beam;
+        return state.getBeaconColorMultiplier(level, pos, beaconPos);
     }
 }

@@ -150,7 +150,14 @@ public final class ClientPlatformHooks {
             // The extractor expects GUI coordinates with a top-left origin.
             var window = net.minecraft.client.Minecraft.getInstance().getWindow();
             var clip = FramebufferScissor.toGui(x, y, width, height, window.getHeight(), window.getGuiScale());
-            extractor.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
+            var pose = extractor.pose();
+            pose.pushMatrix();
+            pose.identity();
+            try {
+                extractor.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
+            } finally {
+                pose.popMatrix();
+            }
         }
     }
 

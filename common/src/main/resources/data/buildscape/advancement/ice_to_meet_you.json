@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "buildscape:packed_icicle_block"
+      "id": "minecraft:icicle"
     },
     "title": {
       "translate": "advancements.buildscape.ice_to_meet_you.title"
@@ -22,7 +22,7 @@
         "items": [
           {
             "items": [
-              "buildscape:packed_icicle_block"
+              "minecraft:icicle"
             ]
           }
         ]

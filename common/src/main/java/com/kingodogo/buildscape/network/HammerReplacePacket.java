@@ -97,10 +97,14 @@ public class HammerReplacePacket implements CommonPacket {
         if (isMultiBlockPart(targetState)) return;
 
         BlockState newState = replacementBlock.defaultBlockState();
+        if (newState.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) {
+            newState = newState.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        }
         if (replacementBlock instanceof com.kingodogo.buildscape.block.HazeBushBlock
                 && com.kingodogo.buildscape.item.HazeBushItem.isDrained(offhandStack)) {
             newState = newState.setValue(com.kingodogo.buildscape.block.HazeBushBlock.HAS_HAZE, false);
         }
+        newState = Block.updateFromNeighbourShapes(newState, level, pos);
         if (isMultiBlockPart(newState) || !newState.canSurvive(level, pos)) return;
         // Vanilla keeps command, structure and jigsaw blocks to players who may use game-master blocks.
         if (isGameMasterBlock(replacementBlock) && !serverPlayer.canUseGameMasterBlocks()) return;

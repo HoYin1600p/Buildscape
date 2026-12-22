@@ -726,6 +726,7 @@ public interface IPlatformAdapter {
 
     record BlockColorSample(int rgb, boolean transparent, boolean singleTexture) {}
     default BlockColorSample sampleBlockColor(net.minecraft.world.level.block.state.BlockState state) { return null; }
+    default void clearSpriteCache() {}
     default boolean isTranslucent(net.minecraft.world.level.block.state.BlockState state) { return false; }
     default net.minecraft.client.gui.screens.Screen createConfigScreen(net.minecraft.client.gui.screens.Screen parent) { return null; }
     default net.minecraft.client.gui.screens.Screen wrapScreen(net.minecraft.network.chat.Component title, net.minecraft.client.gui.screens.Screen parent, com.kingodogo.buildscape.client.screen.IScreenDelegate delegate) { return null; }

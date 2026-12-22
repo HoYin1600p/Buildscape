@@ -220,6 +220,18 @@ public class BlockFactory implements IBlockFactory {
             return new net.minecraft.world.level.block.FlowerPotBlock(vanillaPotPlant, props) {
             };
         }
+        if ("FlowerPotBlock".equals(def.getBlockType())) {
+            Block pottedPlant = registeredReferenceBlock(def.getId().substring(7));
+            props = BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_POPPY).setId(
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                            Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, def.getId())));
+            if (def.getProperties().getLightLevel() > 0) {
+                final int light = def.getProperties().getLightLevel();
+                props.lightLevel(state -> light);
+            }
+            return new net.minecraft.world.level.block.FlowerPotBlock(pottedPlant, props) {
+            };
+        }
 
         if ("HazeBushBlock".equals(def.getBlockType())) {
             var color = net.minecraft.world.item.DyeColor.byName(def.getId().replace("_haze_bush", ""), null);
@@ -2302,7 +2314,7 @@ public class BlockFactory implements IBlockFactory {
                 }
 
             }
-            return new NativeSnowyGrassBlock(props);
+            return new NativeSnowyGrassBlock(props.randomTicks());
         } else if (def.isExperienceFluid()) {
             return new ExperienceFluidBlock(com.kingodogo.buildscape.adapter.fluid.ExperienceFluids::still,
                     props.noLootTable().replaceable().noOcclusion()) {
@@ -2415,7 +2427,7 @@ public class BlockFactory implements IBlockFactory {
         if (reference != null) return reference;
         String parentId = def.getParentBlockId();
         if (parentId != null) {
-            String cleanId = parentId.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
+            String cleanId = parentId.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
             cleanId = cleanId.replace(")", "").trim();
             String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
             if (!cleanId.contains(":") || cleanId.startsWith("buildscape:")) {
@@ -2457,13 +2469,19 @@ public class BlockFactory implements IBlockFactory {
         }
         // Bases replaced by vanilla in this cluster are no longer in the shared catalog.
         Block block = resolveBlockSupplier(id).get();
+        if (block == null && id.contains("bricks_")) {
+            block = resolveBlockSupplier(id.replace("bricks_", "brick_")).get();
+        }
+        if (block == null && id.endsWith("_slab")) {
+            block = resolveBlockSupplier(id.substring(0, id.length() - 5)).get();
+        }
         if (block == null) throw new IllegalStateException("Missing block dependency: " + id);
         return block;
     }
 
     private Supplier<Block> resolveBlockSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2479,7 +2497,7 @@ public class BlockFactory implements IBlockFactory {
 
     private Supplier<Item> resolveItemSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2495,7 +2513,7 @@ public class BlockFactory implements IBlockFactory {
 
     private FlowingFluid resolveFlowingFluid(String id) {
         if (id == null) return (FlowingFluid) Fluids.WATER;
-        String cleanId = id.toLowerCase().replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         Identifier rl = Identifier.fromNamespaceAndPath(namespace, path);
@@ -2523,14 +2541,40 @@ public class BlockFactory implements IBlockFactory {
             props.isSuffocating((state, reader, pos) -> false);
             props.isViewBlocking((state, reader, pos, aabb) -> false);
         }
+        if (id.contains("glass") || id.contains("grate") || id.contains("bulb") || id.equals("icicle_block") || id.equals("packed_icicle_block")) {
+            props.isRedstoneConductor((state, reader, pos) -> false);
+        }
+        if ((id.contains("glass") && (id.contains("slab") || id.contains("stairs") || id.contains("vertical_slab")))
+                || def.isTrapdoor()) {
+            props.isValidSpawn((state, reader, pos, entityType) -> false);
+        }
         return props;
     }
 
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
-        CommonBlockProperties cp = def.getProperties();
-        BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(
+        net.minecraft.resources.ResourceKey<Block> blockKey =
                 net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
-                        Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, def.getId())));
+                        Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, def.getId()));
+        BlockBehaviour.Properties reference = ReferenceBlockProperties.create(def.getId(), this::registeredReferenceBlock);
+        if (reference != null) {
+            return applyTransparentOcclusion(def, reference.setId(blockKey));
+        }
+        CommonBlockProperties cp = def.getProperties();
+        if (cp.getCopyFrom() != null && !cp.getCopyFrom().isBlank()) {
+            Block copied = resolveBlockSupplier(cp.getCopyFrom()).get();
+            if (copied != null && copied != Blocks.AIR) {
+                BlockBehaviour.Properties copiedProps = BlockBehaviour.Properties.ofFullCopy(copied).mapColor(copied.defaultMapColor()).setId(blockKey);
+                if (cp.requiresCorrectTool()) copiedProps.requiresCorrectToolForDrops();
+                if (cp.isNoCollision()) copiedProps.noCollision();
+                if (cp.getLightLevel() > 0) {
+                    final int light = cp.getLightLevel();
+                    copiedProps.lightLevel(state -> light);
+                }
+                if (cp.getFriction() != 0.6f) copiedProps.friction(cp.getFriction());
+                return applyTransparentOcclusion(def, copiedProps);
+            }
+        }
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(blockKey);
         props.strength(cp.getHardness(), cp.getResistance());
         if (cp.requiresCorrectTool()) {
             props.requiresCorrectToolForDrops();
@@ -2564,7 +2608,7 @@ public class BlockFactory implements IBlockFactory {
     }
     private ResourceKey<BlockSoundSet> resolveSoundType(String sound) {
         if (sound == null) return BlockSoundSets.STONE;
-        return switch (sound.toUpperCase()) {
+        return switch (sound.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> BlockSoundSets.WOOD;
             case "GRAVEL" -> BlockSoundSets.GRAVEL;
             case "GRASS" -> BlockSoundSets.GRASS;
@@ -2578,23 +2622,43 @@ public class BlockFactory implements IBlockFactory {
             case "SLIME", "SLIME_BLOCK" -> BlockSoundSets.SLIME_BLOCK;
             case "HONEY" -> BlockSoundSets.HONEY_BLOCK;
             case "COPPER" -> BlockSoundSets.COPPER;
+            case "COPPER_BULB" -> BlockSoundSets.COPPER_BULB;
+            case "COPPER_GRATE" -> BlockSoundSets.COPPER_GRATE;
             case "BAMBOO" -> BlockSoundSets.BAMBOO;
+            case "BAMBOO_WOOD" -> BlockSoundSets.BAMBOO_WOOD;
+            case "NETHER_WOOD" -> BlockSoundSets.NETHER_WOOD;
+            case "NETHER_BRICKS" -> BlockSoundSets.NETHER_BRICKS;
+            case "NETHERRACK" -> BlockSoundSets.NETHERRACK;
+            case "DEEPSLATE" -> BlockSoundSets.DEEPSLATE;
             case "BONE", "BONE_BLOCK" -> BlockSoundSets.BONE_BLOCK;
             case "NETHERITE", "NETHERITE_BLOCK" -> BlockSoundSets.NETHERITE_BLOCK;
             case "BASALT" -> BlockSoundSets.BASALT;
             case "TUFF" -> BlockSoundSets.TUFF;
             case "MOSS" -> BlockSoundSets.MOSS;
+            case "MUD" -> BlockSoundSets.MUD;
+            case "MUD_BRICKS" -> BlockSoundSets.MUD_BRICKS;
+            case "PACKED_MUD" -> BlockSoundSets.PACKED_MUD;
             case "DRIPSTONE", "DRIPSTONE_BLOCK" -> BlockSoundSets.DRIPSTONE_BLOCK;
             case "STEM" -> BlockSoundSets.STEM;
             case "CHAIN" -> BlockSoundSets.CHAIN;
             case "CANDLE" -> BlockSoundSets.CANDLE;
             case "CALCITE" -> BlockSoundSets.CALCITE;
+            case "AMETHYST" -> BlockSoundSets.AMETHYST_BLOCK;
+            case "AMETHYST_CLUSTER" -> BlockSoundSets.AMETHYST_CLUSTER;
+            case "CORAL_BLOCK" -> BlockSoundSets.CORAL_BLOCK;
+            case "SCULK_SENSOR" -> BlockSoundSets.SCULK_SENSOR;
+            case "SPORE_BLOSSOM" -> BlockSoundSets.SPORE_BLOSSOM;
+            case "AZALEA" -> BlockSoundSets.AZALEA;
+            case "VINE" -> BlockSoundSets.VINE;
+            case "DECORATED_POT" -> BlockSoundSets.DECORATED_POT;
+            case "MANGROVE_ROOTS" -> BlockSoundSets.MANGROVE_ROOTS;
+            case "MUDDY_MANGROVE_ROOTS" -> BlockSoundSets.MUDDY_MANGROVE_ROOTS;
             default -> BlockSoundSets.STONE;
         };
     }
     private MapColor resolveMapColor(String color) {
         if (color == null) return MapColor.NONE;
-        return switch (color.toUpperCase()) {
+        return switch (color.toUpperCase(java.util.Locale.ROOT)) {
             case "COLOR_BLACK", "BLACK" -> MapColor.COLOR_BLACK;
             case "COLOR_BLUE", "BLUE" -> MapColor.COLOR_BLUE;
             case "COLOR_BROWN", "BROWN" -> MapColor.COLOR_BROWN;
@@ -2610,12 +2674,32 @@ public class BlockFactory implements IBlockFactory {
             case "COLOR_PURPLE", "PURPLE" -> MapColor.COLOR_PURPLE;
             case "COLOR_RED", "RED" -> MapColor.COLOR_RED;
             case "COLOR_YELLOW", "YELLOW" -> MapColor.COLOR_YELLOW;
-            case "WOOD", "DIRT" -> MapColor.WOOD;
+            case "WOOD" -> MapColor.WOOD;
+            case "DIRT" -> MapColor.DIRT;
             case "STONE" -> MapColor.STONE;
             case "METAL" -> MapColor.METAL;
             case "WATER" -> MapColor.WATER;
             case "SAND" -> MapColor.SAND;
             case "SNOW", "WHITE" -> MapColor.SNOW;
+            case "CLAY" -> MapColor.CLAY;
+            case "DIAMOND" -> MapColor.DIAMOND;
+            case "EMERALD" -> MapColor.EMERALD;
+            case "GOLD" -> MapColor.GOLD;
+            case "GRASS" -> MapColor.GRASS;
+            case "ICE" -> MapColor.ICE;
+            case "NETHER" -> MapColor.NETHER;
+            case "PLANT" -> MapColor.PLANT;
+            case "PODZOL" -> MapColor.PODZOL;
+            case "QUARTZ" -> MapColor.QUARTZ;
+            case "TERRACOTTA_BROWN" -> MapColor.TERRACOTTA_BROWN;
+            case "TERRACOTTA_GRAY" -> MapColor.TERRACOTTA_GRAY;
+            case "TERRACOTTA_LIGHT_BLUE" -> MapColor.TERRACOTTA_LIGHT_BLUE;
+            case "TERRACOTTA_LIGHT_GRAY" -> MapColor.TERRACOTTA_LIGHT_GRAY;
+            case "TERRACOTTA_ORANGE" -> MapColor.TERRACOTTA_ORANGE;
+            case "TERRACOTTA_WHITE" -> MapColor.TERRACOTTA_WHITE;
+            case "WARPED_NYLIUM" -> MapColor.WARPED_NYLIUM;
+            case "WARPED_STEM" -> MapColor.WARPED_STEM;
+            case "WARPED_WART_BLOCK" -> MapColor.WARPED_WART_BLOCK;
             default -> MapColor.NONE;
         };
     }

@@ -135,7 +135,7 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
         if (state.getValue(HANGING)) {
             int currentAge = state.getValue(AGE);
             if (currentAge < 3) {
-                level.setBlock(pos, state.setValue(AGE, currentAge + 1), 4);
+                level.setBlock(pos, state.setValue(AGE, currentAge + 1), 3);
             }
             return;
         }

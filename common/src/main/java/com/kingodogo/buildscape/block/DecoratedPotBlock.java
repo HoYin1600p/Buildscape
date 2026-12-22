@@ -185,7 +185,9 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
 
     public void dropStoredContents(Level level, BlockPos pos) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity potEntity && !potEntity.isEmpty()) {
-            Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, potEntity.getStoredItem().copy());
+            ItemStack stored = potEntity.getStoredItem().copy();
+            potEntity.setStoredItem(ItemStack.EMPTY, false);
+            Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, stored);
         }
     }
 

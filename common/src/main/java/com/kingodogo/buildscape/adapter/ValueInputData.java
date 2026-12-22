@@ -37,21 +37,131 @@ public class ValueInputData implements IBlockEntityReadData {
         return items;
     }
 
-    public static ItemStack readSavedItem(ValueInput input) {
-        if (input.getInt("Count").isEmpty()) {
-            return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+    private static final int PRE_COMPONENT_ITEM_VERSION = 3465;
+    private static final int PRE_26_2_ITEM_VERSION = 4189;
+
+    private static final com.mojang.serialization.MapCodec<net.minecraft.nbt.CompoundTag> RAW_TAG_CODEC =
+            new com.mojang.serialization.MapCodec<>() {
+                @Override
+                public <T> java.util.stream.Stream<T> keys(com.mojang.serialization.DynamicOps<T> ops) {
+                    return java.util.stream.Stream.empty();
+                }
+                @Override
+                public <T> com.mojang.serialization.DataResult<net.minecraft.nbt.CompoundTag> decode(
+                        com.mojang.serialization.DynamicOps<T> ops, com.mojang.serialization.MapLike<T> map) {
+                    return net.minecraft.nbt.CompoundTag.CODEC.parse(ops, ops.createMap(map.entries()));
+                }
+                @Override
+                public <T> com.mojang.serialization.RecordBuilder<T> encode(
+                        net.minecraft.nbt.CompoundTag value, com.mojang.serialization.DynamicOps<T> ops,
+                        com.mojang.serialization.RecordBuilder<T> prefix) {
+                    return prefix;
+                }
+            };
+
+    public static boolean isLegacyStack(ValueInput input) {
+        return detectLegacyStackVersion(input) > 0;
+    }
+
+    private static int currentDataVersion() {
+        return net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
+    }
+
+    private static int detectLegacyStackVersion(ValueInput input) {
+        int dv = input.getIntOr("DataVersion", 0);
+        if (dv > 0 && dv >= currentDataVersion()) {
+            return 0;
         }
-        // Custom block entity IDs are not in vanilla's schema: update legacy stacks explicitly.
-        net.minecraft.nbt.CompoundTag legacy = new net.minecraft.nbt.CompoundTag();
-        legacy.putString("id", input.getStringOr("id", "minecraft:air"));
-        legacy.putByte("Count", input.getByteOr("Count", (byte) 0));
-        input.read("tag", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(tag -> legacy.put("tag", tag));
+        if (input.getInt("Count").isPresent()) {
+            return PRE_COMPONENT_ITEM_VERSION;
+        }
+        if ("minecraft:chain".equals(input.getStringOr("id", ""))) {
+            return PRE_26_2_ITEM_VERSION;
+        }
+        var components = input.child("components");
+        if (components.isPresent()) {
+            ValueInput c = components.get();
+            if (c.child("minecraft:enchantments").flatMap(e -> e.child("levels")).isPresent()
+                    || c.child("minecraft:stored_enchantments").flatMap(e -> e.child("levels")).isPresent()
+                    || c.child("minecraft:dyed_color").isPresent()
+                    || c.getString("minecraft:custom_name").filter(ValueInputData::looksLikeJson).isPresent()
+                    || c.getString("minecraft:item_name").filter(ValueInputData::looksLikeJson).isPresent()) {
+                return PRE_26_2_ITEM_VERSION;
+            }
+        }
+        return 0;
+    }
+
+    static int detectLegacyStackVersion(net.minecraft.nbt.CompoundTag raw) {
+        if (raw == null || raw.isEmpty()) {
+            return 0;
+        }
+        int dv = raw.getIntOr("DataVersion", 0);
+        if (dv > 0 && dv >= currentDataVersion()) {
+            return 0;
+        }
+        if (raw.contains("Count")) {
+            return PRE_COMPONENT_ITEM_VERSION;
+        }
+        if ("minecraft:chain".equals(raw.getStringOr("id", ""))) {
+            return PRE_26_2_ITEM_VERSION;
+        }
+        var components = raw.getCompound("components");
+        if (components.isPresent()) {
+            net.minecraft.nbt.CompoundTag c = components.get();
+            if (c.getCompound("minecraft:enchantments").map(e -> e.contains("levels")).orElse(false)
+                    || c.getCompound("minecraft:stored_enchantments").map(e -> e.contains("levels")).orElse(false)
+                    || c.getCompound("minecraft:dyed_color").isPresent()
+                    || (c.get("minecraft:custom_name") instanceof net.minecraft.nbt.StringTag s1 && looksLikeJson(s1.value()))
+                    || (c.get("minecraft:item_name") instanceof net.minecraft.nbt.StringTag s2 && looksLikeJson(s2.value()))) {
+                return PRE_26_2_ITEM_VERSION;
+            }
+        }
+        return 0;
+    }
+
+    static net.minecraft.nbt.CompoundTag upgradeStackTag(net.minecraft.nbt.CompoundTag raw, int currentVersion) {
+        int fromVersion = detectLegacyStackVersion(raw);
+        if (fromVersion <= 0 || fromVersion >= currentVersion) {
+            return raw;
+        }
         var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
                 net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                3465, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
+                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, raw.copy()),
+                fromVersion, currentVersion);
+        return fixed.getValue() instanceof net.minecraft.nbt.CompoundTag upgraded ? upgraded : raw;
+    }
+
+    private static boolean looksLikeJson(String value) {
+        if (value == null) return false;
+        String trimmed = value.trim();
+        return trimmed.length() >= 2
+                && ((trimmed.charAt(0) == '{' && trimmed.charAt(trimmed.length() - 1) == '}')
+                || (trimmed.charAt(0) == '[' && trimmed.charAt(trimmed.length() - 1) == ']')
+                || (trimmed.charAt(0) == '"' && trimmed.charAt(trimmed.length() - 1) == '"'));
+    }
+
+    public static ItemStack readSavedItem(ValueInput input) {
+        int fromVersion = detectLegacyStackVersion(input);
+        if (fromVersion <= 0) {
+            return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+        }
+        net.minecraft.nbt.CompoundTag raw;
+        if (fromVersion == PRE_COMPONENT_ITEM_VERSION) {
+            // Custom block entity IDs are not in vanilla's schema: update legacy stacks explicitly.
+            raw = new net.minecraft.nbt.CompoundTag();
+            raw.putString("id", input.getStringOr("id", "minecraft:air"));
+            raw.putByte("Count", input.getByteOr("Count", (byte) 0));
+            input.read("tag", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(tag -> raw.put("tag", tag));
+        } else {
+            raw = input.read(RAW_TAG_CODEC).orElse(null);
+            if (raw == null) {
+                return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+            }
+        }
+        net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(raw, currentDataVersion());
         return ItemStack.CODEC.parse(input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
-                fixed.getValue()).result().orElse(ItemStack.EMPTY);
+                upgraded).result().orElse(ItemStack.EMPTY);
     }
 
     @Override
@@ -99,10 +209,10 @@ public class ValueInputData implements IBlockEntityReadData {
         return readItemChild(input, key);
     }
 
-    /** Reads a stack stored under {@code key}, running pre-1.20.5 {id, Count, tag} stacks through the item data fixer. */
+    /** Reads a stack stored under {@code key}, upgrading legacy pre-1.20.5 and pre-26.2 stacks through the item data fixer. */
     private static ItemStack readItemChild(ValueInput parent, String key) {
         var child = parent.child(key);
-        if (child.isPresent() && child.get().getInt("Count").isPresent()) {
+        if (child.isPresent() && isLegacyStack(child.get())) {
             return readSavedItem(child.get());
         }
         return parent.read(key, ItemStack.CODEC).orElse(ItemStack.EMPTY);

@@ -1442,6 +1442,11 @@ public class BlockFactory implements IBlockFactory {
                 protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
                     return getAnalogOutput(state, level, pos);
                 }
+                @Override
+                protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+                    onBlockRemoved(level, pos, state);
+                    super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+                }
             };
         } else if (def.isStar()) {
             props.lightLevel(state -> state.getValue(StarBlock.LIT) ? 15 : 0);
@@ -2380,7 +2385,8 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 public int getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-                    return state.getMapColor(level, pos).col;
+                    int rgb = state.getMapColor(level, pos).col & 0x00FFFFFF;
+                    return 0xFF000000 | (rgb == 0xFFFFFF ? 0xF9FFFE : rgb);
                 }
             };
         } else if (def.isSilkTouchOnlyPane()) {
@@ -2394,7 +2400,8 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 public int getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-                    return state.getMapColor(level, pos).col;
+                    int rgb = state.getMapColor(level, pos).col & 0x00FFFFFF;
+                    return 0xFF000000 | (rgb == 0xFFFFFF ? 0xF9FFFE : rgb);
                 }
             };
         } else if (def.isResinClump()) {

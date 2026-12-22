@@ -89,7 +89,8 @@ public final class ForgeGameplayEvents {
             return StrawBedHandler.shouldCancelSpawn(event.getEntity(), spawnPos);
         });
         EntityMobGriefingEvent.BUS.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity != null && ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setResult(net.minecraftforge.common.util.Result.DENY);
             }
         });

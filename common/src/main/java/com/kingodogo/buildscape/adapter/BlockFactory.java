@@ -1437,6 +1437,11 @@ public class BlockFactory implements IBlockFactory {
                 protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
                     return getAnalogOutput(state, level, pos);
                 }
+                @Override
+                protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+                    onBlockRemoved(level, pos, state);
+                    super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+                }
             };
         } else if (def.isStar()) {
             props.lightLevel(state -> state.getValue(StarBlock.LIT) ? 15 : 0);

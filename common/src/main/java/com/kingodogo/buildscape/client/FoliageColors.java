@@ -63,9 +63,8 @@ public final class FoliageColors {
         return new BlockTintSource() {
             public int color(BlockState state) { return 0xff7fa832; }
             public int colorInWorld(BlockState state, BlockAndTintGetter view, BlockPos pos) {
-                var level = net.minecraft.client.Minecraft.getInstance().level;
-                return level == null || view == null || pos == null ? color(state)
-                        : 0xff000000 | level.getBiome(pos).value().getGrassColor(pos.getX(), pos.getZ());
+                return view == null || pos == null ? color(state)
+                        : 0xff000000 | BiomeColors.getAverageGrassColor(view, pos);
             }
         };
     }

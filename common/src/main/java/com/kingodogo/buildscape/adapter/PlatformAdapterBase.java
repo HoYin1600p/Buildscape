@@ -959,7 +959,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void renderItemFixed(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int combinedLight, int combinedOverlay, Object model) {
         if (bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource mbs && model instanceof net.minecraft.client.resources.model.BakedModel bm) {
             net.minecraft.client.Minecraft.getInstance().getItemRenderer().render(
-                    stack, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, stack.hasFoil(), poseStack, mbs, combinedLight, combinedOverlay, bm);
+                    stack, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, combinedLight, combinedOverlay, bm);
         }
     }
 
@@ -3230,19 +3230,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                     long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
                     h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
                     h1 = h1 ^ (h1 >>> 16);
-                    float randomAngle = (float) (Math.abs(h1 % 360));
+                    float randomAngle = (float) Math.floorMod(h1, 360L);
 
                     long seedX = seed + 17L;
                     long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
                     hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
                     hx = hx ^ (hx >>> 16);
-                    float offsetX = (((hx % 100) - 50) / 50.0F) * 0.025F;
+                    float offsetX = ((Math.floorMod(hx, 100L) - 50) / 50.0F) * 0.025F;
 
                     long seedZ = seed + 34L;
                     long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
                     hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
                     hz = hz ^ (hz >>> 16);
-                    float offsetZ = (((hz % 100) - 50) / 50.0F) * 0.025F;
+                    float offsetZ = ((Math.floorMod(hz, 100L) - 50) / 50.0F) * 0.025F;
 
                     float currentY = startY + (i * yStep);
 

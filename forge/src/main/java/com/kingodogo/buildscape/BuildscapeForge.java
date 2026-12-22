@@ -9,6 +9,7 @@ import com.kingodogo.buildscape.registry.ForgeRegistryAdapter;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -40,6 +41,7 @@ public final class BuildscapeForge {
         modBus.addListener(BuildscapeForge::commonSetup);
         modBus.addListener(BuildscapeForge::registerAttributes);
         MinecraftForge.EVENT_BUS.addListener(BuildscapeForge::addReloadListeners);
+        MinecraftForge.EVENT_BUS.addListener(BuildscapeForge::serverAboutToStart);
         MinecraftForge.EVENT_BUS.addListener(BuildscapeForge::serverStarted);
         MinecraftForge.EVENT_BUS.addListener(BuildscapeForge::serverStopped);
         ForgeGameplayEvents.register();
@@ -64,6 +66,10 @@ public final class BuildscapeForge {
     private static void addReloadListeners(AddReloadListenerEvent event) {
         event.addListener(Services.PLATFORM.createRecipeReloadListener(
                 BuildScapeRecipeLoader.forReload(event.getServerResources().getRecipeManager())));
+    }
+
+    private static void serverAboutToStart(ServerAboutToStartEvent event) {
+        com.kingodogo.buildscape.adapter.PacketFactory.setServer(event.getServer());
     }
 
     private static void serverStarted(ServerStartedEvent event) {

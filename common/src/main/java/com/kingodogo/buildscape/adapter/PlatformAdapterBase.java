@@ -347,7 +347,35 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public Block getBlock(CommonId id) {
         if (id == null) return null;
         Identifier rl = Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
+        if (!BuiltInRegistries.BLOCK.containsKey(rl)) {
+            Block replaced = removedBlockReplacement(id);
+            if (replaced != null) return replaced;
+        }
         return BuiltInRegistries.BLOCK.getValue(rl);
+    }
+
+    private static java.util.Map<String, String> blockReplacements;
+
+    private static synchronized Block removedBlockReplacement(CommonId id) {
+        if (blockReplacements == null) {
+            var map = new java.util.HashMap<String, String>();
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft263")) {
+                if (alias.block()) map.put(alias.source(), alias.target());
+            }
+            blockReplacements = map;
+        }
+        String target = blockReplacements.get(id.toString());
+        if (target == null) {
+            String counterpart = switch (id.getNamespace()) {
+                case "buildscape" -> "minecraft";
+                case "minecraft" -> "buildscape";
+                default -> null;
+            };
+            if (counterpart == null) return null;
+            target = counterpart + ":" + id.getPath();
+        }
+        Identifier replacement = Identifier.parse(target);
+        return BuiltInRegistries.BLOCK.containsKey(replacement) ? BuiltInRegistries.BLOCK.getValue(replacement) : null;
     }
 
     @Override
@@ -2730,22 +2758,25 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public boolean hasPermission(Player player, int permissionLevel) {
         if (player instanceof ServerPlayer serverPlayer) {
-            net.minecraft.server.permissions.PermissionSet set = serverPlayer.permissions();
-            if (set instanceof net.minecraft.server.permissions.LevelBasedPermissionSet lbps) {
-                return lbps.level().isEqualOrHigherThan(net.minecraft.server.permissions.PermissionLevel.byId(permissionLevel));
-            }
-            return permissionLevel <= 0;
+            return hasPermissionLevel(serverPlayer.permissions(), permissionLevel);
         }
         return false;
     }
 
     @Override
     public boolean hasCommandPermission(net.minecraft.commands.CommandSourceStack source, int level) {
-        net.minecraft.server.permissions.PermissionSet set = source.permissions();
+        return hasPermissionLevel(source.permissions(), level);
+    }
+
+    private static boolean hasPermissionLevel(net.minecraft.server.permissions.PermissionSet set, int level) {
+        if (level <= 0) return true;
+        if (set == null) return false;
+        if (set == net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS) return true;
         if (set instanceof net.minecraft.server.permissions.LevelBasedPermissionSet lbps) {
             return lbps.level().isEqualOrHigherThan(net.minecraft.server.permissions.PermissionLevel.byId(level));
         }
-        return level <= 0;
+        return set.hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(
+                net.minecraft.server.permissions.PermissionLevel.byId(level)));
     }
 
     @Override
@@ -2759,7 +2790,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     @SuppressWarnings("unchecked")
     public void updateGameRule(Player player, String ruleName, boolean value) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !hasPermission(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
         net.minecraft.server.MinecraftServer server = serverPlayer.level().getServer();
@@ -4207,6 +4238,36 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             return;
         }
         com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.renderHudScaledItem(graphics, stack, x, y, scale);
+    }
+
+    @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        net.minecraft.world.item.component.BlockItemStateProperties props =
+                stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props == null) return null;
+        return props.get(com.kingodogo.buildscape.block.StarBlock.SHAPE);
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        net.minecraft.world.item.component.BlockItemStateProperties props =
+                stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                        net.minecraft.world.item.component.BlockItemStateProperties.EMPTY);
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
+    }
+
+    @Override
+    public boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) {
+        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ShelfBlock)) {
+            return false;
+        }
+        return state.hasProperty(net.minecraft.world.level.block.ShelfBlock.POWERED)
+                && state.getValue(net.minecraft.world.level.block.ShelfBlock.POWERED)
+                && state.hasProperty(net.minecraft.world.level.block.ShelfBlock.SIDE_CHAIN_PART)
+                && state.getValue(net.minecraft.world.level.block.ShelfBlock.SIDE_CHAIN_PART).isConnected();
     }
 
 }

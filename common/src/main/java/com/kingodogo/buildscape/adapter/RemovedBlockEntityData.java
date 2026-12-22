@@ -205,32 +205,44 @@ public final class RemovedBlockEntityData {
     /** Pre-1.20.5 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
     private static UpgradedStack upgradeItemStack(CompoundTag stackTag) {
         CompoundTag copy = stackTag.copy();
-        if (!copy.contains("Count") || copy.contains("count")) return new UpgradedStack(copy, 0);
-        CompoundTag legacy = copy.copy();
-        legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
-        legacy.putByte("Count", copy.getByteOr("Count", (byte) 0));
-        legacy.remove("RealCount");
-        legacy.remove("Slot");
-        Tag fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, legacy),
-                3465, SharedConstants.getCurrentVersion().dataVersion().version()).getValue();
-        if (!(fixed instanceof CompoundTag upgraded)) return new UpgradedStack(copy, 0);
-        for (String key : copy.keySet()) {
-            if (!STANDARD_STACK_KEYS.contains(key) && !upgraded.contains(key)) {
-                Tag extra = copy.get(key);
-                if (extra != null) upgraded.put(key, extra.copy());
+        int realCount = copy.getIntOr("RealCount", 0);
+        CompoundTag upgraded;
+        if (!copy.contains("Count") || copy.contains("count")) {
+            upgraded = copy;
+        } else {
+            CompoundTag legacy = copy.copy();
+            legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
+            legacy.putByte("Count", realCount > 0
+                    ? (byte) Math.min(realCount, 64)
+                    : copy.getByteOr("Count", (byte) 0));
+            legacy.remove("RealCount");
+            legacy.remove("Slot");
+            Tag fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, legacy),
+                    3465, SharedConstants.getCurrentVersion().dataVersion().version()).getValue();
+            if (!(fixed instanceof CompoundTag fixedTag)) {
+                upgraded = copy;
+            } else {
+                upgraded = fixedTag;
+                for (String key : copy.keySet()) {
+                    if (!STANDARD_STACK_KEYS.contains(key) && !upgraded.contains(key)) {
+                        Tag extra = copy.get(key);
+                        if (extra != null) upgraded.put(key, extra.copy());
+                    }
+                }
+                // Slot belongs to the container, not to the item stack schema.
+                Tag slot = copy.get("Slot");
+                if (slot != null) upgraded.put("Slot", slot);
             }
         }
-        // RealCount is authoritative when the byte Count overflowed; vanilla stacks stop at 99.
-        int realCount = copy.getIntOr("RealCount", 0);
+        int effectiveCount = Math.max(realCount, upgraded.getIntOr("count", 0));
         int overflow = 0;
-        if (realCount > 0) {
-            int clamped = Math.min(realCount, MAX_VANILLA_STACK_COUNT);
-            upgraded.putInt("count", clamped);
-            overflow = realCount - clamped;
+        if (effectiveCount > MAX_VANILLA_STACK_COUNT) {
+            upgraded.putInt("count", MAX_VANILLA_STACK_COUNT);
+            overflow = effectiveCount - MAX_VANILLA_STACK_COUNT;
+        } else if (realCount > 0) {
+            upgraded.putInt("count", effectiveCount);
         }
-        // Slot belongs to the container, not to the item stack schema.
-        Tag slot = copy.get("Slot");
-        if (slot != null) upgraded.put("Slot", slot);
+        upgraded.remove("RealCount");
         return new UpgradedStack(upgraded, overflow);
     }
 

@@ -1,0 +1,112 @@
+{
+  "values": {
+    "buildscape:red_rose_vines": {
+      "chance": 0.5
+    },
+    "buildscape:black_rose_vines": {
+      "chance": 0.5
+    },
+    "buildscape:blue_rose_vines": {
+      "chance": 0.5
+    },
+    "buildscape:white_rose_vines": {
+      "chance": 0.5
+    },
+    "buildscape:frost_rose": {
+      "chance": 0.65
+    },
+    "buildscape:red_monets": {
+      "chance": 0.65
+    },
+    "buildscape:blue_monets": {
+      "chance": 0.65
+    },
+    "buildscape:purple_monets": {
+      "chance": 0.65
+    },
+    "buildscape:light_blue_monets": {
+      "chance": 0.65
+    },
+    "buildscape:pink_monets": {
+      "chance": 0.65
+    },
+    "buildscape:yellow_monets": {
+      "chance": 0.65
+    },
+    "buildscape:red_petal": {
+      "chance": 0.65
+    },
+    "buildscape:blue_petal": {
+      "chance": 0.65
+    },
+    "buildscape:orange_petal": {
+      "chance": 0.65
+    },
+    "buildscape:purple_petal": {
+      "chance": 0.65
+    },
+    "buildscape:red_spore_blossom": {
+      "chance": 0.65
+    },
+    "buildscape:cyan_spore_blossom": {
+      "chance": 0.65
+    },
+    "buildscape:blue_spore_blossom": {
+      "chance": 0.65
+    },
+    "buildscape:purple_spore_blossom": {
+      "chance": 0.65
+    },
+    "buildscape:orange_spore_blossom": {
+      "chance": 0.65
+    },
+    "buildscape:snowy_short_grass": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_tall_grass": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_fern": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_large_fern": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_bush": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_oak_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_spruce_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_birch_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_jungle_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_acacia_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_dark_oak_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_mangrove_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_azalea_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:snowy_flowering_azalea_leaves": {
+      "chance": 0.3
+    },
+    "buildscape:brown_mushroom_shelves": {
+      "chance": 0.65
+    },
+    "buildscape:red_mushroom_shelves": {
+      "chance": 0.65
+    }
+  }
+}

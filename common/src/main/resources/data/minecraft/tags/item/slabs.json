@@ -479,6 +479,1114 @@
     "buildscape:packed_ice_tiles_vertical_slab",
     "buildscape:polished_blue_ice_vertical_slab",
     "buildscape:blue_ice_bricks_vertical_slab",
-    "buildscape:blue_ice_tiles_vertical_slab"
+    "buildscape:blue_ice_tiles_vertical_slab",
+    {
+      "id": "buildscape:bamboo_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bedrock_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bit_exposed_copper_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bit_exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bit_oxidized_copper_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bit_oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bit_weathered_copper_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:bit_weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:calcite_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:dirt_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:end_stone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:hay_bale_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:jungle_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:moss_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mossy_calcite_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mud_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mycelium_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:oak_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:obsidian_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_moss_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:packed_mud_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_terracotta_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:podzol_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_basalt_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_log_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pressed_cardboard_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_bamboo_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_black_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_blue_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_candy_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_citruscandy_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_cottoncandy_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_factory_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_lime_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_mintcandy_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_pink_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_red_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_white_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:caution_yellow_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cherry_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_black_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_blue_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_brown_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_cyan_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_gray_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_green_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_light_blue_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_light_gray_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_lime_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_magenta_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_orange_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_pink_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_purple_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_red_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_white_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:factory_yellow_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:framed_caution_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:jungle_log_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_factory_mesh_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_factory_mesh_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:mangrove_log_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:oak_log_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_factory_mesh_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:oxidized_slit_copper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pale_moss_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pale_oak_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_layered_wool_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_black_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_blue_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_brown_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_cyan_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_gray_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_green_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_light_blue_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_light_gray_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_lime_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_magenta_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_orange_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_pink_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_purple_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_red_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_white_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:polished_yellow_concrete_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:poplar_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_flaming_cut_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_flaming_polished_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_flaming_pressed_steel_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_flaming_steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:resin_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:resin_brick_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:steel_block_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_ashpen_log_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_ashpen_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_cherry_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:stripped_pale_oak_wood_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_wallpaper_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_glazed_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_mosaic_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_stained_brick_tiles_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_stained_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_stained_glass_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_wallpaper_slab",
+      "required": false
+    }
   ]
 }

@@ -417,7 +417,8 @@ public final class RecipeFactory {
                 }
                 tag.put("Items", items);
             }
-            stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+            if (tag.isEmpty() || (tag.size() == 1 && tag.contains("id"))) stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+            else stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
         }
     }
 
@@ -535,8 +536,9 @@ public final class RecipeFactory {
         try {
             if (s.startsWith("{") || s.startsWith("[")) {
                 com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(s);
-                if (!resolveIngredientItems(json)) return Ingredient.EMPTY;
-                return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).result().orElse(Ingredient.EMPTY);
+                com.google.gson.JsonElement resolved = resolveIngredientItems(json);
+                if (resolved == null) return Ingredient.EMPTY;
+                return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, resolved).result().orElse(Ingredient.EMPTY);
             } else if (s.startsWith("#")) {
                 return Services.PLATFORM.createTagIngredient(com.kingodogo.buildscape.util.CommonId.parse(s.substring(1)));
             } else if (s.contains(":")) {
@@ -549,35 +551,60 @@ public final class RecipeFactory {
         return Ingredient.EMPTY;
     }
 
-    private static boolean resolveIngredientItems(com.google.gson.JsonElement json) {
-        if (json.isJsonArray()) {
-            com.google.gson.JsonArray array = json.getAsJsonArray();
-            for (int i = array.size() - 1; i >= 0; i--) {
-                if (!resolveIngredientItems(array.get(i))) {
-                    array.remove(i);
-                }
-            }
-            return array.size() > 0;
-        } else if (json.isJsonObject()) {
+    /** Drops unresolved alternatives; null when nothing that satisfies the ingredient is left. */
+    private static com.google.gson.JsonElement resolveIngredientItems(com.google.gson.JsonElement json) {
+        if (json.isJsonArray()) return resolveIngredientArray(json.getAsJsonArray(), false);
+        if (json.isJsonObject()) {
             com.google.gson.JsonObject object = json.getAsJsonObject();
             if (object.has("item") && object.get("item").isJsonPrimitive()
                     && object.get("item").getAsJsonPrimitive().isString()) {
                 net.minecraft.world.item.Item item = Services.PLATFORM.getItem(
                         com.kingodogo.buildscape.util.CommonId.parse(object.get("item").getAsString()));
-                if (item != null && item != net.minecraft.world.item.Items.AIR) {
-                    object.addProperty("item", Services.PLATFORM.getItemId(item).toString());
-                } else {
-                    return false;
-                }
+                if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
+                object.addProperty("item", Services.PLATFORM.getItemId(item).toString());
             }
-            for (var entry : object.entrySet()) {
-                if ((entry.getValue().isJsonArray() || entry.getValue().isJsonObject())
-                        && !resolveIngredientItems(entry.getValue())) {
-                    return false;
+            boolean intersection = isIntersection(object);
+            // Only compound-ingredient keys: NBT and component payloads may use "item" for their own data.
+            for (String nestedKey : java.util.List.of("children", "values", "ingredient", "ingredients", "base", "subtracted", "first", "second", "value")) {
+                com.google.gson.JsonElement nested = object.get(nestedKey);
+                if (nested == null || !(nested.isJsonArray() || nested.isJsonObject())) continue;
+                com.google.gson.JsonElement resolved = intersection && nested.isJsonArray()
+                        ? resolveIngredientArray(nested.getAsJsonArray(), true)
+                        : resolveIngredientItems(nested);
+                if (resolved == null) {
+                    // Subtracting something that does not exist leaves the base as it is.
+                    return nestedKey.equals("subtracted") ? object.get("base") : null;
                 }
+                object.add(nestedKey, resolved);
             }
         }
-        return true;
+        return json;
+    }
+
+    private static com.google.gson.JsonArray resolveIngredientArray(com.google.gson.JsonArray array, boolean requireAll) {
+        com.google.gson.JsonArray kept = new com.google.gson.JsonArray();
+        for (com.google.gson.JsonElement child : array) {
+            com.google.gson.JsonElement resolved = resolveIngredientItems(child);
+            if (resolved == null) {
+                if (requireAll) return null;
+            } else if (!requireAll && resolved.isJsonArray()) {
+                kept.addAll(resolved.getAsJsonArray());
+            } else {
+                kept.add(resolved);
+            }
+        }
+        return kept.size() > 0 ? kept : null;
+    }
+
+    private static boolean isIntersection(com.google.gson.JsonObject object) {
+        for (String typeKey : java.util.List.of("type", "fabric:type")) {
+            com.google.gson.JsonElement type = object.get(typeKey);
+            if (type != null && type.isJsonPrimitive()
+                    && (type.getAsString().endsWith(":intersection") || type.getAsString().equals("fabric:all"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {

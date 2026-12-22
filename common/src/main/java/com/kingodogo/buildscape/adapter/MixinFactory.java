@@ -106,7 +106,8 @@ public class MixinFactory implements IMixinFactory {
         int totalInputCount = inputStack.getCount();
         List<Integer> playerInvSlots = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        // Main inventory only; armour and offhand slots are never consumed.
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && Services.PLATFORM.isSameItemSameComponents(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();
@@ -355,22 +356,25 @@ public class MixinFactory implements IMixinFactory {
                 : new net.minecraft.nbt.ListTag();
         while (filters.size() < 27) filters.add(net.minecraft.nbt.StringTag.valueOf(""));
 
+        boolean migrated = false;
         if (tag.contains("Items", 9)) {
             net.minecraft.nbt.ListTag items = tag.getList("Items", 10);
             for (int i = items.size() - 1; i >= 0; i--) {
                 net.minecraft.nbt.CompoundTag item = items.getCompound(i);
                 int slot = item.getByte("Slot") & 255;
-                if (slot >= 27 || !item.contains("tag", 10)
-                        || !item.getCompound("tag").getBoolean("ghost")) continue;
+                // Upgraded worlds move the legacy "tag" into the custom_data component.
+                if (slot >= 27 || !(item.getCompound("tag").getBoolean("ghost")
+                        || item.getCompound("components").getCompound("minecraft:custom_data").getBoolean("ghost"))) continue;
 
                 if (filters.getString(slot).isEmpty()) {
                     filters.set(slot, net.minecraft.nbt.StringTag.valueOf(item.getString("id")));
                 }
                 items.remove(i);
+                migrated = true;
             }
             tag.put("Items", items);
         }
-        tag.put("GhostFilters", filters);
+        if (migrated || tag.contains("GhostFilters", 9)) tag.put("GhostFilters", filters);
     }
 
     @Override

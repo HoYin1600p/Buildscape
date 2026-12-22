@@ -29,19 +29,14 @@ public final class BiomeTintData extends SavedData {
     private static final SavedDataType<BiomeTintData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("buildscape", "biome_tints"), BiomeTintData::new, CODEC, null);
     private final BiomeTintStore store = new BiomeTintStore();
-    private boolean legacyChecked;
+    private boolean legacyImported;
 
     public static BiomeTintData get(ServerLevel level) {
         var storage = level.getDataStorage();
         Path worldRoot = level.getServer().getWorldPath(LevelResource.ROOT);
         BiomeTintData existing = storage.get(TYPE);
         if (existing != null) {
-            if (!existing.legacyChecked) {
-                existing.legacyChecked = true;
-                if (mergeLegacyFiles(existing, legacyPaths(level.dimension(), worldRoot))) {
-                    existing.setDirty();
-                }
-            }
+            existing.importLegacyIfNeeded(legacyPaths(level.dimension(), worldRoot));
             return existing;
         }
 
@@ -51,12 +46,23 @@ public final class BiomeTintData extends SavedData {
             throw new IllegalStateException("Unable to load existing biome tint data: " + modern);
         }
         BiomeTintData data = new BiomeTintData();
-        data.legacyChecked = true;
-        if (mergeLegacyFiles(data, legacyPaths(level.dimension(), worldRoot))) {
-            data.setDirty();
-        }
+        data.importLegacyIfNeeded(legacyPaths(level.dimension(), worldRoot));
         storage.set(TYPE, data);
         return data;
+    }
+
+    boolean importLegacyIfNeeded(java.util.List<Path> paths) {
+        if (legacyImported) {
+            return false;
+        }
+        boolean merged = mergeLegacyFiles(this, paths);
+        legacyImported = true;
+        setDirty();
+        return merged;
+    }
+
+    boolean isLegacyImported() {
+        return legacyImported;
     }
 
     static java.util.List<Path> legacyPaths(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
@@ -127,6 +133,7 @@ public final class BiomeTintData extends SavedData {
 
     private static BiomeTintData decode(Dynamic<?> root) {
         BiomeTintData data = new BiomeTintData();
+        data.legacyImported = root.get("legacyImported").asBoolean(false);
         root.get("Chunks").asStreamOpt().result().ifPresent(chunks -> chunks.forEach(chunk -> {
             long key = chunk.get("Chunk").asLong(0);
             Map<Integer, CommonId> columns = new HashMap<>();
@@ -157,11 +164,24 @@ public final class BiomeTintData extends SavedData {
             chunks.add(chunk);
         });
         tag.put("Chunks", chunks);
+        tag.putBoolean("legacyImported", legacyImported);
         return tag;
     }
 
     public boolean putColumn(int x, int z, CommonId biome) {
         if (!store.putColumn(x, z, biome)) return false;
+        setDirty();
+        return true;
+    }
+
+    public boolean removeColumn(int x, int z) {
+        long chunkKey = BiomeTintStore.chunkKey(x >> 4, z >> 4);
+        Map<Integer, CommonId> current = store.getChunk(chunkKey);
+        int index = BiomeTintStore.columnIndex(x, z);
+        if (!current.containsKey(index)) return false;
+        Map<Integer, CommonId> updated = new HashMap<>(current);
+        updated.remove(index);
+        store.restoreChunk(chunkKey, updated);
         setDirty();
         return true;
     }

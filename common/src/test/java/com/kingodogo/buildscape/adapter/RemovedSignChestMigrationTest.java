@@ -86,6 +86,37 @@ class RemovedSignChestMigrationTest {
         assertEquals("Plain Chest", convertedPlain.getStringOr("CustomName", ""));
     }
 
+    @Test
+    void preservesModernJsonShapedSignAndChestTextWhenDataVersionIsCurrent() {
+        int current = net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
+        String literal = "{\"text\":\"literal\"}";
+
+        CompoundTag modernSign = base("buildscape:mangrove_sign_block_entity");
+        modernSign.putInt("DataVersion", current);
+        CompoundTag front = new CompoundTag();
+        ListTag messages = new ListTag();
+        messages.add(StringTag.valueOf(literal));
+        messages.add(StringTag.valueOf("[\"a\"]"));
+        messages.add(StringTag.valueOf("\"quoted\""));
+        messages.add(StringTag.valueOf(""));
+        front.put("messages", messages);
+        front.putString("color", "black");
+        front.putBoolean("has_glowing_text", false);
+        modernSign.put("front_text", front);
+
+        CompoundTag convertedSign = RemovedBlockEntityData.convertSign(modernSign, "minecraft:sign");
+        ListTag convertedMessages = convertedSign.getCompound("front_text").orElseThrow().getListOrEmpty("messages");
+        assertEquals(literal, ((StringTag) convertedMessages.get(0)).value());
+        assertEquals("[\"a\"]", ((StringTag) convertedMessages.get(1)).value());
+        assertEquals("\"quoted\"", ((StringTag) convertedMessages.get(2)).value());
+
+        CompoundTag modernChest = base("buildscape:copper_chest");
+        modernChest.putInt("DataVersion", current);
+        modernChest.putString("CustomName", literal);
+        CompoundTag convertedChest = RemovedBlockEntityData.convertChest(modernChest, "minecraft:chest");
+        assertEquals(literal, convertedChest.getStringOr("CustomName", ""));
+    }
+
     private static CompoundTag base(String id) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", id);

@@ -11,9 +11,17 @@ import java.util.List;
 import java.util.UUID;
 public class ValueOutputData implements IBlockEntityWriteData {
     private final ValueOutput output;
+    private boolean dataVersionWritten;
 
     public ValueOutputData(ValueOutput output) {
         this.output = output;
+    }
+
+    private void stampDataVersion() {
+        if (!dataVersionWritten) {
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
+            dataVersionWritten = true;
+        }
     }
 
     @Override public void putDouble(String key, double value) { output.putDouble(key, value); }
@@ -24,6 +32,7 @@ public class ValueOutputData implements IBlockEntityWriteData {
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack item = items.get(slot);
             if (item != null && !item.isEmpty()) {
+                stampDataVersion();
                 var child = list.addChild();
                 child.putByte("Slot", (byte) slot);
                 child.store(ItemStack.MAP_CODEC, item);
@@ -78,6 +87,7 @@ public class ValueOutputData implements IBlockEntityWriteData {
     @Override
     public void putItem(String key, ItemStack item) {
         if (item != null && !item.isEmpty()) {
+            stampDataVersion();
             output.store(key, ItemStack.CODEC, item);
         }
     }
@@ -88,6 +98,7 @@ public class ValueOutputData implements IBlockEntityWriteData {
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack stack = items.get(slot);
             if (stack != null && !stack.isEmpty()) {
+                stampDataVersion();
                 ValueOutput child = list.addChild();
                 child.putInt("Slot", slot);
                 child.store("Item", ItemStack.CODEC, stack);

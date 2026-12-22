@@ -13,9 +13,16 @@ import java.util.Optional;
 import java.util.UUID;
 public class ValueInputData implements IBlockEntityReadData {
     private final ValueInput input;
+    private final int rootDataVersion;
 
     public ValueInputData(ValueInput input) {
+        this(input, 0);
+    }
+
+    public ValueInputData(ValueInput input, int fallbackDataVersion) {
         this.input = input;
+        int dv = input.getIntOr("DataVersion", 0);
+        this.rootDataVersion = dv > 0 ? dv : fallbackDataVersion;
     }
 
     @Override public Optional<Double> getDouble(String key) { return input.read(key, com.mojang.serialization.Codec.DOUBLE); }
@@ -24,7 +31,7 @@ public class ValueInputData implements IBlockEntityReadData {
     @Override public Optional<Boolean> getBoolean(String key) { return input.read(key, com.mojang.serialization.Codec.BOOL); }
 
     @Override public ItemStack getSavedItemOrEmpty(String key) {
-        return input.child(key).map(ValueInputData::readSavedItem).orElse(ItemStack.EMPTY);
+        return input.child(key).map(child -> readSavedItem(child, rootDataVersion)).orElse(ItemStack.EMPTY);
     }
 
     @Override public List<ItemStack> getSavedItemListOrEmpty(String key, int size) {
@@ -32,12 +39,13 @@ public class ValueInputData implements IBlockEntityReadData {
         for (int i = 0; i < size; i++) items.add(ItemStack.EMPTY);
         for (ValueInput child : input.childrenListOrEmpty(key)) {
             int slot = child.getByteOr("Slot", (byte) -1) & 255;
-            if (slot < size) items.set(slot, readSavedItem(child));
+            if (slot < size) items.set(slot, readSavedItem(child, rootDataVersion));
         }
         return items;
     }
 
     private static final int PRE_COMPONENT_ITEM_VERSION = 3465;
+    private static final int FIRST_COMPONENT_ITEM_VERSION = 3837;
     private static final int PRE_26_2_ITEM_VERSION = 4189;
     private static final int MAX_NESTED_STACK_DEPTH = 8;
     private static final java.util.Set<String> TEXT_COMPONENT_KEYS = java.util.Set.of(
@@ -65,94 +73,138 @@ public class ValueInputData implements IBlockEntityReadData {
             };
 
     public static boolean isLegacyStack(ValueInput input) {
-        return detectLegacyStackVersion(input) > 0;
+        return isLegacyStack(input, 0);
+    }
+
+    public static boolean isLegacyStack(ValueInput input, int parentDataVersion) {
+        return detectLegacyStackVersion(input, parentDataVersion) > 0;
     }
 
     private static int currentDataVersion() {
         return net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
     }
 
-    private static int detectLegacyStackVersion(ValueInput input) {
-        int dv = input.getIntOr("DataVersion", 0);
-        if (dv > 0 && dv >= currentDataVersion()) {
-            return 0;
-        }
+    private static int resolveEffectiveDataVersion(int tagDv, int parentDataVersion) {
+        return tagDv > 0 ? tagDv : parentDataVersion;
+    }
+
+    private static int detectLegacyStackVersion(ValueInput input, int parentDataVersion) {
+        int effectiveDv = resolveEffectiveDataVersion(input.getIntOr("DataVersion", 0), parentDataVersion);
         if (input.getInt("Count").isPresent()) {
-            return PRE_COMPONENT_ITEM_VERSION;
+            return (effectiveDv > 0 && effectiveDv < FIRST_COMPONENT_ITEM_VERSION)
+                    ? effectiveDv : PRE_COMPONENT_ITEM_VERSION;
         }
-        if ("minecraft:chain".equals(input.getStringOr("id", ""))) {
-            return PRE_26_2_ITEM_VERSION;
+        if ("minecraft:chain".equals(input.getStringOr("id", ""))
+                && (effectiveDv <= 0 || effectiveDv < currentDataVersion())) {
+            return effectiveDv > 0 ? effectiveDv : PRE_26_2_ITEM_VERSION;
         }
         var components = input.child("components");
         if (components.isPresent()) {
             net.minecraft.nbt.CompoundTag tag = components.get().read(RAW_TAG_CODEC).orElse(null);
             if (tag != null) {
-                return detectLegacyComponentsVersion(tag, 0);
+                return detectLegacyComponentsVersion(tag, effectiveDv, 0, true);
             }
         }
         return 0;
     }
 
     static int detectLegacyStackVersion(net.minecraft.nbt.CompoundTag raw) {
-        return detectLegacyStackVersion(raw, 0);
+        return detectLegacyStackVersion(raw, 0, 0);
     }
 
-    private static int detectLegacyStackVersion(net.minecraft.nbt.CompoundTag raw, int depth) {
-        if (raw == null || raw.isEmpty() || depth > MAX_NESTED_STACK_DEPTH) {
+    static int detectLegacyStackVersion(net.minecraft.nbt.CompoundTag raw, int parentDataVersion) {
+        return detectLegacyStackVersion(raw, parentDataVersion, 0);
+    }
+
+    private static int detectOwnLegacyStackVersion(net.minecraft.nbt.CompoundTag raw, int parentDataVersion) {
+        if (raw == null || raw.isEmpty()) {
             return 0;
         }
-        int dv = raw.getIntOr("DataVersion", 0);
-        if (dv > 0 && dv >= currentDataVersion()) {
-            return 0;
-        }
+        int effectiveDv = resolveEffectiveDataVersion(raw.getIntOr("DataVersion", 0), parentDataVersion);
         if (raw.contains("Count")) {
-            return PRE_COMPONENT_ITEM_VERSION;
+            return (effectiveDv > 0 && effectiveDv < FIRST_COMPONENT_ITEM_VERSION)
+                    ? effectiveDv : PRE_COMPONENT_ITEM_VERSION;
         }
-        if ("minecraft:chain".equals(raw.getStringOr("id", ""))) {
-            return PRE_26_2_ITEM_VERSION;
+        if ("minecraft:chain".equals(raw.getStringOr("id", ""))
+                && (effectiveDv <= 0 || effectiveDv < currentDataVersion())) {
+            return effectiveDv > 0 ? effectiveDv : PRE_26_2_ITEM_VERSION;
         }
         var components = raw.getCompound("components");
         if (components.isPresent()) {
-            return detectLegacyComponentsVersion(components.get(), depth);
+            return detectLegacyComponentsVersion(components.get(), effectiveDv, 0, false);
         }
         return 0;
     }
 
-    private static int detectLegacyComponentsVersion(net.minecraft.nbt.CompoundTag c, int depth) {
+    private static int detectLegacyStackVersion(net.minecraft.nbt.CompoundTag raw, int parentDataVersion, int depth) {
+        if (raw == null || raw.isEmpty() || depth > MAX_NESTED_STACK_DEPTH) {
+            return 0;
+        }
+        int effectiveDv = resolveEffectiveDataVersion(raw.getIntOr("DataVersion", 0), parentDataVersion);
+        if (raw.contains("Count")) {
+            return (effectiveDv > 0 && effectiveDv < FIRST_COMPONENT_ITEM_VERSION)
+                    ? effectiveDv : PRE_COMPONENT_ITEM_VERSION;
+        }
+        if ("minecraft:chain".equals(raw.getStringOr("id", ""))
+                && (effectiveDv <= 0 || effectiveDv < currentDataVersion())) {
+            return effectiveDv > 0 ? effectiveDv : PRE_26_2_ITEM_VERSION;
+        }
+        var components = raw.getCompound("components");
+        if (components.isPresent()) {
+            return detectLegacyComponentsVersion(components.get(), effectiveDv, depth, true);
+        }
+        return 0;
+    }
+
+    private static int detectLegacyComponentsVersion(net.minecraft.nbt.CompoundTag c, int effectiveDv,
+            int depth, boolean checkNested) {
         if (c == null || c.isEmpty() || depth > MAX_NESTED_STACK_DEPTH) {
             return 0;
         }
+        int current = currentDataVersion();
+        int structuralVersion = (effectiveDv > 0 && effectiveDv < current)
+                ? Math.min(effectiveDv, PRE_26_2_ITEM_VERSION) : PRE_26_2_ITEM_VERSION;
         if (c.getCompound("minecraft:enchantments").map(e -> e.contains("levels")).orElse(false)
                 || c.getCompound("minecraft:stored_enchantments").map(e -> e.contains("levels")).orElse(false)
                 || c.getCompound("minecraft:dyed_color").isPresent()
-                || c.getCompound("minecraft:attribute_modifiers").isPresent()
-                || (c.get("minecraft:custom_name") instanceof net.minecraft.nbt.StringTag s1 && looksLikeJsonTextComponent(s1.value()))
-                || (c.get("minecraft:item_name") instanceof net.minecraft.nbt.StringTag s2 && looksLikeJsonTextComponent(s2.value()))
-                || hasLegacyLore(c)
-                || hasLegacyWrittenBookContent(c)) {
-            return PRE_26_2_ITEM_VERSION;
+                || c.getCompound("minecraft:attribute_modifiers").isPresent()) {
+            return structuralVersion;
         }
-        if (depth < MAX_NESTED_STACK_DEPTH && (hasLegacyContainerItems(c, depth + 1)
-                || hasLegacyStackList(c, "minecraft:bundle_contents", depth + 1)
-                || hasLegacyStackList(c, "minecraft:charged_projectiles", depth + 1))) {
+        boolean allowTextShape = effectiveDv <= 0 || (effectiveDv < current && effectiveDv <= PRE_26_2_ITEM_VERSION);
+        boolean knownLegacyVersion = effectiveDv > 0 && allowTextShape;
+        if (allowTextShape) {
+            if ((c.get("minecraft:custom_name") instanceof net.minecraft.nbt.StringTag s1
+                        && isLegacyJsonTextComponent(s1.value(), knownLegacyVersion))
+                    || (c.get("minecraft:item_name") instanceof net.minecraft.nbt.StringTag s2
+                        && isLegacyJsonTextComponent(s2.value(), knownLegacyVersion))
+                    || hasLegacyLore(c, knownLegacyVersion)
+                    || hasLegacyWrittenBookContent(c, knownLegacyVersion)) {
+                return knownLegacyVersion ? effectiveDv : PRE_26_2_ITEM_VERSION;
+            }
+        }
+        if (checkNested && depth < MAX_NESTED_STACK_DEPTH
+                && (hasLegacyContainerItems(c, effectiveDv, depth + 1)
+                || hasLegacyStackList(c, "minecraft:bundle_contents", effectiveDv, depth + 1)
+                || hasLegacyStackList(c, "minecraft:charged_projectiles", effectiveDv, depth + 1))) {
             return PRE_26_2_ITEM_VERSION;
         }
         return 0;
     }
 
-    private static boolean hasLegacyLore(net.minecraft.nbt.CompoundTag c) {
+    private static boolean hasLegacyLore(net.minecraft.nbt.CompoundTag c, boolean knownLegacyVersion) {
         if (!(c.get("minecraft:lore") instanceof net.minecraft.nbt.ListTag lore)) {
             return false;
         }
         for (net.minecraft.nbt.Tag entry : lore) {
-            if (entry instanceof net.minecraft.nbt.StringTag s && looksLikeJsonTextComponent(s.value())) {
+            if (entry instanceof net.minecraft.nbt.StringTag s
+                    && isLegacyJsonTextComponent(s.value(), knownLegacyVersion)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean hasLegacyWrittenBookContent(net.minecraft.nbt.CompoundTag c) {
+    private static boolean hasLegacyWrittenBookContent(net.minecraft.nbt.CompoundTag c, boolean knownLegacyVersion) {
         var book = c.getCompound("minecraft:written_book_content");
         if (book.isEmpty()) {
             return false;
@@ -161,12 +213,15 @@ public class ValueInputData implements IBlockEntityReadData {
             return false;
         }
         for (net.minecraft.nbt.Tag page : pages) {
-            if (page instanceof net.minecraft.nbt.StringTag s && looksLikeJsonTextComponent(s.value())) {
+            if (page instanceof net.minecraft.nbt.StringTag s
+                    && isLegacyJsonTextComponent(s.value(), knownLegacyVersion)) {
                 return true;
             }
             if (page instanceof net.minecraft.nbt.CompoundTag p) {
-                if ((p.get("raw") instanceof net.minecraft.nbt.StringTag r && looksLikeJsonTextComponent(r.value()))
-                        || (p.get("filtered") instanceof net.minecraft.nbt.StringTag f && looksLikeJsonTextComponent(f.value()))) {
+                if ((p.get("raw") instanceof net.minecraft.nbt.StringTag r
+                            && isLegacyJsonTextComponent(r.value(), knownLegacyVersion))
+                        || (p.get("filtered") instanceof net.minecraft.nbt.StringTag f
+                            && isLegacyJsonTextComponent(f.value(), knownLegacyVersion))) {
                     return true;
                 }
             }
@@ -174,14 +229,14 @@ public class ValueInputData implements IBlockEntityReadData {
         return false;
     }
 
-    private static boolean hasLegacyContainerItems(net.minecraft.nbt.CompoundTag c, int nextDepth) {
+    private static boolean hasLegacyContainerItems(net.minecraft.nbt.CompoundTag c, int parentDataVersion, int nextDepth) {
         if (!(c.get("minecraft:container") instanceof net.minecraft.nbt.ListTag entries)) {
             return false;
         }
         for (net.minecraft.nbt.Tag entry : entries) {
             if (entry instanceof net.minecraft.nbt.CompoundTag slotEntry) {
                 var item = slotEntry.getCompound("item");
-                if (item.isPresent() && detectLegacyStackVersion(item.get(), nextDepth) > 0) {
+                if (item.isPresent() && detectLegacyStackVersion(item.get(), parentDataVersion, nextDepth) > 0) {
                     return true;
                 }
             }
@@ -189,13 +244,14 @@ public class ValueInputData implements IBlockEntityReadData {
         return false;
     }
 
-    private static boolean hasLegacyStackList(net.minecraft.nbt.CompoundTag c, String key, int nextDepth) {
+    private static boolean hasLegacyStackList(net.minecraft.nbt.CompoundTag c, String key,
+            int parentDataVersion, int nextDepth) {
         if (!(c.get(key) instanceof net.minecraft.nbt.ListTag entries)) {
             return false;
         }
         for (net.minecraft.nbt.Tag entry : entries) {
             if (entry instanceof net.minecraft.nbt.CompoundTag item
-                    && detectLegacyStackVersion(item, nextDepth) > 0) {
+                    && detectLegacyStackVersion(item, parentDataVersion, nextDepth) > 0) {
                 return true;
             }
         }
@@ -203,50 +259,174 @@ public class ValueInputData implements IBlockEntityReadData {
     }
 
     static net.minecraft.nbt.CompoundTag upgradeStackTag(net.minecraft.nbt.CompoundTag raw, int currentVersion) {
-        int fromVersion = detectLegacyStackVersion(raw);
-        if (fromVersion <= 0 || fromVersion >= currentVersion) {
+        return upgradeStackTag(raw, currentVersion, 0, 0);
+    }
+
+    static net.minecraft.nbt.CompoundTag upgradeStackTag(net.minecraft.nbt.CompoundTag raw,
+            int currentVersion, int parentDataVersion) {
+        return upgradeStackTag(raw, currentVersion, parentDataVersion, 0);
+    }
+
+    private static net.minecraft.nbt.CompoundTag upgradeStackTag(net.minecraft.nbt.CompoundTag raw,
+            int currentVersion, int parentDataVersion, int depth) {
+        if (raw == null || raw.isEmpty() || depth > MAX_NESTED_STACK_DEPTH) {
             return raw;
         }
-        var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
-                net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, raw.copy()),
-                fromVersion, currentVersion);
-        return fixed.getValue() instanceof net.minecraft.nbt.CompoundTag upgraded ? upgraded : raw;
+        net.minecraft.nbt.CompoundTag working = raw.copy();
+        int effectiveDv = resolveEffectiveDataVersion(working.getIntOr("DataVersion", 0), parentDataVersion);
+        boolean nestedChanged = false;
+        if (!working.contains("Count") && depth < MAX_NESTED_STACK_DEPTH) {
+            var componentsOpt = working.getCompound("components");
+            if (componentsOpt.isPresent()) {
+                nestedChanged = upgradeNestedStacks(componentsOpt.get(), currentVersion, effectiveDv, depth + 1);
+            }
+        }
+        int fromVersion = detectOwnLegacyStackVersion(working, effectiveDv);
+        if (fromVersion > 0 && fromVersion < currentVersion) {
+            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                    net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, working),
+                    fromVersion, currentVersion);
+            return fixed.getValue() instanceof net.minecraft.nbt.CompoundTag upgraded ? upgraded : working;
+        }
+        return nestedChanged ? working : raw;
+    }
+
+    private static boolean upgradeNestedStacks(net.minecraft.nbt.CompoundTag components,
+            int currentVersion, int parentDataVersion, int nextDepth) {
+        boolean changed = false;
+        if (components.get("minecraft:container") instanceof net.minecraft.nbt.ListTag entries) {
+            for (net.minecraft.nbt.Tag entry : entries) {
+                if (entry instanceof net.minecraft.nbt.CompoundTag slotEntry) {
+                    var itemOpt = slotEntry.getCompound("item");
+                    if (itemOpt.isPresent()) {
+                        net.minecraft.nbt.CompoundTag original = itemOpt.get();
+                        net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(
+                                original, currentVersion, parentDataVersion, nextDepth);
+                        if (upgraded != original) {
+                            slotEntry.put("item", upgraded);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        }
+        changed |= upgradeNestedStackList(components, "minecraft:bundle_contents",
+                currentVersion, parentDataVersion, nextDepth);
+        changed |= upgradeNestedStackList(components, "minecraft:charged_projectiles",
+                currentVersion, parentDataVersion, nextDepth);
+        return changed;
+    }
+
+    private static boolean upgradeNestedStackList(net.minecraft.nbt.CompoundTag components, String key,
+            int currentVersion, int parentDataVersion, int nextDepth) {
+        if (!(components.get(key) instanceof net.minecraft.nbt.ListTag entries)) {
+            return false;
+        }
+        boolean changed = false;
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i) instanceof net.minecraft.nbt.CompoundTag original) {
+                net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(
+                        original, currentVersion, parentDataVersion, nextDepth);
+                if (upgraded != original) {
+                    entries.set(i, upgraded);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static boolean isLegacyJsonTextComponent(String value, boolean knownLegacyVersion) {
+        if (value == null) return false;
+        String trimmed = value.trim();
+        if (trimmed.length() < 2) {
+            return false;
+        }
+        if (knownLegacyVersion) {
+            char first = trimmed.charAt(0);
+            char last = trimmed.charAt(trimmed.length() - 1);
+            if (!((first == '{' && last == '}')
+                    || (first == '[' && last == ']')
+                    || (first == '"' && last == '"'))) {
+                return false;
+            }
+            try {
+                var parsed = com.google.gson.JsonParser.parseString(trimmed);
+                if (parsed.isJsonObject() || parsed.isJsonArray()) {
+                    return true;
+                }
+                return parsed.isJsonPrimitive() && parsed.getAsJsonPrimitive().isString();
+            } catch (com.google.gson.JsonSyntaxException e) {
+                return false;
+            }
+        }
+        return looksLikeJsonTextComponent(trimmed);
     }
 
     static boolean looksLikeJsonTextComponent(String value) {
         if (value == null) return false;
         String trimmed = value.trim();
-        if (trimmed.length() < 4 || trimmed.charAt(0) != '{' || trimmed.charAt(trimmed.length() - 1) != '}') {
+        if (trimmed.length() < 4) {
             return false;
         }
-        try {
-            var parsed = com.google.gson.JsonParser.parseString(trimmed);
-            if (!parsed.isJsonObject()) {
+        char first = trimmed.charAt(0);
+        char last = trimmed.charAt(trimmed.length() - 1);
+        if (first == '{' && last == '}') {
+            try {
+                var parsed = com.google.gson.JsonParser.parseString(trimmed);
+                return isTextComponentObject(parsed);
+            } catch (com.google.gson.JsonSyntaxException e) {
                 return false;
             }
-            var obj = parsed.getAsJsonObject();
-            if (obj.isEmpty()) {
-                return false;
-            }
-            for (String key : TEXT_COMPONENT_KEYS) {
-                if (obj.has(key)) {
-                    return true;
+        }
+        if (first == '[' && last == ']') {
+            try {
+                var parsed = com.google.gson.JsonParser.parseString(trimmed);
+                if (!parsed.isJsonArray()) {
+                    return false;
                 }
+                for (var element : parsed.getAsJsonArray()) {
+                    if (isTextComponentObject(element)) {
+                        return true;
+                    }
+                }
+                return false;
+            } catch (com.google.gson.JsonSyntaxException e) {
+                return false;
             }
-            return false;
-        } catch (com.google.gson.JsonSyntaxException e) {
+        }
+        return false;
+    }
+
+    private static boolean isTextComponentObject(com.google.gson.JsonElement parsed) {
+        if (parsed == null || !parsed.isJsonObject()) {
             return false;
         }
+        var obj = parsed.getAsJsonObject();
+        if (obj.isEmpty()) {
+            return false;
+        }
+        for (String key : TEXT_COMPONENT_KEYS) {
+            if (obj.has(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static ItemStack readSavedItem(ValueInput input) {
-        int fromVersion = detectLegacyStackVersion(input);
+        return readSavedItem(input, 0);
+    }
+
+    public static ItemStack readSavedItem(ValueInput input, int parentDataVersion) {
+        int fromVersion = detectLegacyStackVersion(input, parentDataVersion);
         if (fromVersion <= 0) {
             return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
         }
+        boolean hasLegacyCount = input.getInt("Count").isPresent();
         net.minecraft.nbt.CompoundTag raw;
-        if (fromVersion == PRE_COMPONENT_ITEM_VERSION) {
+        if (hasLegacyCount) {
             // Custom block entity IDs are not in vanilla's schema: update legacy stacks explicitly.
             raw = new net.minecraft.nbt.CompoundTag();
             raw.putString("id", input.getStringOr("id", "minecraft:air"));
@@ -258,10 +438,12 @@ public class ValueInputData implements IBlockEntityReadData {
                 return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
             }
         }
-        net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(raw, currentDataVersion());
-        ItemStack result = ItemStack.CODEC.parse(input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
-                upgraded).result().orElse(ItemStack.EMPTY);
-        if (result.isEmpty()) {
+        int effectiveDv = resolveEffectiveDataVersion(input.getIntOr("DataVersion", 0), parentDataVersion);
+        net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(raw, currentDataVersion(), effectiveDv);
+        ItemStack result = ItemStack.CODEC.parse(
+                input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                upgraded).resultOrPartial().orElse(ItemStack.EMPTY);
+        if (result.isEmpty() && !hasLegacyCount) {
             return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
         }
         return result;
@@ -309,14 +491,14 @@ public class ValueInputData implements IBlockEntityReadData {
 
     @Override
     public ItemStack getItemOrEmpty(String key) {
-        return readItemChild(input, key);
+        return readItemChild(input, key, rootDataVersion);
     }
 
     /** Reads a stack stored under {@code key}, upgrading legacy pre-1.20.5 and pre-26.2 stacks through the item data fixer. */
-    private static ItemStack readItemChild(ValueInput parent, String key) {
+    private static ItemStack readItemChild(ValueInput parent, String key, int parentDataVersion) {
         var child = parent.child(key);
-        if (child.isPresent() && isLegacyStack(child.get())) {
-            return readSavedItem(child.get());
+        if (child.isPresent() && isLegacyStack(child.get(), parentDataVersion)) {
+            return readSavedItem(child.get(), parentDataVersion);
         }
         return parent.read(key, ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
@@ -331,8 +513,8 @@ public class ValueInputData implements IBlockEntityReadData {
             // 26.x saves {Slot, Item:{...}}; 1.18-1.21.4 saved the stack flat as {Slot, id, count/Count, ...}.
             // Read the old flat entry through the legacy-aware path so upgraded shelves keep their items.
             ItemStack stack = child.child("Item").isPresent()
-                    ? readItemChild(child, "Item")
-                    : readSavedItem(child);
+                    ? readItemChild(child, "Item", rootDataVersion)
+                    : readSavedItem(child, rootDataVersion);
             items.set(slot, stack);
         }));
         return items;
@@ -345,7 +527,7 @@ public class ValueInputData implements IBlockEntityReadData {
 
     @Override
     public Optional<IBlockEntityReadData> getSubData(String key) {
-        return input.child(key).map(ValueInputData::new);
+        return input.child(key).map(child -> new ValueInputData(child, rootDataVersion));
     }
 
     @Override

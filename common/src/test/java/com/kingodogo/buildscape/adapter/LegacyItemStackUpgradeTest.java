@@ -229,4 +229,144 @@ class LegacyItemStackUpgradeTest {
         bookOnly.put("components", bookComp);
         assertEquals(4189, ValueInputData.detectLegacyStackVersion(bookOnly));
     }
+
+    @Test
+    void upgradesCountBasedLegacyItemNestedInsideModernContainerWithoutDowngradingParent() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag legacySword = new CompoundTag();
+        legacySword.putString("id", "minecraft:diamond_sword");
+        legacySword.putByte("Count", (byte) 1);
+        CompoundTag tag = new CompoundTag();
+        CompoundTag display = new CompoundTag();
+        display.putString("Name", "{\"text\":\"Old Blade\"}");
+        tag.put("display", display);
+        legacySword.put("tag", tag);
+
+        CompoundTag containerEntry = new CompoundTag();
+        containerEntry.putInt("slot", 0);
+        containerEntry.put("item", legacySword);
+        ListTag container = new ListTag();
+        container.add(containerEntry);
+
+        String literalBoxName = "{\"text\":\"literal box\"}";
+        CompoundTag shulkerComponents = new CompoundTag();
+        shulkerComponents.putString("minecraft:custom_name", literalBoxName);
+        shulkerComponents.put("minecraft:container", container);
+
+        CompoundTag shulker = new CompoundTag();
+        shulker.putString("id", "minecraft:shulker_box");
+        shulker.putInt("count", 1);
+        shulker.putInt("DataVersion", current);
+        shulker.put("components", shulkerComponents);
+
+        assertTrue(ValueInputData.detectLegacyStackVersion(shulker) > 0);
+        CompoundTag upgraded = ValueInputData.upgradeStackTag(shulker, current);
+        assertEquals(literalBoxName, upgraded.getCompound("components").orElseThrow()
+                .getStringOr("minecraft:custom_name", ""),
+                "Modern parent literal JSON-shaped name must not be rewritten");
+
+        CompoundTag upgradedSword = ((CompoundTag) upgraded.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:container").get(0)).getCompound("item").orElseThrow();
+        assertEquals("minecraft:diamond_sword", upgradedSword.getStringOr("id", ""));
+        assertEquals(1, upgradedSword.getIntOr("count", 0));
+        assertFalse(upgradedSword.contains("Count"));
+        assertFalse(upgradedSword.contains("tag"));
+
+        var lookup = VanillaRegistries.createLookup();
+        var shulkerInput = TagValueInput.create(ProblemReporter.DISCARDING, lookup, shulker);
+        ItemStack loadedShulker = ValueInputData.readSavedItem(shulkerInput);
+        assertEquals(Items.SHULKER_BOX, loadedShulker.getItem());
+        assertEquals(literalBoxName, loadedShulker.get(DataComponents.CUSTOM_NAME).getString());
+        var containerItems = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        loadedShulker.get(DataComponents.CONTAINER).copyInto(containerItems);
+        ItemStack loadedSword = containerItems.get(0);
+        assertEquals(Items.DIAMOND_SWORD, loadedSword.getItem());
+        assertEquals("Old Blade", loadedSword.get(DataComponents.CUSTOM_NAME).getString());
+    }
+
+    @Test
+    void preservesJsonShapedLiteralTextOnModernValueOutputRoundTrip() {
+        var lookup = VanillaRegistries.createLookup();
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        String jsonObjLiteral = "{\"text\":\"literal\"}";
+        String jsonArrLiteral = "[\"a\"]";
+
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.set(DataComponents.CUSTOM_NAME, Component.literal(jsonObjLiteral));
+        sword.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(
+                java.util.List.of(Component.literal(jsonArrLiteral), Component.literal(jsonObjLiteral))));
+
+        CompoundTag rawBook = new CompoundTag();
+        rawBook.putString("id", "minecraft:written_book");
+        rawBook.putInt("count", 1);
+        rawBook.putInt("DataVersion", current);
+        CompoundTag page0 = new CompoundTag();
+        page0.putString("raw", jsonObjLiteral);
+        CompoundTag page1 = new CompoundTag();
+        page1.putString("raw", jsonArrLiteral);
+        ListTag pages = new ListTag();
+        pages.add(page0);
+        pages.add(page1);
+        CompoundTag bookContent = new CompoundTag();
+        CompoundTag title = new CompoundTag();
+        title.putString("raw", "Notes");
+        bookContent.put("title", title);
+        bookContent.putString("author", "Author");
+        bookContent.put("pages", pages);
+        CompoundTag bookComp = new CompoundTag();
+        bookComp.put("minecraft:written_book_content", bookContent);
+        rawBook.put("components", bookComp);
+
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(rawBook));
+        ItemStack book = ValueInputData.readSavedItem(TagValueInput.create(ProblemReporter.DISCARDING, lookup, rawBook));
+        assertEquals(Items.WRITTEN_BOOK, book.getItem());
+
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, lookup);
+        ValueOutputData writer = new ValueOutputData(out);
+        writer.putItem("Sword", sword);
+        writer.putItem("Book", book);
+        CompoundTag saved = out.buildResult();
+        assertEquals(current, saved.getIntOr("DataVersion", 0));
+
+        ValueInputData reader = new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, saved));
+        ItemStack loadedSword = reader.getItemOrEmpty("Sword");
+        assertEquals(jsonObjLiteral, loadedSword.get(DataComponents.CUSTOM_NAME).getString());
+        assertEquals(jsonArrLiteral, loadedSword.get(DataComponents.LORE).lines().get(0).getString());
+        assertEquals(jsonObjLiteral, loadedSword.get(DataComponents.LORE).lines().get(1).getString());
+
+        ItemStack loadedBook = reader.getItemOrEmpty("Book");
+        var loadedPages = loadedBook.get(DataComponents.WRITTEN_BOOK_CONTENT).pages();
+        assertEquals(jsonObjLiteral, loadedPages.get(0).raw().getString());
+        assertEquals(jsonArrLiteral, loadedPages.get(1).raw().getString());
+    }
+
+    @Test
+    void upgradesLegacyJsonStringAndArrayTextComponentsWhenDataVersionIsLegacy() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag stack = new CompoundTag();
+        stack.putString("id", "minecraft:diamond_sword");
+        stack.putInt("count", 1);
+        stack.putInt("DataVersion", 4189);
+        CompoundTag components = new CompoundTag();
+        components.putString("minecraft:custom_name", "\"Old Blade\"");
+        ListTag lore = new ListTag();
+        lore.add(StringTag.valueOf("[\"\",{\"text\":\"Old Lore\"}]"));
+        components.put("minecraft:lore", lore);
+        stack.put("components", components);
+
+        assertEquals(4189, ValueInputData.detectLegacyStackVersion(stack));
+        assertTrue(ValueInputData.looksLikeJsonTextComponent("[\"\",{\"text\":\"Old Lore\"}]"));
+        assertFalse(ValueInputData.looksLikeJsonTextComponent("[\"a\"]"));
+
+        CompoundTag upgraded = ValueInputData.upgradeStackTag(stack, current);
+        assertNotSame(stack, upgraded);
+        var lookup = VanillaRegistries.createLookup();
+        ItemStack loaded = ValueInputData.readSavedItem(TagValueInput.create(ProblemReporter.DISCARDING, lookup, stack));
+        assertEquals(Items.DIAMOND_SWORD, loaded.getItem());
+        assertEquals("Old Blade", loaded.get(DataComponents.CUSTOM_NAME).getString());
+        assertEquals("Old Lore", loaded.get(DataComponents.LORE).lines().get(0).getString());
+    }
 }

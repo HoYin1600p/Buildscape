@@ -49,8 +49,9 @@ public final class FabricGameplayEvents {
             if (player.isSpectator()) return InteractionResult.PASS;
             boolean confetti = held.getItem() instanceof com.kingodogo.buildscape.item.ConfettiItem;
             if (confetti && player.getCooldowns().isOnCooldown(held)) return InteractionResult.FAIL;
+            var cooldownStack = confetti ? held.copy() : null;
             var result = ModCommonEvents.onRightClickItem(player, level, hand);
-            if (confetti && result == InteractionResult.SUCCESS && !level.isClientSide()) player.getCooldowns().addCooldown(held, 10);
+            if (confetti && result == InteractionResult.SUCCESS && !level.isClientSide()) player.getCooldowns().addCooldown(cooldownStack, 10);
             return result;
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModCommonEvents.onPlayerJoin(handler.player));

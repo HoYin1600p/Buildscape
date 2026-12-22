@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Level.class)
+@Mixin(net.minecraft.client.multiplayer.ClientLevel.class)
 public abstract class LevelParticleMixin {
 
     // 1.21.4 split the alwaysRender flag into overrideLimiter and alwaysShow.

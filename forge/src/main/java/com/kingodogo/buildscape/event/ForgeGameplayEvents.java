@@ -62,6 +62,7 @@ public final class ForgeGameplayEvents {
             return result != InteractionResult.PASS;
         });
         BlockEvent.EntityPlaceEvent.BUS.addListener((BlockEvent.EntityPlaceEvent event) -> {
+            if (Boolean.TRUE.equals(com.kingodogo.buildscape.platform.ForgePlatformAdapter.PROBING_ROTATION.get())) return false;
             return entityPlace(event);
         });
         BlockEvent.EntityMultiPlaceEvent.BUS.addListener((BlockEvent.EntityMultiPlaceEvent event) -> {

@@ -226,7 +226,7 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
             }
         }
 
-        boolean isWater = level.getFluidState(pos).getType() == Fluids.WATER;
+        boolean isWater = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
         BlockState state = this.defaultBlockState()
                 .setValue(VERTICAL_DIRECTION, verticalDirection)
                 .setValue(WATERLOGGED, isWater)

@@ -105,7 +105,7 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
         Direction facing = getPlacementFacing(context.getClickedPos(), context.getClickedFace(), context.getClickLocation());
         return this.defaultBlockState()
                 .setValue(FACING, facing)
-                .setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluid.isSourceOfType(Fluids.WATER));
     }
 
     @Override

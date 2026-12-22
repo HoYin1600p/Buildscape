@@ -8,8 +8,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -43,6 +47,11 @@ public abstract class ExperienceFluid extends FlowingFluid {
     @Override public int getTickDelay(LevelReader level) { return ExperienceFluidProperties.TICK_DELAY; }
     @Override public float getExplosionResistance() { return ExperienceFluidProperties.EXPLOSION_RESISTANCE; }
     @Override public Optional<SoundEvent> getPickupSound() { return Optional.of(SoundEvents.BUCKET_FILL); }
+
+    @Override
+    protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier applier) {
+        applier.apply(InsideBlockEffectType.EXTINGUISH);
+    }
 
     @Override
     protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state) {

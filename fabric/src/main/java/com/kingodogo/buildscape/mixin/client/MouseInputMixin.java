@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MouseInputMixin {
     @Inject(method = "onButton(JLnet/minecraft/client/input/MouseButtonInfo;I)V", at = @At("TAIL"))
     private void buildscape$mouseInput(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
-        if (window == Minecraft.getInstance().getWindow().handle() && button.button() == 1 && action == 1) {
+        if (window == Minecraft.getInstance().getWindow().handle() && button.isRightMouse() && action == 1) {
             ClientEvents.onRightClick();
         }
     }

@@ -82,7 +82,7 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
             return this.defaultBlockState()
                     .setValue(FACING, clickedFace)
                     .setValue(FLIPPED, false)
-                    .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                    .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
         }
 
         for (Direction direction : Direction.values()) {
@@ -91,14 +91,14 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
                 return this.defaultBlockState()
                         .setValue(FACING, direction)
                         .setValue(FLIPPED, false)
-                        .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                        .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
             }
         }
 
         return this.defaultBlockState()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(FLIPPED, false)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -158,7 +158,7 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return Services.PLATFORM.getEntityBlockRenderShape();
     }
 
     @Override

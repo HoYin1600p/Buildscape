@@ -123,7 +123,7 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
         return this.defaultBlockState()
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
                 .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()))
-                .setValue(WATERLOGGED, replacedFluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, replacedFluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override

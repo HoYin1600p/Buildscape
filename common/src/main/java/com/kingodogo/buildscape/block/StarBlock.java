@@ -122,7 +122,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
 
         return this.defaultBlockState()
                 .setValue(LIT, false)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER))
                 .setValue(VERTICAL_DIRECTION, verticalDirection)
                 .setValue(ON_FARMLAND, verticalDirection == Direction.UP && shouldSink(level, clickedPos));
     }

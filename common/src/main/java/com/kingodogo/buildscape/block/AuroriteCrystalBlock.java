@@ -127,7 +127,7 @@ public class AuroriteCrystalBlock extends Block implements SimpleWaterloggedBloc
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        boolean waterlogged = level.getFluidState(pos).getType() == Fluids.WATER;
+        boolean waterlogged = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
         boolean powered = level.hasNeighborSignal(pos);
         return this.defaultBlockState()
                 .setValue(FACING, context.getClickedFace())

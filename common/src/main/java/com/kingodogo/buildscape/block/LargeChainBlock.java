@@ -51,7 +51,7 @@ public class LargeChainBlock extends RotatedPillarBlock implements SimpleWaterlo
         FluidState fluidstate = context.getLevel().getFluidState(context.getClickedPos());
         BlockState state = super.getStateForPlacement(context);
         if (state != null) {
-            state = state.setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+            state = state.setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
         }
 
         Direction clickedFace = context.getClickedFace();

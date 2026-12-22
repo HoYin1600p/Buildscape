@@ -135,7 +135,7 @@ public class GlowLightsBlock extends VineBlock implements EntityBlock, SimpleWat
         if (existing.is(this)) {
             state = existing;
         } else {
-            state = this.defaultBlockState().setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+            state = this.defaultBlockState().setValue(WATERLOGGED, fluid.isSourceOfType(Fluids.WATER));
         }
 
         BooleanProperty prop = attachDir == Direction.DOWN ? DOWN : (attachDir == Direction.UP ? UP : getPropertyForFace(attachDir));

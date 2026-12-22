@@ -74,13 +74,13 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
             if (context.getLevel().getBlockState(placePos).canBeReplaced(context)) {
                 return this.defaultBlockState()
                         .setValue(LIT, false)
-                        .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                        .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
             }
         }
 
         return this.defaultBlockState()
                 .setValue(LIT, false)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override

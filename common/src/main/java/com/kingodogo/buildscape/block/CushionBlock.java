@@ -71,7 +71,7 @@ public class CushionBlock extends Block implements SimpleWaterloggedBlock, IComm
         FluidState fluidState = level.getFluidState(blockPos);
 
         return this.defaultBlockState()
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER))
                 .setValue(HALF, Half.BOTTOM);
     }
 

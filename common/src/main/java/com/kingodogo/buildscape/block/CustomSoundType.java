@@ -14,7 +14,8 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import java.util.Optional;
 
 public class CustomSoundType {
-    public static final CustomSoundType EMPTY = named(BlockSoundSets.STONE, 1f, 1f, "intentionally_empty", "intentionally_empty", "intentionally_empty", "intentionally_empty", "intentionally_empty");
+    private static final SoundEvent SILENT = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("intentionally_empty"));
+    public static final CustomSoundType EMPTY = new CustomSoundType(0f, 1f, 0f, 1f, 0f, 1f, 0f, 1f, 0f, 1f, SILENT, SILENT, SILENT, SILENT, SILENT);
     public static final CustomSoundType STONE = named(BlockSoundSets.STONE, 1f, 1f, "block.stone.break", "block.stone.step", "block.stone.place", "block.stone.hit", "block.stone.fall");
     public static final CustomSoundType WOOD = named(BlockSoundSets.WOOD, 1f, 1f, "block.wood.break", "block.wood.step", "block.wood.place", "block.wood.hit", "block.wood.fall");
     public static final CustomSoundType METAL = named(BlockSoundSets.METAL, 1f, 1.5f, "block.metal.break", "block.metal.step", "block.metal.place", "block.metal.hit", "block.metal.fall");
@@ -117,11 +118,12 @@ public class CustomSoundType {
 
     private static SoundEvent resolve(SoundEvent direct, String id) {
         if (direct != null) return direct;
+        if ("intentionally_empty".equals(id)) return SILENT;
         if (id != null) {
             var opt = BuiltInRegistries.SOUND_EVENT.getOptional(Identifier.withDefaultNamespace(id));
             if (opt.isPresent()) return opt.get();
         }
-        return SoundEvents.AMETHYST_BLOCK_CHIME;
+        return SILENT;
     }
 
     public float getVolume() { return volume; }

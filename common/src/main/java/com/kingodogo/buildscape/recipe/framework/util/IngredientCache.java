@@ -17,14 +17,14 @@ public class IngredientCache {
 
     public static Ingredient get(ItemLike item) {
         if (item == null) {
-            return Ingredient.of(new net.minecraft.world.level.ItemLike[0]);
+            return null;
         }
         return ITEM_INGREDIENT_CACHE.computeIfAbsent(item.asItem(), Ingredient::of);
     }
 
     public static Ingredient get(TagKey<Item> tag) {
         if (tag == null) {
-            return Ingredient.of(new net.minecraft.world.level.ItemLike[0]);
+            return null;
         }
         return TAG_INGREDIENT_CACHE.computeIfAbsent(tag, key -> {
             String value = key.location().toString();
@@ -37,7 +37,7 @@ public class IngredientCache {
 
     public static Ingredient ofItems(ItemLike... items) {
         if (items == null || items.length == 0) {
-            return Ingredient.of(new net.minecraft.world.level.ItemLike[0]);
+            return null;
         }
         if (items.length == 1) {
             return get(items[0]);

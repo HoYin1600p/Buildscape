@@ -20,6 +20,8 @@ public final class EditGuard {
      * of 30 edits and then 6 per second (a bulk reset or removal arrives as a handful of batch packets).
      */
     private static final RateLimiter<UUID> EDIT_RATE = new RateLimiter<>(30, 170L);
+    /** A full pillar sync covers the whole registry, so refused packets must not trigger one each. */
+    private static final RateLimiter<UUID> PILLAR_RESYNC_LIMITER = new RateLimiter<>(1, 2000L);
 
     public static boolean requirePillarEdit(ServerPlayer player) {
         if (!require(player, ConfigSetting.PILLAR_EDIT)) return false;
@@ -34,6 +36,7 @@ public final class EditGuard {
     }
 
     private static void resyncPillars(ServerPlayer player) {
+        if (!PILLAR_RESYNC_LIMITER.tryAcquire(player.getUUID())) return;
         PillarIdManager manager = PillarIdManager.get();
         if (manager.hasLoaded()) SyncPillarIdsPacket.sendToPlayer(player, manager.getAllPillarDataForSync());
     }

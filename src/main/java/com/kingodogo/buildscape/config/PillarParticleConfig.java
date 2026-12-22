@@ -730,10 +730,10 @@ public class PillarParticleConfig {
         if (!file.exists()) {
             writeDefaultItems(file, vaultLoaded);
         }
-        // An edit made while a failing read is in progress must still look newer afterwards.
+        // An edit made while the read is in progress must still look newer afterwards.
         long modifiedBeforeRead = file.lastModified();
         long sizeBeforeRead = file.length();
-        boolean loaded = false;
+        boolean rewritten = false;
         try {
             String source = ConfigLayoutIO.readText(file.toPath());
             Set<String> parsed = parseItems(source, file.toString());
@@ -764,6 +764,7 @@ public class PillarParticleConfig {
                         String output = ConfigLayoutIO.retainComments(source, GSON.toJson(merged), true);
                         output = ConfigLayoutIO.retainInvalidItemTokens(source, output);
                         ConfigLayoutIO.writeItems(file.toPath(), output, source, itemsOnDiskIs405);
+                        rewritten = true;
                         itemsOnDiskIs405 = false;
                         source = output;
                         parsed = parseItems(output, file.toString());
@@ -779,16 +780,15 @@ public class PillarParticleConfig {
             items = new HashSet<>(parsed);
             clearMatchCache();
             corruptedItems = false;
-            loaded = true;
         } catch (Exception e) {
             // the items file may be malformed in any way; keep the last good item list
             corruptedItems = true;
             try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
             BuildscapeCommon.LOGGER.error("Unable to load items config {}; keeping the last good item list", file, e);
         } finally {
-            // A successful load may have rewritten the file, so only then is the current stamp the right one.
-            lastLoadedItems = loaded ? file.lastModified() : modifiedBeforeRead;
-            lastFileSizeItems = loaded ? file.length() : sizeBeforeRead;
+            // Only our own rewrite makes the current stamp the right one.
+            lastLoadedItems = rewritten ? file.lastModified() : modifiedBeforeRead;
+            lastFileSizeItems = rewritten ? file.length() : sizeBeforeRead;
         }
     }
 

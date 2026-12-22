@@ -66,6 +66,7 @@ public class SilkTouchOnlyPaneBlock extends IronBarsBlock implements ICommonInte
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!player.mayBuild()) return InteractionResult.PASS;
         ItemStack heldItem = player.getItemInHand(hand);
         net.minecraft.world.item.DyeColor dyeColor = Services.PLATFORM.getDyeColor(heldItem);
         if (dyeColor != null) {

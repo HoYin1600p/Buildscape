@@ -241,12 +241,12 @@ public final class WorldGenFactory {
                 IntProviders.codec(1, 16).fieldOf("max_root_width").forGetter(value -> value.maxRootWidth),
                 IntProviders.codec(1, 16).fieldOf("max_root_length").forGetter(value -> value.maxRootLength),
                 com.mojang.serialization.Codec.floatRange(0, 1).fieldOf("random_skew_chance").forGetter(value -> value.randomSkewChance),
-                IntProviders.codec(0, 16).optionalFieldOf("trunk_offset_y", ConstantInt.of(0)).forGetter(value -> value.trunkOffsetY)
+                IntProviders.codec(0, 16).optionalFieldOf("trunk_offset_y", net.minecraft.util.valueproviders.UniformInt.of(2, 4)).forGetter(value -> value.trunkOffsetY)
         ).apply(instance, MangroveRootDecorator::new));
         private final IntProvider maxRootWidth, maxRootLength, trunkOffsetY;
         private final float randomSkewChance;
         public MangroveRootDecorator(IntProvider maxRootWidth, IntProvider maxRootLength, float chance) {
-            this(maxRootWidth, maxRootLength, chance, ConstantInt.of(0));
+            this(maxRootWidth, maxRootLength, chance, net.minecraft.util.valueproviders.UniformInt.of(2, 4));
         }
         public MangroveRootDecorator(IntProvider maxRootWidth, IntProvider maxRootLength, float chance, IntProvider trunkOffsetY) {
             this.maxRootWidth = maxRootWidth; this.maxRootLength = maxRootLength;

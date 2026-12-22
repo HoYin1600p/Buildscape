@@ -4009,8 +4009,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -4020,9 +4020,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
                 if (this.pos != null) {
@@ -4038,12 +4039,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -4059,6 +4060,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         @Override
         protected void defineSynchedData() {
             this.getEntityData().define(DATA_ITEM, ItemStack.EMPTY);
+            this.getEntityData().define(DATA_COLOR, "festive");
         }
 
         @Override
@@ -4139,31 +4141,32 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         @Override
         public void dropItem(@Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            if (!this.level.isClientSide) {
-                ItemStack storedItem = this.getItem();
-                boolean hasSilkTouch = false;
+            this.dropItem(entity, true);
+        }
 
-                if (entity instanceof Player player) {
-                    ItemStack tool = player.getMainHandItem();
-                    if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool) > 0) {
-                        hasSilkTouch = true;
-                    }
-                }
+        private void dropItem(@Nullable Entity entity, boolean dropSelf) {
+            if (this.level.isClientSide) return;
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
 
-                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
+            if (!this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) return;
+            if (entity instanceof Player player && player.getAbilities().instabuild) return;
 
-                if (hasSilkTouch && !storedItem.isEmpty()) {
-                    CompoundTag tag = stockingItem.getOrCreateTag();
+            if (dropSelf) {
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
+                if (!storedItem.isEmpty() && entity instanceof Player player
+                        && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, player.getMainHandItem()) > 0) {
                     CompoundTag storedTag = new CompoundTag();
                     storedItem.save(storedTag);
-                    tag.put("StoredItem", storedTag);
+                    stockingItem.getOrCreateTag().put("StoredItem", storedTag);
+                    this.spawnAtLocation(stockingItem);
+                    return;
                 }
-
                 this.spawnAtLocation(stockingItem);
+            }
 
-                if (!hasSilkTouch && !storedItem.isEmpty()) {
-                    this.spawnAtLocation(storedItem);
-                }
+            if (!storedItem.isEmpty()) {
+                this.spawnAtLocation(storedItem);
             }
         }
 
@@ -4261,7 +4264,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 storedItem.save(itemTag);
                 tag.put("Item", itemTag);
             }
-            tag.putString("ColorVariant", colorVariant);
+            tag.putString("ColorVariant", this.getColorVariant());
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            tag.putByte("Facing", (byte) facing.get3DDataValue());
         }
 
         @Override
@@ -4279,8 +4284,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 this.setItem(ItemStack.EMPTY, false);
             }
             if (tag.contains("ColorVariant")) {
-                this.colorVariant = tag.getString("ColorVariant");
+                this.setColorVariant(tag.getString("ColorVariant"));
             }
+            this.setDirection(tag.contains("Facing")
+                    ? Direction.from3DDataValue(tag.getByte("Facing"))
+                    : Direction.SOUTH);
         }
 
         @Override
@@ -4305,12 +4313,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public Packet<?> getAddEntityPacket() {
-            return new ClientboundAddEntityPacket(this);
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            return new ClientboundAddEntityPacket(this, facing.get3DDataValue(), this.getPos());
         }
 
         @Override
         public void recreateFromPacket(ClientboundAddEntityPacket packet) {
             super.recreateFromPacket(packet);
+            this.setDirection(Direction.from3DDataValue(packet.getData()));
         }
 
         @Override
@@ -4319,9 +4329,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 return false;
             } else if (!source.isExplosion() && !this.getItem().isEmpty()) {
                 if (!this.level.isClientSide) {
-                    this.dropItem(source.getEntity());
+                    this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                    this.setItem(ItemStack.EMPTY);
                 }
                 return true;
             } else {
@@ -4331,7 +4340,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 CompoundTag tag = result.getOrCreateTag();

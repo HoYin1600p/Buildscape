@@ -29,10 +29,11 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
     private static final int INV_Y = 52;
     private static final int HOTBAR_Y = 110;
 
+    private final Player owner;
     private final BuildersPouchInventory pouchInventory;
     private final ContainerData filterData;
-    private final InteractionHand hand;
-    private final ItemStack originalStack;
+    private InteractionHand hand;
+    private ItemStack originalStack;
     private final int originalHotbarSlot;
 
     public BuildersPouchMenu(int id, Inventory playerInventory) {
@@ -41,6 +42,7 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
 
     public BuildersPouchMenu(int id, Inventory playerInventory, InteractionHand hand) {
         super(ModMenuTypes.BUILDERS_POUCH_MENU, id);
+        this.owner = playerInventory.player;
         this.hand = hand;
         ItemStack pouch = playerInventory.player.getItemInHand(hand);
         this.originalStack = pouch;
@@ -129,6 +131,21 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
         boolean main = player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof BuildersPouchItem;
         boolean off = player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof BuildersPouchItem;
         return !main && off ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    @Override
+    public void setData(int id, int value) {
+        super.setData(id, value);
+        if (id == HAND_DATA_INDEX && Services.PLATFORM.getEntityLevel(owner).isClientSide()) {
+            InteractionHand synced = value == InteractionHand.OFF_HAND.ordinal()
+                    ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            if (synced != this.hand) {
+                this.hand = synced;
+                ItemStack realPouch = owner.getItemInHand(synced);
+                this.originalStack = realPouch;
+                this.pouchInventory.rebind(realPouch);
+            }
+        }
     }
 
     private InteractionHand activeHand() {

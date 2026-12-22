@@ -367,7 +367,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
     }
-    @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return ClientAccess.getWalkDist(player); }
+    @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) {
+        return player == null ? 0.0F : (isClient() ? ClientAccess.getWalkDist(player) : player.moveDist);
+    }
     @Override public boolean isWalkAnimationMoving(net.minecraft.world.entity.player.Player player) { return player.walkAnimation.speed() > 0.01F; }
     @Override
     public net.minecraft.network.chat.Component parseComponentJson(String json) {
@@ -2824,12 +2826,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public float getWalkDist(Player player) {
-        return ClientAccess.getWalkDist(player);
+        return player == null ? 0.0F : (isClient() ? ClientAccess.getWalkDist(player) : player.moveDist);
     }
 
     @Override
     public float getWalkDistO(Player player) {
-        return ClientAccess.getWalkDistO(player);
+        return player == null ? 0.0F : (isClient() ? ClientAccess.getWalkDistO(player) : player.moveDist);
     }
 
     @Override
@@ -3831,12 +3833,11 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         }
 
         private void dropItem(ServerLevel serverLevel, @Nullable Entity entity, boolean dropSelf) {
-            ItemStack storedItem = this.getItem().copy();
-            this.setItem(ItemStack.EMPTY);
-
             if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                 return;
             }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
             if (entity instanceof Player player && player.getAbilities().instabuild) {
                 return;
             }
@@ -4014,7 +4015,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
             if (this.isInvulnerableToBase(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 this.dropItem(serverLevel, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
                 return true;

@@ -1590,7 +1590,7 @@ public class BlockFactory implements IBlockFactory {
             return new BigOrnamentBlock(props, tinted) {
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
                 @Override
                 protected int getLightBlock(BlockState state) {
@@ -1615,7 +1615,7 @@ public class BlockFactory implements IBlockFactory {
             // Keep the reference catalog light function.
             if (tinted) props.dynamicShape();
             return new OrnamentBlock(props, tinted) {
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return state.getFluidState().isEmpty(); }
                 @Override protected int getLightBlock(BlockState state) { return isTinted() ? 0 : super.getLightBlock(state); }
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); if (!canSurvive(state, level, pos) && level instanceof ServerLevel) scheduledTickAccess.scheduleTick(pos, this, 1); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
                 @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return toInteractionResult(onInteract(level, pos, state, player, hand, hit)); }
@@ -2320,7 +2320,7 @@ public class BlockFactory implements IBlockFactory {
             return new SilkTouchOnlyPaneBlock(props) {
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
                 @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {

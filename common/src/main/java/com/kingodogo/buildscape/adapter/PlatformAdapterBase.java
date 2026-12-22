@@ -2174,7 +2174,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public Item createExperienceBucketItem(Item.Properties properties) {
         return new net.minecraft.world.item.BucketItem(
                 com.kingodogo.buildscape.adapter.fluid.ExperienceFluids.still(),
-                properties.stacksTo(1).craftRemainder(net.minecraft.world.item.Items.BUCKET)) {
+                properties.stacksTo(1).craftRemainder(net.minecraft.world.item.Items.BUCKET).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.FILLED_BUCKET)) {
             @Override
             public InteractionResult use(Level level, Player player, InteractionHand hand) {
                 if (!player.isShiftKeyDown()) {

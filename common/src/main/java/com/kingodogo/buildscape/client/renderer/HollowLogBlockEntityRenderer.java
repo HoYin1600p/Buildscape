@@ -165,6 +165,10 @@ public class HollowLogBlockEntityRenderer {
         }
     }
 
+    public static void clearFailedRenderCache() {
+        FAILED_ENTITY_RENDERS.clear();
+    }
+
     /** Immutable fluid inputs; geometry is computed at submission rather than captured as vertices. */
     public record FluidDisplay(BlockState state, boolean pipe, TextureAtlasSprite sprite, int color,
             Direction.Axis axis, Direction inlet, Set<Direction> outlets, PipeWaterSurface.Heights heights,

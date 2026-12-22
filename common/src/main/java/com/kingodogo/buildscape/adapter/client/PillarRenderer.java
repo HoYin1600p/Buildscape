@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.adapter.client;
 
 import com.kingodogo.buildscape.block.PillarBlockEntity;
+import com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog;
 import com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -24,7 +25,8 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         final ItemStackRenderState item = new ItemStackRenderState();
         final Matrix4f transform = new Matrix4f();
         EntityRenderState display;
-        String failureKey;
+        long posLong;
+        ItemStack displayStack = ItemStack.EMPTY;
         int overlay = OverlayTexture.NO_OVERLAY;
 
         public void extractItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, int light, int overlay, int seed) {
@@ -47,21 +49,26 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         }
     }
 
-    private static final java.util.Set<String> FAILED_DISPLAY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Map<String, Integer> FAILED_DISPLAY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void clearFailedRenderCache() {
         FAILED_DISPLAY_RENDERS.clear();
     }
 
+    private static boolean hasRenderFailed(String key) {
+        Integer generation = FAILED_DISPLAY_RENDERS.get(key);
+        return generation != null && generation == ClientBlockColorCatalog.generation();
+    }
+
     private static void logDisplayRenderFailure(String key, Throwable e) {
-        if (FAILED_DISPLAY_RENDERS.add(key)) {
+        int gen = ClientBlockColorCatalog.generation();
+        Integer prev = FAILED_DISPLAY_RENDERS.put(key, gen);
+        if (prev == null || prev != gen) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} on a pillar", key, e);
         }
     }
 
-    private static String displayFailureKey(PillarBlockEntity entity) {
-        ItemStack stack = entity.getDisplayedItem();
-        long posLong = entity.getBlockPos().asLong();
+    private static String displayFailureKey(long posLong, ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return posLong + ":empty";
         }
@@ -74,7 +81,7 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
             return;
         }
         String prefix = posLong + ":";
-        FAILED_DISPLAY_RENDERS.removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
+        FAILED_DISPLAY_RENDERS.keySet().removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
     }
 
     private final PillarBlockEntityRenderer placement = new PillarBlockEntityRenderer() {
@@ -98,41 +105,46 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         BlockEntityRenderState.extractBase(entity, state, breaking);
         state.item.clear();
         state.display = null;
-        state.failureKey = null;
         state.transform.identity();
         long posLong = entity.getBlockPos().asLong();
-        if (!entity.hasDisplayItem()) {
-            pruneFailedKeysForPos(posLong, null);
-            return;
-        }
-        String key = displayFailureKey(entity);
-        pruneFailedKeysForPos(posLong, key);
-        if (FAILED_DISPLAY_RENDERS.contains(key)) {
-            return;
+        ItemStack stack = entity.getDisplayedItem();
+        state.posLong = posLong;
+        state.displayStack = stack == null ? ItemStack.EMPTY : stack;
+        if (!FAILED_DISPLAY_RENDERS.isEmpty()) {
+            String key = displayFailureKey(posLong, state.displayStack);
+            pruneFailedKeysForPos(posLong, key);
+            if (hasRenderFailed(key)) {
+                return;
+            }
         }
         try {
             placement.render(entity, partialTick, new PoseStack(), state, state.lightCoords, OverlayTexture.NO_OVERLAY);
-            state.failureKey = key;
         } catch (Exception | LinkageError e) {
             state.item.clear();
             state.display = null;
-            state.failureKey = null;
-            logDisplayRenderFailure(key, e);
+            logDisplayRenderFailure(displayFailureKey(posLong, state.displayStack), e);
         }
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.failureKey != null && FAILED_DISPLAY_RENDERS.contains(state.failureKey)) {
+        if (state.display == null && state.item.isEmpty()) {
             return;
         }
-        pose.pushPose();
+        if (!FAILED_DISPLAY_RENDERS.isEmpty() && hasRenderFailed(displayFailureKey(state.posLong, state.displayStack))) {
+            return;
+        }
+        PoseStack isolated = new PoseStack();
+        isolated.last().set(pose.last());
+        isolated.mulPose(state.transform);
         try {
-            pose.mulPose(state.transform);
-            if (state.display != null) Minecraft.getInstance().getEntityRenderDispatcher()
-                    .submit(state.display, camera, 0, 0, 0, pose, collector);
-            else state.item.submit(pose, collector, state.lightCoords, state.overlay, 0);
+            if (state.display != null) {
+                Minecraft.getInstance().getEntityRenderDispatcher()
+                        .submit(state.display, camera, 0, 0, 0, isolated, collector);
+            } else {
+                state.item.submit(isolated, collector, state.lightCoords, state.overlay, 0);
+            }
         } catch (Exception | LinkageError e) {
-            logDisplayRenderFailure(state.failureKey != null ? state.failureKey : "pillar_display", e);
-        } finally { pose.popPose(); }
+            logDisplayRenderFailure(displayFailureKey(state.posLong, state.displayStack), e);
+        }
     }
 }

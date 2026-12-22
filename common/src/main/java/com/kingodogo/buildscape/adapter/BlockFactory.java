@@ -813,7 +813,10 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isFenceGate()) {
-            return new FenceGateBlock(WoodType.OAK, props);
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new FenceGateBlock(WoodType.OAK, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isFence()) {
             return new FenceBlock(props);
         } else if (def.isIronBars()) {

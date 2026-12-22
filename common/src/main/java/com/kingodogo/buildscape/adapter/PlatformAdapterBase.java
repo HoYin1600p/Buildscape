@@ -1031,7 +1031,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                     for (Map.Entry<String, Item> entry : items.entrySet()) {
-                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey()) && added.add(entry.getKey())) {
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(entry.getKey())
+                                && !com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey())
+                                && added.add(entry.getKey())) {
                             output.accept(new ItemStack(entry.getValue()));
                         }
                     }
@@ -1807,7 +1809,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
-            public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+            @Override
+            public boolean isCorrectToolForDrops(net.minecraft.world.level.block.state.BlockState state) {
+                return tier.getHarvestToolItem().isCorrectToolForDrops(state);
+            }
+
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
 
@@ -3660,31 +3667,32 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         public void dropItem(@Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            if (!this.level().isClientSide()) {
-                ItemStack storedItem = this.getItem();
-                boolean hasSilkTouch = false;
+            this.dropItem(entity, true);
+        }
 
-                if (entity instanceof Player player) {
-                    ItemStack tool = player.getMainHandItem();
-                    if (Services.PLATFORM.hasSilkTouch(tool)) {
-                        hasSilkTouch = true;
-                    }
-                }
+        private void dropItem(@Nullable Entity entity, boolean dropSelf) {
+            if (this.level().isClientSide()) return;
+            if (!this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) return;
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
+            if (entity instanceof Player player && player.getAbilities().instabuild) return;
 
+            if (dropSelf) {
                 ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
-
-                if (hasSilkTouch && !storedItem.isEmpty()) {
+                if (!storedItem.isEmpty() && entity instanceof Player player
+                        && Services.PLATFORM.hasSilkTouch(player.getMainHandItem())) {
                     Services.PLATFORM.updateCustomData(stockingItem, tag -> {
                         CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
                         tag.put("StoredItem", storedTag);
                     });
+                    this.spawnAtLocation(stockingItem);
+                    return;
                 }
-
                 this.spawnAtLocation(stockingItem);
+            }
 
-                if (!hasSilkTouch && !storedItem.isEmpty()) {
-                    this.spawnAtLocation(storedItem);
-                }
+            if (!storedItem.isEmpty()) {
+                this.spawnAtLocation(storedItem);
             }
         }
 
@@ -3845,11 +3853,10 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 if (!this.level().isClientSide()) {
-                    this.dropItem(source.getEntity());
+                    this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                    this.setItem(ItemStack.EMPTY);
                 }
                 return true;
             } else {
@@ -4337,7 +4344,22 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            if (!stack.hasTag()) return;
+            net.minecraft.nbt.CompoundTag tag = stack.getTag();
+            if (tag != null && tag.contains("BlockStateTag", 10)) {
+                net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
+                bsTag.remove("shape");
+                if (bsTag.isEmpty()) {
+                    tag.remove("BlockStateTag");
+                }
+                if (tag.isEmpty()) {
+                    stack.setTag(null);
+                }
+            }
+            return;
+        }
         net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
         net.minecraft.nbt.CompoundTag bsTag = tag.getCompound("BlockStateTag");
         bsTag.putString("shape", shape.getSerializedName());
@@ -4371,6 +4393,11 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
     public boolean hasVanillaRegistryEntry(String path) {
         ResourceLocation id = new ResourceLocation("minecraft", path);
         return BuiltInRegistries.BLOCK.containsKey(id) || BuiltInRegistries.ITEM.containsKey(id);
+    }
+
+    @Override
+    public int getWaterColor(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return (level != null && pos != null) ? ClientAccess.getWaterColor(level, pos) : 0x3F76E4;
     }
 
     @Override

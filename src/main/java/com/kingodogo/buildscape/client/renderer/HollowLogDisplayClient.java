@@ -1,8 +1,11 @@
 package com.kingodogo.buildscape.client.renderer;
 
 import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
 import com.kingodogo.buildscape.platform.Services;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -23,6 +26,21 @@ public final class HollowLogDisplayClient {
     private static final Map<BlockPos, ItemStack> DISPLAY_ITEM_CACHE = new ConcurrentHashMap<>();
 
     private HollowLogDisplayClient() {}
+
+    public static void applyAmethystTransform(PoseStack poseStack, Direction facing, float scale) {
+        float min = HollowLogRenderConfig.INTERIOR_MIN;
+        float max = HollowLogRenderConfig.INTERIOR_MAX;
+        float half = scale * 0.5F;
+        switch (facing) {
+            case UP -> poseStack.translate(0.5D - half, min, 0.5D - half);
+            case DOWN -> poseStack.translate(0.5D - half, max - scale, 0.5D - half);
+            case SOUTH -> poseStack.translate(0.5D - half, 0.5D - half, min);
+            case NORTH -> poseStack.translate(0.5D - half, 0.5D - half, max - scale);
+            case EAST -> poseStack.translate(min, 0.5D - half, 0.5D - half);
+            case WEST -> poseStack.translate(max - scale, 0.5D - half, 0.5D - half);
+        }
+        poseStack.scale(scale, scale, scale);
+    }
 
     public static ArmorStand getOrCreateArmorStand(Level level, BlockPos pos, HollowLogArmorStandData data) {
         if (level == null || pos == null || data == null || !data.isPresent()) return null;

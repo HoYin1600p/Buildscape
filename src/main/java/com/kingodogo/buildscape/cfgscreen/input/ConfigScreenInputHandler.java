@@ -521,8 +521,8 @@ public final class ConfigScreenInputHandler {
             }
         }
         if ((modifiers & 2) != 0 && keyCode == 70 && s.selectedTabIndex == 0 && !s.showColorModal) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.focusedSearchField = s.itemsSubTab == 0 ? 1 : 2;
-            s.searchTextSelected = false;
             return true;
         }
         if (s.showColorModal) {

@@ -83,10 +83,11 @@ public final class ItemFrameParticleHandler {
     public static void onEntityJoin(Entity entity, Level level) {
         if (level == null || level.isClientSide()) return;
 
-        if (entity instanceof ItemFrame itemFrame) {
-            PillarIdManager.get(level).registerItemFrame(itemFrame);
-        } else if (entity instanceof ColoredItemFrameEntity coloredFrame) {
+        // Colored frames extend ItemFrame on some versions, so they are matched first.
+        if (entity instanceof ColoredItemFrameEntity coloredFrame) {
             PillarIdManager.get(level).registerColoredItemFrame(coloredFrame);
+        } else if (entity instanceof ItemFrame itemFrame) {
+            PillarIdManager.get(level).registerItemFrame(itemFrame);
         }
     }
 
@@ -273,16 +274,7 @@ public final class ItemFrameParticleHandler {
         PillarParticleConfig cfg = PillarParticleConfig.get();
 
         for (Entity entity : entities) {
-            if (entity instanceof ItemFrame itemFrame) {
-                if (itemFrame.getItem().isEmpty()) continue;
-                if (itemFrame.position().distanceToSqr(playerPos) > maxDistSq) continue;
-                if (!cfg.matches(itemFrame.getItem())) continue;
-
-                String pattern = getParticlePattern(itemFrame);
-                if (pattern.equals(PATTERN_NOT_SET) || pattern.equals("none")) continue;
-
-                spawnItemFrameParticles(level, itemFrame, pattern, cfg, gameTime);
-            } else if (entity instanceof ColoredItemFrameEntity coloredFrame) {
+            if (entity instanceof ColoredItemFrameEntity coloredFrame) {
                 if (coloredFrame.getItem().isEmpty()) continue;
                 if (coloredFrame.position().distanceToSqr(playerPos) > maxDistSq) continue;
                 if (!cfg.matches(coloredFrame.getItem())) continue;
@@ -291,6 +283,15 @@ public final class ItemFrameParticleHandler {
                 if (pattern.equals(PATTERN_NOT_SET) || pattern.equals("none")) continue;
 
                 spawnColoredItemFrameParticles(level, coloredFrame, pattern, cfg, gameTime);
+            } else if (entity instanceof ItemFrame itemFrame) {
+                if (itemFrame.getItem().isEmpty()) continue;
+                if (itemFrame.position().distanceToSqr(playerPos) > maxDistSq) continue;
+                if (!cfg.matches(itemFrame.getItem())) continue;
+
+                String pattern = getParticlePattern(itemFrame);
+                if (pattern.equals(PATTERN_NOT_SET) || pattern.equals("none")) continue;
+
+                spawnItemFrameParticles(level, itemFrame, pattern, cfg, gameTime);
             }
         }
     }
@@ -618,7 +619,9 @@ public final class ItemFrameParticleHandler {
         if (colors.size() >= MAX_DYE_COLORS) return;
 
         colors.add(color.toUpperCase(Locale.ROOT));
-        CLIENT_COLOR_CACHE.put(itemFrame.getId(), colors);
+        if (isClientLevel(Services.PLATFORM.getEntityLevel(itemFrame))) {
+            CLIENT_COLOR_CACHE.put(itemFrame.getId(), colors);
+        }
 
         CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
         if (data != null) {
@@ -696,10 +699,16 @@ public final class ItemFrameParticleHandler {
         return "none";
     }
 
-    public static void setParticlePattern(ItemFrame itemFrame, String pattern) {
-        CLIENT_PATTERN_CACHE.put(itemFrame.getId(), pattern);
+    private static boolean isClientLevel(Level level) {
+        return level != null && level.isClientSide();
+    }
 
+    public static void setParticlePattern(ItemFrame itemFrame, String pattern) {
         Level level = Services.PLATFORM.getEntityLevel(itemFrame);
+        if (isClientLevel(level)) {
+            CLIENT_PATTERN_CACHE.put(itemFrame.getId(), pattern);
+        }
+
         if (level != null && !level.isClientSide()) {
             CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
             if (data != null) {
@@ -707,7 +716,6 @@ public final class ItemFrameParticleHandler {
                 if (!data.contains(FRAME_ID_KEY)) {
                     String frameId = generateFrameId(PillarIdManager.get(level));
                     data.putString(FRAME_ID_KEY, frameId);
-                    CLIENT_FRAME_ID_CACHE.put(itemFrame.getId(), frameId);
                 }
             }
         }
@@ -754,7 +762,6 @@ public final class ItemFrameParticleHandler {
             if (data != null && (persistedId == null || persistedId.isEmpty())) {
                 data.putString(FRAME_ID_KEY, existingId);
             }
-            CLIENT_FRAME_ID_CACHE.put(itemFrame.getId(), existingId);
             return existingId;
         }
 
@@ -762,7 +769,6 @@ public final class ItemFrameParticleHandler {
         if (data != null) {
             data.putString(FRAME_ID_KEY, frameId);
         }
-        CLIENT_FRAME_ID_CACHE.put(itemFrame.getId(), frameId);
         return frameId;
     }
 
@@ -820,10 +826,12 @@ public final class ItemFrameParticleHandler {
     }
 
     public static void setParticlePatternColored(ColoredItemFrameEntity frame, String pattern) {
-        CLIENT_PATTERN_CACHE.put(frame.getId(), pattern);
+        Level level = frame.getEntityLevel();
+        if (isClientLevel(level)) {
+            CLIENT_PATTERN_CACHE.put(frame.getId(), pattern);
+        }
         frame.setParticlePattern(pattern);
 
-        Level level = frame.getEntityLevel();
         if (level != null && !level.isClientSide()) {
             CompoundTag data = Services.PLATFORM.getEntityData(frame.asEntity());
             if (data != null) {
@@ -881,9 +889,11 @@ public final class ItemFrameParticleHandler {
         if (colors.size() >= MAX_DYE_COLORS) return;
 
         colors.add(color.toUpperCase(Locale.ROOT));
-        CLIENT_COLOR_CACHE.put(frame.getId(), colors);
-
         Level level = frame.getEntityLevel();
+        if (isClientLevel(level)) {
+            CLIENT_COLOR_CACHE.put(frame.getId(), colors);
+        }
+
         if (level != null && !level.isClientSide()) {
             CompoundTag data = Services.PLATFORM.getEntityData(frame.asEntity());
             if (data != null) {
@@ -895,7 +905,6 @@ public final class ItemFrameParticleHandler {
                 String colorVariant = frame.getColorVariant();
                 String frameId = generateColoredFrameId(colorVariant, PillarIdManager.get(level));
                 data.putString(FRAME_ID_KEY, frameId);
-                CLIENT_FRAME_ID_CACHE.put(frame.getId(), frameId);
             }
         }
     }
@@ -934,7 +943,6 @@ public final class ItemFrameParticleHandler {
         if (data != null) {
             data.putString(FRAME_ID_KEY, frameId);
         }
-        CLIENT_FRAME_ID_CACHE.put(frame.getId(), frameId);
         return frameId;
     }
 

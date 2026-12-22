@@ -216,15 +216,12 @@ public final class UniversalSearchHelper {
     }
 
     public static void open(BuildScapeConfigScreen s) {
+        com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
         s.universalSearchOpen = true;
         s.universalSearchFocused = true;
         s.universalSearchSelected = s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty();
         s.universalSearchHighlight = 0;
         s.universalSearchScroll = 0;
-        s.focusedSearchField = 0;
-        s.presetNameFocused = false;
-        s.hexColorFocused = false;
-        s.rewardCodeFocused = false;
     }
 
     public static void close(BuildScapeConfigScreen s) {
@@ -375,6 +372,7 @@ public final class UniversalSearchHelper {
                 s.universalSearchSelected = false;
                 s.universalSearchHighlight = 0;
                 s.universalSearchScroll = 0;
+                com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
                 s.universalSearchOpen = true;
                 s.universalSearchFocused = true;
                 return true;
@@ -382,13 +380,10 @@ public final class UniversalSearchHelper {
         }
 
         if (mouseX >= barX && mouseX <= barX + barW && mouseY >= barY && mouseY <= barY + barH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.universalSearchOpen = true;
             s.universalSearchFocused = true;
             s.universalSearchSelected = false;
-            s.focusedSearchField = 0;
-            s.presetNameFocused = false;
-            s.hexColorFocused = false;
-            s.rewardCodeFocused = false;
             return true;
         }
 

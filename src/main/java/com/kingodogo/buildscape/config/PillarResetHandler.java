@@ -6,26 +6,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 public class PillarResetHandler {
-    public static void resetPillarToDefault(MinecraftServer server, String dimension, BlockPos pos) {
-        if (server == null || dimension == null || pos == null) {
-            return;
-        }
-
-        server.execute(() -> {
-            for (ServerLevel level : server.getAllLevels()) {
-                if (com.kingodogo.buildscape.platform.Services.PLATFORM.getDimensionId(level).toString().equals(dimension)) {
-                    if (!level.isLoaded(pos)) {
-                        return;
-                    }
-
-                    BlockEntity blockEntity = level.getBlockEntity(pos);
-                    if (blockEntity instanceof PillarBlockEntity bottomBE) {
-                        resetStack(bottomBE);
-                    }
-                    break;
-                }
+    private static ServerLevel findLevel(MinecraftServer server, String dimension) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (com.kingodogo.buildscape.platform.Services.PLATFORM.getDimensionId(level).toString().equals(dimension)) {
+                return level;
             }
-        });
+        }
+        return null;
     }
 
     /** Resets this pillar and every part stacked with it. */
@@ -51,9 +38,28 @@ public class PillarResetHandler {
         }
     }
     public static void resetPillarFromData(MinecraftServer server, PillarIdManager.PillarData data) {
-        if (data != null) {
-            resetPillarToDefault(server, data.dimension, data.getBlockPos());
+        if (server == null || data == null || data.dimension == null) {
+            return;
         }
+
+        // Captured now: a replacement pillar may occupy the position by the time the task runs.
+        String expectedId = data.id;
+        String dimension = data.dimension;
+        BlockPos pos = data.getBlockPos();
+        server.execute(() -> {
+            ServerLevel level = findLevel(server, dimension);
+            if (level == null) {
+                return;
+            }
+            if (!level.isLoaded(pos)) {
+                PillarIdManager.get().deferPillarReset(data);
+                return;
+            }
+            if (level.getBlockEntity(pos) instanceof PillarBlockEntity bottomBE
+                    && (bottomBE.getPillarId() == null || bottomBE.getPillarId().equals(expectedId))) {
+                resetStack(bottomBE);
+            }
+        });
     }
 
     public static void resetPillarFromData(PillarIdManager.PillarData data) {

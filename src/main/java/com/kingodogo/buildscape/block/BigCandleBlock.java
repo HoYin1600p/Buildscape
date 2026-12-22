@@ -13,6 +13,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -94,6 +95,16 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
     }
 
     @Override
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
+        if (state.getValue(WATERLOGGED) || fluidState.getType() != Fluids.WATER) return false;
+        if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(WATERLOGGED, true).setValue(LIT, false), 3);
+            level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
+        }
+        return true;
+    }
+
+    @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
@@ -120,6 +131,9 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
             if (currentlyLit) {
                 level.setBlock(pos, state.setValue(LIT, false), 3);
                 Services.PLATFORM.playCandleExtinguishSound(level, pos);
+                if (heldItem.is(Items.WATER_BUCKET) && !isWaterlogged) {
+                    return InteractionResult.PASS;
+                }
                 return InteractionResult.SUCCESS;
             }
         }

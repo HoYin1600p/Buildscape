@@ -64,7 +64,7 @@ public class PillarIdManager {
     private volatile boolean loadInProgress = false;
     private boolean hadColorsOnLoad = false;
     private boolean isServerSynced = false;
-    private boolean allowEmptySave = false;
+    private volatile boolean allowEmptySave = false;
     private volatile boolean dirty = false;
 
     private static boolean recoveryScheduled = false;
@@ -386,14 +386,14 @@ public class PillarIdManager {
         for (int attempt = 0; attempt < 50; attempt++) {
             int num = random.nextInt(9999) + 1;
             String id = prefix + String.format("%04d", num);
-            if (!pillarData.containsKey(id)) {
+            if (!isIdTaken(id)) {
                 return id;
             }
         }
 
         for (int num = 1; num <= 9999; num++) {
             String id = prefix + String.format("%04d", num);
-            if (!pillarData.containsKey(id)) {
+            if (!isIdTaken(id)) {
                 return id;
             }
         }
@@ -404,7 +404,7 @@ public class PillarIdManager {
             char c3 = ALPHANUMERIC.charAt(random.nextInt(36));
             char c4 = ALPHANUMERIC.charAt(random.nextInt(36));
             String id = prefix + c1 + c2 + c3 + c4;
-            if (!pillarData.containsKey(id)) {
+            if (!isIdTaken(id)) {
                 return id;
             }
         }
@@ -420,7 +420,7 @@ public class PillarIdManager {
                                         ALPHANUMERIC.charAt(j) +
                                         ALPHANUMERIC.charAt(k) +
                                         ALPHANUMERIC.charAt(l);
-                        if (!pillarData.containsKey(id)) {
+                        if (!isIdTaken(id)) {
                             return id;
                         }
                     }
@@ -990,6 +990,73 @@ public class PillarIdManager {
         }
     }
 
+    private PillarBlockEntity loadedPillarAt(PillarData data) {
+        MinecraftServer server = getCurrentServer();
+        if (server == null) return null;
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            if (!Objects.equals(getDimensionKey(level), data.dimension)) continue;
+            if (!level.hasChunkAt(data.getBlockPos())) return null;
+            return level.getBlockEntity(data.getBlockPos()) instanceof PillarBlockEntity pillar ? pillar : null;
+        }
+        return null;
+    }
+
+    private void applyLoadedPillarEdit(PillarData data) {
+        if (!Boolean.TRUE.equals(data.pillarEditPending) || data.id == null) return;
+        PillarBlockEntity pillar = loadedPillarAt(data);
+        if (pillar == null || !data.id.equals(pillar.getPillarId())) return;
+        pillar.applyManagerDataToStack(data);
+        data.pillarEditPending = null;
+        requestSave();
+    }
+
+    private void resetLoadedRemovedPillar(PillarData removed) {
+        PillarBlockEntity pillar = loadedPillarAt(removed);
+        if (pillar == null) return;
+        Level level = pillar.getLevel();
+        int topY = pillar.findStackTop().getY();
+        for (BlockPos pos = pillar.findStackBottom(); pos.getY() <= topY; pos = pos.above()) {
+            if (level.getBlockEntity(pos) instanceof PillarBlockEntity part && applyRemovedPillar(part)) return;
+        }
+    }
+
+    /** Resets this stack if its record was removed while unreachable; false when it is not that stack. */
+    public boolean applyRemovedPillar(PillarBlockEntity pillar) {
+        String id = pillar.getPillarId();
+        PillarData removed = id == null ? null : removedPillars.get(id);
+        Level level = pillar.getLevel();
+        if (removed == null || level == null) return false;
+        BlockPos pos = pillar.getBlockPos();
+        if (!Objects.equals(removed.dimension, getDimensionKey(level)) || removed.x != pos.getX()
+                || removed.z != pos.getZ() || removed.y < pillar.findStackBottom().getY()
+                || removed.y > pillar.findStackTop().getY()) {
+            return false;
+        }
+        PillarResetHandler.resetStack(pillar);
+        removedPillars.remove(id);
+        requestSave();
+        return true;
+    }
+
+    /** Keeps a reset that could not reach its unloaded blocks, so it runs when they next register. */
+    void deferPillarReset(PillarData data) {
+        if (!serverAuthoritative || data.id == null || isFrameData(data)) return;
+        PillarData live = pillarData.get(data.id);
+        if (live != null && live == data) {
+            live.pillarResetPending = Boolean.TRUE;
+        } else if (live == null) {
+            data.removed = Boolean.TRUE;
+            data.modifiedTime = System.currentTimeMillis();
+            removedPillars.put(data.id, data);
+        } else if (Objects.equals(live.dimension, data.dimension)
+                && live.x == data.x && live.y == data.y && live.z == data.z) {
+            clearPillarOverrides(live);
+            live.pillarResetPending = Boolean.TRUE;
+        }
+        // If a distinct live pillar at a different position now holds this ID, do not shadow it with a tombstone.
+        requestSave();
+    }
+
     public boolean removePillars(Collection<String> pillarIds) {
         if (pillarIds == null || pillarIds.isEmpty()) {
             return false;
@@ -1350,7 +1417,7 @@ public class PillarIdManager {
         }
     }
 
-    private boolean fileWasDeleted = false;
+    private volatile boolean fileWasDeleted = false;
 
     private void processLoadedData(Map<String, PillarData> loaded, MinecraftServer server, File sourceFile) {
         try {
@@ -1500,9 +1567,14 @@ public class PillarIdManager {
                 hasLoaded = true;
 
                 for (PillarData removed : removedFrames.values()) clearLoadedRemovedFrame(removed);
+                for (PillarData removed : new ArrayList<>(removedPillars.values())) resetLoadedRemovedPillar(removed);
 
+                // Pillars in already-loaded chunks registered before this load and will not register again.
                 for (PillarData data : new ArrayList<>(pillarData.values())) {
-                    if (data != null && Boolean.TRUE.equals(data.frameEditPending)) markFrameEdit(data);
+                    if (data == null) continue;
+                    if (Boolean.TRUE.equals(data.frameEditPending)) markFrameEdit(data);
+                    applyPendingPillarReset(data);
+                    applyLoadedPillarEdit(data);
                 }
 
                 if (duplicateFrames > 0) requestSave();
@@ -1909,7 +1981,7 @@ public class PillarIdManager {
                                     continue;
                                 }
 
-                                BlockPos pos = be.getBlockPos();
+                                BlockPos pos = pillarBE.findStackBottom();
 
                                 PillarData existingData = pillarData.get(pillarId);
 
@@ -2495,12 +2567,24 @@ public class PillarIdManager {
             }
         }
 
+        Boolean nbtUsePattern = pillarBE.getUsePattern();
+        if (nbtUsePattern != null && !nbtUsePattern.equals(data.use_pattern)) {
+            data.use_pattern = nbtUsePattern;
+            data.usePattern = nbtUsePattern;
+            needsSave = true;
+        }
+
         java.util.List<String> nbtColors = pillarBE.getParticleColors();
-        if (nbtColors != null && !nbtColors.isEmpty()) {
-            if (data.max_particle_color == null) {
-                data.max_particle_color = nbtColors.size();
+        Integer nbtMaxColor = pillarBE.getMaxParticleColor();
+        if (nbtMaxColor != null) {
+            if (!nbtMaxColor.equals(data.max_particle_color)) {
+                data.max_particle_color = nbtMaxColor;
+                data.maxParticleColor = nbtMaxColor;
                 needsSave = true;
             }
+        } else if (nbtColors != null && !nbtColors.isEmpty() && data.max_particle_color == null) {
+            data.max_particle_color = nbtColors.size();
+            needsSave = true;
         }
 
         net.minecraft.core.BlockPos topPos = pillarBE.findStackTop();
@@ -2681,14 +2765,8 @@ public class PillarIdManager {
         BlockPos pos = pillar.getBlockPos();
         String posKey = positionKey(dimension, pos);
 
-        PillarData removed = removedPillars.get(id);
-        if (removed != null) {
-            BlockPos bottom = pillar.findStackBottom();
-            if (Objects.equals(removed.dimension, dimension) && removed.x == pos.getX() && removed.z == pos.getZ()
-                    && removed.y >= bottom.getY() && removed.y <= pillar.findStackTop().getY()) {
-                PillarResetHandler.resetStack(pillar);
-                removedPillars.remove(id);
-                requestSave();
+        if (removedPillars.containsKey(id)) {
+            if (applyRemovedPillar(pillar)) {
                 return;
             }
             // A copy elsewhere must not take over the removed ID, or the original would look like the copy.

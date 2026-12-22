@@ -368,6 +368,7 @@ public final class ItemsAndTagsTabHelper {
         int searchH = getItemToolbarControlHeight();
         if (mouseY >= searchY && mouseY <= searchY + searchH) {
             if (mouseX >= searchX && mouseX <= searchX + searchW) {
+                com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
                 s.focusedSearchField = s.itemsSubTab == 0 ? 1 : 2;
                 if (button == 1) {
                     s.clearActiveSearch();

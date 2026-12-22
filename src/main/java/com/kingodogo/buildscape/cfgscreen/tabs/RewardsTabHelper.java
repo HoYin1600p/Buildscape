@@ -249,29 +249,28 @@ public final class RewardsTabHelper {
         int inputW = computeInputWidth(inputX, claimX, hasStatus);
 
         if (mouseX >= inputX && mouseX <= inputX + inputW && mouseY >= inputY && mouseY <= inputY + inputH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(screen);
             screen.rewardCodeFocused = true;
-            screen.rewardCodeSelected = false;
-            screen.focusedSearchField = 0;
-            screen.presetNameFocused = false;
-            screen.hexColorFocused = false;
             return true;
         }
 
         if (mouseX >= claimX && mouseX <= claimX + CLAIM_BTN_W && mouseY >= inputY && mouseY <= inputY + inputH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(screen);
             screen.rewardCodeFocused = true;
             submitClaim(screen);
             return true;
         }
 
         if (mouseX >= refreshX && mouseX <= refreshX + REFRESH_BTN_W && mouseY >= inputY && mouseY <= inputY + inputH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(screen);
             screen.rewardCodeFocused = true;
             triggerRefresh(false);
             return true;
         }
 
         if (mouseX >= x && mouseX <= x + w && mouseY >= startY && mouseY <= startY + REDEMPTION_CARD_H) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(screen);
             screen.rewardCodeFocused = true;
-            screen.rewardCodeSelected = false;
             return true;
         }
 

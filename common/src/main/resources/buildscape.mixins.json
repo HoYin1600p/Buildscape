@@ -11,6 +11,7 @@
     "AgeableMobMixin",
     "AbstractContainerMenuMixin",
     "AnvilMenuMixin",
+    "CraftingResultPreparationMixin",
     "BaseCoralPlantTypeBlockMixin",
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",

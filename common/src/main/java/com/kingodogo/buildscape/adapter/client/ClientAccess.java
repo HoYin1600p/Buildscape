@@ -288,7 +288,10 @@ public final class ClientAccess {
     }
 
     public static net.minecraft.world.phys.AABB getModelBounds(Map<Object, AABB> modelBoundsCache, Object model) {
-        if (!(model instanceof net.minecraft.client.resources.model.BakedModel bakedModel)) return new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
+        // Item rendering centres the 0..1 model space on the origin, so bounds are shifted to match.
+        // The model is the ItemStack on this version, which exposes no geometry: it gets the unit cube.
+        AABB unit = new AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
+        if (!(model instanceof net.minecraft.client.resources.model.BakedModel bakedModel)) return unit;
         return modelBoundsCache.computeIfAbsent(bakedModel, key -> {
             net.minecraft.client.resources.model.BakedModel m = (net.minecraft.client.resources.model.BakedModel) key;
             double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
@@ -312,8 +315,8 @@ public final class ClientAccess {
                     }
                 }
             }
-            if (minX == Double.MAX_VALUE) return new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
-            return new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ);
+            if (minX == Double.MAX_VALUE) return unit;
+            return new AABB(minX, minY, minZ, maxX, maxY, maxZ).move(-0.5, -0.5, -0.5);
         });
     }
 

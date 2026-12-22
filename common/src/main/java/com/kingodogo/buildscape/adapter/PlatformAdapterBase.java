@@ -3426,6 +3426,57 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
         }
 
+        private final java.util.Map<java.util.UUID, Integer> syncedMapViewers = new java.util.HashMap<>();
+
+        @Override
+        public void remove(RemovalReason reason) {
+            this.syncedMapViewers.clear();
+            super.remove(reason);
+        }
+
+        // Vanilla only syncs maps held by real ItemFrames, so track frame viewers separately here.
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(this.level() instanceof ServerLevel serverLevel) || this.tickCount % 10 != 0) return;
+            ItemStack stack = this.getItem();
+            if (!stack.is(Items.FILLED_MAP)) {
+                this.syncedMapViewers.clear();
+                return;
+            }
+            net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
+            MapItemSavedData savedData = MapItem.getSavedData(stack, serverLevel);
+            if (mapId == null || savedData == null) {
+                this.syncedMapViewers.clear();
+                return;
+            }
+            java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
+            for (var decoration : savedData.getDecorations()) {
+                decorations.add(decoration);
+            }
+            int stateHash = java.util.Arrays.hashCode(savedData.colors);
+            stateHash = 31 * stateHash + decorations.hashCode();
+            stateHash = 31 * stateHash + java.util.Objects.hashCode(mapId);
+            stateHash = 31 * stateHash + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet = null;
+            for (ServerPlayer player : serverLevel.players()) {
+                if (player.isRemoved() || this.distanceToSqr(player) > 160.0D * 160.0D) continue;
+                java.util.UUID playerId = player.getUUID();
+                nearbyIds.add(playerId);
+                if (!Integer.valueOf(stateHash).equals(this.syncedMapViewers.get(playerId))) {
+                    if (packet == null) {
+                        packet = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                mapId, savedData.scale, savedData.locked, decorations,
+                                new MapItemSavedData.MapPatch(0, 0, 128, 128, savedData.colors.clone()));
+                    }
+                    player.connection.send(packet);
+                    this.syncedMapViewers.put(playerId, stateHash);
+                }
+            }
+            this.syncedMapViewers.keySet().retainAll(nearbyIds);
+        }
+
         private void removeFramedMap(ItemStack stack) {
             if (stack.is(Items.FILLED_MAP)) {
                 MapItemSavedData mapData = MapItem.getSavedData(stack, this.level());
@@ -4303,8 +4354,13 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+            if (this.isInvulnerableToBase(source)) return false;
             if (!this.isRemoved()) {
-                this.dropAndDiscard(serverLevel);
+                if (source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
+                    this.discard();
+                } else {
+                    this.dropAndDiscard(serverLevel);
+                }
             }
             return true;
         }
@@ -4312,7 +4368,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         private void dropAndDiscard(ServerLevel serverLevel) {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null) {
+            if (item != null && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                 this.spawnAtLocation(serverLevel, new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();

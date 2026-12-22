@@ -165,6 +165,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
                     }
                     public void onResourceManagerReload(ResourceManager manager) {
                         com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                        com.kingodogo.buildscape.particle.FireflyTracker.clear();
                         DryFoliageColor.init();
                     }
                 });

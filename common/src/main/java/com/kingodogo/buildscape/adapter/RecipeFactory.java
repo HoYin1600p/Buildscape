@@ -592,6 +592,34 @@ public final class RecipeFactory {
         return stack;
     }
 
+    private static boolean hasNoFixedResult(String type) {
+        return type.equals("confetti_configure") || type.equals("saw_template_attach") || type.equals("clear_shulker_filters");
+    }
+
+    private static boolean isAirPlaceholder(String raw) {
+        return raw == null || raw.isBlank() || "{}".equals(raw)
+                || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air");
+    }
+
+    private static Ingredient requiredIngredient(String raw) {
+        Ingredient ingredient = parseIngredient(raw);
+        return ingredient == null || ingredient.isEmpty() ? null : ingredient;
+    }
+
+    /** Keeps empty pattern slots; null when a filled slot is unresolved or every slot is empty. */
+    private static NonNullList<Ingredient> shapedIngredients(java.util.List<String> raw) {
+        NonNullList<Ingredient> ingredients = NonNullList.withSize(raw.size(), Ingredient.EMPTY);
+        boolean hasAny = false;
+        for (int i = 0; i < raw.size(); i++) {
+            if (isAirPlaceholder(raw.get(i))) continue;
+            Ingredient ingredient = requiredIngredient(raw.get(i));
+            if (ingredient == null) return null;
+            ingredients.set(i, ingredient);
+            hasAny = true;
+        }
+        return hasAny ? ingredients : null;
+    }
+
     public static net.minecraft.world.item.crafting.RecipeHolder<?> createRecipe(com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr) {
         if (cr == null) return null;
         ResourceLocation id = ResourceLocation.tryParse(cr.id());
@@ -601,6 +629,7 @@ public final class RecipeFactory {
         String type = cr.type().toLowerCase(java.util.Locale.ROOT);
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
         if (type.equals("vanilla_json")) return vanillaRecipe(id, cr.input());
+        if (result.isEmpty() && !hasNoFixedResult(type)) return null;
 
         switch (type) {
             case "confetti_configure" -> {
@@ -613,10 +642,8 @@ public final class RecipeFactory {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new ClearShulkerFiltersRecipe(CraftingBookCategory.MISC));
             }
             case "shaped" -> {
-                NonNullList<Ingredient> ings = NonNullList.withSize(cr.ingredients().size(), Ingredient.EMPTY);
-                for (int i = 0; i < cr.ingredients().size(); i++) {
-                    ings.set(i, parseIngredient(cr.ingredients().get(i)));
-                }
+                NonNullList<Ingredient> ings = shapedIngredients(cr.ingredients());
+                if (ings == null) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, java.util.Optional.empty());
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new ShapedRecipe(group, CraftingBookCategory.MISC, pattern, result));
             }
@@ -681,30 +708,37 @@ public final class RecipeFactory {
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new ShapelessDurabilityRecipe(group, CraftingBookCategory.MISC, result, ings, dmg));
             }
             case "stonecutting" -> {
-                Ingredient input = parseIngredient(cr.input());
+                Ingredient input = requiredIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.StonecutterRecipe(group, input, result));
             }
             case "smelting" -> {
-                Ingredient input = parseIngredient(cr.input());
+                Ingredient input = requiredIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.SmeltingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "blasting" -> {
-                Ingredient input = parseIngredient(cr.input());
+                Ingredient input = requiredIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.BlastingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smoking" -> {
-                Ingredient input = parseIngredient(cr.input());
+                Ingredient input = requiredIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.SmokingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "campfire", "campfire_cooking" -> {
-                Ingredient input = parseIngredient(cr.input());
+                Ingredient input = requiredIngredient(cr.input());
+                if (input == null) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, net.minecraft.world.item.crafting.CookingBookCategory.MISC, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smithing" -> {
                 Ingredient template = (cr.addition() != null && cr.addition().contains("minecraft:netherite_ingot"))
                         ? parseIngredient("minecraft:netherite_upgrade_smithing_template") : Ingredient.EMPTY;
-                Ingredient base = parseIngredient(cr.input());
-                Ingredient addition = parseIngredient(cr.addition());
+                Ingredient base = requiredIngredient(cr.input());
+                Ingredient addition = requiredIngredient(cr.addition());
+                if (base == null || addition == null) return null;
+                if (template.isEmpty() && cr.addition().contains("minecraft:netherite_ingot")) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.SmithingTransformRecipe(template, base, addition, result));
             }
             default -> {

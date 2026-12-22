@@ -61,6 +61,7 @@ public final class BuildscapeNeoForgeClient {
                             }
                         }, Services.PLATFORM::registerRenderers)));
         bus.addListener(BuildscapeNeoForgeClient::registerPoplarBoatRenderer);
+        bus.addListener(BuildscapeNeoForgeClient::registerFluidExtensions);
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) -> {
             var chestRenderer = new com.kingodogo.buildscape.adapter.client.BlockEntityItemRenderer(true);
             var jarRenderer = new com.kingodogo.buildscape.adapter.client.BlockEntityItemRenderer(false);
@@ -125,7 +126,8 @@ public final class BuildscapeNeoForgeClient {
             if (widgets != null) widgets.forEach(event::addListener);
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.MouseScrolled.Pre event) -> {
-            if (event.getScreen() instanceof net.minecraft.client.gui.screens.advancements.AdvancementsScreen screen) {
+            if (event.getScreen() instanceof net.minecraft.client.gui.screens.advancements.AdvancementsScreen screen
+                    && screen.selectedTab != null) {
                 com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(screen.selectedTab,
                         event.getScrollDeltaX(), event.getScrollDeltaY());
                 event.setCanceled(true);
@@ -167,6 +169,7 @@ public final class BuildscapeNeoForgeClient {
                 com.kingodogo.buildscape.client.ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
                 com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
+                com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(graphics);
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
                 if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,
@@ -250,6 +253,17 @@ public final class BuildscapeNeoForgeClient {
                                 BuildscapeCommon.MOD_ID, "textures/entity/boat/poplar.png"), super.getModelWithLocation(boat).getSecond());
                     }
                 }));
+    }
+
+    private static void registerFluidExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+            @Override public net.minecraft.resources.ResourceLocation getStillTexture() {
+                return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "fluid/experience_still");
+            }
+            @Override public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "fluid/experience_flow");
+            }
+        }, BuildscapeNeoForge.EXPERIENCE_FLUID_TYPE.get());
     }
 
     public static void registerMenuScreens() {

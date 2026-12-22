@@ -15,9 +15,14 @@ import net.minecraft.world.level.biome.Biome;
 public final class BiomeTintRendering {
     private BiomeTintRendering() { }
 
+    private static boolean isPaintable(ColorResolver resolver) {
+        return resolver == BiomeColors.GRASS_COLOR_RESOLVER || resolver == BiomeColors.FOLIAGE_COLOR_RESOLVER
+                || resolver == BiomeColors.WATER_COLOR_RESOLVER
+                || resolver == com.kingodogo.buildscape.adapter.client.DryFoliageColor.DRY_FOLIAGE_RESOLVER;
+    }
+
     public static int resolveColor(ColorResolver resolver, Biome original, double x, double z) {
-        if (resolver != BiomeColors.GRASS_COLOR_RESOLVER && resolver != BiomeColors.FOLIAGE_COLOR_RESOLVER
-                && resolver != BiomeColors.WATER_COLOR_RESOLVER) return resolver.getColor(original, x, z);
+        if (!isPaintable(resolver)) return resolver.getColor(original, x, z);
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return resolver.getColor(original, x, z);
         var id = ClientBiomeTints.cache().get(level, Mth.floor(x), Mth.floor(z));
@@ -30,8 +35,7 @@ public final class BiomeTintRendering {
     }
 
     public static Integer color(BlockAndTintGetter view, BlockPos pos, ColorResolver resolver) {
-        if (resolver != BiomeColors.GRASS_COLOR_RESOLVER && resolver != BiomeColors.FOLIAGE_COLOR_RESOLVER
-                && resolver != BiomeColors.WATER_COLOR_RESOLVER) return null;
+        if (!isPaintable(resolver)) return null;
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) return null;

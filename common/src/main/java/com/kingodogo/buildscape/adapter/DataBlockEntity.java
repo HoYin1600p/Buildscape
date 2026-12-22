@@ -23,7 +23,7 @@ public abstract class DataBlockEntity extends BlockEntity implements IDataSerial
 
     @Override protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        readData(new ValueInputData(input));
+        readData(new ValueInputData(input, ValueInputData.PRE_26_2_ITEM_VERSION));
     }
 
     @Override protected void saveAdditional(ValueOutput output) {

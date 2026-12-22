@@ -108,6 +108,8 @@ class LegacyItemStackUpgradeTest {
             TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, lookup);
             out.store(ItemStack.MAP_CODEC, original);
             CompoundTag saved = out.buildResult();
+            // Stamp current DataVersion to represent a modern 26.x save.
+            saved.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
 
             assertEquals(0, ValueInputData.detectLegacyStackVersion(saved),
                     "Modern stack with name " + name + " must not trigger legacy DFU");
@@ -368,5 +370,155 @@ class LegacyItemStackUpgradeTest {
         assertEquals(Items.DIAMOND_SWORD, loaded.getItem());
         assertEquals("Old Blade", loaded.get(DataComponents.CUSTOM_NAME).getString());
         assertEquals("Old Lore", loaded.get(DataComponents.LORE).lines().get(0).getString());
+    }
+
+    @Test
+    void upgradesUnstamped1211QuotedCustomNameViaFallbackDataVersion() {
+        var lookup = VanillaRegistries.createLookup();
+
+        CompoundTag sword = new CompoundTag();
+        sword.putString("id", "minecraft:diamond_sword");
+        sword.putInt("count", 1);
+        CompoundTag components = new CompoundTag();
+        components.putString("minecraft:custom_name", "\"Old Blade\"");
+        sword.put("components", components);
+
+        CompoundTag container = new CompoundTag();
+        container.put("DisplayItem", sword);
+
+        ValueInputData reader = new ValueInputData(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, container),
+                ValueInputData.PRE_26_2_ITEM_VERSION);
+        ItemStack loaded = reader.getItemOrEmpty("DisplayItem");
+        assertEquals(Items.DIAMOND_SWORD, loaded.getItem());
+        assertEquals("Old Blade", loaded.get(DataComponents.CUSTOM_NAME).getString());
+    }
+
+    @Test
+    void upgradesNumericCustomModelDataToFloats() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag stack = new CompoundTag();
+        stack.putString("id", "minecraft:stick");
+        stack.putInt("count", 1);
+        CompoundTag components = new CompoundTag();
+        components.putInt("minecraft:custom_model_data", 42);
+        stack.put("components", components);
+
+        assertEquals(3955, ValueInputData.detectLegacyStackVersion(stack));
+        CompoundTag upgraded = ValueInputData.upgradeStackTag(stack, current);
+        CompoundTag cmd = upgraded.getCompound("components").orElseThrow()
+                .getCompound("minecraft:custom_model_data").orElseThrow();
+        ListTag floats = cmd.getListOrEmpty("floats");
+        assertEquals(1, floats.size());
+        assertEquals(42.0f, floats.getFloatOr(0, -1.0f));
+    }
+
+    @Test
+    void upgradesGenericPrefixedAttributeModifier() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag modifier = new CompoundTag();
+        modifier.putString("type", "minecraft:generic.attack_damage");
+        modifier.putString("id", "minecraft:base_attack_damage");
+        modifier.putDouble("amount", 9.0);
+        modifier.putString("operation", "add_value");
+        modifier.putString("slot", "mainhand");
+        ListTag modifiersList = new ListTag();
+        modifiersList.add(modifier);
+        CompoundTag attributeModifiers = new CompoundTag();
+        attributeModifiers.put("modifiers", modifiersList);
+
+        CompoundTag stack = new CompoundTag();
+        stack.putString("id", "minecraft:diamond_sword");
+        stack.putInt("count", 1);
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:attribute_modifiers", attributeModifiers);
+        stack.put("components", components);
+
+        assertEquals(3955, ValueInputData.detectLegacyStackVersion(stack));
+        CompoundTag upgraded = ValueInputData.upgradeStackTag(stack, current);
+        ListTag upgradedModifiers = upgraded.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:attribute_modifiers");
+        assertEquals(1, upgradedModifiers.size());
+        CompoundTag upgradedMod = upgradedModifiers.getCompound(0).orElseThrow();
+        assertEquals("minecraft:attack_damage", upgradedMod.getStringOr("type", ""));
+
+        var lookup = VanillaRegistries.createLookup();
+        ItemStack loaded = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, stack));
+        assertEquals(Items.DIAMOND_SWORD, loaded.getItem());
+        assertEquals(1, loaded.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().size());
+        assertEquals(9.0, loaded.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().get(0).modifier().amount());
+    }
+
+    @Test
+    void upgrades1204HomemakerOffersPreservingCounts() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag buy = new CompoundTag();
+        buy.putString("id", "minecraft:diamond");
+        buy.putByte("Count", (byte) 12);
+
+        CompoundTag buyB = new CompoundTag();
+        buyB.putString("id", "minecraft:air");
+        buyB.putByte("Count", (byte) 1);
+
+        CompoundTag sellConfetti = new CompoundTag();
+        sellConfetti.putString("id", "buildscape:confetti");
+        sellConfetti.putByte("Count", (byte) 32);
+
+        CompoundTag confettiRecipe = new CompoundTag();
+        confettiRecipe.put("buy", buy.copy());
+        confettiRecipe.put("buyB", buyB.copy());
+        confettiRecipe.put("sell", sellConfetti);
+        confettiRecipe.putInt("uses", 0);
+        confettiRecipe.putInt("maxUses", 5);
+        confettiRecipe.putBoolean("rewardExp", false);
+        confettiRecipe.putInt("specialPrice", 0);
+        confettiRecipe.putInt("demand", 0);
+        confettiRecipe.putFloat("priceMultiplier", 0.05f);
+        confettiRecipe.putInt("xp", 1);
+
+        ListTag confettiRecipes = new ListTag();
+        confettiRecipes.add(confettiRecipe);
+        CompoundTag confettiOffersTag = new CompoundTag();
+        confettiOffersTag.put("Recipes", confettiRecipes);
+
+        CompoundTag upgradedConfetti = ValueInputData.upgradeLegacyOffersTag(
+                confettiOffersTag, current, ValueInputData.PRE_26_2_ITEM_VERSION);
+        assertNotNull(upgradedConfetti);
+        CompoundTag upgradedConfettiRecipe = upgradedConfetti.getListOrEmpty("Recipes").getCompound(0).orElseThrow();
+        assertFalse(upgradedConfettiRecipe.contains("buyB"), "air buyB should be dropped");
+        assertEquals("minecraft:diamond", upgradedConfettiRecipe.getCompound("buy").orElseThrow().getStringOr("id", ""));
+        assertEquals(12, upgradedConfettiRecipe.getCompound("buy").orElseThrow().getIntOr("count", 0));
+        assertEquals("buildscape:confetti", upgradedConfettiRecipe.getCompound("sell").orElseThrow().getStringOr("id", ""));
+        assertEquals(32, upgradedConfettiRecipe.getCompound("sell").orElseThrow().getIntOr("count", 0));
+
+        // Vanilla-only registry parse check via readUpgradedLegacyOffers.
+        CompoundTag sellEmerald = new CompoundTag();
+        sellEmerald.putString("id", "minecraft:emerald");
+        sellEmerald.putByte("Count", (byte) 32);
+
+        CompoundTag vanillaRecipe = confettiRecipe.copy();
+        vanillaRecipe.put("sell", sellEmerald);
+        ListTag vanillaRecipes = new ListTag();
+        vanillaRecipes.add(vanillaRecipe);
+        CompoundTag vanillaOffersTag = new CompoundTag();
+        vanillaOffersTag.put("Recipes", vanillaRecipes);
+
+        CompoundTag entityTag = new CompoundTag();
+        entityTag.put("Offers", vanillaOffersTag);
+        var lookup = VanillaRegistries.createLookup();
+        var offers = ValueInputData.readUpgradedLegacyOffers(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, entityTag),
+                ValueInputData.PRE_26_2_ITEM_VERSION);
+        assertNotNull(offers);
+        assertEquals(1, offers.size());
+        assertEquals(Items.DIAMOND, offers.get(0).getBaseCostA().getItem());
+        assertEquals(12, offers.get(0).getBaseCostA().getCount());
+        assertTrue(offers.get(0).getItemCostB().isEmpty());
+        assertEquals(Items.EMERALD, offers.get(0).getResult().getItem());
+        assertEquals(32, offers.get(0).getResult().getCount());
     }
 }

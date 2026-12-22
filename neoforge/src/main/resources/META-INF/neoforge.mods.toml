@@ -6,7 +6,7 @@ modId = "buildscape"
 version = "${mod_version}"
 displayName = "Buildscape"
 displayURL = "https://buildscape.online"
-iconFile = "buildscape.png"
+logoFile = "buildscape.png"
 authors = "Kingodogo"
 description = '''Welcome to Buildscape the ultimate expansion for builders, architects, and creators!'''
 [[dependencies.buildscape]]

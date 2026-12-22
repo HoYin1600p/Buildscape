@@ -46,7 +46,8 @@ public class ValueInputData implements IBlockEntityReadData {
 
     private static final int PRE_COMPONENT_ITEM_VERSION = 3465;
     private static final int FIRST_COMPONENT_ITEM_VERSION = 3837;
-    private static final int PRE_26_2_ITEM_VERSION = 4189;
+    private static final int PRE_ATTRIBUTE_PREFIX_AND_CMD_VERSION = 3955;
+    public static final int PRE_26_2_ITEM_VERSION = 4189;
     private static final int MAX_NESTED_STACK_DEPTH = 8;
     private static final java.util.Set<String> TEXT_COMPONENT_KEYS = java.util.Set.of(
             "text", "translate", "extra", "keybind", "score", "selector", "nbt",
@@ -162,6 +163,12 @@ public class ValueInputData implements IBlockEntityReadData {
             return 0;
         }
         int current = currentDataVersion();
+        int preCmdAttrVersion = (effectiveDv > 0 && effectiveDv < PRE_ATTRIBUTE_PREFIX_AND_CMD_VERSION)
+                ? effectiveDv : PRE_ATTRIBUTE_PREFIX_AND_CMD_VERSION;
+        if (c.get("minecraft:custom_model_data") instanceof net.minecraft.nbt.NumericTag
+                || hasLegacyAttributeIdPrefix(c.get("minecraft:attribute_modifiers"))) {
+            return preCmdAttrVersion;
+        }
         int structuralVersion = (effectiveDv > 0 && effectiveDv < current)
                 ? Math.min(effectiveDv, PRE_26_2_ITEM_VERSION) : PRE_26_2_ITEM_VERSION;
         if (c.getCompound("minecraft:enchantments").map(e -> e.contains("levels")).orElse(false)
@@ -189,6 +196,26 @@ public class ValueInputData implements IBlockEntityReadData {
             return PRE_26_2_ITEM_VERSION;
         }
         return 0;
+    }
+
+    private static boolean hasLegacyAttributeIdPrefix(net.minecraft.nbt.Tag attrTag) {
+        net.minecraft.nbt.ListTag modifiers = null;
+        if (attrTag instanceof net.minecraft.nbt.CompoundTag compound
+                && compound.get("modifiers") instanceof net.minecraft.nbt.ListTag list) {
+            modifiers = list;
+        } else if (attrTag instanceof net.minecraft.nbt.ListTag list) {
+            modifiers = list;
+        }
+        if (modifiers == null) {
+            return false;
+        }
+        for (net.minecraft.nbt.Tag entry : modifiers) {
+            if (entry instanceof net.minecraft.nbt.CompoundTag modifier
+                    && modifier.getStringOr("type", "").startsWith("minecraft:generic.")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasLegacyLore(net.minecraft.nbt.CompoundTag c, boolean knownLegacyVersion) {
@@ -335,6 +362,81 @@ public class ValueInputData implements IBlockEntityReadData {
             }
         }
         return changed;
+    }
+
+    public static net.minecraft.world.item.trading.MerchantOffers readUpgradedLegacyOffers(
+            ValueInput entityInput, int fallbackDataVersion) {
+        var offersChild = entityInput.child("Offers");
+        if (offersChild.isEmpty()) {
+            return null;
+        }
+        net.minecraft.nbt.CompoundTag rawOffers = offersChild.get().read(RAW_TAG_CODEC).orElse(null);
+        if (rawOffers == null) {
+            return null;
+        }
+        int effectiveDv = resolveEffectiveDataVersion(entityInput.getIntOr("DataVersion", 0), fallbackDataVersion);
+        net.minecraft.nbt.CompoundTag upgradedOffers = upgradeLegacyOffersTag(
+                rawOffers, currentDataVersion(), effectiveDv);
+        if (upgradedOffers == null) {
+            return null;
+        }
+        return net.minecraft.world.item.trading.MerchantOffers.CODEC.parse(
+                entityInput.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                upgradedOffers).resultOrPartial().orElse(null);
+    }
+
+    static net.minecraft.nbt.CompoundTag upgradeLegacyOffersTag(
+            net.minecraft.nbt.CompoundTag rawOffers, int currentVersion, int parentDataVersion) {
+        if (rawOffers == null || !(rawOffers.get("Recipes") instanceof net.minecraft.nbt.ListTag rawRecipes)
+                || rawRecipes.isEmpty()) {
+            return null;
+        }
+        net.minecraft.nbt.CompoundTag working = rawOffers.copy();
+        if (!(working.get("Recipes") instanceof net.minecraft.nbt.ListTag recipes)) {
+            return null;
+        }
+        int effectiveDv = resolveEffectiveDataVersion(working.getIntOr("DataVersion", 0), parentDataVersion);
+        boolean changed = false;
+        for (net.minecraft.nbt.Tag entry : recipes) {
+            if (!(entry instanceof net.minecraft.nbt.CompoundTag recipe)) {
+                continue;
+            }
+            changed |= upgradeOfferStack(recipe, "buy", currentVersion, effectiveDv, false);
+            changed |= upgradeOfferStack(recipe, "buyB", currentVersion, effectiveDv, true);
+            changed |= upgradeOfferStack(recipe, "sell", currentVersion, effectiveDv, false);
+        }
+        return changed ? working : null;
+    }
+
+    private static boolean upgradeOfferStack(net.minecraft.nbt.CompoundTag recipe, String key,
+            int currentVersion, int parentDataVersion, boolean dropIfEmpty) {
+        var stackOpt = recipe.getCompound(key);
+        if (stackOpt.isEmpty()) {
+            return false;
+        }
+        net.minecraft.nbt.CompoundTag original = stackOpt.get();
+        if (dropIfEmpty && ("minecraft:air".equals(original.getStringOr("id", ""))
+                || (original.contains("Count") && original.getByteOr("Count", (byte) 0) <= 0)
+                || (original.contains("count") && original.getIntOr("count", 0) <= 0))) {
+            recipe.remove(key);
+            return true;
+        }
+        boolean legacy = original.contains("Count") || detectLegacyStackVersion(original, parentDataVersion) > 0;
+        if (!legacy) {
+            return false;
+        }
+        net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(original, currentVersion, parentDataVersion);
+        if (dropIfEmpty && (upgraded == null || upgraded.isEmpty()
+                || "minecraft:air".equals(upgraded.getStringOr("id", ""))
+                || upgraded.getIntOr("count", 0) <= 0)) {
+            recipe.remove(key);
+            return true;
+        }
+        if (upgraded != original) {
+            recipe.put(key, upgraded);
+            return true;
+        }
+        return false;
     }
 
     private static boolean isLegacyJsonTextComponent(String value, boolean knownLegacyVersion) {

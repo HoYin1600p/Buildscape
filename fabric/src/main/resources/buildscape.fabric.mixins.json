@@ -33,7 +33,9 @@
     "BlockExperienceMixin",
     "BucketFluidAccessor",
     "FlowerPotPlantsAccessor",
-    "EntityTypeBuilderMixin"
+    "EntityTypeBuilderMixin",
+    "EnchantmentMixin",
+    "EnchantmentHelperMixin"
   ],
   "client": [
     "client.KeyboardInputMixin",

@@ -31,7 +31,15 @@ public class ForgeExperienceFluids {
                     .descriptionId("block.buildscape.experience_liquid")
                     .lightLevel(15)
                     .density(1000)
-                    .viscosity(1000)) {
+                    .viscosity(1000)
+                    .canSwim(true)
+                    .canExtinguish(true)
+                    .supportsBoating(true)
+                    .fallDistanceModifier(0.0F)
+                    .canHydrate(true)
+                    .sound(net.minecraftforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                    .sound(net.minecraftforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)
+                    .sound(net.minecraftforge.common.SoundActions.FLUID_VAPORIZE, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH)) {
                 @Override
                 public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions> consumer) {
                     consumer.accept(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {

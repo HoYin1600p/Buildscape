@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:bone_dice"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

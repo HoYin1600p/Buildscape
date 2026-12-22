@@ -774,21 +774,19 @@ public final class SidePanelHelper {
         int selectorW = rowW - cardPad * 2;
         int arrowW = 20;
         int selectorY = curY + 18;
+        // Only the name field below takes focus again.
+        ConfigScreenLifecycleHelper.clearTextFocus(s);
 
         if (mouseY >= selectorY && mouseY <= selectorY + btnH && !presets.isEmpty()) {
             if (mouseX >= selectorX && mouseX <= selectorX + arrowW) {
                 s.selectedPresetIndex = cyclePresetIndex(s.selectedPresetIndex, -1, presets.size());
                 s.presetNameInput = "";
-                s.presetNameFocused = false;
-                s.presetNameSelected = false;
                 return true;
             }
             int nextX = selectorX + selectorW - arrowW;
             if (mouseX >= nextX && mouseX <= nextX + arrowW) {
                 s.selectedPresetIndex = cyclePresetIndex(s.selectedPresetIndex, 1, presets.size());
                 s.presetNameInput = "";
-                s.presetNameFocused = false;
-                s.presetNameSelected = false;
                 return true;
             }
         }
@@ -853,7 +851,6 @@ public final class SidePanelHelper {
         curY += manageCardH + sectionGap;
         int nameY = curY + 19;
         if (mouseX >= selectorX && mouseX <= selectorX + selectorW && mouseY >= nameY && mouseY <= nameY + btnH) {
-            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.presetNameFocused = true;
             if (button == 1) {
                 s.presetNameInput = "";
@@ -1162,6 +1159,8 @@ public final class SidePanelHelper {
                 PillarIdManager.PillarData data = PillarIdManager.getClient().getPillarData(s.editingPillarId);
                 if (data != null) {
                     seedDyeColors(data, Math.max(shownColorCount(data, PillarParticleConfig.get()), s.editingColorIndex + 1));
+                    // A colour applied to a dimmed swatch must become visible.
+                    data.max_particle_color = Math.max(data.max_particle_color, s.editingColorIndex + 1);
                     s.setPaletteColor(data.dyeColors, s.editingColorIndex, hexString);
                     PillarIdManager.getClient().updatePillarData(data);
                     PacketFactory.sendToServer(new UpdatePillarDataPacket(data));

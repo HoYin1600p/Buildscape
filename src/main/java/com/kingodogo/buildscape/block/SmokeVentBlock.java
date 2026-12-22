@@ -201,28 +201,30 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         return handleVentInteraction(held, state, level, pos, player, hand, hit);
     }
     private InteractionResult handleVentInteraction(ItemStack handStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack heldItem = handStack.isEmpty() ? player.getItemInHand(hand) : handStack;
+        Map.Entry<String, String> dyeInfo = heldItem.isEmpty() ? null : getDyeColorAndName(heldItem);
+        boolean clearsColor = player.isShiftKeyDown() && heldItem.is(Items.WATER_BUCKET);
+        if (!heldItem.isEmpty() && dyeInfo == null && !clearsColor) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 
-        ItemStack heldItem = handStack.isEmpty() ? player.getItemInHand(hand) : handStack;
-        if (!heldItem.isEmpty()) {
-            Map.Entry<String, String> dyeInfo = getDyeColorAndName(heldItem);
-            if (dyeInfo != null) {
-                String dyeColor = dyeInfo.getKey();
-                String dyeName = dyeInfo.getValue();
+        if (dyeInfo != null) {
+            String dyeColor = dyeInfo.getKey();
+            String dyeName = dyeInfo.getValue();
 
-                applyColorToStack(level, pos, dyeColor);
+            applyColorToStack(level, pos, dyeColor);
 
-                if (!player.getAbilities().instabuild) {
-                    heldItem.shrink(1);
-                }
-
-                Services.PLATFORM.playDyeUse(level, pos);
-                Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color: " + dyeName).withStyle(ChatFormatting.GRAY));
-
-                return InteractionResult.SUCCESS;
+            if (!player.getAbilities().instabuild) {
+                heldItem.shrink(1);
             }
+
+            Services.PLATFORM.playDyeUse(level, pos);
+            Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color: " + dyeName).withStyle(ChatFormatting.GRAY));
+
+            return InteractionResult.SUCCESS;
         }
         if (heldItem.isEmpty()) {
             boolean newActive = !getStackActive(level, pos);
@@ -242,16 +244,12 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown() && !heldItem.isEmpty() && heldItem.is(Items.WATER_BUCKET)) {
-            applyColorToStack(level, pos, null);
+        applyColorToStack(level, pos, null);
 
-            Services.PLATFORM.playBucketEmpty(level, pos);
-            Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color cleared").withStyle(ChatFormatting.GRAY));
+        Services.PLATFORM.playBucketEmpty(level, pos);
+        Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color cleared").withStyle(ChatFormatting.GRAY));
 
-            return InteractionResult.SUCCESS;
-        }
-
-        return InteractionResult.PASS;
+        return InteractionResult.SUCCESS;
     }
 
     public void onAnimateTick(BlockState state, Level level, BlockPos pos) {

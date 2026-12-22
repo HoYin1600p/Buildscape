@@ -313,21 +313,24 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 if (!level.isClientSide()) {
                     boolean isWater = (fluidInBucket == Fluids.WATER);
                     boolean isLava = (fluidInBucket == Fluids.LAVA);
-                    if (hollowBe != null) {
-                        String fKey = isWater ? "water" : (isLava ? "lava" : String.valueOf(Services.PLATFORM.getFluidId(fluidInBucket)));
-                        hollowBe.setFluidType(fKey);
-                        if (isLava) {
-                            hollowBe.setLavaTicks(100 + level.getRandom().nextInt(71901));
-                            hollowBe.setLavaPlacedByPlayer(player.getUUID());
-                        } else {
-                            hollowBe.setLavaTicks(0);
+                    boolean evaporates = HollowPipeBlock.waterEvaporates(level, pos, fluidInBucket);
+                    if (!evaporates) {
+                        if (hollowBe != null) {
+                            String fKey = isWater ? "water" : (isLava ? "lava" : String.valueOf(Services.PLATFORM.getFluidId(fluidInBucket)));
+                            hollowBe.setFluidType(fKey);
+                            if (isLava) {
+                                hollowBe.setLavaTicks(100 + level.getRandom().nextInt(71901));
+                                hollowBe.setLavaPlacedByPlayer(player.getUUID());
+                            } else {
+                                hollowBe.setLavaTicks(0);
+                            }
+                            hollowBe.setChanged();
                         }
-                        hollowBe.setChanged();
+                        state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
+                        level.setBlock(pos, state, 3);
+                        HollowPipeTransportManager.onBucketUsed(level, pos, state);
+                        scheduleFluidTick(level, pos, state);
                     }
-                    state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
-                    level.setBlock(pos, state, 3);
-                    HollowPipeTransportManager.onBucketUsed(level, pos, state);
-                    scheduleFluidTick(level, pos, state);
 
                     if (!player.getAbilities().instabuild) {
                         held.shrink(1);
@@ -338,7 +341,11 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                             Services.PLATFORM.dropPlayerItem(player, emptyContainer, false);
                         }
                     }
-                    Services.PLATFORM.playBucketEmptyFluid(level, pos, fluidInBucket == Fluids.LAVA);
+                    if (evaporates) {
+                        HollowPipeBlock.playWaterEvaporation(level, pos);
+                    } else {
+                        Services.PLATFORM.playBucketEmptyFluid(level, pos, fluidInBucket == Fluids.LAVA);
+                    }
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -717,7 +724,8 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         }
         if (!level.isClientSide()) {
             HollowPipeTransportManager.onBlockRemoved(level, pos, state);
-            if (sourceFluid != null && sourceFluid != Fluids.EMPTY) {
+            if (sourceFluid != null && sourceFluid != Fluids.EMPTY
+                    && !HollowPipeBlock.waterEvaporates(level, pos, sourceFluid)) {
                 BlockState fluidBlock = sourceFluid.defaultFluidState().createLegacyBlock();
                 if (!fluidBlock.isAir() && level.getBlockState(pos).isAir()) {
                     level.setBlock(pos, fluidBlock, 3);
@@ -815,7 +823,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     public void tickFluidOutflow(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state) {
         BlockEntity be = level.getBlockEntity(pos);
         Fluid fluid = HollowPipeBlock.getContainedFluid(state, be);
-        if (fluid == Fluids.EMPTY) return;
+        if (fluid == Fluids.EMPTY || HollowPipeBlock.waterEvaporates(level, pos, fluid)) return;
         int delay = Math.max(1, fluid.getTickDelay(level));
         if (level.getGameTime() % delay != 0) return;
         for (Direction dir : Direction.values()) {

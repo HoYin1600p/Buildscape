@@ -129,6 +129,7 @@ public class PillarIdManager {
         allowEmptySave = false;
         dirty = false;
         saveRequested = false;
+        syncPending = false;
         fileWasDeleted = false;
         syncSnapshot = Collections.emptyList();
     }
@@ -762,6 +763,8 @@ public class PillarIdManager {
     }
 
     private volatile boolean saveRequested = false;
+    // Changes not yet broadcast to players.
+    private volatile boolean syncPending = false;
 
     public void requestSave() {
         if (!serverAuthoritative) {
@@ -769,6 +772,13 @@ public class PillarIdManager {
         }
         dirty = true;
         saveRequested = true;
+        syncPending = true;
+    }
+
+    /** Sends the pillar list to all players now, so the next flush does not send it again. */
+    public void broadcastPillarData() {
+        com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+        syncPending = false;
     }
 
     private final java.util.concurrent.atomic.AtomicLong saveGeneration = new java.util.concurrent.atomic.AtomicLong();
@@ -776,35 +786,36 @@ public class PillarIdManager {
     private final Object writeLock = new Object();
 
     public void flushRequestedSave() {
-        if (!saveRequested) {
+        // A request made while loading or recovering stays pending until a flush can write it.
+        if (!saveRequested || !serverAuthoritative || recoveryInProgress || !hasLoaded) {
             return;
         }
         saveRequested = false;
-        if (!serverAuthoritative || recoveryInProgress || !hasLoaded) {
-            return;
-        }
         final File targetFile = getDataFile();
         if (targetFile == null) {
             return;
         }
-        final String json;
-        try {
-            json = GSON.toJson(persistedSnapshot());
-        } catch (Exception e) {
-            dirty = true;
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
-            return;
-        }
+        // Detached copies, so serializing off the server thread cannot race later edits.
+        final Map<String, PillarData> snapshot = persistedSnapshot();
+        snapshot.replaceAll((id, data) -> data.detachedCopy());
         final long gen = saveGeneration.incrementAndGet();
         refreshSyncSnapshot();
-        if (getCurrentServer() != null) {
+        if (syncPending && getCurrentServer() != null) {
             try {
-                com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+                broadcastPillarData();
             } catch (Exception e) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed to broadcast pillar updates on flush", e);
             }
         }
         SAVE_EXECUTOR.execute(() -> {
+            final String json;
+            try {
+                json = GSON.toJson(snapshot);
+            } catch (Exception e) {
+                dirty = true;
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
+                return;
+            }
             if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen) && saveGeneration.get() == gen) {
                 dirty = false;
                 fileWasDeleted = false;
@@ -1200,24 +1211,20 @@ public class PillarIdManager {
     /** Gives a disconnected segment its own ID, with a copy of the original record's settings. */
     public String splitPillarRecord(Level level, String oldId, List<BlockPos> segment) {
         if (level == null || level.isClientSide() || oldId == null || segment.isEmpty()) return null;
+        PillarData source = pillarData.get(oldId);
+        if (source == null) return null;
         String dimension = getDimensionKey(level);
         BlockPos base = segment.get(0);
         String newId = generatePillarId(idPrefix(level, base, oldId));
-        PillarData source = pillarData.get(oldId);
+        PillarData copy = GSON.fromJson(GSON.toJson(source), PillarData.class);
+        copy.id = newId;
+        copy.dimension = dimension;
+        copy.x = base.getX();
+        copy.y = base.getY();
+        copy.z = base.getZ();
+        pillarData.put(newId, copy);
         for (BlockPos pos : segment) {
-            positionIndex.remove(positionKey(dimension, pos));
-        }
-        if (source != null) {
-            PillarData copy = GSON.fromJson(GSON.toJson(source), PillarData.class);
-            copy.id = newId;
-            copy.dimension = dimension;
-            copy.x = base.getX();
-            copy.y = base.getY();
-            copy.z = base.getZ();
-            pillarData.put(newId, copy);
-            for (BlockPos pos : segment) {
-                positionIndex.put(positionKey(dimension, pos), newId);
-            }
+            positionIndex.put(positionKey(dimension, pos), newId);
         }
         requestSave();
         return newId;
@@ -1641,19 +1648,7 @@ public class PillarIdManager {
                 }
             }
 
-            if (loadedData != null && loadedData.isEmpty()) {
-                pillarData.clear();
-                removedFrames.clear();
-                removedPillars.clear();
-                positionIndex.clear();
-                fileWasDeleted = false;
-                hadColorsOnLoad = false;
-                lastLoadedTime = sourceFile.lastModified();
-                lastFileSize = sourceFile.length();
-                hasLoaded = true;
-                refreshSyncSnapshot();
-                return;
-            }
+            // Records created before the load finished are kept; their pending save writes and syncs them.
             if (loadedData == null) {
                 File unreadableFile = getDataFile();
                 if (unreadableFile != null && unreadableFile.exists() && unreadableFile.length() > 0) {
@@ -1669,10 +1664,10 @@ public class PillarIdManager {
                     }
                 }
                 fileWasDeleted = true;
-                pillarData.clear();
                 lastLoadedTime = 0L;
                 lastFileSize = 0L;
                 hasLoaded = true;
+                refreshSyncSnapshot();
                 scheduleRecoveryFromWorld(server, false);
                 return;
             }
@@ -1684,6 +1679,7 @@ public class PillarIdManager {
                             t.getMessage(), t);
             fileWasDeleted = true;
             pillarData.clear();
+            refreshSyncSnapshot();
             lastLoadedTime = 0L;
             lastFileSize = 0L;
             hasLoaded = true;
@@ -2184,7 +2180,7 @@ public class PillarIdManager {
         }
         if (savedPendingChanges) {
             try {
-                com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+                broadcastPillarData();
             } catch (RuntimeException e) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Unable to sync pillar data to players", e);
             }
@@ -3114,6 +3110,39 @@ public class PillarIdManager {
     }
 
     public static class PillarData {
+
+        // Every field must be listed here, or it is lost from the data written by a flush.
+        private PillarData detachedCopy() {
+            PillarData copy = new PillarData();
+            copy.id = id;
+            copy.removed = removed;
+            copy.frameEditPending = frameEditPending;
+            copy.pillarResetPending = pillarResetPending;
+            copy.pillarEditPending = pillarEditPending;
+            copy.dyeColors = dyeColors == null ? null : new ArrayList<>(dyeColors);
+            copy.dimension = dimension;
+            copy.x = x;
+            copy.y = y;
+            copy.z = z;
+            copy.createdTime = createdTime;
+            copy.modifiedTime = modifiedTime;
+            copy.use_pattern = use_pattern;
+            copy.pattern = pattern;
+            copy.pattern_speed = pattern_speed;
+            copy.pattern_spread = pattern_spread;
+            copy.pattern_intensity = pattern_intensity;
+            copy.max_particle_color = max_particle_color;
+            copy.usePattern = usePattern;
+            copy.patternSpeed = patternSpeed;
+            copy.patternSpread = patternSpread;
+            copy.patternIntensity = patternIntensity;
+            copy.maxParticleColor = maxParticleColor;
+            copy.displayedItem = displayedItem;
+            copy.pillarType = pillarType;
+            copy.facing = facing;
+            copy.itemYaw = itemYaw;
+            return copy;
+        }
 
         public String id;
         public Boolean removed;

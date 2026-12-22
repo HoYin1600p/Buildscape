@@ -132,14 +132,14 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
-
         ItemStack heldItem = player.getItemInHand(hand);
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.SawItem) {
             return InteractionResult.PASS;
         }
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+
         if (!heldItem.isEmpty()) {
             DyeColor dyeColor = Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {

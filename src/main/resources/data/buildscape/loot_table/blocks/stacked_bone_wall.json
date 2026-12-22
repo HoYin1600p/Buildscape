@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:stacked_bone_wall"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

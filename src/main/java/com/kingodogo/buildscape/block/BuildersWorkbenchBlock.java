@@ -55,12 +55,14 @@ public abstract class BuildersWorkbenchBlock extends BaseEntityBlock implements 
     }
     @Override
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof BuildersWorkbenchBlockEntity wbe) {
             for (int slotIdx : new int[]{0, 10, 11, 21, 22, 23, 24, 25, 26, 27, 28, 29}) {
                 ItemStack stack = wbe.getItem(slotIdx);
                 if (!stack.isEmpty()) {
                     Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
+                    wbe.setItem(slotIdx, ItemStack.EMPTY);
                 }
             }
         }

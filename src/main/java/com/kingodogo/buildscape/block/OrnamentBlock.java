@@ -153,7 +153,7 @@ public class OrnamentBlock extends Block implements SimpleWaterloggedBlock, ICom
             facing = playerFacing;
         } else {
             attachment = AttachmentType.WALL;
-            facing = playerFacing;
+            facing = clickedFace;
         }
 
         // The context already names the block being placed, so check and sample there.

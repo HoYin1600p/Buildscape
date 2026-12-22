@@ -100,14 +100,16 @@ public final class PipeWaterSurface {
                         || (flow.hasFlowDirection(Direction.UP) && flow.getBubbleColumn() == BubbleColumnState.UP)) {
                     continue;
                 }
-                Heights heights = flowing(adj, flow);
+                Heights heights = flowing(HollowPipeBlock.getSourceFluid(adj, entity) != Fluids.EMPTY,
+                        adj.getValue(HollowPipeBlock.DOWN), flow);
                 Direction.Axis axis = adj.getValue(HollowPipeBlock.AXIS);
+                boolean vertical = adj.getValue(HollowPipeBlock.DOWN) || adj.getValue(HollowPipeBlock.UP);
                 boolean straightX = (axis == Direction.Axis.X || adj.getValue(HollowPipeBlock.WEST)
                         || adj.getValue(HollowPipeBlock.EAST))
-                        && !adj.getValue(HollowPipeBlock.NORTH) && !adj.getValue(HollowPipeBlock.SOUTH);
+                        && !adj.getValue(HollowPipeBlock.NORTH) && !adj.getValue(HollowPipeBlock.SOUTH) && !vertical;
                 boolean straightZ = (axis == Direction.Axis.Z || adj.getValue(HollowPipeBlock.NORTH)
                         || adj.getValue(HollowPipeBlock.SOUTH))
-                        && !adj.getValue(HollowPipeBlock.WEST) && !adj.getValue(HollowPipeBlock.EAST);
+                        && !adj.getValue(HollowPipeBlock.WEST) && !adj.getValue(HollowPipeBlock.EAST) && !vertical;
                 double height = straightX || straightZ ? heights.outlet() : heights.center();
                 if (straightX && exit == Direction.WEST && flow.getInflowDirection() == Direction.WEST) height = heights.inlet();
                 if (straightX && exit == Direction.EAST && flow.getInflowDirection() == Direction.EAST) height = heights.inlet();

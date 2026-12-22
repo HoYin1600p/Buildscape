@@ -224,6 +224,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     @Override
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
         if (level.getBlockEntity(pos) instanceof PillarBlockEntity droppingBE && droppingBE.hasDisplayItem()) {
             ItemStack displayed = droppingBE.getDisplayedItem().copy();
             if (!displayed.isEmpty()) {
@@ -285,7 +286,8 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 }
             }
             // Breaking a middle block leaves two stacks, which must not keep sharing one ID.
-            if (hasId && !lower.isEmpty() && !upper.isEmpty()) {
+            // A foreign or stale ID must not be cloned onto the upper stack.
+            if (ownsRecord && !lower.isEmpty() && !upper.isEmpty()) {
                 String upperId = manager.splitPillarRecord(level, pillarIdToPreserve, upper);
                 for (BlockPos current : upper) {
                     if (upperId != null && level.getBlockEntity(current) instanceof PillarBlockEntity part) {

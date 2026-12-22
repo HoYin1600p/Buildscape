@@ -61,16 +61,19 @@ public class ShelfRenderer {
         double dz = onShelf.recentreXZ ? -(box[2] + box[5]) / 2.0 : 0.0;
 
         poseStack.pushPose();
-        poseStack.translate(0.5F, 0.5F, 0.5F);
-        Services.PLATFORM.rotateY(poseStack, yRot);
-        poseStack.translate((float)(slot - 1) * SLOT_SPACING, alignToBottom ? ALIGN_ITEMS_TO_BOTTOM : 0.0F, ITEM_DEPTH);
-        poseStack.scale(ITEM_SIZE, ITEM_SIZE, ITEM_SIZE);
-        poseStack.translate(dx, dy, dz);
+        try {
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            Services.PLATFORM.rotateY(poseStack, yRot);
+            poseStack.translate((float)(slot - 1) * SLOT_SPACING, alignToBottom ? ALIGN_ITEMS_TO_BOTTOM : 0.0F, ITEM_DEPTH);
+            poseStack.scale(ITEM_SIZE, ITEM_SIZE, ITEM_SIZE);
+            poseStack.translate(dx, dy, dz);
 
-        onShelf.apply(poseStack);
+            onShelf.apply(poseStack);
 
-        Services.PLATFORM.renderItemStatic(stack, poseStack, bufferSource, combinedLight, combinedOverlay, seed);
-        poseStack.popPose();
+            Services.PLATFORM.renderItemStatic(stack, poseStack, bufferSource, combinedLight, combinedOverlay, seed);
+        } finally {
+            poseStack.popPose();
+        }
     }
 
     public static OnShelf getOnShelfTransform(ItemStack stack, Object model) {

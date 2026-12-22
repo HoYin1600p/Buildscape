@@ -53,34 +53,35 @@ public class ColoredItemFrameRenderer {
         }
 
         poseStack.pushPose();
+        try {
+            Vec3 renderOffset = getRenderOffset(entity, partialTicks);
+            poseStack.translate(-renderOffset.x(), -renderOffset.y(), -renderOffset.z());
 
-        Vec3 renderOffset = getRenderOffset(entity, partialTicks);
-        poseStack.translate(-renderOffset.x(), -renderOffset.y(), -renderOffset.z());
+            double wallOffset = 0.469D;
+            poseStack.translate(
+                    (double) direction.getStepX() * wallOffset,
+                    (double) direction.getStepY() * wallOffset,
+                    (double) direction.getStepZ() * wallOffset
+            );
 
-        double wallOffset = 0.469D;
-        poseStack.translate(
-                (double) direction.getStepX() * wallOffset,
-                (double) direction.getStepY() * wallOffset,
-                (double) direction.getStepZ() * wallOffset
-        );
+            Services.PLATFORM.rotateX(poseStack, entity.getXRot());
+            Services.PLATFORM.rotateY(poseStack, 180.0F - entity.getYRot());
 
-        Services.PLATFORM.rotateX(poseStack, entity.getXRot());
-        Services.PLATFORM.rotateY(poseStack, 180.0F - entity.getYRot());
+            boolean isInvisible = entity.isInvisible();
+            ItemStack itemStack = entity.getItem();
+            boolean hasMap = Services.PLATFORM.isMapItemWithData(itemStack, Services.PLATFORM.getEntityLevel(entity));
 
-        boolean isInvisible = entity.isInvisible();
-        ItemStack itemStack = entity.getItem();
-        boolean hasMap = Services.PLATFORM.isMapItemWithData(itemStack, Services.PLATFORM.getEntityLevel(entity));
+            if (!isInvisible) {
+                CommonId backTexture = getTextureForColor(entity.getColorVariant());
+                Services.PLATFORM.renderColoredFrame(poseStack, buffer, packedLight, backTexture, hasMap);
+            }
 
-        if (!isInvisible) {
-            CommonId backTexture = getTextureForColor(entity.getColorVariant());
-            Services.PLATFORM.renderColoredFrame(poseStack, buffer, packedLight, backTexture, hasMap);
+            if (itemStack != null && !itemStack.isEmpty()) {
+                Services.PLATFORM.renderColoredFrameItem(entity, itemStack, poseStack, buffer, packedLight, hasMap, isInvisible);
+            }
+        } finally {
+            poseStack.popPose();
         }
-
-        if (itemStack != null && !itemStack.isEmpty()) {
-            Services.PLATFORM.renderColoredFrameItem(entity, itemStack, poseStack, buffer, packedLight, hasMap, isInvisible);
-        }
-
-        poseStack.popPose();
     }
 }
 

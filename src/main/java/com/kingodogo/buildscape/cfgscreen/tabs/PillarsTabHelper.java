@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -415,6 +416,14 @@ public final class PillarsTabHelper {
         return batches;
     }
 
+    private static void closePanelForRemoved(BuildScapeConfigScreen s, Collection<String> removed) {
+        boolean shown = s.selectedPillarDetailId != null && removed.contains(s.selectedPillarDetailId);
+        // The editing flag outlives the colour picker, so it only counts while the picker is shown.
+        boolean editing = s.sidePanelType == SidePanelType.COLOR_PICKER && s.isEditingPillarColor
+                && s.editingPillarId != null && removed.contains(s.editingPillarId);
+        if (shown || editing) s.closeSidePanel();
+    }
+
     public static boolean handleTableClick(BuildScapeConfigScreen s, double mouseX, double mouseY, int button,
                                            int x, int y, int w, int h, int catHeaderH) {
         List<PillarIdManager.PillarData> pillarList = new ArrayList<>(PillarIdManager.getClient().copyDataSnapshot().values());
@@ -444,6 +453,7 @@ public final class PillarsTabHelper {
             PillarIdManager.getClient().removePillars(ids);
             for (List<String> batch : pillarIdBatches(ids)) PacketFactory.sendToServer(new RemovePillarPacket(batch));
             s.selectedPillarIds.clear();
+            closePanelForRemoved(s, ids);
             return true;
         }
 
@@ -461,6 +471,7 @@ public final class PillarsTabHelper {
             PillarIdManager.getClient().removePillars(ids);
             for (List<String> batch : pillarIdBatches(ids)) PacketFactory.sendToServer(new RemovePillarPacket(batch));
             s.selectedPillarIds.clear();
+            closePanelForRemoved(s, ids);
             return true;
         }
 
@@ -554,9 +565,7 @@ public final class PillarsTabHelper {
                     PillarIdManager.getClient().removePillarData(data.id);
                     PacketFactory.sendToServer(new RemovePillarPacket(data.id));
                     s.selectedPillarIds.remove(data.id);
-                    if (Objects.equals(s.selectedPillarDetailId, data.id) && s.sidePanelType == SidePanelType.PILLAR_DETAIL) {
-                        s.closeSidePanel();
-                    }
+                    closePanelForRemoved(s, Collections.singletonList(data.id));
                     return true;
                 }
 

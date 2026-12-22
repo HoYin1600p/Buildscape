@@ -15,7 +15,9 @@ public abstract class ExperienceFallMixin {
     @Inject(method = "checkFallDamage", at = @At("HEAD"))
     private void buildscape$softenExperienceLanding(double y, boolean onGround, BlockState state, BlockPos pos, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (ExperienceFluids.still().isSame(self.level().getFluidState(self.blockPosition()).getType())) {
+        if (self.fallDistance <= 0) return;
+        if (ExperienceFluids.still().isSame(self.level().getFluidState(self.blockPosition()).getType())
+                || ExperienceFluids.still().isSame(self.level().getFluidState(pos.above()).getType())) {
             self.resetFallDistance();
         }
     }

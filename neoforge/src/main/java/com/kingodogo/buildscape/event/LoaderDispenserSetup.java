@@ -22,7 +22,8 @@ public final class LoaderDispenserSetup {
                     return DispenserEffects.mist(source.level(), source.pos().relative(facing), facing, stack);
                 }
             });
-            if (confetti != null && confetti != Items.AIR) DispenserBlock.registerBehavior(confetti, new DefaultDispenseItemBehavior() {
+            var customConfetti = Services.PLATFORM.getItem(new CommonId("buildscape", "customizable_confetti"));
+            DefaultDispenseItemBehavior confettiBehavior = new DefaultDispenseItemBehavior() {
                 @Override protected ItemStack execute(BlockSource source, ItemStack stack) {
                     var facing = source.state().getValue(DispenserBlock.FACING);
                     var dispenser = source.blockEntity();
@@ -32,7 +33,9 @@ public final class LoaderDispenserSetup {
                     }
                     return DispenserEffects.confetti(source.level(), source.pos().relative(facing), facing, stack, slot);
                 }
-            });
+            };
+            if (confetti != null && confetti != Items.AIR) DispenserBlock.registerBehavior(confetti, confettiBehavior);
+            if (customConfetti != null && customConfetti != Items.AIR) DispenserBlock.registerBehavior(customConfetti, confettiBehavior);
         });
     }
 }

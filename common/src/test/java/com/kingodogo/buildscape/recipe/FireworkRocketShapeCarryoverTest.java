@@ -2,7 +2,6 @@ package com.kingodogo.buildscape.recipe;
 
 import com.kingodogo.buildscape.TestBootstrap;
 import com.kingodogo.buildscape.firework.CustomFireworkShapeRegistry;
-import com.kingodogo.buildscape.mixin.FireworkRocketRecipeMixin;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntLists;
 import net.minecraft.core.component.DataComponents;
@@ -62,7 +61,7 @@ class FireworkRocketShapeCarryoverTest {
                 new ItemStackTemplate(Items.FIREWORK_ROCKET, 3)
         );
         ItemStack result = recipe.assemble(input);
-        FireworkRocketRecipeMixin.applyCustomShapes(input, result);
+        FireworkRocketShapeCarryover.applyCustomShapes(input, result);
 
         CustomData data = result.get(DataComponents.CUSTOM_DATA);
         assertNotNull(data);
@@ -115,7 +114,7 @@ class FireworkRocketShapeCarryoverTest {
                 customStar.get(DataComponents.FIREWORK_EXPLOSION)
         )));
 
-        FireworkRocketRecipeMixin.applyCustomShapes(input, result);
+        FireworkRocketShapeCarryover.applyCustomShapes(input, result);
 
         CustomData data = result.get(DataComponents.CUSTOM_DATA);
         assertNotNull(data);

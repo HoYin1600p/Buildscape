@@ -32,7 +32,10 @@ class PlantGenerationCoverageTest {
         Path overlay = minecraft.equals("26.2") ? resources
                 : repo.resolve("versions/" + minecraft + "/common/src/main/resources");
         String loader = target.substring(0, target.indexOf('/'));
-        Path loaderOverlay = repo.resolve("versions/" + minecraft + "/" + loader + "/src/main/resources");
+        Path rootLoaderOverlay = repo.resolve(loader + "/src/main/resources");
+        Path loaderOverlay = minecraft.equals("26.2") && Files.isDirectory(rootLoaderOverlay)
+                ? rootLoaderOverlay
+                : repo.resolve("versions/" + minecraft + "/" + loader + "/src/main/resources");
         boolean skipWildflowers = minecraft.startsWith("26.");
         JsonObject reference;
         try (var stream = getClass().getResourceAsStream("/worldgen/plant-biomes-4.0.4.json")) {

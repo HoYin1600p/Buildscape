@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,6 +32,11 @@ public final class RemovedBlockEntityData {
     private static final Set<String> RETIRED_BLOCK_TARGETS = VanillaReplacementAliases.forCluster(SCOPE).stream()
             .filter(VanillaReplacementAliases.Alias::block)
             .map(VanillaReplacementAliases.Alias::target).collect(Collectors.toUnmodifiableSet());
+    private static final int MAX_VANILLA_STACK_COUNT = 99;
+    private static final int CHEST_SLOTS = 27;
+    private static final int SHELF_SLOTS = 3;
+    private static final Set<String> STANDARD_STACK_KEYS = Set.of(
+            "id", "Count", "count", "tag", "components", "RealCount", "Slot");
     private static final Set<String> SIGN_TYPES = Set.of(
             "buildscape:bamboo_sign_block_entity", "buildscape:mangrove_sign_block_entity",
             "buildscape:bamboo_hanging_sign_block_entity", "buildscape:mangrove_hanging_sign_block_entity");
@@ -88,9 +96,22 @@ public final class RemovedBlockEntityData {
         CompoundTag converted = withType(saved, vanillaType);
         saved.getList("Items").ifPresent(entries -> {
             ListTag items = new ListTag();
+            Set<Integer> usedSlots = new HashSet<>();
+            List<OverflowStack> overflows = new ArrayList<>();
             for (Tag entry : entries) {
-                items.add(entry instanceof CompoundTag stack ? upgradeItemStackTag(stack) : entry.copy());
+                if (entry instanceof CompoundTag stack) {
+                    int slot = stack.getIntOr("Slot", -1);
+                    if (slot >= 0 && slot < CHEST_SLOTS) usedSlots.add(slot);
+                    UpgradedStack upgraded = upgradeItemStack(stack);
+                    items.add(upgraded.tag());
+                    if (upgraded.overflowCount() > 0) {
+                        overflows.add(new OverflowStack(upgraded.tag(), upgraded.overflowCount()));
+                    }
+                } else {
+                    items.add(entry.copy());
+                }
             }
+            distributeOverflows(items, usedSlots, overflows, CHEST_SLOTS);
             converted.put("Items", items);
         });
         return converted;
@@ -104,11 +125,24 @@ public final class RemovedBlockEntityData {
     public static CompoundTag convertDecoratedPot(CompoundTag saved, String vanillaType) {
         CompoundTag converted = withType(saved, vanillaType);
         if (converted.contains("StoredItem") && !converted.contains("item")) {
-            converted.getCompound("StoredItem")
-                    .ifPresent(stack -> converted.put("item", upgradeItemStackTag(stack)));
+            converted.getCompound("StoredItem").ifPresent(stack -> {
+                UpgradedStack upgraded = upgradeItemStack(stack);
+                converted.put("item", upgraded.tag());
+                if (upgraded.overflowCount() > 0) {
+                    LOGGER.warn("Decorated pot stack {} overflowed vanilla 99-item limit by {} items",
+                            upgraded.tag().getStringOr("id", ""), upgraded.overflowCount());
+                }
+            });
             converted.remove("StoredItem");
         } else {
-            converted.getCompound("item").ifPresent(stack -> converted.put("item", upgradeItemStackTag(stack)));
+            converted.getCompound("item").ifPresent(stack -> {
+                UpgradedStack upgraded = upgradeItemStack(stack);
+                converted.put("item", upgraded.tag());
+                if (upgraded.overflowCount() > 0) {
+                    LOGGER.warn("Decorated pot stack {} overflowed vanilla 99-item limit by {} items",
+                            upgraded.tag().getStringOr("id", ""), upgraded.overflowCount());
+                }
+            });
         }
         return converted;
     }
@@ -116,40 +150,88 @@ public final class RemovedBlockEntityData {
     public static CompoundTag convertShelf(CompoundTag saved, String vanillaType) {
         CompoundTag converted = withType(saved, vanillaType);
         ListTag items = new ListTag();
+        Set<Integer> usedSlots = new HashSet<>();
+        List<OverflowStack> overflows = new ArrayList<>();
         for (Tag entry : saved.getListOrEmpty("Items")) {
             if (!(entry instanceof CompoundTag child)) continue;
             int slot = child.getIntOr("Slot", -1);
-            if (slot < 0 || slot >= 3) continue;
+            if (slot < 0 || slot >= SHELF_SLOTS) continue;
+            usedSlots.add(slot);
             // ValueOutputData.putItemList stores {Slot: int, Item: ItemStack.CODEC}.
             // ContainerHelper expects ItemStack.MAP_CODEC flattened beside an unsigned-byte Slot.
-            CompoundTag stack = upgradeItemStackTag(child.getCompound("Item").orElse(child));
+            UpgradedStack upgraded = upgradeItemStack(child.getCompound("Item").orElse(child));
+            CompoundTag stack = upgraded.tag();
             stack.remove("Item");
             stack.putByte("Slot", (byte) slot);
             items.add(stack);
+            if (upgraded.overflowCount() > 0) {
+                overflows.add(new OverflowStack(stack, upgraded.overflowCount()));
+            }
         }
+        distributeOverflows(items, usedSlots, overflows, SHELF_SLOTS);
         converted.put("Items", items);
         // align_items_to_bottom has the same key and meaning in the vanilla shelf.
         return converted;
     }
 
+    private record UpgradedStack(CompoundTag tag, int overflowCount) {}
+    private record OverflowStack(CompoundTag template, int remaining) {}
+
+    private static void distributeOverflows(ListTag items, Set<Integer> usedSlots,
+            List<OverflowStack> overflows, int maxSlots) {
+        if (overflows.isEmpty()) return;
+        int nextSlot = 0;
+        for (OverflowStack overflow : overflows) {
+            int remaining = overflow.remaining();
+            while (remaining > 0) {
+                while (nextSlot < maxSlots && usedSlots.contains(nextSlot)) nextSlot++;
+                if (nextSlot >= maxSlots) {
+                    LOGGER.warn("No free container slots left to place {} overflow items of {}",
+                            remaining, overflow.template().getStringOr("id", ""));
+                    break;
+                }
+                int chunk = Math.min(remaining, MAX_VANILLA_STACK_COUNT);
+                CompoundTag extra = overflow.template().copy();
+                extra.putInt("count", chunk);
+                extra.putByte("Slot", (byte) nextSlot);
+                items.add(extra);
+                usedSlots.add(nextSlot);
+                remaining -= chunk;
+                nextSlot++;
+            }
+        }
+    }
+
     /** Pre-1.20.5 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
-    private static CompoundTag upgradeItemStackTag(CompoundTag stackTag) {
+    private static UpgradedStack upgradeItemStack(CompoundTag stackTag) {
         CompoundTag copy = stackTag.copy();
-        if (!copy.contains("Count") || copy.contains("count")) return copy;
-        CompoundTag legacy = new CompoundTag();
+        if (!copy.contains("Count") || copy.contains("count")) return new UpgradedStack(copy, 0);
+        CompoundTag legacy = copy.copy();
         legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
         legacy.putByte("Count", copy.getByteOr("Count", (byte) 0));
-        copy.getCompound("tag").ifPresent(tag -> legacy.put("tag", tag));
+        legacy.remove("RealCount");
+        legacy.remove("Slot");
         Tag fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, legacy),
                 3465, SharedConstants.getCurrentVersion().dataVersion().version()).getValue();
-        if (!(fixed instanceof CompoundTag upgraded)) return copy;
+        if (!(fixed instanceof CompoundTag upgraded)) return new UpgradedStack(copy, 0);
+        for (String key : copy.keySet()) {
+            if (!STANDARD_STACK_KEYS.contains(key) && !upgraded.contains(key)) {
+                Tag extra = copy.get(key);
+                if (extra != null) upgraded.put(key, extra.copy());
+            }
+        }
         // RealCount is authoritative when the byte Count overflowed; vanilla stacks stop at 99.
         int realCount = copy.getIntOr("RealCount", 0);
-        if (realCount > 0) upgraded.putInt("count", Math.min(realCount, 99));
+        int overflow = 0;
+        if (realCount > 0) {
+            int clamped = Math.min(realCount, MAX_VANILLA_STACK_COUNT);
+            upgraded.putInt("count", clamped);
+            overflow = realCount - clamped;
+        }
         // Slot belongs to the container, not to the item stack schema.
         Tag slot = copy.get("Slot");
         if (slot != null) upgraded.put("Slot", slot);
-        return upgraded;
+        return new UpgradedStack(upgraded, overflow);
     }
 
     private static CompoundTag withType(CompoundTag saved, String vanillaType) {

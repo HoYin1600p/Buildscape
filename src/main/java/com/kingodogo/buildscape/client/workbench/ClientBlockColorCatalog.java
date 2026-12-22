@@ -22,6 +22,7 @@ public final class ClientBlockColorCatalog {
     }
 
     public static synchronized void invalidate() {
+        Services.PLATFORM.clearSpriteCache();
         ready = false;
         failed = false;
         generation++;

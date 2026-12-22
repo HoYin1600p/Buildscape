@@ -21,7 +21,7 @@ public final class SafeDestroySpeed {
         if (blockId == null) {
             return 2.0f;
         }
-        String clean = blockId.toLowerCase().replace("minecraft:", "");
+        String clean = blockId.toLowerCase(java.util.Locale.ROOT).replace("minecraft:", "");
         return SPEED_OVERRIDES.getOrDefault(clean, 2.0f);
     }
 }

@@ -214,6 +214,9 @@ public final class OverlaySupport {
 
     private static boolean isSideOpen(BlockGetter level, BlockPos pos, int dropY, Direction dir) {
         BlockPos adjPos = pos.relative(dir);
+        if (level instanceof net.minecraft.world.level.Level world && !world.isLoaded(adjPos)) {
+            return true;
+        }
         BlockState adj = level.getBlockState(adjPos);
         if (adj.isFaceSturdy(level, adjPos, dir.getOpposite())) {
             return false;
@@ -367,6 +370,9 @@ public final class OverlaySupport {
             return false;
         }
         BlockPos abovePos = pos.above();
+        if (!level.isLoaded(abovePos)) {
+            return false;
+        }
         BlockState aboveState = level.getBlockState(abovePos);
         if (!isOverlayBlock(aboveState)) {
             return false;
@@ -393,7 +399,8 @@ public final class OverlaySupport {
         }
         if (!level.isClientSide()) {
             if (player instanceof net.minecraft.server.level.ServerPlayer sp
-                    && !com.kingodogo.buildscape.platform.Services.PLATFORM.canPlayerBreakBlock(sp, abovePos)) {
+                    && (!level.mayInteract(sp, abovePos)
+                            || !com.kingodogo.buildscape.platform.Services.PLATFORM.canPlayerBreakBlock(sp, abovePos))) {
                 return false;
             }
             level.destroyBlock(abovePos, !player.getAbilities().instabuild, player);

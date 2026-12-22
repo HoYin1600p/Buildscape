@@ -250,10 +250,13 @@ public final class WorldTabHelper {
         if (cooldownStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
             int next = Math.max(0, Math.min(240, ModGameRules.getHomemakerCooldownMinutes() + cooldownStep * 5));
-            ModGameRules.setHomemakerCooldownMinutes(next);
-            BuildscapeClientConfig.get().setHomemakerCooldownMinutes(next);
+            // In a world the server applies and saves it; saving here would overwrite this player's own config.
             if (level != null) {
+                ModGameRules.clientHomemakerCooldownMinutes = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerCooldownMinutes", next));
+            } else {
+                ModGameRules.setHomemakerCooldownMinutes(next);
+                BuildscapeClientConfig.get().setHomemakerCooldownMinutes(next);
             }
             return true;
         }
@@ -263,10 +266,12 @@ public final class WorldTabHelper {
         if (despawnStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
             int next = Math.max(1, Math.min(60, ModGameRules.getHomemakerDespawnDelayMinutes() + despawnStep));
-            ModGameRules.setHomemakerDespawnDelayMinutes(next);
-            BuildscapeClientConfig.get().setHomemakerDespawnDelayMinutes(next);
             if (level != null) {
+                ModGameRules.clientHomemakerDespawnDelayMinutes = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerDespawnDelayMinutes", next));
+            } else {
+                ModGameRules.setHomemakerDespawnDelayMinutes(next);
+                BuildscapeClientConfig.get().setHomemakerDespawnDelayMinutes(next);
             }
             return true;
         }
@@ -276,10 +281,12 @@ public final class WorldTabHelper {
         if (pipeStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
             int next = Math.max(64, Math.min(1024, ModGameRules.getPipeNetworkLimit() + pipeStep * 64));
-            ModGameRules.setPipeNetworkLimit(next);
-            BuildscapeClientConfig.get().setMaxPipeNetworkSize(next);
             if (level != null) {
+                ModGameRules.clientPipeNetworkLimit = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("pipeNetworkLimit", next));
+            } else {
+                ModGameRules.setPipeNetworkLimit(next);
+                BuildscapeClientConfig.get().setMaxPipeNetworkSize(next);
             }
             return true;
         }

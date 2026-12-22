@@ -326,6 +326,8 @@ public class ClientEvents {
         overlayMessage = null;
         overlayMessageTime = 0;
         lastHedgeStep = -1;
+        // Not on world unload: a dimension change must keep the running cooldown.
+        HomemakerCooldownTracker.cooldownEndTime = 0L;
 
         PillarParticleConfig.clearServerConfig();
         com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
@@ -342,7 +344,6 @@ public class ClientEvents {
         overlayMessage = null;
         overlayMessageTime = 0;
         lastHedgeStep = -1;
-        HomemakerCooldownTracker.cooldownEndTime = 0L;
 
         try {
             PillarMarkerManager.get().clearAll();

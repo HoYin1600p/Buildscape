@@ -66,6 +66,9 @@ public final class AdvancementEvents {
             default -> null;
         };
         if (reward != null) giveItemReward(player, Services.PLATFORM.getItem(new CommonId("buildscape", reward)));
+        if ("a_very_buildscape_christmas".equals(path)) {
+            giveItemReward(player, Services.PLATFORM.getItem(new CommonId("buildscape", "festive_wandering_homemaker_spawn_egg")));
+        }
         if ("grand_celebration".equals(path)) {
             giveStack(player, com.kingodogo.buildscape.item.InfinitePhoenixFireworkStarItem.createDefaultStack());
         }

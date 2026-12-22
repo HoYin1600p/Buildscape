@@ -5,7 +5,6 @@ import com.kingodogo.buildscape.menu.BuildersWorkbenchMenu;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.ColorGradientSolver;
 import com.kingodogo.buildscape.util.CommonId;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -21,15 +20,15 @@ public final class BuildersWorkbenchResultsPacket implements CommonPacket {
     public static final CommonId ID = new CommonId("buildscape", "builders_workbench_results");
     private static final int RESULT_COUNT = 9;
 
-    private final BlockPos pos;
+    private final int containerId;
     private final int tab;
     private final int filterMask;
     private final int[] offsets;
     private final List<CommonId> results;
 
-    public BuildersWorkbenchResultsPacket(BlockPos pos, int tab, int filterMask, int[] offsets,
+    public BuildersWorkbenchResultsPacket(int containerId, int tab, int filterMask, int[] offsets,
                                           List<ItemStack> results) {
-        this.pos = pos;
+        this.containerId = containerId;
         this.tab = tab;
         this.filterMask = filterMask;
         this.offsets = normalizedOffsets(offsets);
@@ -41,7 +40,7 @@ public final class BuildersWorkbenchResultsPacket implements CommonPacket {
     }
 
     private BuildersWorkbenchResultsPacket(FriendlyByteBuf buffer) {
-        this.pos = buffer.readBlockPos();
+        this.containerId = buffer.readVarInt();
         this.tab = buffer.readByte();
         this.filterMask = buffer.readUnsignedByte();
         this.offsets = new int[RESULT_COUNT];
@@ -70,7 +69,7 @@ public final class BuildersWorkbenchResultsPacket implements CommonPacket {
 
     @Override
     public void write(FriendlyByteBuf buffer) {
-        buffer.writeBlockPos(pos);
+        buffer.writeVarInt(containerId);
         buffer.writeByte(tab);
         buffer.writeByte(filterMask);
         for (int offset : offsets) buffer.writeVarInt(Math.max(0, offset));
@@ -86,11 +85,11 @@ public final class BuildersWorkbenchResultsPacket implements CommonPacket {
     @Override
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer) || Services.PLATFORM.getEntityLevel(serverPlayer) == null) return;
-        if (!(serverPlayer.containerMenu instanceof BuildersWorkbenchMenu menu)) return;
+        if (!(serverPlayer.containerMenu instanceof BuildersWorkbenchMenu menu)
+                || menu.containerId != containerId) return;
 
         BuildersWorkbenchBlockEntity workbench = menu.getBlockEntity();
         if (workbench == null
-                || !workbench.getBlockPos().equals(pos)
                 || !workbench.stillValid(serverPlayer)
                 || tab < 0 || tab > 1
                 || tab != workbench.getActiveTab()

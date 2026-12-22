@@ -80,7 +80,7 @@ public class CommonBlockProperties {
     }
 
     public CommonBlockProperties setCopyFrom(String copyFrom) {
-        this.copyFrom = copyFrom;
+        this.copyFrom = copyFrom == null ? null : copyFrom.toLowerCase(java.util.Locale.ROOT);
         return this;
     }
 

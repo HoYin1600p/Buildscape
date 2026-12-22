@@ -28,7 +28,8 @@ public class BlockDefinition {
         this.id = id;
         this.blockType = blockType != null ? blockType : "Block";
         this.properties = properties != null ? properties : CommonBlockProperties.of();
-        this.parentBlockId = parentBlockId;
+        // Version factories lowercase this with the default locale, which breaks "I" under tr_TR/az_AZ.
+        this.parentBlockId = parentBlockId == null ? null : parentBlockId.toLowerCase(java.util.Locale.ROOT);
     }
 
     private net.minecraft.world.level.block.Block block;

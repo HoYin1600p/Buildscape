@@ -17,10 +17,19 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     public boolean isAxeItem(net.minecraft.world.item.ItemStack stack) {
         return super.isAxeItem(stack) || (stack != null && !stack.isEmpty() && stack.canPerformAction(net.minecraftforge.common.ToolActions.AXE_STRIP));
     }
+    /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
+    public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = player.getLevel();
-        boolean canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
-                net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        boolean canceled;
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
+                    net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            ROTATION_PROBE.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
         return !canceled;
     }
@@ -214,6 +223,17 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
                         : net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState());
                 level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
                 exchange(player, hand, stack, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE));
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        });
+        interactions.put(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE, (state, level, pos, player, hand, stack) -> {
+            int amount = state.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
+            // A full cauldron still consumes the click so the bottle is not thrown.
+            if (!level.isClientSide && amount < 3) {
+                player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
+                level.setBlockAndUpdate(pos, state.setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, amount + 1));
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                exchange(player, hand, stack, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         });

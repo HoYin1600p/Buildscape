@@ -30,7 +30,7 @@ public final class FabricPacketFactory extends com.kingodogo.buildscape.adapter.
     @Override public void sendToPlayer(ServerPlayer player, CommonPacket packet) {
         if (player == null || player.connection == null) return;
         var id = new ResourceLocation(packet.getId().getNamespace(), packet.getId().getPath());
-        if (!ServerPlayNetworking.canSend(player, id)) return;
+        // No canSend gate: join-time sync runs before the client announces its channels, and vanilla clients ignore unknown ones.
         var buffer = new FriendlyByteBuf(Unpooled.buffer());
         packet.write(buffer);
         ServerPlayNetworking.send(player, id, buffer);

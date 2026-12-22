@@ -3919,7 +3919,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 tag.put("Item", itemTag);
             }
             tag.putString("ColorVariant", this.getColorVariant());
-            tag.putByte("Facing", (byte) this.direction.get3DDataValue());
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            tag.putByte("Facing", (byte) facing.get3DDataValue());
         }
 
         @Override
@@ -3941,6 +3942,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
             if (tag.contains("Facing")) {
                 this.setDirection(Direction.from3DDataValue(tag.getByte("Facing")));
+            } else if (this.direction == null) {
+                this.setDirection(Direction.SOUTH);
             }
         }
 

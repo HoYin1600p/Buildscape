@@ -296,8 +296,10 @@ public final class ConfigScreenDataManager {
                 return true;
             }
             if (query.isEmpty() || normalizeSearchText(id.toString()).contains(query)) return false;
-            String displayName = s.itemStackCache.computeIfAbsent(item, ItemStack::new).getHoverName().getString();
-            return !normalizeSearchText(displayName).contains(query);
+            ItemStack stack = s.itemStackCache.computeIfAbsent(item,
+                    i -> Services.PLATFORM.areItemComponentsBound(i) ? new ItemStack(i) : null);
+            // Without a stack there is no display name, so only the ID match above applies.
+            return stack == null || !normalizeSearchText(stack.getHoverName().getString()).contains(query);
         });
     }
 
@@ -372,7 +374,7 @@ public final class ConfigScreenDataManager {
             CommonId cid = CommonId.tryParse(str);
             if (cid != null) {
                 Item item = Services.PLATFORM.getItem(cid);
-                if (item != null && item != Items.AIR) {
+                if (item != null && item != Items.AIR && Services.PLATFORM.areItemComponentsBound(item)) {
                     return new ItemStack(item);
                 }
             }

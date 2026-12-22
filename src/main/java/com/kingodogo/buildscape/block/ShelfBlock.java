@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
@@ -218,7 +219,15 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
             boolean anySwapped = false;
 
             for (int shelfPartIndex = 0; shelfPartIndex < connectedBlocks.size(); ++shelfPartIndex) {
-                BlockEntity be = level.getBlockEntity(connectedBlocks.get(shelfPartIndex));
+                BlockPos partPos = connectedBlocks.get(shelfPartIndex);
+                // Only the clicked part passed the interaction checks; a chain can cross a protection boundary.
+                // The clicked part skips the rotate check so container-only claims can still swap it.
+                if (!level.isLoaded(partPos) || !level.mayInteract(player, partPos)
+                        || !partPos.equals(pos) && player instanceof ServerPlayer serverPlayer
+                        && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, partPos)) {
+                    continue;
+                }
+                BlockEntity be = level.getBlockEntity(partPos);
                 if (be instanceof ShelfBlockEntity shelfPart) {
                     for (int slot = 0; slot < shelfPart.getContainerSize(); ++slot) {
                         int inventorySlot = 9 - (connectedBlocks.size() - shelfPartIndex) * shelfPart.getContainerSize() + slot;

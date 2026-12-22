@@ -126,6 +126,7 @@ public class RotateBlockPacket implements CommonPacket {
         BlockState newState = calculateRotatedState(state, direction, serverPlayer.getDirection());
 
         if (!newState.equals(state)) {
+            if (!newState.canSurvive(level, pos)) return;
             if (!com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, pos)) return;
             if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowPipeBlock pipe
                     && newState.hasProperty(BlockStateProperties.AXIS)) {

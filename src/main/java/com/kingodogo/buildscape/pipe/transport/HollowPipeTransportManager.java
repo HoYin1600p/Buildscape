@@ -251,6 +251,7 @@ public class HollowPipeTransportManager {
         markDirty(level, pos);
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
+            if (!level.isLoaded(neighborPos)) continue;
             BlockState neighborState = level.getBlockState(neighborPos);
             if (PipeFluidTransport.isHollowPipe(neighborState)) {
                 markDirty(level, neighborPos);
@@ -264,6 +265,7 @@ public class HollowPipeTransportManager {
         }
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
+            if (!level.isLoaded(neighborPos)) continue;
             BlockState neighborState = level.getBlockState(neighborPos);
             if (PipeFluidTransport.isHollowPipe(neighborState)) {
                 markDirty(level, neighborPos);
@@ -276,27 +278,27 @@ public class HollowPipeTransportManager {
             return;
         }
 
-        BlockState neighborState = level.getBlockState(neighborPos);
-        FluidState neighborFluid = level.getFluidState(neighborPos);
-
-        boolean neighborIsPipe = PipeFluidTransport.isHollowPipe(neighborState);
-        boolean neighborIsFluid = !neighborFluid.isEmpty()
-                && WorldPipeTopologyAccess.isTransportFluid(neighborFluid.getType());
-
-        boolean neighborIsOpenEndpoint = false;
-        for (Direction direction : Direction.values()) {
-            if (pos.relative(direction).equals(neighborPos)
-                    && PipeFluidTransport.isOpenEndpoint(state, direction)) {
-                neighborIsOpenEndpoint = true;
-                break;
-            }
-        }
-
-        if (neighborIsPipe || neighborIsFluid || neighborIsOpenEndpoint) {
+        if (level.isLoaded(neighborPos) && affectsNetwork(level, pos, state, neighborPos)) {
             markDirty(level, pos);
         }
         // Outlets stop ticking while blocked; any neighbour change may have cleared one.
         HollowPipeBlock.scheduleOutletTick(level, pos, state);
+    }
+
+    private static boolean affectsNetwork(Level level, BlockPos pos, BlockState state, BlockPos neighborPos) {
+        BlockState neighborState = level.getBlockState(neighborPos);
+        FluidState neighborFluid = level.getFluidState(neighborPos);
+
+        if (PipeFluidTransport.isHollowPipe(neighborState)) return true;
+        if (!neighborFluid.isEmpty() && WorldPipeTopologyAccess.isTransportFluid(neighborFluid.getType())) return true;
+
+        for (Direction direction : Direction.values()) {
+            if (pos.relative(direction).equals(neighborPos)
+                    && PipeFluidTransport.isOpenEndpoint(state, direction)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void onBucketUsed(Level level, BlockPos pos, BlockState state) {

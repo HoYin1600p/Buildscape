@@ -678,6 +678,7 @@ public final class ModCommonEvents {
         TreeChopJobManager.onLevelUnload(level);
         FrostRoseDropHandler.onLevelUnload(level);
         BackportBonemealHandler.onLevelUnload(level);
+        MudToClayHandler.onLevelUnload(level);
     }
 
     /**

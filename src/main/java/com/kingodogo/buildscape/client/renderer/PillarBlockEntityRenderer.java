@@ -27,6 +27,8 @@ public class PillarBlockEntityRenderer {
         final MobState mobState;
         // Resource generation in which the display mob failed to render; not retried until resources change.
         int failedGeneration = -1;
+        net.minecraft.world.phys.AABB bounds;
+        int boundsGeneration;
 
         DisplayInfo(ItemStack stack, long startTime, boolean renderAsItem, boolean isSpawnEgg,
                     boolean isFixed, MobState mobState) {
@@ -195,8 +197,7 @@ public class PillarBlockEntityRenderer {
                     }
                     if (failed) {
                         poseStack.scale(0.5f, 0.5f, 0.5f);
-                        Level level = blockEntity.getLevel();
-                        Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
+                        Object model = modelForRendering(displayedItem, blockEntity.getLevel());
                         Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                     }
                 } finally {
@@ -204,8 +205,18 @@ public class PillarBlockEntityRenderer {
                 }
             } else {
                 if (isFixed) {
-                    Object model = Services.PLATFORM.getItemModel(displayedItem, blockEntity.getLevel(), 0);
-                    net.minecraft.world.phys.AABB bounds = getOrCalculateBounds(model);
+                    // Where the model is only needed for its bounds, resolve it once per item and resource load.
+                    boolean needsModel = rendererNeedsModel();
+                    int generation = ClientBlockColorCatalog.generation();
+                    Object model = null;
+                    net.minecraft.world.phys.AABB bounds = info.bounds;
+                    if (needsModel || bounds == null || info.boundsGeneration != generation) {
+                        model = Services.PLATFORM.getItemModel(displayedItem, blockEntity.getLevel(), 0);
+                        // A fresh model object each call would only fill the shared bounds cache.
+                        bounds = needsModel ? getOrCalculateBounds(model) : Services.PLATFORM.getModelBounds(model);
+                        info.bounds = bounds;
+                        info.boundsGeneration = generation;
+                    }
 
                     double lenX = bounds.maxX - bounds.minX;
                     double lenY = bounds.maxY - bounds.minY;
@@ -224,8 +235,7 @@ public class PillarBlockEntityRenderer {
                 } else {
                     poseStack.scale(0.5f, 0.5f, 0.5f);
 
-                    Level level = blockEntity.getLevel();
-                    Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
+                    Object model = modelForRendering(displayedItem, blockEntity.getLevel());
 
                     Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 }
@@ -262,6 +272,15 @@ public class PillarBlockEntityRenderer {
         if (loggedRenderFailures.add(key)) {
             BuildscapeCommon.LOGGER.warn("BuildScape: failed to render {} on a pillar: {}", key, e.getMessage());
         }
+    }
+
+    /** The 26.x item renderers resolve the model themselves and ignore the one passed in. */
+    private static boolean rendererNeedsModel() {
+        return !Services.isVersionCluster("minecraft262") && !Services.isVersionCluster("minecraft263");
+    }
+
+    private static Object modelForRendering(ItemStack stack, Level level) {
+        return rendererNeedsModel() ? Services.PLATFORM.getItemModel(stack, level, 0) : null;
     }
 
     private net.minecraft.world.phys.AABB getOrCalculateBounds(Object model) {

@@ -70,8 +70,7 @@ public final class WanderingHomemakerSpawningLogic {
             boolean match = true;
             for (int[] offset : square) {
                 BlockPos p = pos.offset(offset[0], 0, offset[1]);
-                BlockState state = level.getBlockState(p);
-                if (getCategory(state.getBlock()) != category) {
+                if (!level.isLoaded(p) || getCategory(level.getBlockState(p).getBlock()) != category) {
                     match = false;
                     break;
                 }
@@ -149,7 +148,9 @@ public final class WanderingHomemakerSpawningLogic {
             return;
         }
         BlockPos squarePos = new BlockPos(sx, sy, sz);
-        if (!serverLevel.isLoaded(squarePos)) {
+        // Every square through this block must be readable, or an unloaded neighbour would look like a broken one.
+        if (!serverLevel.isLoaded(squarePos.offset(-1, 0, -1)) || !serverLevel.isLoaded(squarePos.offset(-1, 0, 1))
+                || !serverLevel.isLoaded(squarePos.offset(1, 0, -1)) || !serverLevel.isLoaded(squarePos.offset(1, 0, 1))) {
             return;
         }
         if (player.distanceToSqr(sx + 0.5D, sy, sz + 0.5D) > 64.0D * 64.0D) {

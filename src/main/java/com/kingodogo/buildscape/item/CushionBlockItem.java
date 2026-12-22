@@ -63,13 +63,16 @@ public class CushionBlockItem extends BlockItem {
             return InteractionResult.FAIL;
         }
 
+        // The server owns both the spawn and the item cost, so a failed spawn costs nothing.
         if (!level.isClientSide()) {
             Entity entity = CushionEntity.create(level, supportPos, localX, localZ, supportHeight, this.color);
-            if (entity != null) {
-                level.addFreshEntity(entity);
+            if (entity == null || !level.addFreshEntity(entity)) {
+                return InteractionResult.FAIL;
+            }
+            if (player == null || !player.getAbilities().instabuild) {
+                context.getItemInHand().shrink(1);
             }
         }
-        context.getItemInHand().shrink(1);
         return com.kingodogo.buildscape.platform.Services.PLATFORM.sidedSuccess(level.isClientSide());
     }
 }

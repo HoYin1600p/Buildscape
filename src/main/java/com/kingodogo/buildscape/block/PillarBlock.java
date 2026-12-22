@@ -568,6 +568,11 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
             BlockPos targetPos = findTopBlock(level, pos);
+            if (!level.isLoaded(targetPos) || !level.mayInteract(player, targetPos)
+                    || !targetPos.equals(pos) && player instanceof ServerPlayer serverPlayer
+                    && !Services.PLATFORM.canRotateBlock(serverPlayer, targetPos)) {
+                return InteractionResult.CONSUME;
+            }
             BlockEntity targetEntity = level.getBlockEntity(targetPos);
             PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
                     ? topBE
@@ -603,11 +608,21 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         BlockPos topBlockPos = findTopBlock(level, pos);
         if (!topBlockPos.equals(pos)) {
+            // The top of a tall stack can sit inside spawn protection or a claim the clicked block is outside.
+            if (!level.isLoaded(topBlockPos) || !level.mayInteract(player, topBlockPos)
+                    || player instanceof ServerPlayer serverPlayer
+                    && !Services.PLATFORM.canRotateBlock(serverPlayer, topBlockPos)) {
+                return InteractionResult.CONSUME;
+            }
             BlockEntity topEntity = level.getBlockEntity(topBlockPos);
             if (topEntity instanceof PillarBlockEntity topPillarBE) {
                 if (heldItem.isEmpty() && topPillarBE.hasDisplayItem()) {
                     ItemStack displayedItem = topPillarBE.getDisplayedItem();
                     if (!displayedItem.isEmpty()) {
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
+                                player, displayedItem)) {
+                            return InteractionResult.CONSUME;
+                        }
                         topPillarBE.setDisplayedItem(ItemStack.EMPTY);
                         level.sendBlockUpdated(topBlockPos, level.getBlockState(topBlockPos), level.getBlockState(topBlockPos), 3);
                         ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());
@@ -625,6 +640,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         if (heldItem.isEmpty() && pillarBE.hasDisplayItem()) {
             ItemStack displayedItem = pillarBE.getDisplayedItem();
             if (!displayedItem.isEmpty()) {
+                if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, displayedItem)) {
+                    return InteractionResult.CONSUME;
+                }
                 pillarBE.setDisplayedItem(ItemStack.EMPTY);
                 level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
                 ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());

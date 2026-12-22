@@ -222,6 +222,6 @@ public final class RewardRegistry {
         if (def == null) return ItemStack.EMPTY;
         CommonId id = CommonId.parse(def.itemId());
         Item item = Services.PLATFORM.getItem(id);
-        return item != null ? new ItemStack(item) : ItemStack.EMPTY;
+        return item != null && Services.PLATFORM.areItemComponentsBound(item) ? new ItemStack(item) : ItemStack.EMPTY;
     }
 }

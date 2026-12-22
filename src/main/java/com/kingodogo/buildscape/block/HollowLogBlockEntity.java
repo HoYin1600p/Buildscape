@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerializable {
     private BlockState decorationState = Blocks.AIR.defaultBlockState();
@@ -79,6 +81,11 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
 
     public PipeFlowState getPipeFlowState() {
         return pipeFlowState;
+    }
+
+    /** The state this pipe is settling into: a delayed change counts before it is shown. */
+    public PipeFlowState getTargetFlowState() {
+        return pendingTargetState != null ? pendingTargetState : pipeFlowState;
     }
 
     public void setPipeFlowState(PipeFlowState pipeFlowState) {
@@ -180,6 +187,32 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         renderConfig.reset();
         setChanged();
         syncToClient();
+    }
+
+    /**
+     * Empties the covers, decorations and fluid of a log being removed and returns the items to drop. Nothing is
+     * synced, and a repeated removal call finds nothing left.
+     */
+    public List<ItemStack> takeStoredContents() {
+        List<ItemStack> drops = new ArrayList<>();
+        if (!glassCoverNeg.isAir()) drops.add(new ItemStack(glassCoverNeg.getBlock()));
+        if (!glassCoverPos.isAir()) drops.add(new ItemStack(glassCoverPos.getBlock()));
+        if (!decorationState.isAir()) {
+            drops.addAll(HollowLogBlock.getDecorationDrops(decorationState, decorationItem));
+        }
+        drops.addAll(armorStandData.getDrops());
+        if (!displayItem.isEmpty()) drops.add(displayItem.copy());
+
+        glassCoverNeg = Blocks.AIR.defaultBlockState();
+        glassCoverPos = Blocks.AIR.defaultBlockState();
+        decorationState = Blocks.AIR.defaultBlockState();
+        decorationItem = ItemStack.EMPTY;
+        armorStandData.clear();
+        displayItem = ItemStack.EMPTY;
+        fluidType = "none";
+        lavaTicks = 0;
+        setChanged();
+        return drops;
     }
 
     public void syncDecorationChange() {

@@ -8,14 +8,19 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public class RequestPillarIdsPacket implements CommonPacket {
 
     public static final CommonId ID = new CommonId("buildscape", "request_pillar_ids");
 
     private static final String LAST_REQUEST_TIME = "BuildScapePillarSyncRequestTime";
-    private static final long REQUEST_COOLDOWN_MS = 250L;
+    private static final long REQUEST_COOLDOWN_MS = 3000L;
+    // Weak keys: a reconnecting player is a new entity, so it is always sent the full list again.
+    private static final Map<ServerPlayer, Long> LAST_SYNCED_REVISION = Collections.synchronizedMap(new WeakHashMap<>());
 
     public RequestPillarIdsPacket() {}
 
@@ -62,7 +67,13 @@ public class RequestPillarIdsPacket implements CommonPacket {
 
         try {
             List<PillarIdManager.PillarData> current = manager.getAllPillarDataForSync();
+            long revision = manager.getSyncRevision();
+            Long synced = LAST_SYNCED_REVISION.get(serverPlayer);
+            if (synced != null && synced == revision) {
+                return;
+            }
             SyncPillarIdsPacket.sendToPlayer(serverPlayer, current);
+            LAST_SYNCED_REVISION.put(serverPlayer, revision);
         } catch (RuntimeException e) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to sync pillar IDs to requesting player", e);
         }

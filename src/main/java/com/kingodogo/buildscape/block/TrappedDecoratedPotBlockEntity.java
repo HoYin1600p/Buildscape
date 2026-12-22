@@ -29,7 +29,8 @@ public class TrappedDecoratedPotBlockEntity extends DecoratedPotBlockEntity {
 
     public void dropContents(net.minecraft.world.level.Level level, BlockPos pos) {
         if (!level.isClientSide() && !this.isEmpty()) {
-            ItemStack stored = this.getStoredItem().copy();
+            // Taken out first, so a repeated removal call cannot drop or spawn it again.
+            ItemStack stored = this.removeItemNoUpdate(0);
             if (com.kingodogo.buildscape.platform.Services.PLATFORM.isSpawnEgg(stored) && level instanceof ServerLevel serverLevel) {
                 com.kingodogo.buildscape.platform.Services.PLATFORM.spawnMobFromEgg(serverLevel, pos, stored);
             } else {

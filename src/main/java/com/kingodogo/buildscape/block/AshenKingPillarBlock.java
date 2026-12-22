@@ -251,6 +251,9 @@ public class AshenKingPillarBlock extends PillarBlock {
         if (heldItem.isEmpty() && pillarBE.hasDisplayItem()) {
             ItemStack displayedItem = pillarBE.getDisplayedItem();
             if (!displayedItem.isEmpty()) {
+                if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, displayedItem)) {
+                    return InteractionResult.CONSUME;
+                }
                 pillarBE.setDisplayedItem(ItemStack.EMPTY);
                 level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
                 ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());

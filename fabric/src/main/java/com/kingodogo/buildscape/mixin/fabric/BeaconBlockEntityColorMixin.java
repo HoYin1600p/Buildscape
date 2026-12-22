@@ -41,6 +41,13 @@ public abstract class BeaconBlockEntityColorMixin {
         return dye.getTextureDiffuseColor();
     }
 
+    @Inject(method = "tick", at = @At("HEAD"))
+    private static void buildscape$resetScanContextAtHead(Level level, BlockPos pos, BlockState state,
+                                                          BeaconBlockEntity beacon, CallbackInfo ci) {
+        buildscape$scanLevel.remove();
+        buildscape$scanPos.remove();
+    }
+
     @Inject(method = "tick", at = @At("RETURN"))
     private static void buildscape$clearScanContext(Level level, BlockPos pos, BlockState state,
                                                     BeaconBlockEntity beacon, CallbackInfo ci) {

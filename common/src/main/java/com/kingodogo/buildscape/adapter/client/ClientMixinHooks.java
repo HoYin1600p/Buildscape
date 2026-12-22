@@ -110,14 +110,20 @@ public final class ClientMixinHooks {
     }
 
     public static void addStonecutterCutAllButton(StonecutterScreen screen, int x, int y, StonecutterMenu menu) {
-        Button button = new Button(x, y, 18, 10, Component.empty(), b -> {
+        Component initialLabel = Component.translatable(
+                ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                        ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off");
+        Button button = new Button(x, y, 18, 10, initialLabel, b -> {
             boolean active = !((StonecutterMenuExtension) menu).buildscape$isCutAll();
             ((StonecutterMenuExtension) menu).buildscape$setCutAll(active);
+            b.setMessage(Component.translatable(active ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off"));
             Minecraft mc = Minecraft.getInstance();
             if (mc.gameMode != null) {
                 mc.gameMode.handleInventoryButtonClick(menu.containerId, -123);
             }
-        }, supplier -> supplier.get()) {
+        }, supplier -> Component.translatable(
+                ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                        ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off")) {
             @Override
             protected void extractContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
                 boolean active = ((StonecutterMenuExtension) menu).buildscape$isCutAll();

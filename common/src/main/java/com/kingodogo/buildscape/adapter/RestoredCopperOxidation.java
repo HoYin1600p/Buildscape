@@ -349,6 +349,14 @@ public final class RestoredCopperOxidation {
                     }
                 }
             }
+            // Vanilla lightning rods and cut copper vertical slabs do not naturally weather here;
+            // keeping them out of AGES stops them from freezing nearby BuildScape copper.
+            ages.remove(Blocks.LIGHTNING_ROD);
+            for (String id : java.util.List.of("cut_copper_vertical_slab", "exposed_cut_copper_vertical_slab",
+                    "weathered_cut_copper_vertical_slab", "oxidized_cut_copper_vertical_slab")) {
+                Block b = block(id).get();
+                if (b != null) ages.remove(b);
+            }
             AGES = ages;
         }
         return AGES;

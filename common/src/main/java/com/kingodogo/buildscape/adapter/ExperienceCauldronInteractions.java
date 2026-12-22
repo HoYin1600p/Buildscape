@@ -45,7 +45,8 @@ public final class ExperienceCauldronInteractions {
         });
         INTERACTIONS.map().put(Items.EXPERIENCE_BOTTLE, (state, level, pos, player, hand, stack) -> {
             int fill = state.getValue(LayeredCauldronBlock.LEVEL);
-            if (fill >= 3) return InteractionResult.PASS;
+            // A full cauldron still consumes the click so the bottle is not thrown.
+            if (fill >= 3) return InteractionResult.sidedSuccess(level.isClientSide());
             return transfer(level, pos, player, hand, stack, state.setValue(LayeredCauldronBlock.LEVEL, fill + 1),
                     Items.GLASS_BOTTLE, SoundEvents.BOTTLE_EMPTY, Stats.FILL_CAULDRON);
         });

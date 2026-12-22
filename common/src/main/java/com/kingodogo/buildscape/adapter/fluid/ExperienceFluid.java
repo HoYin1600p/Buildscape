@@ -61,10 +61,39 @@ public abstract class ExperienceFluid extends FlowingFluid {
     }
 
     public static class Source extends ExperienceFluid {
+        @Override
+        public FluidState getSource(boolean falling) {
+            return ExperienceFluids.still().defaultFluidState().setValue(FALLING, falling);
+        }
+
+        @Override
+        public FluidState getFlowing(int amount, boolean falling) {
+            return ExperienceFluids.flowing().defaultFluidState().setValue(LEVEL, amount).setValue(FALLING, falling);
+        }
+
+        @Override
+        public int getAmount(FluidState state) {
+            return 8;
+        }
+
+        @Override
+        public boolean isSource(FluidState state) {
+            return true;
+        }
     }
 
     public static class Flowing extends ExperienceFluid {
         public Flowing() { registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7)); }
+
+        @Override
+        public FluidState getSource(boolean falling) {
+            return ExperienceFluids.still().defaultFluidState().setValue(FALLING, falling);
+        }
+
+        @Override
+        public FluidState getFlowing(int amount, boolean falling) {
+            return ExperienceFluids.flowing().defaultFluidState().setValue(LEVEL, amount).setValue(FALLING, falling);
+        }
 
         @Override public int getAmount(FluidState state) { return state.getValue(LEVEL); }
         @Override public boolean isSource(FluidState state) { return false; }

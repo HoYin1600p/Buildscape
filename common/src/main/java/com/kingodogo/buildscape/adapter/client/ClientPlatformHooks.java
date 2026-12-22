@@ -563,7 +563,7 @@ public final class ClientPlatformHooks {
                     poseStack.scale(1.0F / 128, 1.0F / 128, 1.0F / 128);
                     poseStack.translate(-64, -64, 0);
                     poseStack.translate(0, 0, -1);
-                    renderer.submit(map, poseStack, collector, true, packedLight);
+                    renderer.render(map, poseStack, collector, true, packedLight);
                 }
             } else {
                 poseStack.scale(0.5F, 0.5F, 0.5F);

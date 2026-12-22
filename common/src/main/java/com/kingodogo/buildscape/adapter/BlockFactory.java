@@ -285,6 +285,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    return onUpdateShape(super.updateShape(state, level, scheduledTickAccess, pos, direction, adjacentPos, adjacentState, random), direction, adjacentState, level, pos, adjacentPos);
+                }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringLargeChain()) {

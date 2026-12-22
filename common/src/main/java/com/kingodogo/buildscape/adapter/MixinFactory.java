@@ -128,7 +128,7 @@ public class MixinFactory implements IMixinFactory {
         int totalInputCount = inputStack.getCount();
         List<Integer> playerInvSlots = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && ItemStack.isSameItemSameTags(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();
@@ -397,6 +397,7 @@ public class MixinFactory implements IMixinFactory {
                 : new net.minecraft.nbt.ListTag();
         while (filters.size() < 27) filters.add(net.minecraft.nbt.StringTag.valueOf(""));
 
+        boolean migrated = false;
         if (tag.contains("Items", 9)) {
             net.minecraft.nbt.ListTag items = tag.getList("Items", 10);
             for (int i = items.size() - 1; i >= 0; i--) {
@@ -409,10 +410,11 @@ public class MixinFactory implements IMixinFactory {
                     filters.set(slot, net.minecraft.nbt.StringTag.valueOf(item.getString("id")));
                 }
                 items.remove(i);
+                migrated = true;
             }
-            tag.put("Items", items);
+            if (migrated) tag.put("Items", items);
         }
-        tag.put("GhostFilters", filters);
+        if (migrated || tag.contains("GhostFilters", 9)) tag.put("GhostFilters", filters);
     }
 
     @Override

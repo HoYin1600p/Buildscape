@@ -11,11 +11,10 @@
 [![Modrinth](https://img.shields.io/badge/Modrinth-BuildScape-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/project/9qweL5rw)
 [![Website](https://img.shields.io/badge/Website-buildscape.online-3C8527?style=for-the-badge)](https://buildscape.online/)
 <br>
-[![Minecraft Published](https://img.shields.io/badge/Published-1.18.2-3C8527?style=flat-square&logo=minecraft&logoColor=white)](#supported-versions--loaders)
-[![Minecraft Planned](https://img.shields.io/badge/Planned-1.19.2_--_26.4-informational?style=flat-square&logo=minecraft&logoColor=white)](#supported-versions--loaders)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.18.2_--_26.3-3C8527?style=flat-square&logo=minecraft&logoColor=white)](#supported-versions--loaders)
 [![Fabric](https://img.shields.io/badge/Fabric-Supported-dbb36a?style=flat-square&logo=fabric&logoColor=white)](#supported-versions--loaders)
 [![Forge](https://img.shields.io/badge/Forge-Supported-df7126?style=flat-square&logo=curseforge&logoColor=white)](#supported-versions--loaders)
-[![NeoForge](https://img.shields.io/badge/NeoForge-Planned-e54b4b?style=flat-square&logo=neoforge&logoColor=white)](#supported-versions--loaders)
+[![NeoForge](https://img.shields.io/badge/NeoForge-Supported-e54b4b?style=flat-square&logo=neoforge&logoColor=white)](#supported-versions--loaders)
 [![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-blue.svg?style=flat-square)](LICENSE)
 
 | [Overview](#buildscape) | [Features](#features) | [Supported Versions](#supported-versions--loaders) | [Links](#links--documentation) | [Changelog](changelogs/) | [Contributing](CONTRIBUTING.md) |
@@ -62,7 +61,7 @@
 
 ## Supported Versions & Loaders
 
-Currently **Minecraft 1.18.2** is published, with additional Minecraft versions planned.
+Supported Minecraft versions and mod loaders are listed below.
 
 | Minecraft | Status | Fabric | Forge | NeoForge |
 | :---: | :---: | :---: | :---: | :---: |

@@ -91,8 +91,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putFluids(RenderType.translucent(),
                 FabricExperienceFluid.STILL, FabricExperienceFluid.FLOWING);
         FluidRenderHandlerRegistry.INSTANCE.register(FabricExperienceFluid.STILL, FabricExperienceFluid.FLOWING,
-                new SimpleFluidRenderHandler(new ResourceLocation("minecraft", "block/water_still"),
-                        new ResourceLocation("minecraft", "block/water_flow"), 0x4CFF19));
+                new SimpleFluidRenderHandler(new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still"),
+                        new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow"), 0xFFFFFFFF));
         EntityModelLayerRegistry.registerModelLayer(RenderFactory.HOMEMAKER_LAYER, RenderFactory::createBodyLayer);
         Services.PLATFORM.wrapRegistryAction(() -> RenderFactory.registerRenderers(new RenderFactory.Registrar() {
             public <T extends BlockEntity> void registerBlockEntity(BlockEntityType<T> type,
@@ -183,6 +183,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
         }));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                com.kingodogo.buildscape.event.ItemFrameParticleHandler.onEntityLeave(entity, world));
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             HazeBushParticleHandler.onChunkLoad(chunk);
             com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);

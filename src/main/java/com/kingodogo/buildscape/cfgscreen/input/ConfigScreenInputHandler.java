@@ -570,13 +570,15 @@ public final class ConfigScreenInputHandler {
         if (s.universalSearchOpen) {
             return UniversalSearchHelper.handleCharTyped(s, codePoint);
         }
-        if (s.hexColorFocused && (codePoint == '#' || Character.digit(codePoint, 16) >= 0)) {
-            String next = s.hexColorSelected ? "" : s.hexColorInput;
-            if (next.length() < 7) {
-                s.hexColorInput = next + Character.toUpperCase(codePoint);
-                s.hexColorSelected = false;
-                if (parseHexColor(s.hexColorInput) >= 0) {
-                    ColorPickerModalHelper.applyHexColorInput(s);
+        if (s.hexColorFocused) {
+            if (codePoint == '#' || Character.digit(codePoint, 16) >= 0) {
+                String next = s.hexColorSelected ? "" : s.hexColorInput;
+                if (next.length() < 7) {
+                    s.hexColorInput = next + Character.toUpperCase(codePoint);
+                    s.hexColorSelected = false;
+                    if (parseHexColor(s.hexColorInput) >= 0) {
+                        ColorPickerModalHelper.applyHexColorInput(s);
+                    }
                 }
             }
             return true;

@@ -2,9 +2,6 @@ package com.kingodogo.buildscape.block.hollow;
 
 import com.kingodogo.buildscape.block.entity.IBlockEntityReadData;
 import com.kingodogo.buildscape.block.entity.IBlockEntityWriteData;
-import com.kingodogo.buildscape.platform.Services;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.core.Direction;
 
 /**
  * Optional per-hollow-log rendering configuration controlling scale, offsets,
@@ -156,79 +153,6 @@ public class HollowLogRenderConfig {
 
     public int resolveLight(int worldLight) {
         return fullBright ? FULL_BRIGHT_LIGHT : worldLight;
-    }
-
-    /**
-     * Applies interior-safe scaling, alignment, axis orientation, rotation, and offsets.
-     *
-     * @param isBlockCentered true if the rendered model spans [0..1] (e.g. BlockState),
-     *                        false if its origin is centered horizontally on (0,0) (e.g. Entity).
-     */
-    public void applyTransformWithScale(PoseStack poseStack, Direction.Axis axis,
-                                        float forcedScale, float defaultBaseY, boolean isBlockCentered) {
-        applyTransformInternal(poseStack, axis, forcedScale, defaultBaseY, isBlockCentered, -1.0F, true);
-    }
-
-    public void applyTransform(PoseStack poseStack, Direction.Axis axis,
-                               float defaultScale, float defaultBaseY, boolean isBlockCentered) {
-        applyTransform(poseStack, axis, defaultScale, defaultBaseY, isBlockCentered, -1.0F);
-    }
-
-    public void applyTransform(PoseStack poseStack, Direction.Axis axis,
-                               float defaultScale, float defaultBaseY, boolean isBlockCentered,
-                               float maxScaleOverride) {
-        applyTransformInternal(poseStack, axis, defaultScale, defaultBaseY, isBlockCentered, maxScaleOverride, false);
-    }
-
-    private void applyTransformInternal(PoseStack poseStack, Direction.Axis axis,
-                                        float defaultScale, float defaultBaseY, boolean isBlockCentered,
-                                        float maxScaleOverride, boolean forceDefaultScale) {
-        float effectiveScale = (!forceDefaultScale && scale > 0.0F) ? scale : defaultScale;
-        if (clampToInterior && !forceDefaultScale) {
-            float maxSafeScale = maxScaleOverride > 0.0F
-                    ? maxScaleOverride
-                    : (isBlockCentered ? INTERIOR_SPAN : Math.max(defaultScale, 0.36F));
-            effectiveScale = Math.min(effectiveScale, maxSafeScale);
-        }
-
-        float baseY = defaultBaseY;
-        if (alignment == Alignment.FLOOR) {
-            baseY = INTERIOR_MIN;
-        } else if (alignment == Alignment.CENTER) {
-            baseY = isBlockCentered ? (0.5F - effectiveScale * 0.5F) : 0.25F;
-        } else if (alignment == Alignment.CEILING) {
-            baseY = isBlockCentered ? (INTERIOR_MAX - effectiveScale) : (INTERIOR_MAX - 0.55F);
-        }
-
-        float tx = 0.5F + offsetX;
-        float ty = baseY + offsetY;
-        float tz = 0.5F + offsetZ;
-        if (clampToInterior) {
-            float halfMargin = isBlockCentered ? (effectiveScale * 0.5F) : 0.18F;
-            float minCenter = INTERIOR_MIN + halfMargin;
-            float maxCenter = INTERIOR_MAX - halfMargin;
-            if (minCenter <= maxCenter) {
-                tx = Math.max(minCenter, Math.min(maxCenter, tx));
-                tz = Math.max(minCenter, Math.min(maxCenter, tz));
-            }
-            float maxY = isBlockCentered ? (INTERIOR_MAX - effectiveScale) : (INTERIOR_MAX - 0.45F);
-            if (INTERIOR_MIN <= maxY) {
-                ty = Math.max(INTERIOR_MIN, Math.min(maxY, ty));
-            }
-        }
-
-        poseStack.translate(tx, ty, tz);
-
-        float totalRotY = rotY + (axisAligned && axis == Direction.Axis.X ? 90.0F : 0.0F);
-        if (totalRotY != 0.0F) Services.PLATFORM.rotateY(poseStack, totalRotY);
-        if (rotX != 0.0F) Services.PLATFORM.rotateX(poseStack, rotX);
-        if (rotZ != 0.0F) Services.PLATFORM.rotateZ(poseStack, rotZ);
-
-        poseStack.scale(effectiveScale, effectiveScale, effectiveScale);
-
-        if (isBlockCentered) {
-            poseStack.translate(-0.5D, 0.0D, -0.5D);
-        }
     }
 
     public void writeData(IBlockEntityWriteData data) {

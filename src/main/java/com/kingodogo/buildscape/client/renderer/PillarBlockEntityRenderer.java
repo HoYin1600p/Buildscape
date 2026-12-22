@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.client.renderer;
 
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.block.PillarBlockEntity;
+import com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog;
 import com.kingodogo.buildscape.platform.Services;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.BlockPos;
@@ -15,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PillarBlockEntityRenderer {
 
     private static final Map<BlockPos, DisplayInfo> displayInfo = new ConcurrentHashMap<>();
-    private static final Map<BlockPos, Boolean> cachedIsAshenKing = new ConcurrentHashMap<>();
     private static final java.util.Set<String> loggedRenderFailures = ConcurrentHashMap.newKeySet();
 
     private static final class DisplayInfo {
@@ -25,6 +25,8 @@ public class PillarBlockEntityRenderer {
         final boolean isSpawnEgg;
         final boolean isFixed;
         final MobState mobState;
+        // Resource generation in which the display mob failed to render; not retried until resources change.
+        int failedGeneration = -1;
 
         DisplayInfo(ItemStack stack, long startTime, boolean renderAsItem, boolean isSpawnEgg,
                     boolean isFixed, MobState mobState) {
@@ -50,13 +52,11 @@ public class PillarBlockEntityRenderer {
         MobPillarRenderer.clearEntityCache(pos);
         ArmorPillarRenderer.clearCache(pos);
         displayInfo.remove(pos);
-        cachedIsAshenKing.remove(pos);
     }
 
     public static void clearEntityCache() {
         MobPillarRenderer.clearAllEntityCaches();
         displayInfo.clear();
-        cachedIsAshenKing.clear();
     }
 
     public void render(
@@ -165,26 +165,35 @@ public class PillarBlockEntityRenderer {
             }
 
             if (isSpawnEgg) {
+                int generation = ClientBlockColorCatalog.generation();
                 poseStack.pushPose();
                 try {
-                    try {
-                        MobPillarRenderer.renderMob(
-                                displayedItem.getItem(),
-                                displayedItem,
-                                pos,
-                                blockEntity.getLevel(),
-                                partialTicks,
-                                poseStack,
-                                bufferSource,
-                                combinedLight,
-                                rotation,
-                                gameTime,
-                                blockEntity.getFacingYaw()
-                        );
-                    } catch (Exception e) {
-                        logRenderFailure(displayedItem, e);
-                        poseStack.popPose();
-                        poseStack.pushPose();
+                    boolean failed = info.failedGeneration == generation;
+                    if (!failed) {
+                        try {
+                            MobPillarRenderer.renderMob(
+                                    displayedItem.getItem(),
+                                    displayedItem,
+                                    info.mobState,
+                                    pos,
+                                    blockEntity.getLevel(),
+                                    partialTicks,
+                                    poseStack,
+                                    bufferSource,
+                                    combinedLight,
+                                    rotation,
+                                    gameTime,
+                                    blockEntity.getFacingYaw()
+                            );
+                        } catch (Exception | LinkageError e) {
+                            logRenderFailure(displayedItem, e);
+                            info.failedGeneration = generation;
+                            failed = true;
+                            poseStack.popPose();
+                            poseStack.pushPose();
+                        }
+                    }
+                    if (failed) {
                         poseStack.scale(0.5f, 0.5f, 0.5f);
                         Level level = blockEntity.getLevel();
                         Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
@@ -222,7 +231,7 @@ public class PillarBlockEntityRenderer {
                 }
             }
 
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             logRenderFailure(displayedItem, e);
         } finally {
             poseStack.popPose();
@@ -248,7 +257,7 @@ public class PillarBlockEntityRenderer {
         return new DisplayInfo(displayedItem.copy(), startTime, renderAsItem, isSpawnEgg, fixed, mobState);
     }
 
-    private static void logRenderFailure(ItemStack stack, Exception e) {
+    private static void logRenderFailure(ItemStack stack, Throwable e) {
         String key = String.valueOf(Services.PLATFORM.getItemId(stack.getItem()));
         if (loggedRenderFailures.add(key)) {
             BuildscapeCommon.LOGGER.warn("BuildScape: failed to render {} on a pillar: {}", key, e.getMessage());

@@ -548,6 +548,7 @@ public final class UniversalSearchHelper {
         }
         if ("items".equals(entry.tabId())) {
             if (entry.itemsSubTab() >= 0) {
+                com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
                 s.itemsSubTab = entry.itemsSubTab();
             }
             if (entry.openPresets()) {

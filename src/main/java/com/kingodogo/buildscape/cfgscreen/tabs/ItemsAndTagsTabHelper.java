@@ -294,7 +294,8 @@ public final class ItemsAndTagsTabHelper {
         int presetBtnX = (contentX + contentW) - presetBtnW;
         int presetBtnY = contentY + (catHeaderH - presetBtnH) / 2;
         if (mouseX >= presetBtnX && mouseX <= presetBtnX + presetBtnW
-                && mouseY >= presetBtnY && mouseY <= presetBtnY + presetBtnH) {
+                && mouseY >= presetBtnY && mouseY <= presetBtnY + presetBtnH
+                && s.hasEditAccess(PillarParticleConfig.EditScope.LIMITED)) {
             boolean presetOpen = s.sidePanelProgress > 0.05f && s.sidePanelType == SidePanelType.PRESETS && !s.isSidePanelClosing;
             if (presetOpen) {
                 s.closeSidePanel();
@@ -315,6 +316,7 @@ public final class ItemsAndTagsTabHelper {
 
         int sub0X = contentX + 6;
         if (mouseX >= sub0X && mouseX <= sub0X + subBtnW && mouseY >= subY && mouseY <= subY + subBtnH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             if (s.itemsSubTab != 0) {
                 s.itemsSubTab = 0;
                 s.itemsListDirty = true;
@@ -326,6 +328,7 @@ public final class ItemsAndTagsTabHelper {
 
         int sub1X = sub0X + subBtnW + 4;
         if (mouseX >= sub1X && mouseX <= sub1X + subBtnW && mouseY >= subY && mouseY <= subY + subBtnH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             if (s.itemsSubTab != 1) {
                 s.itemsSubTab = 1;
                 s.tagsListDirty = true;
@@ -348,6 +351,7 @@ public final class ItemsAndTagsTabHelper {
         for (int f = 0; f < 3; f++) {
             int px = toolbarX + f * (pillW + toolbar.gap());
             if (mouseX >= px && mouseX <= px + pillW && mouseY >= pillY && mouseY <= pillY + pillH) {
+                com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
                 if (s.itemsSubTab == 0) {
                     s.itemFilterMode = f;
                     s.itemsListDirty = true;
@@ -405,8 +409,7 @@ public final class ItemsAndTagsTabHelper {
                 return true;
             }
         }
-        s.focusedSearchField = 0;
-        s.searchTextSelected = false;
+        com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
         curY += bar2H + 3;
 
         int viewportY = curY;

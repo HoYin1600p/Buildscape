@@ -207,6 +207,18 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         return Fluids.EMPTY;
     }
 
+    static boolean waterEvaporates(Level level, BlockPos pos, Fluid fluid) {
+        return fluid == Fluids.WATER && Services.PLATFORM.doesWaterEvaporate(level, pos);
+    }
+
+    static void playWaterEvaporation(Level level, BlockPos pos) {
+        Services.PLATFORM.playFireExtinguish(level, pos);
+        if (level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.25, 0.25, 0.25, 0.0);
+        }
+    }
+
     public static ItemStack getFilledBucketForFluid(Fluid fluid) {
         if (fluid == Fluids.WATER) return new ItemStack(Items.WATER_BUCKET);
         if (fluid == Fluids.LAVA) return new ItemStack(Items.LAVA_BUCKET);
@@ -296,22 +308,25 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             if (!level.isClientSide()) {
                 boolean isWater = (fluidInBucket == Fluids.WATER);
                 boolean isLava = (fluidInBucket == Fluids.LAVA);
+                boolean evaporates = isWater && Services.PLATFORM.doesWaterEvaporate(level, pos);
 
-                state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
-                level.setBlock(pos, state, 3);
+                if (!evaporates) {
+                    state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
+                    level.setBlock(pos, state, 3);
 
-                if (hollowBe != null) {
-                    if (isWater) {
-                        hollowBe.setLavaTicks(0);
-                    } else if (isLava) {
-                        hollowBe.setFluidType("lava");
-                        hollowBe.setLavaTicks(0);
-                    } else {
-                        CommonId key = Services.PLATFORM.getFluidId(fluidInBucket);
-                        if (key != null) hollowBe.setFluidType(key.toString());
-                        hollowBe.setLavaTicks(0);
+                    if (hollowBe != null) {
+                        if (isWater) {
+                            hollowBe.setLavaTicks(0);
+                        } else if (isLava) {
+                            hollowBe.setFluidType("lava");
+                            hollowBe.setLavaTicks(0);
+                        } else {
+                            CommonId key = Services.PLATFORM.getFluidId(fluidInBucket);
+                            if (key != null) hollowBe.setFluidType(key.toString());
+                            hollowBe.setLavaTicks(0);
+                        }
+                        hollowBe.setChanged();
                     }
-                    hollowBe.setChanged();
                 }
 
                 if (!player.getAbilities().instabuild) {
@@ -324,9 +339,12 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
                     }
                 }
 
-                Services.PLATFORM.playBucketEmptyFluid(level, pos, fluidInBucket == Fluids.LAVA);
-
-                HollowPipeTransportManager.onBucketUsed(level, pos, state);
+                if (evaporates) {
+                    playWaterEvaporation(level, pos);
+                } else {
+                    Services.PLATFORM.playBucketEmptyFluid(level, pos, fluidInBucket == Fluids.LAVA);
+                    HollowPipeTransportManager.onBucketUsed(level, pos, state);
+                }
             }
             return InteractionResult.SUCCESS;
         }
@@ -360,7 +378,7 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
 
     public static boolean trySpreadToWorld(Level level, BlockPos pos, BlockState state, Fluid fluid, int dist,
                                            @Nullable Set<Direction> allowedDirections) {
-        if (level.isClientSide()) return false;
+        if (level.isClientSide() || waterEvaporates(level, pos, fluid)) return false;
         return trySpreadToWorld(level, pos, fluid, dist, allowedDirections,
                 dir -> state.getBlock() instanceof HollowLogBlock
                         ? HollowLogBlock.isOpenEnd(state, dir)
@@ -631,7 +649,7 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             notifyAndRecalculateNeighbors(level, pos);
             HollowPipeTransportManager.onBlockRemoved(level, pos, state);
 
-            if (sourceFluid != null && sourceFluid != Fluids.EMPTY) {
+            if (sourceFluid != null && sourceFluid != Fluids.EMPTY && !waterEvaporates(level, pos, sourceFluid)) {
                 BlockState fluidBlock = sourceFluid.defaultFluidState().createLegacyBlock();
                 if (!fluidBlock.isAir() && level.getBlockState(pos).isAir()) {
                     level.setBlock(pos, fluidBlock, 3);

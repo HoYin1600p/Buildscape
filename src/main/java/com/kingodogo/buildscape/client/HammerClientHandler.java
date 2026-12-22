@@ -41,16 +41,18 @@ public class HammerClientHandler {
         Vec3 cameraPos = Services.PLATFORM.getCameraPosition(camera);
 
         poseStack.pushPose();
-        poseStack.translate(pos.getX() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZ() - cameraPos.z);
+        try {
+            poseStack.translate(pos.getX() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZ() - cameraPos.z);
 
-        VoxelShape shape = state.getShape(mc.level, pos, CollisionContext.of(player));
-        if (!shape.isEmpty()) {
-            AABB bounds = shape.bounds();
-            float[] color = getGlowColor(hammer.getHammerTier());
-            renderGlowingOutline(poseStack, bufferSource, bounds, color[0], color[1], color[2]);
+            VoxelShape shape = state.getShape(mc.level, pos, CollisionContext.of(player));
+            if (!shape.isEmpty()) {
+                AABB bounds = shape.bounds();
+                float[] color = getGlowColor(hammer.getHammerTier());
+                renderGlowingOutline(poseStack, bufferSource, bounds, color[0], color[1], color[2]);
+            }
+        } finally {
+            poseStack.popPose();
         }
-
-        poseStack.popPose();
         return true;
     }
 

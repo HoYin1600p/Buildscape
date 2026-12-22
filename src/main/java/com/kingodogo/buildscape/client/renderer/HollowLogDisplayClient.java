@@ -27,6 +27,83 @@ public final class HollowLogDisplayClient {
 
     private HollowLogDisplayClient() {}
 
+    public static void applyTransformWithScale(HollowLogRenderConfig cfg, PoseStack poseStack, Direction.Axis axis,
+                                               float scale, float defaultBaseY, boolean isBlock) {
+        applyTransformInternal(cfg, poseStack, axis, scale, defaultBaseY, isBlock, -1.0F, true);
+    }
+
+    /**
+     * Applies interior-safe scaling, alignment, axis orientation, rotation, and offsets.
+     *
+     * @param isBlock true if the rendered model spans [0..1] (e.g. BlockState),
+     *                false if its origin is centered horizontally on (0,0) (e.g. Entity).
+     */
+    public static void applyTransform(HollowLogRenderConfig cfg, PoseStack poseStack, Direction.Axis axis,
+                                      float defaultScale, float defaultBaseY, boolean isBlock) {
+        applyTransformInternal(cfg, poseStack, axis, defaultScale, defaultBaseY, isBlock, -1.0F, false);
+    }
+
+    public static void applyTransform(HollowLogRenderConfig cfg, PoseStack poseStack, Direction.Axis axis,
+                                      float defaultScale, float defaultBaseY) {
+        applyTransform(cfg, poseStack, axis, defaultScale, defaultBaseY, true);
+    }
+
+    private static void applyTransformInternal(HollowLogRenderConfig cfg, PoseStack poseStack, Direction.Axis axis,
+                                               float defaultScale, float defaultBaseY, boolean isBlockCentered,
+                                               float maxScaleOverride, boolean forceDefaultScale) {
+        float scale = cfg.getScale();
+        boolean clampToInterior = cfg.isClampToInterior();
+        float effectiveScale = (!forceDefaultScale && scale > 0.0F) ? scale : defaultScale;
+        if (clampToInterior && !forceDefaultScale) {
+            float maxSafeScale = maxScaleOverride > 0.0F
+                    ? maxScaleOverride
+                    : (isBlockCentered ? HollowLogRenderConfig.INTERIOR_SPAN : Math.max(defaultScale, 0.36F));
+            effectiveScale = Math.min(effectiveScale, maxSafeScale);
+        }
+
+        float min = HollowLogRenderConfig.INTERIOR_MIN;
+        float max = HollowLogRenderConfig.INTERIOR_MAX;
+        HollowLogRenderConfig.Alignment alignment = cfg.getAlignment();
+        float baseY = defaultBaseY;
+        if (alignment == HollowLogRenderConfig.Alignment.FLOOR) {
+            baseY = min;
+        } else if (alignment == HollowLogRenderConfig.Alignment.CENTER) {
+            baseY = isBlockCentered ? (0.5F - effectiveScale * 0.5F) : 0.25F;
+        } else if (alignment == HollowLogRenderConfig.Alignment.CEILING) {
+            baseY = isBlockCentered ? (max - effectiveScale) : (max - 0.55F);
+        }
+
+        float tx = 0.5F + cfg.getOffsetX();
+        float ty = baseY + cfg.getOffsetY();
+        float tz = 0.5F + cfg.getOffsetZ();
+        if (clampToInterior) {
+            float halfMargin = isBlockCentered ? (effectiveScale * 0.5F) : 0.18F;
+            float minCenter = min + halfMargin;
+            float maxCenter = max - halfMargin;
+            if (minCenter <= maxCenter) {
+                tx = Math.max(minCenter, Math.min(maxCenter, tx));
+                tz = Math.max(minCenter, Math.min(maxCenter, tz));
+            }
+            float maxY = isBlockCentered ? (max - effectiveScale) : (max - 0.45F);
+            if (min <= maxY) {
+                ty = Math.max(min, Math.min(maxY, ty));
+            }
+        }
+
+        poseStack.translate(tx, ty, tz);
+
+        float totalRotY = cfg.getRotY() + (cfg.isAxisAligned() && axis == Direction.Axis.X ? 90.0F : 0.0F);
+        if (totalRotY != 0.0F) Services.PLATFORM.rotateY(poseStack, totalRotY);
+        if (cfg.getRotX() != 0.0F) Services.PLATFORM.rotateX(poseStack, cfg.getRotX());
+        if (cfg.getRotZ() != 0.0F) Services.PLATFORM.rotateZ(poseStack, cfg.getRotZ());
+
+        poseStack.scale(effectiveScale, effectiveScale, effectiveScale);
+
+        if (isBlockCentered) {
+            poseStack.translate(-0.5D, 0.0D, -0.5D);
+        }
+    }
+
     public static void applyAmethystTransform(PoseStack poseStack, Direction facing, float scale) {
         float min = HollowLogRenderConfig.INTERIOR_MIN;
         float max = HollowLogRenderConfig.INTERIOR_MAX;

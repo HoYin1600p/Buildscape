@@ -92,7 +92,11 @@ public final class ItemFrameParticleHandler {
     }
 
     public static void onEntityLeave(Entity entity, Level level) {
-        if (level == null || level.isClientSide()) return;
+        if (level == null) return;
+        if (level.isClientSide()) {
+            clearCaches(entity.getId());
+            return;
+        }
 
         if (entity instanceof ItemFrame || entity instanceof ColoredItemFrameEntity) {
             Entity.RemovalReason removalReason = entity.getRemovalReason();
@@ -150,6 +154,9 @@ public final class ItemFrameParticleHandler {
 
                 addParticleColor(itemFrame, dyeColor);
                 PillarIdManager.get(level).registerItemFrame(itemFrame, true);
+                if (!level.isClientSide()) {
+                    raiseColorLimit(level, getFrameId(itemFrame), getParticleColors(itemFrame).size());
+                }
 
                 if (!player.getAbilities().instabuild) {
                     heldItem.shrink(1);
@@ -215,6 +222,9 @@ public final class ItemFrameParticleHandler {
 
                 addParticleColorColored(coloredFrame, dyeColor);
                 PillarIdManager.get(level).registerColoredItemFrame(coloredFrame, true);
+                if (!level.isClientSide()) {
+                    raiseColorLimit(level, getFrameIdColored(coloredFrame), getParticleColorsColored(coloredFrame).size());
+                }
 
                 if (!player.getAbilities().instabuild) {
                     heldItem.shrink(1);
@@ -304,7 +314,33 @@ public final class ItemFrameParticleHandler {
         clientTick(level, playerPos, nearby, gameTime);
     }
 
+    // A newly added dye must not be hidden by a colour limit set earlier in the config screen.
+    private static void raiseColorLimit(Level level, String frameId, int colorCount) {
+        PillarIdManager manager = PillarIdManager.get(level);
+        PillarIdManager.PillarData data = manager.getPillarData(frameId);
+        if (data == null || data.max_particle_color == null || data.max_particle_color >= colorCount) return;
+        data.max_particle_color = colorCount;
+        data.maxParticleColor = colorCount;
+        manager.requestSave();
+    }
+
+    /** One frame's particle settings: its registry overrides, otherwise the global config. */
+    private record FrameSettings(boolean usePattern, double intensity, double speed, double spread, Integer maxColors) {
+        static FrameSettings resolve(Level level, String frameId, PillarParticleConfig cfg) {
+            PillarIdManager.PillarData data = PillarIdManager.get(level).getPillarData(frameId);
+            boolean usePattern = data != null && data.use_pattern != null ? data.use_pattern : cfg.use_pattern;
+            double intensity = data != null && data.pattern_intensity != null ? data.pattern_intensity : cfg.pattern_intensity;
+            double speed = data != null && data.pattern_speed != null ? data.pattern_speed
+                    : usePattern ? cfg.pattern_speed : cfg.particle_speed;
+            double spread = data != null && data.pattern_spread != null ? data.pattern_spread
+                    : usePattern ? cfg.pattern_spread : cfg.particle_spread;
+            return new FrameSettings(usePattern, intensity, usePattern ? speed * intensity : speed, spread,
+                    data != null ? data.max_particle_color : null);
+        }
+    }
+
     private static void spawnItemFrameParticles(Level level, ItemFrame itemFrame, String pattern, PillarParticleConfig cfg, long time) {
+        FrameSettings settings = FrameSettings.resolve(level, getFrameId(itemFrame), cfg);
         Random rand = new Random();
         Direction facing = itemFrame.getDirection();
         Vec3 normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
@@ -315,9 +351,9 @@ public final class ItemFrameParticleHandler {
 
         int baseCount = cfg.particle_density;
         int count = com.kingodogo.buildscape.block.PillarBlockEntity.particleCount(
-                baseCount, cfg.use_pattern, cfg.pattern_intensity);
-        double speed = cfg.use_pattern ? cfg.pattern_speed * cfg.pattern_intensity : cfg.particle_speed;
-        double spread = cfg.use_pattern ? cfg.pattern_spread : cfg.particle_spread;
+                baseCount, settings.usePattern, settings.intensity);
+        double speed = settings.speed;
+        double spread = settings.spread;
 
         Vec3 upVec, rightVec;
         if (facing == Direction.UP) {
@@ -430,7 +466,7 @@ public final class ItemFrameParticleHandler {
                     : ModParticles.GLOW_LIME_SPARKLE.get();
 
             if (!isSnowflake) {
-                String colorCode = getNextColor(itemFrame, cfg);
+                String colorCode = getNextColor(itemFrame, cfg, settings.maxColors);
                 PillarSparkleParticle.queueColor(particleX, particleY, particleZ, colorCode);
             }
 
@@ -439,6 +475,7 @@ public final class ItemFrameParticleHandler {
     }
 
     private static void spawnColoredItemFrameParticles(Level level, ColoredItemFrameEntity coloredFrame, String pattern, PillarParticleConfig cfg, long time) {
+        FrameSettings settings = FrameSettings.resolve(level, getFrameIdColored(coloredFrame), cfg);
         Random rand = new Random();
         Direction facing = coloredFrame.getFrameDirection();
         Vec3 normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
@@ -449,9 +486,9 @@ public final class ItemFrameParticleHandler {
 
         int baseCount = cfg.particle_density;
         int count = com.kingodogo.buildscape.block.PillarBlockEntity.particleCount(
-                baseCount, cfg.use_pattern, cfg.pattern_intensity);
-        double speed = cfg.use_pattern ? cfg.pattern_speed * cfg.pattern_intensity : cfg.particle_speed;
-        double spread = cfg.use_pattern ? cfg.pattern_spread : cfg.particle_spread;
+                baseCount, settings.usePattern, settings.intensity);
+        double speed = settings.speed;
+        double spread = settings.spread;
 
         Vec3 upVec, rightVec;
         if (facing == Direction.UP) {
@@ -564,7 +601,7 @@ public final class ItemFrameParticleHandler {
                     : ModParticles.GLOW_LIME_SPARKLE.get();
 
             if (!isSnowflake) {
-                String colorCode = getNextColorColored(coloredFrame, cfg);
+                String colorCode = getNextColorColored(coloredFrame, cfg, settings.maxColors);
                 PillarSparkleParticle.queueColor(particleX, particleY, particleZ, colorCode);
             }
 
@@ -629,13 +666,17 @@ public final class ItemFrameParticleHandler {
         }
     }
 
-    private static String getNextColor(ItemFrame itemFrame, PillarParticleConfig cfg) {
+    private static int limitedCount(int colorCount, Integer maxColors) {
+        return maxColors == null ? colorCount : Math.max(1, Math.min(colorCount, maxColors));
+    }
+
+    private static String getNextColor(ItemFrame itemFrame, PillarParticleConfig cfg, Integer maxOverride) {
         int entityId = itemFrame.getId();
         List<String> customColors = getParticleColors(itemFrame);
 
         if (customColors != null && !customColors.isEmpty()) {
             int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
-            int colorIndex = counter % customColors.size();
+            int colorIndex = counter % limitedCount(customColors.size(), maxOverride);
             COLOR_COUNTERS.put(entityId, counter + 1);
 
             String color = customColors.get(colorIndex);
@@ -648,7 +689,8 @@ public final class ItemFrameParticleHandler {
             return "#FFFFFF";
         }
 
-        int maxColors = Math.max(1, Math.min(7, Math.min(cfg.max_particle_color, cfg.particle_color.size())));
+        int limit = maxOverride != null ? maxOverride : cfg.max_particle_color;
+        int maxColors = Math.max(1, Math.min(7, Math.min(limit, cfg.particle_color.size())));
         int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
         int colorIndex = counter % maxColors;
         COLOR_COUNTERS.put(entityId, counter + 1);
@@ -850,15 +892,15 @@ public final class ItemFrameParticleHandler {
             if (data != null && data.contains(PARTICLE_COLORS_KEY)) {
                 List<String> colors = Services.PLATFORM.getTagStringList(data, PARTICLE_COLORS_KEY);
                 if (colors != null && !colors.isEmpty()) {
-                    List<String> sub = colors.subList(0, Math.min(colors.size(), MAX_DYE_COLORS));
-                    CLIENT_COLOR_CACHE.put(frame.getId(), sub);
-                    return sub;
+                    List<String> capped = cappedColors(colors);
+                    CLIENT_COLOR_CACHE.put(frame.getId(), capped);
+                    return capped;
                 }
             }
 
             String colorsStr = frame.getParticleColorsRaw();
             if (colorsStr != null && !colorsStr.isEmpty()) {
-                List<String> synchronizedColors = new ArrayList<>(Arrays.asList(colorsStr.split(";")));
+                List<String> synchronizedColors = cappedColors(Arrays.asList(colorsStr.split(";")));
                 if (!synchronizedColors.isEmpty()) {
                     CLIENT_COLOR_CACHE.put(frame.getId(), synchronizedColors);
                     return synchronizedColors;
@@ -869,19 +911,20 @@ public final class ItemFrameParticleHandler {
         }
 
         CompoundTag data = Services.PLATFORM.getEntityData(frame.asEntity());
-        List<String> colors = new ArrayList<>();
         if (data != null && data.contains(PARTICLE_COLORS_KEY)) {
             List<String> list = Services.PLATFORM.getTagStringList(data, PARTICLE_COLORS_KEY);
-            if (list != null) {
-                for (int i = 0; i < list.size() && i < MAX_DYE_COLORS; i++) {
-                    String color = list.get(i);
-                    if (color != null && !color.isEmpty()) {
-                        colors.add(color);
-                    }
-                }
-            }
+            if (list != null) return cappedColors(list);
         }
-        return colors;
+        return new ArrayList<>();
+    }
+
+    private static List<String> cappedColors(List<String> colors) {
+        List<String> capped = new ArrayList<>();
+        for (String color : colors) {
+            if (capped.size() >= MAX_DYE_COLORS) break;
+            if (color != null && !color.isEmpty()) capped.add(color);
+        }
+        return capped;
     }
 
     public static void addParticleColorColored(ColoredItemFrameEntity frame, String color) {
@@ -946,13 +989,13 @@ public final class ItemFrameParticleHandler {
         return frameId;
     }
 
-    private static String getNextColorColored(ColoredItemFrameEntity frame, PillarParticleConfig cfg) {
+    private static String getNextColorColored(ColoredItemFrameEntity frame, PillarParticleConfig cfg, Integer maxOverride) {
         int entityId = frame.getId();
         List<String> customColors = getParticleColorsColored(frame);
 
         if (customColors != null && !customColors.isEmpty()) {
             int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
-            int colorIndex = counter % customColors.size();
+            int colorIndex = counter % limitedCount(customColors.size(), maxOverride);
             COLOR_COUNTERS.put(entityId, counter + 1);
 
             String color = customColors.get(colorIndex);
@@ -965,7 +1008,8 @@ public final class ItemFrameParticleHandler {
             return "#E8FEFD";
         }
 
-        int maxColors = Math.max(1, Math.min(7, Math.min(cfg.max_particle_color, cfg.particle_color.size())));
+        int limit = maxOverride != null ? maxOverride : cfg.max_particle_color;
+        int maxColors = Math.max(1, Math.min(7, Math.min(limit, cfg.particle_color.size())));
         int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
         int colorIndex = counter % maxColors;
         COLOR_COUNTERS.put(entityId, counter + 1);

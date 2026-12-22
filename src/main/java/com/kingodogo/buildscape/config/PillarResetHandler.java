@@ -25,6 +25,7 @@ public class PillarResetHandler {
         BlockPos current = pillar.findStackBottom();
         int resetCount = 0;
 
+        int maxParts = Math.max(256, level.getHeight());
         while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
@@ -32,7 +33,7 @@ public class PillarResetHandler {
                 resetCount++;
             }
             current = current.above();
-            if (resetCount > 256) {
+            if (resetCount > maxParts) {
                 break;
             }
         }
@@ -56,7 +57,9 @@ public class PillarResetHandler {
                 return;
             }
             if (level.getBlockEntity(pos) instanceof PillarBlockEntity bottomBE
-                    && (bottomBE.getPillarId() == null || bottomBE.getPillarId().equals(expectedId))) {
+                    && (expectedId == null || expectedId.isEmpty()
+                    ? bottomBE.getPillarId() == null || bottomBE.getPillarId().equals(expectedId)
+                    : expectedId.equals(bottomBE.getPillarId()) || expectedId.equals(bottomBE.getStackPillarId()))) {
                 resetStack(bottomBE);
             }
         });

@@ -69,16 +69,9 @@ public final class ConfigScreenLifecycleHelper {
         } catch (Exception ignored) {}
 
         String nextId = s.navItems.get(newIndex).id;
-        s.focusedSearchField = 0;
-        s.searchTextSelected = false;
-        s.presetNameFocused = false;
-        s.presetNameSelected = false;
-        s.hexColorFocused = false;
-        s.hexColorSelected = false;
+        clearTextFocus(s);
         s.universalSearchOpen = false;
-        s.universalSearchFocused = false;
         s.rewardCodeFocused = "rewards".equals(nextId);
-        s.rewardCodeSelected = false;
         if ("rewards".equals(nextId)) {
             com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper.onTabOpened();
         }
@@ -150,11 +143,12 @@ public final class ConfigScreenLifecycleHelper {
                 BuildscapeClientConfig.get().setSidePanelExpanded(true);
             } catch (Exception ignored) {}
         }
+        // The picker is reopened for each swatch; a focused hex field would keep the previous swatch's value.
+        if (type == SidePanelType.COLOR_PICKER || s.sidePanelType != type) {
+            clearTextFocus(s);
+        }
         if (s.sidePanelType == type && (s.isSidePanelOpening || s.sidePanelProgress >= 1.0f)) {
             return;
-        }
-        if (s.sidePanelType != type) {
-            clearTextFocus(s);
         }
         s.sidePanelType = type;
         s.isSidePanelOpening = true;

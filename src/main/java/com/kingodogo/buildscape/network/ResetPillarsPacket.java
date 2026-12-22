@@ -43,7 +43,7 @@ public final class ResetPillarsPacket implements CommonPacket {
         if (manager.resetPillars(ids)) {
             manager.requestSave();
             manager.syncAllLoadedPillars(Services.PLATFORM.getServer(serverPlayer));
-            SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
+            manager.broadcastPillarData();
         }
     }
 }

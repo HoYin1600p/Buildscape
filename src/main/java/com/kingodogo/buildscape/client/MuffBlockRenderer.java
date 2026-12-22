@@ -39,40 +39,41 @@ public class MuffBlockRenderer {
         }
 
         poseStack.pushPose();
+        try {
+            double offsetX = -cameraPos.x;
+            double offsetY = -cameraPos.y;
+            double offsetZ = -cameraPos.z;
 
-        double offsetX = -cameraPos.x;
-        double offsetY = -cameraPos.y;
-        double offsetZ = -cameraPos.z;
+            for (BlockPos pos : activeMuffs) {
+                double dx = pos.getX() + 0.5 - cameraPos.x;
+                double dy = pos.getY() + 0.5 - cameraPos.y;
+                double dz = pos.getZ() + 0.5 - cameraPos.z;
+                double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-        for (BlockPos pos : activeMuffs) {
-            double dx = pos.getX() + 0.5 - cameraPos.x;
-            double dy = pos.getY() + 0.5 - cameraPos.y;
-            double dz = pos.getZ() + 0.5 - cameraPos.z;
-            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (distance > MAX_RENDER_DISTANCE) {
+                    continue;
+                }
 
-            if (distance > MAX_RENDER_DISTANCE) {
-                continue;
+                BlockState state = level.getBlockState(pos);
+                if (state.is(ModBlocks.MUFF_BLOCK.get().getBlock())) {
+                    int radius = state.getValue(MuffBlock.RADIUS);
+                    double minX = pos.getX() + 0.5 - radius + offsetX;
+                    double minY = pos.getY() + 0.5 - radius + offsetY;
+                    double minZ = pos.getZ() + 0.5 - radius + offsetZ;
+                    double maxX = pos.getX() + 0.5 + radius + offsetX;
+                    double maxY = pos.getY() + 0.5 + radius + offsetY;
+                    double maxZ = pos.getZ() + 0.5 + radius + offsetZ;
+
+                    Services.PLATFORM.renderLineBox(
+                            poseStack, bufferSource,
+                            minX, minY, minZ,
+                            maxX, maxY, maxZ,
+                            0.0f, 220.0f / 255.0f, 1.0f, 180.0f / 255.0f
+                    );
+                }
             }
-
-            BlockState state = level.getBlockState(pos);
-            if (state.is(ModBlocks.MUFF_BLOCK.get().getBlock())) {
-                int radius = state.getValue(MuffBlock.RADIUS);
-                double minX = pos.getX() + 0.5 - radius + offsetX;
-                double minY = pos.getY() + 0.5 - radius + offsetY;
-                double minZ = pos.getZ() + 0.5 - radius + offsetZ;
-                double maxX = pos.getX() + 0.5 + radius + offsetX;
-                double maxY = pos.getY() + 0.5 + radius + offsetY;
-                double maxZ = pos.getZ() + 0.5 + radius + offsetZ;
-
-                Services.PLATFORM.renderLineBox(
-                        poseStack, bufferSource,
-                        minX, minY, minZ,
-                        maxX, maxY, maxZ,
-                        0.0f, 220.0f / 255.0f, 1.0f, 180.0f / 255.0f
-                );
-            }
+        } finally {
+            poseStack.popPose();
         }
-
-        poseStack.popPose();
     }
 }

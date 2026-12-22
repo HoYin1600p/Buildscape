@@ -19,24 +19,23 @@ public abstract class LevelParticleMixin {
 
     @Inject(method = "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V", at = @At("HEAD"), cancellable = true)
     private void onAddParticle(ParticleOptions options, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, CallbackInfo ci) {
-        if (isWaterParticle(options)) {
-            Level self = (Level) (Object) this;
-            BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-            if (isExperienceFluid(self, pos)) {
-                ci.cancel();
-            }
+        if (shouldCancelWaterParticle(options, x, y, z)) {
+            ci.cancel();
         }
     }
 
     @Inject(method = "addParticle(Lnet/minecraft/core/particles/ParticleOptions;ZDDDDDD)V", at = @At("HEAD"), cancellable = true)
     private void onAddParticleAlways(ParticleOptions options, boolean alwaysRender, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, CallbackInfo ci) {
-        if (isWaterParticle(options)) {
-            Level self = (Level) (Object) this;
-            BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-            if (isExperienceFluid(self, pos)) {
-                ci.cancel();
-            }
+        if (shouldCancelWaterParticle(options, x, y, z)) {
+            ci.cancel();
         }
+    }
+
+    private boolean shouldCancelWaterParticle(ParticleOptions options, double x, double y, double z) {
+        if (!isWaterParticle(options)) return false;
+        Level self = (Level) (Object) this;
+        BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        return isExperienceFluid(self, pos);
     }
 
     private static boolean isWaterParticle(ParticleOptions options) {

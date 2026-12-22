@@ -373,6 +373,9 @@ public class SawItem extends Item {
                 if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                     break;
                 }
+                if (!level.hasChunkAt(p)) {
+                    continue;
+                }
                 BlockState st = level.getBlockState(p);
                 if (!isConfigurableStar(st) || st.getValue(StarBlock.SHAPE) == target) {
                     continue;
@@ -411,6 +414,9 @@ public class SawItem extends Item {
         for (BlockPos p : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
             if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                 break;
+            }
+            if (!level.hasChunkAt(p)) {
+                continue;
             }
             BlockState st = level.getBlockState(p);
             if (!(st.getBlock() instanceof StringLightBlock) || st.getValue(StringLightBlock.SHAPE) == target) {

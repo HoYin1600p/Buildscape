@@ -11,10 +11,11 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.ComponentHelper;
 import net.minecraft.client.Minecraft;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenMath.isConfirmedAction;
 import static com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenMath.resolveClientPermissionLevel;
@@ -76,7 +77,7 @@ public final class ConfigScreenPersistence {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getConnection() == null) return;
         PillarParticleConfig config = PillarParticleConfig.get();
-        for (ConfigSetting setting : s.uploadBatch.pendingSettings()) {
+        for (ConfigSetting setting : new ArrayList<>(s.uploadBatch.pendingSettings())) {
             if (!hasEditAccess(setting.scope)
                     || (setting.itemsFile ? !config.canEditItems() : !config.canEditProperties())) {
                 s.uploadBatch.revert(setting, config);
@@ -90,10 +91,14 @@ public final class ConfigScreenPersistence {
             }
         }
         if (!s.uploadBatch.hasPending()) return;
-        Set<ConfigSetting> changed = s.uploadBatch.pendingSettings();
+        List<ConfigSetting> changed = new ArrayList<>(s.uploadBatch.pendingSettings());
+        int sentPackets = 0;
         try {
-            List<UpdateConfigPacket> packets = UpdateConfigPacket.split(config, changed);
-            for (UpdateConfigPacket packet : packets) PacketFactory.sendToServer(packet);
+            List<UpdateConfigPacket> packets = UpdateConfigPacket.split(config, new LinkedHashSet<>(changed));
+            for (UpdateConfigPacket packet : packets) {
+                PacketFactory.sendToServer(packet);
+                sentPackets++;
+            }
             // Only a batch that went out moves to in-flight; after a failed send the edits can still be reverted.
             s.uploadBatch.take();
             s.uploadBatch.measureFrom(config);
@@ -105,6 +110,18 @@ public final class ConfigScreenPersistence {
             s.rebuildActiveItemsCache();
             s.itemsListDirty = true;
             s.tagsListDirty = true;
+            if (sentPackets > 0) requestConfigResync(config);
+        }
+    }
+
+    /** An upload with no setting groups changes nothing and is answered with the server's current config. */
+    private static void requestConfigResync(PillarParticleConfig config) {
+        try {
+            for (UpdateConfigPacket packet : UpdateConfigPacket.split(config, Collections.emptySet())) {
+                PacketFactory.sendToServer(packet);
+            }
+        } catch (RuntimeException exception) {
+            BuildscapeCommon.LOGGER.warn("Unable to request a config resync", exception);
         }
     }
 

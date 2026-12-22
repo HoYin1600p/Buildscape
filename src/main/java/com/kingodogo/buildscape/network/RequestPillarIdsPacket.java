@@ -19,6 +19,9 @@ public class RequestPillarIdsPacket implements CommonPacket {
 
     private static final String LAST_REQUEST_TIME = "BuildScapePillarSyncRequestTime";
     private static final long REQUEST_COOLDOWN_MS = 3000L;
+    // Kept apart so an automatic sync never swallows a Reload click that follows it.
+    private static final String LAST_FORCE_REQUEST_TIME = "BuildScapePillarForceSyncRequestTime";
+    private static final long FORCE_REQUEST_COOLDOWN_MS = 500L;
     // Weak keys: a reconnecting player is a new entity, so it is always sent the full list again.
     private static final Map<ServerPlayer, Long> LAST_SYNCED_REVISION = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -62,11 +65,13 @@ public class RequestPillarIdsPacket implements CommonPacket {
 
         long now = System.currentTimeMillis();
         CompoundTag persistentData = Services.PLATFORM.getEntityData(serverPlayer);
-        long lastRequest = Services.PLATFORM.getTagLong(persistentData, LAST_REQUEST_TIME, 0L);
-        if (lastRequest > 0L && now - lastRequest < REQUEST_COOLDOWN_MS) {
+        String timeKey = force ? LAST_FORCE_REQUEST_TIME : LAST_REQUEST_TIME;
+        long cooldown = force ? FORCE_REQUEST_COOLDOWN_MS : REQUEST_COOLDOWN_MS;
+        long lastRequest = Services.PLATFORM.getTagLong(persistentData, timeKey, 0L);
+        if (lastRequest > 0L && now - lastRequest < cooldown) {
             return;
         }
-        persistentData.putLong(LAST_REQUEST_TIME, now);
+        persistentData.putLong(timeKey, now);
 
         MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
         if (server != null) {

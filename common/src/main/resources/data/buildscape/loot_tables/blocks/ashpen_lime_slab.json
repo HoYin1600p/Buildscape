@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:ashpen_lime_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

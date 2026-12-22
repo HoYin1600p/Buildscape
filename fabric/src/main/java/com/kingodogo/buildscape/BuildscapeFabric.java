@@ -37,9 +37,23 @@ public class BuildscapeFabric implements ModInitializer {
                 }
                 return data;
             });
+            com.kingodogo.buildscape.data.PersistentDataPeek.install(owner -> {
+                var target = (net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) owner;
+                if (target.hasAttached(persistentData)) {
+                    return target.getAttached(persistentData);
+                }
+                if (owner instanceof com.kingodogo.buildscape.data.LegacyPersistentData legacy) {
+                    net.minecraft.nbt.CompoundTag legacyData = legacy.buildscape$peekLegacyPersistentData();
+                    if (legacyData != null && !legacyData.isEmpty()) {
+                        return legacyData;
+                    }
+                }
+                return null;
+            });
             BuildscapeCommon.init();
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server ->
                     com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(server.overworld()));
+            PlatformAdapterBase.registerServerConfigReloadBroadcast();
             com.kingodogo.buildscape.event.LoaderDispenserSetup.register();
             com.kingodogo.buildscape.worldgen.ModBiomeModifications.register();
             Services.PLATFORM.registerEntityAttributes(FabricDefaultAttributeRegistry::register);

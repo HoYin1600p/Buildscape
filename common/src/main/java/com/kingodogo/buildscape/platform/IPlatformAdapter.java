@@ -770,6 +770,14 @@ public interface IPlatformAdapter {
         return false;
     }
 
+    default com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        return com.kingodogo.buildscape.rewards.StarShapeItemHelper.getStarItemShape(stack);
+    }
+    default void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(stack, shape);
+    }
+    default boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) { return false; }
+
     default boolean areItemComponentsBound(net.minecraft.world.item.Item item) {
         return true;
     }

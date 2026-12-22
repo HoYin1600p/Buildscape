@@ -25,6 +25,22 @@ final class ReferenceBlockProperties {
 
 
     static BlockBehaviour.Properties create(String id, java.util.function.Function<String, Block> resolve) {
+        BlockBehaviour.Properties properties = lookup(id, resolve);
+        if (properties == null) return null;
+        if (isLeavesOrReplaceablePlant(id)) properties.ignitedByLava();
+        return properties;
+    }
+
+    // The entries that 1.18.2 ignites by lava through the leaves and replaceable-plant materials.
+    private static boolean isLeavesOrReplaceablePlant(String id) {
+        if (id.endsWith("_leaf_layers")) return !(id.startsWith("snowy_") && id.endsWith("_poplar_leaf_layers"));
+        if (id.startsWith("snowy_") && id.endsWith("leaves")) return true;
+        return id.equals("mangrove_leaves") || id.endsWith("glow_lights") || id.endsWith("_rose_vines")
+                || id.equals("moss_layers") || id.equals("moss_overlay") || id.equals("snow_overlay")
+                || id.equals("snowy_tall_grass") || id.equals("snowy_large_fern");
+    }
+
+    private static BlockBehaviour.Properties lookup(String id, java.util.function.Function<String, Block> resolve) {
         BlockBehaviour.Properties properties;
         properties = part0(id, resolve);
         if (properties != null) return properties;
@@ -3398,7 +3414,7 @@ final class ReferenceBlockProperties {
         return switch (id) {
             case "pale_oak_shelf" -> safeCopy(resolve.apply("pale_oak_planks")).strength(2.0f, 3.0f);
             case "poplar_shelf" -> safeCopy(resolve.apply("poplar_planks")).strength(2.0f, 3.0f);
-            case "experience_liquid" -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER) .noCollision() .strength(100.0F) .noLootTable() .lightLevel(state -> 15);
+            case "experience_liquid" -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER) .noCollision() .strength(100.0F) .pushReaction(net.minecraft.world.level.material.PushReaction.POPPED) .noLootTable() .liquid() .lightLevel(state -> 15);
             case "experience_cauldron" -> BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY) .requiresCorrectToolForDrops() .strength(2.0F) .lightLevel(state -> 15) .noOcclusion();
             default -> null;
         };

@@ -441,7 +441,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static <T> T getClusterContent(Registry<T> registry, CommonId id) {
         ResourceLocation requested = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath());
         if (registry.containsKey(requested)) return registry.getValue(requested);
-        for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1211")) {
+        for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster(
+                com.kingodogo.buildscape.registry.ContentRemovalPolicy.removalScope("minecraft1211"))) {
             if (alias.source().equals(id.toString())) {
                 ResourceLocation replacement = ResourceLocation.parse(alias.target());
                 if (registry.containsKey(replacement)) return registry.getValue(replacement);

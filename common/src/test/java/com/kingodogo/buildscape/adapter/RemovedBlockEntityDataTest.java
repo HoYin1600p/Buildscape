@@ -104,34 +104,31 @@ class RemovedBlockEntityDataTest {
         assertFalse(slot.contains("Item"));
     }
 
+    private static final List<String> REMOVED_264_IDS = List.of(
+            "snow_bricks_slab", "snow_bricks_stairs", "snow_bricks_wall",
+            "packed_ice_bricks_slab", "packed_ice_bricks_stairs", "packed_ice_bricks_wall",
+            "calcite_slab", "calcite_stairs", "calcite_wall",
+            "chiseled_packed_ice", "ice_crystal", "packed_ice_bricks", "snow_bricks");
+
+    private static void assertScopeRemoves264Ids(String scope) {
+        for (String id : REMOVED_264_IDS) {
+            assertTrue(ContentRemovalPolicy.removes(scope, id), "Expected " + scope + " to remove " + id);
+        }
+        assertFalse(ContentRemovalPolicy.removes(scope, "calcite_pillar"),
+                "calcite_pillar must remain kept on " + scope);
+        assertFalse(ContentRemovalPolicy.removes(scope, "polished_packed_ice"),
+                "polished_packed_ice must remain kept on " + scope);
+    }
+
     @Test
     void blockFactoryDeclaresMinecraft264RemovalScopeAndPolicyMatches() {
         BlockFactory factory = new BlockFactory();
         assertEquals("minecraft264", factory.removalScope());
-        for (String id : List.of(
-                "snow_bricks_slab", "snow_bricks_stairs", "snow_bricks_wall",
-                "packed_ice_bricks_slab", "packed_ice_bricks_stairs", "packed_ice_bricks_wall",
-                "calcite_slab", "calcite_stairs", "calcite_wall",
-                "chiseled_packed_ice", "ice_crystal", "packed_ice_bricks", "snow_bricks")) {
-            assertTrue(ContentRemovalPolicy.removes("minecraft264", id),
-                    "Expected minecraft264 to remove " + id);
-        }
-        assertFalse(ContentRemovalPolicy.removes("minecraft264", "calcite_pillar"),
-                "calcite_pillar must remain kept on minecraft264");
-        assertFalse(ContentRemovalPolicy.removes("minecraft264", "polished_packed_ice"),
-                "polished_packed_ice must remain kept on minecraft264");
+        assertScopeRemoves264Ids("minecraft264");
 
         // The 26.4 build reports the minecraft263 cluster and rescopes it to the 26.4 table.
         assertEquals("minecraft264", ContentRemovalPolicy.removalScope("minecraft263"));
-        for (String id : List.of(
-                "snow_bricks_slab", "snow_bricks_stairs", "snow_bricks_wall",
-                "packed_ice_bricks_slab", "packed_ice_bricks_stairs", "packed_ice_bricks_wall",
-                "calcite_slab", "calcite_stairs", "calcite_wall",
-                "chiseled_packed_ice", "ice_crystal", "packed_ice_bricks", "snow_bricks")) {
-            assertTrue(ContentRemovalPolicy.removes("minecraft263", id), "Expected the running cluster to remove " + id);
-        }
-        assertFalse(ContentRemovalPolicy.removes("minecraft263", "calcite_pillar"));
-        assertFalse(ContentRemovalPolicy.removes("minecraft263", "polished_packed_ice"));
+        assertScopeRemoves264Ids("minecraft263");
     }
 
     @Test
@@ -179,6 +176,31 @@ class RemovedBlockEntityDataTest {
         assertUpgraded(upgraded);
         assertEquals((byte) 26, upgraded.getByteOr("Slot", (byte) -1));
         assertTrue(stack.contains("Count"), "Conversion must not mutate the chunk's original tag");
+    }
+
+    @Test
+    void oversizedLegacyStacksDistributeOverflowAndPreserveExtraRootFields() {
+        CompoundTag saved = saved("buildscape:copper_chest");
+        ListTag items = new ListTag();
+        CompoundTag oversized = legacyStack();
+        oversized.putByte("Slot", (byte) 0);
+        oversized.putInt("RealCount", 150);
+        CompoundTag caps = new CompoundTag();
+        caps.putInt("energy", 5000);
+        oversized.put("ForgeCaps", caps);
+        items.add(oversized);
+        saved.put("Items", items);
+
+        ListTag converted = RemovedBlockEntityData.convertChest(saved, "minecraft:chest").getListOrEmpty("Items");
+        assertEquals(2, converted.size());
+        CompoundTag primary = converted.getCompoundOrEmpty(0);
+        CompoundTag overflow = converted.getCompoundOrEmpty(1);
+        assertEquals(99, primary.getIntOr("count", 0));
+        assertEquals((byte) 0, primary.getByteOr("Slot", (byte) -1));
+        assertEquals(caps, primary.get("ForgeCaps"));
+        assertEquals(51, overflow.getIntOr("count", 0));
+        assertEquals((byte) 1, overflow.getByteOr("Slot", (byte) -1));
+        assertEquals(caps, overflow.get("ForgeCaps"));
     }
 
     private static CompoundTag legacyStack() {

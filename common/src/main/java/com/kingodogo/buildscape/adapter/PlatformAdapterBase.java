@@ -2102,10 +2102,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
             int count = tag.getByte("Count") & 255;
             if (count <= 0) return ItemStack.EMPTY;
-            CompoundTag legacy = new CompoundTag();
-            legacy.putString("id", tag.getString("id"));
+            CompoundTag legacy = tag.copy();
+            legacy.remove("Slot");
             legacy.putByte("Count", (byte) count);
-            if (tag.contains("tag", net.minecraft.nbt.Tag.TAG_COMPOUND)) legacy.put("tag", tag.getCompound("tag").copy());
             var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
                     net.minecraft.util.datafix.fixes.References.ITEM_STACK,
                     new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),

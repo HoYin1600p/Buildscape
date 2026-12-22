@@ -179,6 +179,11 @@ public class MixinFactory implements IMixinFactory {
     }
 
     @Override
+    public void renderFilterPlaceholder(AbstractContainerMenu menu, Slot slot, Object graphics) {
+        com.kingodogo.buildscape.adapter.client.ClientMixins.renderFilterPlaceholder(menu, slot, graphics);
+    }
+
+    @Override
     public void renderAnvilZeroCostLabel(Object anvilScreen, Object poseStack) {
         com.kingodogo.buildscape.adapter.client.ClientMixins.renderAnvilZeroCostLabel(anvilScreen, poseStack);
     }

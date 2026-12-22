@@ -48,6 +48,8 @@ public final class RenderFactory {
 
     public static final net.minecraft.client.model.geom.ModelLayerLocation HOMEMAKER_LAYER = new net.minecraft.client.model.geom.ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "wandering_homemaker"), "main");
+    public static final ModelLayerLocation POPLAR_BOAT_LAYER = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "boat/poplar"), "main");
     public interface Registrar {
         <T extends net.minecraft.world.level.block.entity.BlockEntity> void registerBlockEntity(
                 net.minecraft.world.level.block.entity.BlockEntityType<T> type,
@@ -57,6 +59,7 @@ public final class RenderFactory {
     }
     public static void registerLayerDefinitions(java.util.function.BiConsumer<Object, java.util.function.Supplier<Object>> registrar) {
         registrar.accept(HOMEMAKER_LAYER, RenderFactory::createBodyLayer);
+        registrar.accept(POPLAR_BOAT_LAYER, net.minecraft.client.model.BoatModel::createBoatModel);
     }
     private RenderFactory() {}
 
@@ -146,6 +149,10 @@ public final class RenderFactory {
                         super.extractRenderState(entity, state, partialTick);
                         state.entity = entity;
                         state.partialTick = partialTick;
+                    }
+                    @Override public net.minecraft.world.phys.Vec3 getRenderOffset(HolderState<com.kingodogo.buildscape.adapter.PlatformAdapterBase.ColoredItemFrameEntityImpl> s) {
+                        return s.entity == null ? net.minecraft.world.phys.Vec3.ZERO
+                                : com.kingodogo.buildscape.client.renderer.ColoredItemFrameRenderer.getRenderOffset(s.entity, s.partialTick);
                     }
                     @Override public void render(HolderState<com.kingodogo.buildscape.adapter.PlatformAdapterBase.ColoredItemFrameEntityImpl> renderState,
                             PoseStack pose, MultiBufferSource buffers, int light) {

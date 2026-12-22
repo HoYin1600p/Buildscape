@@ -367,7 +367,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
     }
-    @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return player.walkAnimation.position(); }
+    @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return ClientAccess.getWalkDist(player); }
     @Override public boolean isWalkAnimationMoving(net.minecraft.world.entity.player.Player player) { return player.walkAnimation.speed() > 0.01F; }
     @Override
     public net.minecraft.network.chat.Component parseComponentJson(String json) {
@@ -964,6 +964,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public boolean isArmor(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
+        // Skulls and carved pumpkins are head-equippable blocks, not armour.
+        if (stack.getItem() instanceof BlockItem blockItem
+                && (blockItem.getBlock() instanceof net.minecraft.world.level.block.AbstractSkullBlock
+                        || blockItem.getBlock() == Blocks.CARVED_PUMPKIN)) {
+            return false;
+        }
         // Carpets and shields are equippable too, so only humanoid armour slots count.
         var equippable = stack.get(DataComponents.EQUIPPABLE);
         return equippable != null
@@ -1084,7 +1090,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item createBiomeBrushItem(com.kingodogo.buildscape.item.BiomeBrushItem.BiomeBrushTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties) {
+        net.minecraft.world.item.Item repairMaterial = switch (tier) {
+            case COPPER -> Items.COPPER_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_SCRAP;
+        };
+        return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties.enchantable(14).repairable(repairMaterial)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsBiomeBrushEnchantment(stack, enchantment);
             }
@@ -1854,7 +1865,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.SawItem(tier, properties.enchantable(14)) {
+        net.minecraft.world.item.Item repairMaterial = switch (tier) {
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_INGOT;
+        };
+        return new com.kingodogo.buildscape.item.SawItem(tier, properties.enchantable(14).repairable(repairMaterial)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsSawEnchantment(stack, enchantment);
             }
@@ -1892,7 +1908,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
+        net.minecraft.world.item.Item repairMaterial = switch (tier) {
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_INGOT;
+        };
+        return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repairMaterial)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
@@ -2730,10 +2751,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void playVegetationStepSound(Level level, BlockPos pos, Entity entity, SoundType sounds) {
         if (entity instanceof Player player && player.onGround() && level.isClientSide()) {
             float stepInterval = 2.0f;
-            int currentStep = (int) (player.walkAnimation.position() / stepInterval);
-            int lastStep = (int) ((player.walkAnimation.position() - player.walkAnimation.speed()) / stepInterval);
+            float walkDist = ClientAccess.getWalkDist(player);
+            float walkDistO = ClientAccess.getWalkDistO(player);
+            int currentStep = (int) (walkDist / stepInterval);
+            int lastStep = (int) (walkDistO / stepInterval);
 
-            if (currentStep != lastStep && player.walkAnimation.position() > (player.walkAnimation.position() - player.walkAnimation.speed())) {
+            if (currentStep != lastStep && walkDist > walkDistO) {
                 float volume = 0.25f;
                 float pitch = 1.2f;
                 if (sounds instanceof com.kingodogo.buildscape.block.CustomSoundType customSounds) {
@@ -2801,12 +2824,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public float getWalkDist(Player player) {
-        return player.walkAnimation.position();
+        return ClientAccess.getWalkDist(player);
     }
 
     @Override
     public float getWalkDistO(Player player) {
-        return (player.walkAnimation.position() - player.walkAnimation.speed());
+        return ClientAccess.getWalkDistO(player);
     }
 
     @Override
@@ -3804,31 +3827,33 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         public void dropItem(ServerLevel serverLevel, @Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            {
-                ItemStack storedItem = this.getItem();
-                boolean hasSilkTouch = false;
+            this.dropItem(serverLevel, entity, true);
+        }
 
-                if (entity instanceof Player player) {
-                    ItemStack tool = player.getMainHandItem();
-                    if (Services.PLATFORM.hasSilkTouch(tool)) {
-                        hasSilkTouch = true;
-                    }
-                }
+        private void dropItem(ServerLevel serverLevel, @Nullable Entity entity, boolean dropSelf) {
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
 
+            if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                return;
+            }
+            if (entity instanceof Player player && player.getAbilities().instabuild) {
+                return;
+            }
+
+            if (dropSelf) {
                 ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
-
-                if (hasSilkTouch && !storedItem.isEmpty()) {
-                    Services.PLATFORM.updateCustomData(stockingItem, tag -> {
-                        CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
-                        tag.put("StoredItem", storedTag);
-                    });
+                if (!storedItem.isEmpty() && entity instanceof Player player
+                        && Services.PLATFORM.hasSilkTouch(player.getMainHandItem())) {
+                    CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
+                    Services.PLATFORM.updateCustomData(stockingItem, tag -> tag.put("StoredItem", storedTag));
+                    storedItem = ItemStack.EMPTY;
                 }
-
                 this.spawnAtLocation(serverLevel, stockingItem);
+            }
 
-                if (!hasSilkTouch && !storedItem.isEmpty()) {
-                    this.spawnAtLocation(serverLevel, storedItem);
-                }
+            if (!storedItem.isEmpty()) {
+                this.spawnAtLocation(serverLevel, storedItem);
             }
         }
 
@@ -3990,9 +4015,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             if (this.isInvulnerableToBase(source)) {
                 return false;
             } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
-                this.dropItem(serverLevel, source.getEntity());
+                this.dropItem(serverLevel, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                this.setItem(ItemStack.EMPTY);
                 return true;
             } else {
                 return super.hurtServer(serverLevel, source, amount);

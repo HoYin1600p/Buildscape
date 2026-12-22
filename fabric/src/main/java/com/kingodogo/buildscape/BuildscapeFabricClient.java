@@ -29,12 +29,14 @@ import net.minecraft.resources.ResourceLocation;
 public final class BuildscapeFabricClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         SpecialItemRenderers.registerToIdMapper();
+        BiomeBrushTintSource.registerToIdMapper();
         com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(rl));
         ClientMixins.installWidgetRegistrar((screen, widget) ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.ScreenWidgetAccess) screen).buildscape$addWidget(widget));
         DryFoliageColor.installHumidityAccess(biome ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.BiomeClimateAccess) (Object) biome)
                         .buildscape$climateSettings().downfall());
+        ColorResolverRegistry.register(DryFoliageColor.DRY_FOLIAGE_RESOLVER);
         FoliageColors.registerBlocks(new net.minecraft.client.color.block.BlockColors() {
             @Override public void register(net.minecraft.client.color.block.BlockColor provider,
                     net.minecraft.world.level.block.Block... blocks) {
@@ -55,6 +57,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
                 ResourceLocation.withDefaultNamespace("block/water_still"),
                 ResourceLocation.withDefaultNamespace("block/water_flow"), 0x4CFF19));
         EntityModelLayerRegistry.registerModelLayer(RenderFactory.HOMEMAKER_LAYER, RenderFactory::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(RenderFactory.POPLAR_BOAT_LAYER,
+                net.minecraft.client.model.BoatModel::createBoatModel);
         Services.PLATFORM.wrapRegistryAction(Services.PLATFORM::registerRenderers);
         Services.PLATFORM.wrapRegistryAction(com.kingodogo.buildscape.platform.client.FabricClientAccess::registerPoplarBoatRenderer);
         TooltipComponentCallback.EVENT.register(data -> data instanceof

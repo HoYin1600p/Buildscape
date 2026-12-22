@@ -16,14 +16,7 @@ public final class FoliageColors {
                     return 0x7FA832;
                 }
                 if (tintIndex == 1) {
-                    if (reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                        return levelReader
-                                .getBiome(pos)
-                                .value()
-                                .getGrassColor(pos.getX(),
-                                        pos.getZ());
-                    }
-                    return 0x7FA832;
+                    return net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(reader, pos);
                 }
                 return -1;
             },
@@ -35,14 +28,7 @@ public final class FoliageColors {
                     return 0x7FA832;
                 }
                 if (tintIndex == 1) {
-                    if (reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                        return levelReader
-                                .getBiome(pos)
-                                .value()
-                                .getGrassColor(pos.getX(),
-                                        pos.getZ());
-                    }
-                    return 0x7FA832;
+                    return net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(reader, pos);
                 }
                 return -1;
             },
@@ -127,11 +113,8 @@ public final class FoliageColors {
                     return -1;
                 }
 
-                if (reader != null
-                        && pos != null
-                        && reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                    return levelReader.getBiome(pos).value()
-                            .getFoliageColor();
+                if (reader != null && pos != null) {
+                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
                 }
 
                 return 0x48B518;
@@ -259,11 +242,8 @@ public final class FoliageColors {
                 if (tintIndex != 0) {
                     return -1;
                 }
-                if (reader != null
-                        && pos != null
-                        && reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                    return levelReader.getBiome(pos).value()
-                            .getFoliageColor();
+                if (reader != null && pos != null) {
+                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
                 }
                 return 0x92c648;
             },
@@ -275,11 +255,8 @@ public final class FoliageColors {
                 if (tintIndex != 0) {
                     return -1;
                 }
-                if (reader != null
-                        && pos != null
-                        && reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                    return levelReader.getBiome(pos).value()
-                            .getFoliageColor();
+                if (reader != null && pos != null) {
+                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
                 }
                 return 0x92c648;
             },

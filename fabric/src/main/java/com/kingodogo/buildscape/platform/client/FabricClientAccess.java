@@ -72,6 +72,7 @@ public final class FabricClientAccess {
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 (net.minecraft.world.entity.EntityType<net.minecraft.world.entity.vehicle.Boat>)
                         com.kingodogo.buildscape.platform.Services.PLATFORM.getPoplarBoatEntityType(), context ->
-                        new net.minecraft.client.renderer.entity.BoatRenderer(context, net.minecraft.client.model.geom.ModelLayers.OAK_BOAT));
+                        new net.minecraft.client.renderer.entity.BoatRenderer(context,
+                                com.kingodogo.buildscape.adapter.client.RenderFactory.POPLAR_BOAT_LAYER));
     }
 }

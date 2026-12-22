@@ -25,7 +25,7 @@ public abstract class DoublePlantPlacementMixin extends BushBlock {
         if (!(self instanceof SnowyTallGrassBlock) && !(self instanceof SnowyLargeFernBlock)) return;
         BlockPos pos = context.getClickedPos();
         // Preserve the reference placement rule when the upper space contains replaceable vegetation.
-        cir.setReturnValue(pos.getY() < context.getLevel().getMaxY() - 1
+        cir.setReturnValue(pos.getY() < context.getLevel().getMaxY()
                 && context.getLevel().getBlockState(pos.above()).canBeReplaced(context)
                 ? super.getStateForPlacement(context) : null);
     }

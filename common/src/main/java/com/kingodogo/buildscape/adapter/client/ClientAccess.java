@@ -317,8 +317,22 @@ public final class ClientAccess {
         });
     }
 
+    /** The "model" handed out by getItemModel is the stack itself on this version. */
     public static boolean isGui3dModel(Object model) {
-        return false;
+        if (!(model instanceof ItemStack stack) || stack.isEmpty()) return false;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var state = new net.minecraft.client.renderer.item.ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(state, stack, net.minecraft.world.item.ItemDisplayContext.GUI,
+                false, mc.level, null, 0);
+        return state.usesBlockLight();
+    }
+
+    public static float getWalkDist(Player player) {
+        return player instanceof net.minecraft.client.player.AbstractClientPlayer client ? client.walkDist : 0.0F;
+    }
+
+    public static float getWalkDistO(Player player) {
+        return player instanceof net.minecraft.client.player.AbstractClientPlayer client ? client.walkDistO : 0.0F;
     }
 
     public static Object getItemModel(ItemStack stack, Level level, int seed) {

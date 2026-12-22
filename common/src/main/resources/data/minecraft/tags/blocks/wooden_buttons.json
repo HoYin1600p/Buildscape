@@ -26,6 +26,12 @@
     "buildscape:ashpen_purple_button",
     "buildscape:ashpen_red_button",
     "buildscape:ashpen_white_button",
-    "buildscape:ashpen_yellow_button"
+    "buildscape:ashpen_yellow_button",
+    "buildscape:bamboo_block_button",
+    "buildscape:stripped_bamboo_block_button",
+    {
+      "id": "buildscape:poplar_button",
+      "required": false
+    }
   ]
 }

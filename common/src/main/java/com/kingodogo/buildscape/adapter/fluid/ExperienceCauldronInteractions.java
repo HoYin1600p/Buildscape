@@ -68,15 +68,8 @@ public final class ExperienceCauldronInteractions {
             level.setBlockAndUpdate(pos, next == 0 ? Blocks.CAULDRON.defaultBlockState()
                     : state.setValue(LayeredCauldronBlock.LEVEL, next));
             level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
-                ItemStack returned = new ItemStack(result);
-                if (stack.isEmpty()) {
-                    player.setItemInHand(hand, returned);
-                } else if (!player.getInventory().add(returned)) {
-                    player.drop(returned, false);
-                }
-            }
+            player.setItemInHand(hand,
+                    net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, new ItemStack(result), false));
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }

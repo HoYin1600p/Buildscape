@@ -159,7 +159,7 @@ public class SyncPillarIdsPacket implements CommonPacket {
         bytes += utf8Size(data.displayedItem);
         bytes += utf8Size(data.pattern);
         if (data.dyeColors != null) {
-            if (data.dyeColors.size() > 64) return -1;
+            if (data.dyeColors.size() > NetworkPacketLimits.MAX_DYE_COLORS) return -1;
             for (String color : data.dyeColors) {
                 bytes += utf8Size(color);
             }

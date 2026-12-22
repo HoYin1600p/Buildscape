@@ -781,8 +781,15 @@ public class PillarIdManager {
         snapshot.putAll(pillarData);
         final String json = GSON.toJson(snapshot);
         refreshSyncSnapshot();
+        if (dirty && getCurrentServer() != null) {
+            try {
+                com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+            } catch (Exception e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed to broadcast pillar updates on flush", e);
+            }
+        }
         SAVE_EXECUTOR.execute(() -> {
-            if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen)) {
+            if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen) && saveGeneration.get() == gen) {
                 dirty = false;
                 fileWasDeleted = false;
                 allowEmptySave = false;
@@ -2016,7 +2023,20 @@ public class PillarIdManager {
         }
     }
 
-    private synchronized boolean saveToFile(File file, String tempFileName) {
+    private boolean saveToFile(File file, String tempFileName) {
+        final String json;
+        final long gen;
+        synchronized (this) {
+            Map<String, PillarData> persisted = new HashMap<>(removedFrames);
+            persisted.putAll(pillarData);
+            json = GSON.toJson(persisted);
+            gen = saveGeneration.incrementAndGet();
+        }
+        return writeSnapshotToFile(file, tempFileName, json, gen);
+    }
+
+    @SuppressWarnings("unused")
+    private synchronized boolean unusedOldSaveToFilePlaceholder(File file, String tempFileName) {
         try {
             File parentDir = file.getParentFile();
             if (parentDir != null && !parentDir.exists()) {

@@ -40,7 +40,7 @@ public abstract class SulfurCubeInnerLayerMixin {
 
     @Inject(
             method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/SulfurCubeRenderState;FF)V",
-            at = @At("TAIL")
+            at = @At("RETURN")
     )
     private void buildscape$renderCushion(
             PoseStack poseStack,

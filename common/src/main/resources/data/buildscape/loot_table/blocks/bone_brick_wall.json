@@ -12,10 +12,7 @@
           },
           "name": "buildscape:bone_brick_wall"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

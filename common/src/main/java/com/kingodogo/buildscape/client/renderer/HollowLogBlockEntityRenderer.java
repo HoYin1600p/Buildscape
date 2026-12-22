@@ -32,7 +32,7 @@ public class HollowLogBlockEntityRenderer {
     private static final Set<CommonId> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Set<String> FAILED_ENTITY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static void logEntityRenderFailure(String what, Exception e) {
+    private static void logEntityRenderFailure(String what, Throwable e) {
         if (FAILED_ENTITY_RENDERS.add(what)) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
         }
@@ -101,7 +101,7 @@ public class HollowLogBlockEntityRenderer {
                 } else {
                     float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
                     float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
-                    renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
+                    HollowLogDisplayClient.applyTransform(renderConfig, poseStack, axis, defaultScale, defaultBaseY, true);
                 }
                 renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
             } finally {
@@ -114,12 +114,12 @@ public class HollowLogBlockEntityRenderer {
             try {
                 ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
                 if (stand != null) {
-                    renderConfig.applyTransform(poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                    HollowLogDisplayClient.applyTransform(renderConfig, poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
                     Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
                     HollowLogDisplayClient.zeroEntityRotations(stand);
                     Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                 }
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 logEntityRenderFailure("armor_stand", e);
             } finally {
                 poseStack.popPose();
@@ -131,13 +131,13 @@ public class HollowLogBlockEntityRenderer {
             try {
                 Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
                 if (entity != null) {
-                    renderConfig.applyTransformWithScale(poseStack, axis,
+                    HollowLogDisplayClient.applyTransformWithScale(renderConfig, poseStack, axis,
                             HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
                             HollowLogRenderConfig.INTERIOR_MIN, false);
                     HollowLogDisplayClient.zeroEntityRotations(entity);
                     Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                 }
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 logEntityRenderFailure(String.valueOf(Services.PLATFORM.getItemId(displayItem.getItem())), e);
             } finally {
                 poseStack.popPose();

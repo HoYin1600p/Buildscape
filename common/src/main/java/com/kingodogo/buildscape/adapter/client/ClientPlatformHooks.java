@@ -538,6 +538,10 @@ public final class ClientPlatformHooks {
         return camera != null ? camera.position() : net.minecraft.world.phys.Vec3.ZERO;
     }
 
+    public static net.minecraft.world.phys.Vec3 getMainCameraPosition() {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
+    }
+
     public static void renderFallingIcicleBlock(net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState blockState, net.minecraft.core.BlockPos blockPos, net.minecraft.core.BlockPos startPos, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource) {
         if (bufferSource instanceof ClientWorldHooks.OutlineState outlines) {
             outlines.addBlock(blockState, blockPos, Services.PLATFORM.getLightColor(level, blockPos),

@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:washed_bundled_cardboard_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

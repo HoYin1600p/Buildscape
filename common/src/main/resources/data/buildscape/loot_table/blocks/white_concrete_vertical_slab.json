@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:white_concrete_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

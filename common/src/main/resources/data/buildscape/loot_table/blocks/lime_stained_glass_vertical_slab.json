@@ -27,13 +27,7 @@
           "name": "buildscape:lime_stained_glass_vertical_slab"
         }
       ],
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          "minecraft:tool/can_silk_touch",
-          { "type": "minecraft:survives_explosion" }
-        ]
-      }
+      "condition": "minecraft:tool/can_silk_touch"
     }
   ]
 }

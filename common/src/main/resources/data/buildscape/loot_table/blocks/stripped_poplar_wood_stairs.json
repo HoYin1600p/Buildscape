@@ -12,10 +12,7 @@
           },
           "name": "buildscape:stripped_poplar_wood_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

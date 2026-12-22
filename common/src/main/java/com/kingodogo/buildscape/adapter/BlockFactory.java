@@ -850,7 +850,9 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isFenceGate()) {
-            return new FenceGateBlock(WoodType.OAK, props);
+            return new FenceGateBlock(WoodType.OAK, props) {
+                @Override protected SoundType getSoundType(BlockState state) { return referenceControlSound(def); }
+            };
         } else if (def.isFence()) {
             return new FenceBlock(props);
         } else if (def.isIronBars()) {

@@ -32,7 +32,7 @@ public abstract class BlockEntityDataMixin implements ForgeBlockEntityData {
         // Partial update tags omitting ForgeData leave current data intact; explicit empty ForgeData clears it.
         if (tag.contains("ForgeData", Tag.TAG_COMPOUND)) {
             buildscape$persistentData = tag.getCompound("ForgeData").copy();
-            buildscape$dataTracked = !buildscape$persistentData.isEmpty();
+            buildscape$dataTracked = true;
         }
     }
 

@@ -80,6 +80,24 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
             }
         });
     }
+    @Override
+    public net.minecraft.world.item.Item createMusicDiscItem(String id, net.minecraft.world.item.Item.Properties properties) {
+        int analog = switch (id) {
+            case "music_disc_celebration" -> 13;
+            case "music_disc_snowfall" -> 14;
+            default -> 15;
+        };
+        int lengthTicks = switch (id) {
+            case "music_disc_celebration" -> 184 * 20;
+            case "music_disc_snowfall" -> 156 * 20;
+            default -> 42 * 20;
+        };
+        ResourceLocation soundId = new ResourceLocation("buildscape", id);
+        return new net.minecraft.world.item.RecordItem(analog,
+                () -> net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(soundId),
+                properties.stacksTo(1), lengthTicks);
+    }
+
     @Override public <T extends net.minecraft.world.inventory.AbstractContainerMenu>
     net.minecraft.world.inventory.MenuType<T> createMenuType(com.kingodogo.buildscape.menu.MenuTypeBridge.MenuFactory<T> factory) {
         return net.minecraftforge.common.extensions.IForgeMenuType.create((id, inventory, buffer) -> factory.create(id, inventory));

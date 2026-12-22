@@ -637,6 +637,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Level getEntityLevel(Entity entity) {
+        if (entity == null) return null;
         return entity.level;
     }
 

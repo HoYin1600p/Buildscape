@@ -68,11 +68,23 @@ class ContentRemovalPolicyTest {
         for (String path : List.of("pale_oak_planks", "closed_eyeblossom", "bush",
                 "oxidized_copper_rod", "copper_lantern", "copper_chest", "oak_shelf")) {
             assertFalse(ContentRemovalPolicy.removes("minecraft1211", path), path);
-            assertTrue(ContentRemovalPolicy.removes("minecraft262", path), path);
+            assertTrue(ContentRemovalPolicy.removals("minecraft262").stream()
+                    .anyMatch(removal -> removal.id().equals("buildscape:" + path)), path);
         }
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "buildscape:pink_petal"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
+    }
+
+    @Test
+    void mudBlocksAreExplicitlyRetiredInFavourOfVanillaMud() {
+        for (String cluster : List.of("minecraft1201", "minecraft1211")) {
+            for (String path : List.of("mud", "packed_mud", "mud_bricks",
+                    "mud_brick_slab", "mud_brick_stairs", "mud_brick_wall")) {
+                assertTrue(ContentRemovalPolicy.removals(cluster).stream()
+                        .anyMatch(removal -> removal.id().equals("buildscape:" + path)), cluster + " " + path);
+            }
+        }
     }
 
     @Test

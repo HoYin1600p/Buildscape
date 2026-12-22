@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:black_flaming_polished_steel"
+          "name": "buildscape:black_flaming_polished_steel_wall"
         }
       ],
       "conditions": [

@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:lime_flaming_steel_block"
+          "name": "buildscape:lime_flaming_steel_block_wall"
         }
       ],
       "conditions": [

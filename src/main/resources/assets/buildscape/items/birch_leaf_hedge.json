@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "buildscape:item/birch_leaf_hedge"
+    "model": "buildscape:item/birch_leaf_hedge",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -8345771
+      }
+    ]
   }
 }

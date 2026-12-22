@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "buildscape:item/mangrove_leaf_hedge"
+    "model": "buildscape:item/mangrove_leaf_hedge",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -7158200
+      }
+    ]
   }
 }

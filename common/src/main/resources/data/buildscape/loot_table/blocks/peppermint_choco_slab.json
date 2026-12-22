@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:peppermint_choco_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

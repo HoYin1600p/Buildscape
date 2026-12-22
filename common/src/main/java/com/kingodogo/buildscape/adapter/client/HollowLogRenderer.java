@@ -37,6 +37,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         final Matrix4f decorationTransform = new Matrix4f();
         final Matrix4f entityTransform = new Matrix4f();
         EntityRenderState displayEntity;
+        String displayEntityFailureKey;
         int decorationLight;
         Direction.Axis axis;
         HollowLogBlockEntityRenderer.FluidDisplay fluid;
@@ -44,7 +45,11 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
 
     private static final java.util.Set<String> FAILED_ENTITY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static void logEntityRenderFailure(String what, Exception e) {
+    public static void clearFailedRenderCache() {
+        FAILED_ENTITY_RENDERS.clear();
+    }
+
+    private static void logEntityRenderFailure(String what, Throwable e) {
         if (FAILED_ENTITY_RENDERS.add(what)) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
         }
@@ -72,7 +77,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 HollowLogDisplayClient.applyAmethystTransform(decPose,
                         decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
             } else {
-                cfg.applyTransform(decPose, state.axis,
+                HollowLogDisplayClient.applyTransform(cfg, decPose, state.axis,
                         HollowLogDisplayHandler.defaultScaleForBlock(decoration),
                         HollowLogDisplayHandler.defaultBaseYForBlock(decoration), true);
             }
@@ -81,6 +86,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         extractModel(entity, decoration, state.decoration);
 
         state.displayEntity = null;
+        state.displayEntityFailureKey = null;
         state.entityTransform.identity();
         if (entity.getLevel() != null) {
             HollowLogArmorStandData standData = entity.getArmorStandData();
@@ -94,14 +100,14 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 extractDisplayEntity(state, partialTick, "armor_stand",
                         () -> HollowLogDisplayClient.getOrCreateArmorStand(entity.getLevel(), entity.getBlockPos(), standData),
                         (stand, ePose) -> {
-                            cfg.applyTransform(ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                            HollowLogDisplayClient.applyTransform(cfg, ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
                             Services.PLATFORM.rotateY(ePose, -standData.getYaw());
                         });
             } else if (hasDisplayItem && Services.PLATFORM.isSpawnEgg(displayItem)) {
                 extractDisplayEntity(state, partialTick,
                         String.valueOf(Services.PLATFORM.getItemId(displayItem.getItem())),
                         () -> HollowLogDisplayClient.getOrCreateDisplayEntity(entity.getLevel(), entity.getBlockPos(), displayItem),
-                        (mob, ePose) -> cfg.applyTransformWithScale(ePose, state.axis,
+                        (mob, ePose) -> HollowLogDisplayClient.applyTransformWithScale(cfg, ePose, state.axis,
                                 HollowLogDisplayHandler.resolveEntityScale(mob, cfg.getScale()),
                                 HollowLogRenderConfig.INTERIOR_MIN, false));
             }
@@ -119,6 +125,9 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
     private void extractDisplayEntity(State state, float partialTick, String failureKey,
             java.util.function.Supplier<Entity> supplier,
             java.util.function.BiConsumer<Entity, PoseStack> applyPose) {
+        if (FAILED_ENTITY_RENDERS.contains(failureKey)) {
+            return;
+        }
         try {
             Entity display = supplier.get();
             if (display != null) {
@@ -127,12 +136,14 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 applyPose.accept(display, ePose);
                 state.entityTransform.set(ePose.last().pose());
                 state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(display, partialTick);
+                state.displayEntityFailureKey = failureKey;
                 state.displayEntity.lightCoords = state.decorationLight;
                 state.displayEntity.shadowRadius = 0.0F;
                 state.displayEntity.shadowPieces.clear();
             }
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             state.displayEntity = null;
+            state.displayEntityFailureKey = null;
             logEntityRenderFailure(failureKey, e);
         }
     }
@@ -171,13 +182,17 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                 state.decoration.submit(pose, collector, state.decorationLight, OverlayTexture.NO_OVERLAY, 0);
             } finally { pose.popPose(); }
         }
-        if (state.displayEntity != null) {
-            pose.pushPose();
+        if (state.displayEntity != null
+                && (state.displayEntityFailureKey == null || !FAILED_ENTITY_RENDERS.contains(state.displayEntityFailureKey))) {
+            PoseStack entityPose = new PoseStack();
+            entityPose.last().set(pose.last());
+            entityPose.mulPose(state.entityTransform);
             try {
-                pose.mulPose(state.entityTransform);
                 Minecraft.getInstance().getEntityRenderDispatcher()
-                        .submit(state.displayEntity, camera, 0, 0, 0, pose, collector);
-            } finally { pose.popPose(); }
+                        .submit(state.displayEntity, camera, 0, 0, 0, entityPose, collector);
+            } catch (Exception | LinkageError e) {
+                logEntityRenderFailure(state.displayEntityFailureKey != null ? state.displayEntityFailureKey : "entity", e);
+            }
         }
         submitGlass(state.negativeGlass, state, false, pose, collector);
         submitGlass(state.positiveGlass, state, true, pose, collector);

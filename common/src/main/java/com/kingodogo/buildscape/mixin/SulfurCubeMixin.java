@@ -106,7 +106,7 @@ public abstract class SulfurCubeMixin extends AbstractCubeMob {
         if (buildscape$isCushion(held)) {
             if (!this.isBaby() && headItem.isEmpty()) {
                 if (!this.level().isClientSide()) {
-                    this.setItemSlot(EquipmentSlot.HEAD, held.copyWithCount(1));
+                    this.setItemSlotAndDropWhenKilled(EquipmentSlot.HEAD, held.copyWithCount(1));
                     held.consume(1, player);
                     this.playSound(SoundType.WOOL.getPlaceSound());
                     this.gameEvent(GameEvent.ENTITY_INTERACT);
@@ -126,6 +126,20 @@ public abstract class SulfurCubeMixin extends AbstractCubeMob {
                 }
                 cir.setReturnValue(this.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
             }
+        }
+    }
+
+    @Inject(method = "requiresCustomPersistence", at = @At("HEAD"), cancellable = true)
+    private void buildscape$persistWithCushion(CallbackInfoReturnable<Boolean> cir) {
+        if (buildscape$isCushion(this.getItemBySlot(EquipmentSlot.HEAD))) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "canBePickedUpWithBucket", at = @At("HEAD"), cancellable = true)
+    private void buildscape$preventBucketingWithCushion(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        if (buildscape$isCushion(this.getItemBySlot(EquipmentSlot.HEAD))) {
+            cir.setReturnValue(false);
         }
     }
 

@@ -16,9 +16,16 @@ public final class BuildscapeNeoForgeClient {
             java.util.List<net.minecraft.client.gui.components.AbstractWidget>> pendingWidgets = new java.util.IdentityHashMap<>();
     private BuildscapeNeoForgeClient() {}
 
-    public static void register(IEventBus bus) {
+    public static void register(IEventBus bus, net.neoforged.fml.ModContainer container) {
+        // The factory's first argument type differs between NeoForge lines and is unused.
+        // Typed so the Supplier overload is chosen unambiguously.
+        java.util.function.Supplier<net.neoforged.neoforge.client.gui.IConfigScreenFactory> configScreen =
+                () -> (ignored, parent) -> GuiProvider.createConfigScreen(parent);
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, configScreen);
         bus.addListener((net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) ->
                 com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.register(event::register));
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.ItemTintSources event) ->
+                com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.register(event::register));
         com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getStandaloneModel(rl));
         bus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) ->
                 event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "block/stringlight_frame")));
@@ -38,6 +45,8 @@ public final class BuildscapeNeoForgeClient {
                         return new com.kingodogo.buildscape.client.TintedLeafHedgeModel(model);
                     return model;
                 }));
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.ColorResolvers event) ->
+                event.register(com.kingodogo.buildscape.adapter.client.DryFoliageColor.DRY_FOLIAGE_RESOLVER));
         bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) ->
                 com.kingodogo.buildscape.adapter.client.FoliageColors.registerBlocks(event.getBlockColors()));
         bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) ->
@@ -47,7 +56,9 @@ public final class BuildscapeNeoForgeClient {
                             public <T extends net.minecraft.world.level.block.entity.BlockEntity> void registerBlockEntity(
                                     net.minecraft.world.level.block.entity.BlockEntityType<T> type,
                                     net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T> provider) {
-                                event.registerBlockEntityRenderer(type, provider);
+                                event.registerBlockEntityRenderer(type,
+                                        type == com.kingodogo.buildscape.block.ModBlockEntities.PILLAR_TYPE
+                                                ? withPillarBounds(provider) : provider);
                             }
                             public <T extends net.minecraft.world.entity.Entity> void registerEntity(
                                     net.minecraft.world.entity.EntityType<T> type,
@@ -197,12 +208,34 @@ public final class BuildscapeNeoForgeClient {
         });
     }
 
+    /** Displayed items reach past the pillar's own block, so culling needs the pillar's wider box. */
+    private static <T extends net.minecraft.world.level.block.entity.BlockEntity>
+            net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T> withPillarBounds(
+                    net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T> provider) {
+        return context -> {
+            net.minecraft.client.renderer.blockentity.BlockEntityRenderer<T> delegate = provider.create(context);
+            return new net.minecraft.client.renderer.blockentity.BlockEntityRenderer<T>() {
+                @Override
+                public void render(T be, float partialTick, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                        net.minecraft.client.renderer.MultiBufferSource buffer, int light, int overlay) {
+                    delegate.render(be, partialTick, poseStack, buffer, light, overlay);
+                }
+
+                @Override
+                public net.minecraft.world.phys.AABB getRenderBoundingBox(T be) {
+                    return be instanceof com.kingodogo.buildscape.block.PillarBlockEntity pillar
+                            ? pillar.getRenderBoundingBox() : delegate.getRenderBoundingBox(be);
+                }
+            };
+        };
+    }
+
     /** NeoForge adds the model/texture-pair hook; common compiles against vanilla. */
     @SuppressWarnings("unchecked")
     private static void registerPoplarBoatRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         Services.PLATFORM.wrapRegistryAction(() -> event.registerEntityRenderer(
                 (net.minecraft.world.entity.EntityType<net.minecraft.world.entity.vehicle.Boat>) Services.PLATFORM.getPoplarBoatEntityType(),
-                context -> new net.minecraft.client.renderer.entity.BoatRenderer(context, net.minecraft.client.model.geom.ModelLayers.OAK_BOAT)));
+                context -> new net.minecraft.client.renderer.entity.BoatRenderer(context, com.kingodogo.buildscape.adapter.client.RenderFactory.POPLAR_BOAT_LAYER)));
     }
 
     public static void registerMenuScreens() {

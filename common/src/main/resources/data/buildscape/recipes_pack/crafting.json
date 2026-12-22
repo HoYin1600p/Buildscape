@@ -4231,7 +4231,6 @@
     ["BS:snowy_jungle_leaf_hedge",["BS:jungle_leaf_hedge","BS:snow_overlay"],1],
     ["BS:snowy_jungle_leaf_layers",["BS:jungle_leaf_layers","BS:snow_overlay"],1],
     ["BS:snowy_jungle_leaves",["MC:jungle_leaves","BS:snow_overlay"],1],
-    ["BS:snowy_leaves",["#MC:leaves","BS:snow_overlay"],1],
     ["BS:snowy_mangrove_leaf_hedge",["BS:mangrove_leaf_hedge","BS:snow_overlay"],1],
     ["BS:snowy_mangrove_leaf_layers",["BS:mangrove_leaf_layers","BS:snow_overlay"],1],
     ["BS:snowy_mangrove_leaves",["minecraft:mangrove_leaves","BS:snow_overlay"],1],

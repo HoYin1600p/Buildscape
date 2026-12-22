@@ -24,4 +24,11 @@ public abstract class AbstractContainerScreenMixin {
             MixinFactory.addStonecutterCutAllButton(screen, this.leftPos + 142, this.topPos + 10, screen.getMenu());
         }
     }
+
+    @Inject(method = "renderSlot(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V", at = @At("TAIL"))
+    private void buildscape$renderFilterPlaceholder(net.minecraft.client.gui.GuiGraphics graphics,
+            net.minecraft.world.inventory.Slot slot, CallbackInfo ci) {
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        MixinFactory.renderFilterPlaceholder(screen.getMenu(), slot, graphics);
+    }
 }

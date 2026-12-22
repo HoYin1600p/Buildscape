@@ -1,6 +1,15 @@
 {
   "replace": false,
   "values": [
+    "buildscape:bedrock_stairs",
+    "buildscape:bedrock_slab",
+    "buildscape:bedrock_wall",
+    "buildscape:bedrock_pane",
+    "buildscape:bedrock_vertical_stairs",
+    "buildscape:bone_dice",
+    "buildscape:decor_test_1",
+    "buildscape:decor_test_2",
+    "buildscape:decor_test_3",
     "buildscape:amethyst_block_slab",
     "buildscape:amethyst_block_stairs",
     "buildscape:amethyst_block_vertical_slab",

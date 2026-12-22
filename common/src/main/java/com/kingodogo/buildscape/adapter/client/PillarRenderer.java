@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +27,8 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         final Matrix4f transform = new Matrix4f();
         EntityRenderState display;
         long posLong;
-        ItemStack displayStack = ItemStack.EMPTY;
+        int failureFingerprint;
+        Item failureItem;
         int overlay = OverlayTexture.NO_OVERLAY;
 
         public void extractItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, int light, int overlay, int seed) {
@@ -49,39 +51,49 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         }
     }
 
-    private static final java.util.Map<String, Integer> FAILED_DISPLAY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
+    private record FailedDisplay(int generation, int fingerprint) {}
+
+    private static final int MAX_FAILED_CACHE_SIZE = 512;
+    private static final java.util.Map<Long, FailedDisplay> FAILED_DISPLAY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void clearFailedRenderCache() {
         FAILED_DISPLAY_RENDERS.clear();
     }
 
-    private static boolean hasRenderFailed(String key) {
-        Integer generation = FAILED_DISPLAY_RENDERS.get(key);
-        return generation != null && generation == ClientBlockColorCatalog.generation();
-    }
-
-    private static void logDisplayRenderFailure(String key, Throwable e) {
+    private static boolean hasRenderFailed(long posLong, int fingerprint) {
+        FailedDisplay failed = FAILED_DISPLAY_RENDERS.get(posLong);
+        if (failed == null) {
+            return false;
+        }
         int gen = ClientBlockColorCatalog.generation();
-        Integer prev = FAILED_DISPLAY_RENDERS.put(key, gen);
-        if (prev == null || prev != gen) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} on a pillar", key, e);
+        if (failed.generation() == gen && failed.fingerprint() == fingerprint) {
+            return true;
+        }
+        FAILED_DISPLAY_RENDERS.remove(posLong, failed);
+        return false;
+    }
+
+    private static void logDisplayRenderFailure(long posLong, int fingerprint, Item item, Throwable e) {
+        int gen = ClientBlockColorCatalog.generation();
+        if (FAILED_DISPLAY_RENDERS.size() >= MAX_FAILED_CACHE_SIZE && !FAILED_DISPLAY_RENDERS.containsKey(posLong)) {
+            FAILED_DISPLAY_RENDERS.clear();
+        }
+        FailedDisplay entry = new FailedDisplay(gen, fingerprint);
+        FailedDisplay prev = FAILED_DISPLAY_RENDERS.put(posLong, entry);
+        if (!entry.equals(prev)) {
+            Object itemDesc = item == null ? "empty" : com.kingodogo.buildscape.platform.Services.PLATFORM.getItemId(item);
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} at {} on a pillar", itemDesc, posLong, e);
         }
     }
 
-    private static String displayFailureKey(long posLong, ItemStack stack) {
+    private static int displayFingerprint(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
-            return posLong + ":empty";
+            return 0;
         }
-        return posLong + ":" + com.kingodogo.buildscape.platform.Services.PLATFORM.getItemId(stack.getItem())
-                + ":" + stack.getComponents().hashCode();
-    }
-
-    private static void pruneFailedKeysForPos(long posLong, String activeKey) {
-        if (FAILED_DISPLAY_RENDERS.isEmpty()) {
-            return;
-        }
-        String prefix = posLong + ":";
-        FAILED_DISPLAY_RENDERS.keySet().removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
+        int h = System.identityHashCode(stack.getItem());
+        h = 31 * h + stack.getCount();
+        h = 31 * h + stack.getComponents().hashCode();
+        return h;
     }
 
     private final PillarBlockEntityRenderer placement = new PillarBlockEntityRenderer() {
@@ -108,21 +120,20 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         state.transform.identity();
         long posLong = entity.getBlockPos().asLong();
         ItemStack stack = entity.getDisplayedItem();
+        int fingerprint = displayFingerprint(stack);
+        Item failureItem = (stack == null || stack.isEmpty()) ? null : stack.getItem();
         state.posLong = posLong;
-        state.displayStack = stack == null ? ItemStack.EMPTY : stack;
-        if (!FAILED_DISPLAY_RENDERS.isEmpty()) {
-            String key = displayFailureKey(posLong, state.displayStack);
-            pruneFailedKeysForPos(posLong, key);
-            if (hasRenderFailed(key)) {
-                return;
-            }
+        state.failureFingerprint = fingerprint;
+        state.failureItem = failureItem;
+        if (!FAILED_DISPLAY_RENDERS.isEmpty() && hasRenderFailed(posLong, fingerprint)) {
+            return;
         }
         try {
             placement.render(entity, partialTick, new PoseStack(), state, state.lightCoords, OverlayTexture.NO_OVERLAY);
         } catch (Exception | LinkageError e) {
             state.item.clear();
             state.display = null;
-            logDisplayRenderFailure(displayFailureKey(posLong, state.displayStack), e);
+            logDisplayRenderFailure(posLong, fingerprint, failureItem, e);
         }
     }
 
@@ -130,7 +141,7 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         if (state.display == null && state.item.isEmpty()) {
             return;
         }
-        if (!FAILED_DISPLAY_RENDERS.isEmpty() && hasRenderFailed(displayFailureKey(state.posLong, state.displayStack))) {
+        if (!FAILED_DISPLAY_RENDERS.isEmpty() && hasRenderFailed(state.posLong, state.failureFingerprint)) {
             return;
         }
         PoseStack isolated = new PoseStack();
@@ -144,7 +155,7 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
                 state.item.submit(isolated, collector, state.lightCoords, state.overlay, 0);
             }
         } catch (Exception | LinkageError e) {
-            logDisplayRenderFailure(displayFailureKey(state.posLong, state.displayStack), e);
+            logDisplayRenderFailure(state.posLong, state.failureFingerprint, state.failureItem, e);
         }
     }
 }

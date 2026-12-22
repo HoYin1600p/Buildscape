@@ -1140,6 +1140,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
         return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, blockProperties(definition.getId(), BlockBehaviour.Properties.of())
+                .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -1937,12 +1939,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         net.minecraft.world.item.component.Tool pickaxe = tier.getHarvestToolItem().components()
                 .get(net.minecraft.core.component.DataComponents.TOOL);
         // No durability cost per mined block, matching hammers on the older versions.
-        properties.component(net.minecraft.core.component.DataComponents.TOOL,
-                new net.minecraft.world.item.component.Tool(pickaxe.rules(), pickaxe.defaultMiningSpeed(), 0));
+        if (pickaxe != null) {
+            properties.component(net.minecraft.core.component.DataComponents.TOOL,
+                    new net.minecraft.world.item.component.Tool(pickaxe.rules(), pickaxe.defaultMiningSpeed(), 0));
+        }
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repairMaterial)) {
             @Override
             public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-                return new ItemStack(tier.getHarvestToolItem()).isCorrectToolForDrops(state);
+                return pickaxe != null && pickaxe.isCorrectForDrops(state);
             }
 
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {

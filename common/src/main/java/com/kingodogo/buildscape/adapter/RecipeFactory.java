@@ -676,6 +676,7 @@ public final class RecipeFactory {
                 if (tagSets.isEmpty()) {
                     return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
                 }
+                if (holders.isEmpty() && tagSets.size() == 1) return Ingredient.of(tagSets.get(0));
                 return Ingredient.of(new DeferredCompositeHolderSet(holders, tagSets));
             } else if (s.startsWith("#")) {
                 ResourceLocation tagId = ResourceLocation.tryParse(s.substring(1));

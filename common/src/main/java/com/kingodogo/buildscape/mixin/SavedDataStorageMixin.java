@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.mixin;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.world.ModGameRules;
 import com.mojang.datafixers.DataFixer;
 import net.minecraft.nbt.CompoundTag;
@@ -36,18 +37,28 @@ public abstract class SavedDataStorageMixin {
                 continue;
             }
             String newKey = "buildscape:" + def.registryPath();
-            if (!rules.contains(newKey)) {
+            boolean migrated = rules.contains(newKey);
+            if (!migrated) {
                 Tag raw = rules.get(oldKey);
                 if (raw instanceof StringTag str) {
                     String value = str.value();
                     if ("true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value)) {
                         rules.putBoolean(newKey, Boolean.parseBoolean(value));
+                        migrated = true;
                     }
                 } else if (raw instanceof NumericTag num) {
                     rules.putBoolean(newKey, num.byteValue() != 0);
+                    migrated = true;
+                }
+                if (!migrated) {
+                    BuildscapeCommon.LOGGER.warn(
+                            "Preserving legacy gamerule '{}' because value '{}' could not be migrated as a boolean",
+                            oldKey, raw);
                 }
             }
-            rules.remove(oldKey);
+            if (migrated) {
+                rules.remove(oldKey);
+            }
         }
     }
 }

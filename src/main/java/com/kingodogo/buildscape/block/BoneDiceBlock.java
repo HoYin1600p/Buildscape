@@ -87,6 +87,10 @@ public class BoneDiceBlock extends Block implements ICommonInteractable, ICommon
             Direction newFacing = Direction.Plane.HORIZONTAL.getRandomDirection(level.getRandom());
             BlockState newState = state.setValue(ROLL, newRoll).setValue(FACING, newFacing);
             level.setBlock(pos, newState, 3);
+            // The die strongly powers its neighbours, so blocks powered through them need an update too.
+            for (Direction direction : Direction.values()) {
+                level.updateNeighborsAt(pos.relative(direction), this);
+            }
 
             Services.PLATFORM.sendActionBarMessage(
                     player,

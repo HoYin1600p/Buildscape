@@ -73,7 +73,6 @@ public class BuildersWorkbenchScreen {
     private int lastInputSignature = Integer.MIN_VALUE;
     private int lastSentSignature = Integer.MIN_VALUE;
     private int initialDataSyncTicks;
-    private net.minecraft.core.BlockPos targetedPos;
 
     public BuildersWorkbenchScreen(BuildersWorkbenchMenu menu, Inventory inventory, Component title) {
         this.menu = menu;
@@ -108,11 +107,6 @@ public class BuildersWorkbenchScreen {
         this.topPos = topPos;
         this.width = screenWidth;
         this.height = screenHeight;
-        // Captured once on open: the crosshair can drift off the workbench while the screen is up.
-        if (targetedPos == null
-                && Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) {
-            targetedPos = hit.getBlockPos();
-        }
         this.activeTab = menu.getActiveTab();
         this.filterMask = menu.getFilterMask();
         for (int tab = 0; tab < resultOffsetsByTab.length; tab++) {
@@ -201,16 +195,8 @@ public class BuildersWorkbenchScreen {
         return 31 * hash + (stack == null || stack.isEmpty() ? 0 : Services.PLATFORM.getItemRawId(stack.getItem()) + 1);
     }
 
-    /** The client menu has no block entity (the 26.x menu factory carries no position), so fall back to the targeted block. */
-    private net.minecraft.core.BlockPos workbenchPos() {
-        BuildersWorkbenchBlockEntity be = menu.getBlockEntity();
-        return be != null ? be.getBlockPos() : targetedPos;
-    }
-
     private void sendSolvedResults(int solveSignature) {
         net.minecraft.world.Container workbench = menu.getContainer();
-        net.minecraft.core.BlockPos workbenchPos = workbenchPos();
-        if (workbenchPos == null) return;
         List<ItemStack> solved;
         if (activeTab == 0) {
             solved = ColorGradientSolver.solveColorPicker(
@@ -224,7 +210,7 @@ public class BuildersWorkbenchScreen {
             solved = ColorGradientSolver.solveGradient(anchors, filterMask, currentResultOffsets());
         }
         PacketFactory.sendToServer(new BuildersWorkbenchResultsPacket(
-                workbenchPos, activeTab, filterMask, currentResultOffsets(), solved));
+                menu.containerId, activeTab, filterMask, currentResultOffsets(), solved));
         lastSentSignature = solveSignature;
     }
 
@@ -407,6 +393,13 @@ public class BuildersWorkbenchScreen {
             return true;
         }
         return false;
+    }
+
+    /** Hosts need this in hasClickedOutside, or clicking the tabs or gradient panel drops the carried stack. */
+    public boolean isInsideGui(double mouseX, double mouseY, int leftPos, int topPos) {
+        return isIn(mouseX, mouseY, leftPos, topPos, imageWidth, imageHeight)
+                || isIn(mouseX, mouseY, leftPos + TAB_COLOR_X, topPos + TAB_Y, TAB_SIZE, TAB_SIZE)
+                || isIn(mouseX, mouseY, leftPos + TAB_GRADIENT_X, topPos + TAB_Y, TAB_SIZE, TAB_SIZE);
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button, int leftPos, int topPos) {

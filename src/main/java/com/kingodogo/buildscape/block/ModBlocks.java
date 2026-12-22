@@ -6653,7 +6653,7 @@ public class ModBlocks {
             java.util.function.Consumer<RegistrySupplier<BlockDefinition>> stairsSetter,
             java.util.function.Consumer<RegistrySupplier<BlockDefinition>> wallSetter) {
         String baseId = "peppermint_" + colorId;
-        String parent = baseId.toUpperCase();
+        String parent = baseId.toUpperCase(java.util.Locale.ROOT);
         baseSetter.accept(reg(baseId, "ModBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, null));
         slabSetter.accept(reg(baseId + "_slab", "SlabBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, parent));
         stairsSetter.accept(reg(baseId + "_stairs", "ModStairBlock", 0.6f, 0.6f, "CALCITE", "STONE", mapColor, false, false, false, 0, null, parent));
@@ -6699,6 +6699,7 @@ public class ModBlocks {
         if (tool) p.requiresCorrectToolForDrops();
         if (noCol) p.noCollision();
         if (noOcc) p.noOcclusion();
+        VerticalStairProperties.apply(id, p);
         return Services.REGISTRY.registerBlock(id, () -> new BlockDefinition(id, type, p, parent));
     }
 

@@ -3,6 +3,12 @@
   "values": [
     "buildscape:iron_saw",
     "buildscape:diamond_saw",
-    "buildscape:netherite_saw"
+    "buildscape:netherite_saw",
+    "buildscape:iron_hammer",
+    "buildscape:diamond_hammer",
+    "buildscape:netherite_hammer",
+    "buildscape:copper_biome_brush",
+    "buildscape:diamond_biome_brush",
+    "buildscape:netherite_biome_brush"
   ]
 }

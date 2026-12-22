@@ -20,7 +20,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -48,6 +50,10 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(TOTAL_SLOTS, ItemStack.EMPTY);
     private final int[][] resultOffsetsByTab = new int[TAB_COUNT][RESULT_COUNT];
+    private final Item[] solvedInputTypes = new Item[TOTAL_SLOTS];
+    {
+        Arrays.fill(solvedInputTypes, Items.AIR);
+    }
     private int activeTab = 0;
     private int filterMask = ColorGradientSolver.FILTER_DEFAULT;
     private int copyProgress = 0;
@@ -116,38 +122,41 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
         ItemStack result = com.kingodogo.buildscape.platform.Services.PLATFORM.removeItem(items, slot, amount);
         if (!result.isEmpty()) {
             setChanged();
-            if (slot == SLOT_COLOR_PICKER) {
-                if (this.getItem(SLOT_COLOR_PICKER).isEmpty()) {
-                    resetResultOffsets();
-                }
-                updateColorPickerResults();
-            } else if (slot >= SLOT_GRADIENT_INPUT_START && slot <= SLOT_GRADIENT_INPUT_END) {
-                resetResultOffsets();
-                updateGradientResults();
-            }
+            refreshResultsFor(slot);
         }
         return result;
     }
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
+        if (slot >= 0 && slot < solvedInputTypes.length) solvedInputTypes[slot] = Items.AIR;
         return com.kingodogo.buildscape.platform.Services.PLATFORM.takeItem(items, slot);
     }
     @Override
     public void setItem(int slot, ItemStack stack) {
-        ItemStack oldStack = items.get(slot);
         items.set(slot, stack);
         if (stack.getCount() > getMaxStackSize()) stack.setCount(getMaxStackSize());
         setChanged();
+        refreshResultsFor(slot);
+    }
 
-        if (slot == SLOT_COLOR_PICKER) {
-            if (oldStack.getItem() != stack.getItem()) {
-                resetResultOffsets(0);
-            }
+    private void refreshResultsFor(int slot) {
+        boolean picker = slot == SLOT_COLOR_PICKER;
+        if (!picker && (slot < SLOT_GRADIENT_INPUT_START || slot > SLOT_GRADIENT_INPUT_END)) return;
+        // Compared with the tracked type, not the old stack: menus empty that stack in place before setting.
+        Item type = items.get(slot).getItem();
+        if (type == solvedInputTypes[slot]) return;
+        solvedInputTypes[slot] = type;
+        if (picker) {
+            resetResultOffsets(0);
             updateColorPickerResults();
-        } else if (slot >= SLOT_GRADIENT_INPUT_START && slot <= SLOT_GRADIENT_INPUT_END) {
+        } else {
             resetResultOffsets(1);
             updateGradientResults();
         }
+    }
+
+    private void trackInputTypes() {
+        for (int slot = 0; slot < TOTAL_SLOTS; slot++) solvedInputTypes[slot] = items.get(slot).getItem();
     }
     private long lastColorSolveTick = Long.MIN_VALUE;
     private long lastGradientSolveTick = Long.MIN_VALUE;
@@ -242,14 +251,9 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
         }
     }
     public boolean hasSolvedItems() {
-        if (activeTab == 0) {
-            return !this.getItem(SLOT_COLOR_PICKER).isEmpty();
-        } else {
-            for (int i = SLOT_GRADIENT_START; i <= SLOT_GRADIENT_END; i++) {
-                if (!this.getItem(i).isEmpty()) return true;
-            }
-            return false;
-        }
+        if (activeTab == 0 && this.getItem(SLOT_COLOR_PICKER).isEmpty()) return false;
+        // An empty solve must not count, or copying it would wipe the pouch's filters.
+        return getSolvedItems().stream().anyMatch(stack -> !stack.isEmpty());
     }
     public boolean writeSolvedToPouch(ItemStack pouch) {
         List<ItemStack> solved = getSolvedItems();
@@ -345,6 +349,7 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     @Override
     public void clearContent() {
         items.clear();
+        trackInputTypes();
         setChanged();
     }
     public int getActiveTab() {
@@ -451,6 +456,9 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
         }
         this.filterMask = mask;
         setResultOffsets(tab, offsets);
+        // A solve deferred to the next tick must not overwrite the results the client just sent.
+        if (tab == 0) pendingColorSolve = false;
+        else pendingGradientSolve = false;
         int firstSlot = tab == 0 ? SLOT_PRESETS_START : SLOT_GRADIENT_START;
         for (int i = 0; i < 9; i++) {
             ItemStack stack = results.get(i);
@@ -489,6 +497,7 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     @Override
     public void readData(IBlockEntityReadData input) {
         loadItems(input, items);
+        trackInputTypes();
         SavedSettings saved = SavedSettings.read(input);
         activeTab = saved.activeTab();
         filterMask = saved.filterMask();

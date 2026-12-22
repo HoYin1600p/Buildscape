@@ -14,10 +14,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.WeightedPressurePlateBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 
@@ -161,7 +166,7 @@ public final class CopperOxidationHandler {
         for (String family : java.util.List.of("chiseled_copper", "copper_block", "copper_block_stairs",
                 "copper_block_slab", "copper_block_wall", "copper_block_vertical_slab", "cut_copper",
                 "cut_copper_stairs", "cut_copper_slab", "cut_copper_wall", "cut_copper_vertical_slab",
-                "copper_bulb", "copper_grate")) {
+                "copper_bulb", "copper_grate", "copper_block_vertical_stairs", "cut_copper_vertical_stairs")) {
             registerManualChain("bit_" + family, "bit_exposed_" + family, "bit_weathered_" + family,
                     "bit_oxidized_" + family);
         }
@@ -367,12 +372,38 @@ public final class CopperOxidationHandler {
             level.setBlock(upperPos, upperState, 3);
         } else {
             BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
+            if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                BlockPos partner = pos.relative(ChestBlock.getConnectedDirection(state));
+                if (!level.isLoaded(partner)) return;
+                BlockState partnerState = level.getBlockState(partner);
+                if (partnerState.getBlock() == state.getBlock()
+                        && partnerState.getValue(ChestBlock.TYPE) == state.getValue(ChestBlock.TYPE).getOpposite()
+                        && partnerState.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING)) {
+                    // Swap both halves before any shape update, or each one reverts to a single chest.
+                    level.setBlock(pos, nextState, 2 | 16);
+                    level.setBlock(partner, copyStateProperties(partnerState, targetBlock.defaultBlockState()), 2 | 16);
+                    level.updateNeighborsAt(pos, targetBlock);
+                    level.updateNeighborsAt(partner, targetBlock);
+                    level.updateNeighbourForOutputSignal(pos, targetBlock);
+                    level.updateNeighbourForOutputSignal(partner, targetBlock);
+                    return;
+                }
+                nextState = nextState.setValue(ChestBlock.TYPE, ChestType.SINGLE);
+            }
             level.setBlock(pos, nextState, 3);
-            // A rod changed within its 8-tick strike pulse keeps POWERED; the new block needs its own unpower tick.
-            if (targetBlock instanceof LightningRodBlock && nextState.getValue(LightningRodBlock.POWERED) && level.isLoaded(pos)) {
-                level.scheduleTick(pos, targetBlock, 8);
+            // A block changed while powered keeps its power state; the new block needs its own release tick.
+            int releaseDelay = releaseDelay(targetBlock, nextState);
+            if (releaseDelay > 0 && level.isLoaded(pos)) {
+                level.scheduleTick(pos, targetBlock, releaseDelay);
             }
         }
+    }
+
+    private static int releaseDelay(Block block, BlockState state) {
+        if (block instanceof LightningRodBlock) return state.getValue(LightningRodBlock.POWERED) ? 8 : 0;
+        if (block instanceof ButtonBlock) return state.getValue(BlockStateProperties.POWERED) ? 20 : 0;
+        if (block instanceof WeightedPressurePlateBlock) return state.getValue(BlockStateProperties.POWER) > 0 ? 10 : 0;
+        return 0;
     }
 
 

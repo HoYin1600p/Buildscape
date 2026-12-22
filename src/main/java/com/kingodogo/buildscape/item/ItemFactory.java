@@ -152,7 +152,7 @@ public final class ItemFactory {
     }
     public static Rarity resolveRarity(String rarity) {
         if (rarity == null) return Rarity.COMMON;
-        return switch (rarity.toUpperCase()) {
+        return switch (rarity.toUpperCase(java.util.Locale.ROOT)) {
             case "UNCOMMON" -> Rarity.UNCOMMON;
             case "RARE" -> Rarity.RARE;
             case "EPIC" -> Rarity.EPIC;

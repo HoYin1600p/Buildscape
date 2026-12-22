@@ -1743,7 +1743,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item createMusicDiscItem(String id, Item.Properties properties) {
-        String songName = id.replace("music_disc_", "");
         int analog = switch (id) {
             case "music_disc_celebration" -> 13;
             case "music_disc_snowfall" -> 14;
@@ -1755,7 +1754,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             default -> 135;
         };
         return new net.minecraft.world.item.RecordItem(analog,
-                BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("buildscape", id)),
+                com.kingodogo.buildscape.sound.ModSounds.getDiscSound(id),
                 properties.stacksTo(1), lengthSeconds);
     }
 
@@ -2096,8 +2095,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
         CompoundTag normalized = tag;
         if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count")) {
+            int count = tag.getByte("Count") & 255;
+            if (count <= 0) return ItemStack.EMPTY;
             normalized = tag.copy();
-            normalized.putInt("count", Math.max(1, tag.getByte("Count") & 255));
+            normalized.putInt("count", count);
         }
         return ItemStack.parseOptional(access, normalized);
     }

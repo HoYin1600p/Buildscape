@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.mixin;
 
 import com.kingodogo.buildscape.block.ExperienceFluidBlock;
 import com.kingodogo.buildscape.fluid.ModFluids;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Level.class)
+@Mixin(ClientLevel.class)
 public abstract class LevelParticleMixin {
 
     @Dynamic("minecraft1211 particle overload with a single alwaysRender flag")

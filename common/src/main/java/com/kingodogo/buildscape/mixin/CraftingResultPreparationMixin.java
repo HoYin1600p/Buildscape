@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.mixin.fabric;
+package com.kingodogo.buildscape.mixin;
 
 import com.kingodogo.buildscape.event.ModCommonEvents;
 import net.minecraft.world.entity.player.Player;

@@ -8,7 +8,8 @@
           "type": "minecraft:item",
           "name": "minecraft:mud_bricks"
         }
-      ]
+      ],
+      "conditions": [{"condition": "minecraft:survives_explosion"}]
     }
   ]
 }

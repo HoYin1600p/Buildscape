@@ -682,7 +682,7 @@ public final class RecipeFactory {
                 boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
-                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                    if (raw == null || raw.isBlank() || "{}".equals(raw) || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
                         ings.set(i, Ingredient.EMPTY);
                     } else {
                         Ingredient ing = parseIngredient(raw);

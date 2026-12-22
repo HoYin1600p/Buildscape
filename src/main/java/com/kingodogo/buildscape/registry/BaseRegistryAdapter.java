@@ -275,7 +275,10 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
         if (Services.PLATFORM.getCushionEntityType() != null) {
             modEntities.put("cushion", Services.PLATFORM.getCushionEntityType());
         }
-        modEntities.put("poplar_boat", Services.PLATFORM.getPoplarBoatEntityType());
+        // Building an entity type without registering it breaks the registry, so the getter stays uncalled.
+        if (!ContentRemovalPolicy.removes(Services.BLOCK_FACTORY.versionCluster(), "poplar_boat")) {
+            modEntities.put("poplar_boat", Services.PLATFORM.getPoplarBoatEntityType());
+        }
         modEntities.put("wandering_homemaker", Services.PLATFORM.getWanderingHomemakerEntityType());
         modEntities.put("festive_wandering_homemaker", Services.PLATFORM.getFestiveWanderingHomemakerEntityType());
         for (Map.Entry<String, RegistrySupplier<?>> entry : entities.entrySet()) {

@@ -1,6 +1,9 @@
 {
   "values": [
     "buildscape:packed_icicle_block",
-    "buildscape:snow_bricks"
+    {
+      "id": "buildscape:snow_bricks",
+      "required": false
+    }
   ]
 }

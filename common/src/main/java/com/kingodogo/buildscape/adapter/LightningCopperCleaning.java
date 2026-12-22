@@ -21,7 +21,7 @@ import java.util.Set;
 public final class LightningCopperCleaning {
     private static final Set<String> FAMILIES = Set.of("copper_mesh", "copper_bolts", "cut_copper_vertical_slab",
             "copper_button", "copper_pressure_plate", "large_copper_chain",
-            "slit_copper", "slit_copper_stairs", "slit_copper_slab", "slit_copper_vertical_slab");
+            "slit_copper", "slit_copper_stairs", "slit_copper_slab", "slit_copper_vertical_slab", "slit_copper_vertical_stairs");
     private static final String[] STAGES = {"", "exposed_", "weathered_", "oxidized_"};
 
     private LightningCopperCleaning() {}

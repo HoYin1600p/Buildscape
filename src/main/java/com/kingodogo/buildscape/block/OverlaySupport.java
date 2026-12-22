@@ -392,6 +392,10 @@ public final class OverlaySupport {
             }
         }
         if (!level.isClientSide()) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                    && !com.kingodogo.buildscape.platform.Services.PLATFORM.canPlayerBreakBlock(sp, abovePos)) {
+                return false;
+            }
             level.destroyBlock(abovePos, !player.getAbilities().instabuild, player);
         }
         return true;

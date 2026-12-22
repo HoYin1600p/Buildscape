@@ -266,7 +266,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 }
             }
             if (!idUsedByRemaining && pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()) {
-                manager.removePillar(pillarIdToPreserve);
+                manager.removePillarRecordOnly(pillarIdToPreserve);
             }
             manager.removePillarPositionOnly(level, pos);
         } else {

@@ -204,6 +204,10 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             return false;
         }
         if (!level.isClientSide()) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                    && !Services.PLATFORM.canPlayerBreakBlock(sp, pos)) {
+                return false;
+            }
             for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
                 popResource(level, pos, drop);
             }

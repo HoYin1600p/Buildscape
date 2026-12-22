@@ -781,7 +781,7 @@ public class PillarIdManager {
         snapshot.putAll(pillarData);
         final String json = GSON.toJson(snapshot);
         refreshSyncSnapshot();
-        if (dirty && getCurrentServer() != null) {
+        if (getCurrentServer() != null) {
             try {
                 com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
             } catch (Exception e) {
@@ -1007,6 +1007,22 @@ public class PillarIdManager {
             requestSave();
         }
         return changed;
+    }
+
+    /** Removes a pillar record without invoking PillarResetHandler on connected blocks. */
+    public void removePillarRecordOnly(String pillarId) {
+        if (pillarId == null || pillarId.isEmpty()) {
+            return;
+        }
+        PillarData data = pillarData.remove(pillarId);
+        if (data == null) {
+            return;
+        }
+        positionIndex.values().removeIf(pillarId::equals);
+        if (pillarData.isEmpty()) {
+            allowEmptySave = true;
+        }
+        requestSave();
     }
 
     public void updateDisplayedItem(String pillarId, String itemResourceId) {
@@ -2033,54 +2049,6 @@ public class PillarIdManager {
             gen = saveGeneration.incrementAndGet();
         }
         return writeSnapshotToFile(file, tempFileName, json, gen);
-    }
-
-    @SuppressWarnings("unused")
-    private synchronized boolean unusedOldSaveToFilePlaceholder(File file, String tempFileName) {
-        try {
-            File parentDir = file.getParentFile();
-            if (parentDir != null && !parentDir.exists()) {
-                parentDir.mkdirs();
-            }
-
-            File tempFile = new File(file.getParentFile(), tempFileName + ".tmp");
-
-            try (
-                    FileOutputStream fos = new FileOutputStream(tempFile);
-                    OutputStreamWriter osw = new OutputStreamWriter(
-                            fos,
-                            StandardCharsets.UTF_8
-                    );
-                    BufferedWriter writer = new BufferedWriter(osw)
-            ) {
-                Map<String, PillarData> persisted = new HashMap<>(removedFrames);
-                persisted.putAll(pillarData);
-                GSON.toJson(persisted, writer);
-                writer.flush();
-                osw.flush();
-                fos.flush();
-
-                try {
-                    FileChannel channel = fos.getChannel();
-                    channel.force(true);
-                } catch (Exception forceEx) {
-                    com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during saveToFile", forceEx);
-                }
-            }
-
-            try {
-                Files.move(tempFile.toPath(), file.toPath(),
-                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                // The reference falls back to a regular move on filesystems without atomic moves.
-                Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            return true;
-        } catch (Exception e) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error(
-                    "BuildScape: Error saving pillar data to " + file.getAbsolutePath(), e);
-            return false;
-        }
     }
 
     public void forceReload() {

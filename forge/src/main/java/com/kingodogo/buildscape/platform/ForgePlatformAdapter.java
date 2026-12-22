@@ -89,9 +89,9 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
             default -> 15;
         };
         int lengthTicks = switch (id) {
-            case "music_disc_celebration" -> 90 * 20;
-            case "music_disc_snowfall" -> 180 * 20;
-            default -> 135 * 20;
+            case "music_disc_celebration" -> 184 * 20;
+            case "music_disc_snowfall" -> 156 * 20;
+            default -> 42 * 20;
         };
         net.minecraft.resources.ResourceLocation soundId = new net.minecraft.resources.ResourceLocation("buildscape", id);
         return new net.minecraft.world.item.RecordItem(analog,

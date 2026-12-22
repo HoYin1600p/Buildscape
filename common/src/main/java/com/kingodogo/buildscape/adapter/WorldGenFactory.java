@@ -184,7 +184,7 @@ public final class WorldGenFactory {
         private final IntProvider maxRootWidth, maxRootLength, trunkOffsetY;
         private final float randomSkewChance;
         public MangroveRootDecorator(IntProvider maxRootWidth, IntProvider maxRootLength, float chance) {
-            this(maxRootWidth, maxRootLength, chance, ConstantInt.of(0));
+            this(maxRootWidth, maxRootLength, chance, net.minecraft.util.valueproviders.UniformInt.of(2, 4));
         }
         public MangroveRootDecorator(IntProvider maxRootWidth, IntProvider maxRootLength, float chance, IntProvider trunkOffsetY) {
             this.maxRootWidth = maxRootWidth; this.maxRootLength = maxRootLength;

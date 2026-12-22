@@ -17,7 +17,6 @@
     "BlockPlacementMixin",
     "DoublePlantPlacementMixin",
     "CraftingMixin",
-    "CraftingResultPreparationMixin",
     "ItemUseFinishMixin",
     "PlayerDimensionMixin",
     "PlayerSpawnMixin",

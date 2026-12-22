@@ -53,9 +53,10 @@ public class MixinFactory implements IMixinFactory {
             if (!copy.contains("front_text") && (copy.contains("Text1") || copy.contains("Text2")
                     || copy.contains("Text3") || copy.contains("Text4")
                     || copy.contains("Color") || copy.contains("GlowingText"))) {
+                // Start at 1.19.2 (3120): fixers from 1.18.2 up to there would strip the FilteredText lines.
                 copy = (net.minecraft.nbt.CompoundTag) net.minecraft.util.datafix.DataFixers.getDataFixer().update(
                         net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
-                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, copy), 2975,
+                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, copy), 3120,
                         net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
             }
         } else if ("buildscape:decorated_pot_block_entity".equals(id)

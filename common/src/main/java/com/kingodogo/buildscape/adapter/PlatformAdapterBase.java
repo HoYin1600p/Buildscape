@@ -2800,13 +2800,23 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && level.dimensionType().ultraWarm();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return Fluids.WATER.getSource(false);
+    }
+
+    @Override
     public void registerCommonLifecycleInteractions() {
         registerFlowerPotPlants();
         registerCompostables();
         registerCauldronInteractions();
     }
 
-    private void registerFlowerPotPlants() {
+    protected void registerFlowerPotPlants() {
         registerPot("red_bush", "potted_red_bush");
         registerPot("frost_rose", "potted_frost_rose");
         registerPot("red_monets", "potted_red_monets");
@@ -3370,7 +3380,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
         }
 
-        private final java.util.Map<java.util.UUID, Integer> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Long> syncedMapViewers = new java.util.HashMap<>();
 
         @Override
         public void remove(RemovalReason reason) {
@@ -3398,25 +3408,34 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             for (var decoration : savedData.getDecorations()) {
                 decorations.add(decoration);
             }
-            int stateHash = java.util.Arrays.hashCode(savedData.colors);
-            stateHash = 31 * stateHash + decorations.hashCode();
-            stateHash = 31 * stateHash + java.util.Objects.hashCode(mapId);
-            stateHash = 31 * stateHash + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            // High half: what needs a color patch. Low half: decorations and metadata.
+            int colorHash = 31 * java.util.Arrays.hashCode(savedData.colors) + java.util.Objects.hashCode(mapId);
+            int metadataHash = 31 * decorations.hashCode() + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            long stateKey = ((long) colorHash << 32) | (metadataHash & 0xFFFFFFFFL);
             java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
-            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket fullPacket = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket decorationPacket = null;
             for (ServerPlayer player : serverLevel.players()) {
                 if (player.isRemoved() || this.distanceToSqr(player) > 160.0D * 160.0D) continue;
                 java.util.UUID playerId = player.getUUID();
                 nearbyIds.add(playerId);
-                if (!Integer.valueOf(stateHash).equals(this.syncedMapViewers.get(playerId))) {
-                    if (packet == null) {
-                        packet = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                Long previous = this.syncedMapViewers.get(playerId);
+                if (previous != null && previous == stateKey) continue;
+                if (previous != null && (int) (previous >>> 32) == colorHash) {
+                    if (decorationPacket == null) {
+                        decorationPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                mapId, savedData.scale, savedData.locked, decorations, null);
+                    }
+                    player.connection.send(decorationPacket);
+                } else {
+                    if (fullPacket == null) {
+                        fullPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
                                 mapId, savedData.scale, savedData.locked, decorations,
                                 new MapItemSavedData.MapPatch(0, 0, 128, 128, savedData.colors.clone()));
                     }
-                    player.connection.send(packet);
-                    this.syncedMapViewers.put(playerId, stateHash);
+                    player.connection.send(fullPacket);
                 }
+                this.syncedMapViewers.put(playerId, stateKey);
             }
             this.syncedMapViewers.keySet().retainAll(nearbyIds);
         }

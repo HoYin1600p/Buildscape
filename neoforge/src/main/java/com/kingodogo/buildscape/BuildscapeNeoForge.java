@@ -60,9 +60,12 @@ public class BuildscapeNeoForge {
                     reader.readBytes(bytes);
                     return new com.kingodogo.buildscape.adapter.PacketFactory.RawPayload(loc, bytes);
                 }, (payload, context) -> {
+                    boolean isServerbound = context.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND;
+                    boolean expectServerbound = desc.direction() == com.kingodogo.buildscape.network.PacketDirection.CLIENT_TO_SERVER;
+                    if (isServerbound != expectServerbound) return;
                     net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload.data()));
                     context.workHandler().submitAsync(() -> {
-                        if (desc.direction() == com.kingodogo.buildscape.network.PacketDirection.CLIENT_TO_SERVER) {
+                        if (expectServerbound) {
                             context.player().ifPresent(p -> {
                                 if (p instanceof net.minecraft.server.level.ServerPlayer sp) {
                                     com.kingodogo.buildscape.platform.Services.PACKET_FACTORY.handleServerbound(desc.id(), buf, sp);

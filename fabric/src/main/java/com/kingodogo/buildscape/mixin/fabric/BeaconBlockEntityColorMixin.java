@@ -38,4 +38,10 @@ public abstract class BeaconBlockEntityColorMixin {
         }
         return dye.getTextureDiffuseColors();
     }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "tick", at = @At("RETURN"))
+    private static void buildscape$clearScanContext(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        buildscape$scanLevel.remove();
+        buildscape$scanPos.remove();
+    }
 }

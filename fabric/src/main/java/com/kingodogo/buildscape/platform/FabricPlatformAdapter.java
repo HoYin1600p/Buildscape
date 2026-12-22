@@ -29,7 +29,7 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
         net.minecraft.world.item.ItemStack tool = new net.minecraft.world.item.ItemStack(tier.getHarvestToolItem());
         net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(
                 net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(hammer), tool);
-        net.minecraft.world.level.block.Block.dropResources(oldState, level, pos, level.getBlockEntity(pos), player, tool);
+        oldState.spawnAfterBreak(level, pos, tool, true);
     }
 
     @Override public boolean canPlayerBreakBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
@@ -73,7 +73,7 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
     }
 
     @Override public String getModVersion() { return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("buildscape").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(""); }
-    @Override public String getPlatformName() { return "Fabric 1.20.1"; }
+    @Override public String getPlatformName() { return "Fabric 1.20.4"; }
     @Override public boolean isModLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
     @Override public boolean isClient() { return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT; }
     @Override public java.nio.file.Path getGameDir() { return FabricLoader.getInstance().getGameDir(); }

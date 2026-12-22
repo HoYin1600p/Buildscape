@@ -26,14 +26,7 @@ public final class ForgeClientAccess {
     private ForgeClientAccess() {}
 
     public static NativeImage spriteImage(SpriteContents contents) {
-        for (String name : new String[]{"originalImage", "f_244326_"}) {
-            try {
-                var f = SpriteContents.class.getDeclaredField(name);
-                f.setAccessible(true);
-                return (NativeImage) f.get(contents);
-            } catch (Throwable ignored) {}
-        }
-        throw new IllegalStateException("Cannot access SpriteContents.originalImage");
+        return contents.getOriginalImage();
     }
 
     @SubscribeEvent

@@ -1704,9 +1704,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public Item createMusicDiscItem(String id, Item.Properties properties) {
         String songName = id.replace("music_disc_", "");
-        return new net.minecraft.world.item.RecordItem(15,
-                BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("buildscape", songName)),
-                properties.stacksTo(1), 2400);
+        int analog = switch (id) {
+            case "music_disc_celebration" -> 13;
+            case "music_disc_snowfall" -> 14;
+            default -> 15;
+        };
+        int lengthSeconds = switch (id) {
+            case "music_disc_celebration" -> 90;
+            case "music_disc_snowfall" -> 180;
+            default -> 135;
+        };
+        return new net.minecraft.world.item.RecordItem(analog,
+                BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("buildscape", id)),
+                properties.stacksTo(1), lengthSeconds);
     }
 
     @Override

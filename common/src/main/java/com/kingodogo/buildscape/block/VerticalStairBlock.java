@@ -62,6 +62,10 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
         return (name.contains("Glass") || name.contains("Transparent")) && this.baseBlock != Blocks.TINTED_GLASS;
     }
 
+    private boolean isTintedGlassLike() {
+        return this.baseBlock == Blocks.TINTED_GLASS;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, WATERLOGGED);
@@ -136,6 +140,16 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     @Override
     public boolean useShapeForLightOcclusion(BlockState state) {
         return !this.isGlassLike() && super.useShapeForLightOcclusion(state);
+    }
+
+    @Override
+    protected int getLightDampening(BlockState state) {
+        return this.isTintedGlassLike() ? 15 : super.getLightDampening(state);
+    }
+
+    @Override
+    protected boolean propagatesSkylightDown(BlockState state) {
+        return !this.isTintedGlassLike() && super.propagatesSkylightDown(state);
     }
 
     @Override

@@ -350,6 +350,7 @@ public class ClientEvents {
             PillarMarkerManager.get().clearAll();
             com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.clear();
             com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+            com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.event.ItemFrameParticleHandler.clearCaches();
             MuffBlockManager.clear();
             AuroraSkyManager.clear();

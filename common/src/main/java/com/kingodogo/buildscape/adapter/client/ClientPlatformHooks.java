@@ -185,16 +185,7 @@ public final class ClientPlatformHooks {
     }
 
     public static void setEditBoxFilter(net.minecraft.client.gui.components.EditBox editBox, java.util.function.Predicate<String> filter) {
-        editBox.setResponder(value -> {
-            if (!filter.test(value)) {
-                StringBuilder accepted = new StringBuilder(value.length());
-                for (int i = 0; i < value.length(); i++) {
-                    String candidate = accepted.toString() + value.charAt(i);
-                    if (filter.test(candidate)) accepted.append(value.charAt(i));
-                }
-                if (!accepted.toString().equals(value)) editBox.setValue(accepted.toString());
-            }
-        });
+        ((FilteredEditBox) editBox).buildscape$setFilter(filter);
     }
 
     public static void enableScissor(Object graphics, int x, int y, int width, int height) {

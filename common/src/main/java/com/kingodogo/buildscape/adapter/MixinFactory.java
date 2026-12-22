@@ -15,8 +15,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.StonecutterMenu;
 import net.minecraft.world.item.CreativeModeTab;
@@ -39,6 +41,52 @@ import java.util.List;
 import java.util.Set;
 
 public class MixinFactory implements IMixinFactory {
+
+    @Override
+    public boolean loadRemovedBlockEntity(BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag tag,
+            Object lookup, java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> result) {
+        if (!(lookup instanceof net.minecraft.core.HolderLookup.Provider provider)) return false;
+        String id = tag.getString("id");
+        net.minecraft.nbt.CompoundTag copy;
+        if (("buildscape:bamboo_sign_block_entity".equals(id) || "buildscape:mangrove_sign_block_entity".equals(id))
+                && (state.is(net.minecraft.world.level.block.Blocks.BAMBOO_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.BAMBOO_WALL_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_WALL_SIGN))) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:sign");
+            if (!copy.contains("front_text") && (copy.contains("Text1") || copy.contains("Text2")
+                    || copy.contains("Text3") || copy.contains("Text4")
+                    || copy.contains("Color") || copy.contains("GlowingText"))) {
+                // Start at 1.19.2 (3120): fixers from 1.18.2 up to there would strip the FilteredText lines.
+                copy = upgradeSavedData(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY, copy, 3120);
+            }
+        } else if ("buildscape:decorated_pot_block_entity".equals(id)
+                // Only pots whose block was replaced by the vanilla one change their block entity type.
+                && state.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:decorated_pot");
+            if (copy.contains("StoredItem", 10) && !copy.contains("item", 10)) {
+                net.minecraft.nbt.CompoundTag stored = copy.getCompound("StoredItem");
+                if (stored.contains("Count")) {
+                    stored = upgradeSavedData(net.minecraft.util.datafix.fixes.References.ITEM_STACK, stored, 2975);
+                }
+                copy.put("item", stored);
+                copy.remove("StoredItem");
+            }
+        } else {
+            return false;
+        }
+        result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state, copy, provider));
+        return true;
+    }
+
+    private static net.minecraft.nbt.CompoundTag upgradeSavedData(com.mojang.datafixers.DSL.TypeReference type,
+            net.minecraft.nbt.CompoundTag tag, int fromVersion) {
+        return (net.minecraft.nbt.CompoundTag) net.minecraft.util.datafix.DataFixers.getDataFixer().update(type,
+                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, tag), fromVersion,
+                net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+    }
 
     private static final Set<String> OBSOLETE_118_MIXINS = Set.of(
             "com.kingodogo.buildscape.mixin.BuildscapeBlockModelMixin",
@@ -87,6 +135,18 @@ public class MixinFactory implements IMixinFactory {
 
     @Override
     public void handleStonecutterCutAll(StonecutterMenu menu, Player player) {
+        handleStonecutterCutAll(menu, player, ClickType.PICKUP, 0);
+    }
+
+    /** Cuts the input into the destination chosen by the click on the result slot. */
+    public void handleStonecutterCutAll(StonecutterMenu menu, Player player, ClickType clickType, int button) {
+        boolean swap = clickType == ClickType.SWAP;
+        boolean throwing = clickType == ClickType.THROW;
+        if (swap && !(button >= 0 && button < 9 || button == Inventory.SLOT_OFFHAND)) return;
+        if (throwing && !menu.getCarried().isEmpty()) return;
+        // As in vanilla, Q throws a single craft while Ctrl+Q throws everything.
+        boolean singleCraft = throwing && button == 0;
+
         ItemStack inputStack = menu.getSlot(0).getItem();
         if (inputStack.isEmpty()) return;
 
@@ -111,7 +171,7 @@ public class MixinFactory implements IMixinFactory {
         List<Integer> playerInvSlots = new ArrayList<>();
 
         // Main inventory only; armour and offhand slots are never consumed.
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
+        for (int i = 0; !singleCraft && i < player.getInventory().items.size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && Services.PLATFORM.isSameItemSameComponents(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();
@@ -122,7 +182,8 @@ public class MixinFactory implements IMixinFactory {
         if (totalInputCount <= 0) return;
 
         int outputMultiplier = resultPrototype.getCount();
-        int toConsume = totalInputCount;
+        int requested = singleCraft ? 1 : totalInputCount;
+        int toConsume = requested;
 
         int fromInput = Math.min(toConsume, inputStack.getCount());
         inputStack.shrink(fromInput);
@@ -138,24 +199,44 @@ public class MixinFactory implements IMixinFactory {
             toConsume -= fromInv;
         }
 
-        int totalConsumed = totalInputCount - toConsume;
+        int totalConsumed = requested - toConsume;
         int totalOutput = totalConsumed * outputMultiplier;
         int maxStackSize = resultPrototype.getMaxStackSize();
         int remainingOutput = totalOutput;
+        if (swap) remainingOutput -= fillSwapSlot(player, button, resultPrototype, remainingOutput);
 
         while (remainingOutput > 0) {
             int toGive = Math.min(remainingOutput, maxStackSize);
             ItemStack outputStack = resultPrototype.copy();
             outputStack.setCount(toGive);
-            if (!player.getInventory().add(outputStack)) {
+            if (throwing) {
+                player.drop(outputStack, true);
+            } else if (!player.getInventory().add(outputStack)) {
                 player.drop(outputStack, false);
             }
             remainingOutput -= toGive;
         }
 
         player.awardRecipes(Collections.singleton(recipeHolder));
-        ((StonecutterSelectionAccessor) menu).buildscape$setupRecipeList(menu.container, menu.getSlot(0).getItem());
+        // A single craft can leave input behind; keep the selected recipe in that case.
+        if (menu.getSlot(0).getItem().isEmpty()) {
+            ((StonecutterSelectionAccessor) menu).buildscape$setupRecipeList(menu.container, menu.getSlot(0).getItem());
+        }
         menu.broadcastChanges();
+    }
+
+    /** Fills the swapped hotbar or offhand slot if it is empty or holds the same item. */
+    private static int fillSwapSlot(Player player, int slot, ItemStack result, int available) {
+        ItemStack target = player.getInventory().getItem(slot);
+        if (!target.isEmpty() && !ItemStack.isSameItemSameComponents(target, result)) return 0;
+        int added = Math.min(available, result.getMaxStackSize() - target.getCount());
+        if (added <= 0) return 0;
+        ItemStack filled = result.copy();
+        filled.setCount(target.getCount() + added);
+        player.getInventory().setItem(slot, filled);
+        // The offhand is not a stonecutter menu slot, so the open menu never syncs it.
+        if (slot == Inventory.SLOT_OFFHAND) player.inventoryMenu.broadcastChanges();
+        return added;
     }
 
     @Override

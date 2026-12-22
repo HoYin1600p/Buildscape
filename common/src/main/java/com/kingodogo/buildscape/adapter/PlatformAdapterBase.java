@@ -2817,13 +2817,23 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && level.dimensionType().ultraWarm();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return Fluids.WATER.getSource(false);
+    }
+
+    @Override
     public void registerCommonLifecycleInteractions() {
         registerFlowerPotPlants();
         registerCompostables();
         registerCauldronInteractions();
     }
 
-    private void registerFlowerPotPlants() {
+    protected void registerFlowerPotPlants() {
         registerPot("red_bush", "potted_red_bush");
         registerPot("frost_rose", "potted_frost_rose");
         registerPot("red_monets", "potted_red_monets");
@@ -3401,11 +3411,13 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
         }
 
-        private final java.util.Map<java.util.UUID, Integer> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Long> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Object> syncedMapIds = new java.util.HashMap<>();
 
         @Override
         public void remove(RemovalReason reason) {
             this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
             super.remove(reason);
         }
 
@@ -3417,39 +3429,53 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             ItemStack stack = this.getItem();
             if (!stack.is(Items.FILLED_MAP)) {
                 this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
                 return;
             }
             net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
             MapItemSavedData savedData = MapItem.getSavedData(stack, serverLevel);
             if (mapId == null || savedData == null) {
                 this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
                 return;
             }
             java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
             for (var decoration : savedData.getDecorations()) {
                 decorations.add(decoration);
             }
-            int stateHash = java.util.Arrays.hashCode(savedData.colors);
-            stateHash = 31 * stateHash + decorations.hashCode();
-            stateHash = 31 * stateHash + java.util.Objects.hashCode(mapId);
-            stateHash = 31 * stateHash + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            // High half: what needs a color patch. Low half: decorations and metadata.
+            int colorHash = java.util.Arrays.hashCode(savedData.colors);
+            int metadataHash = 31 * decorations.hashCode() + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            long stateKey = ((long) colorHash << 32) | (metadataHash & 0xFFFFFFFFL);
             java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
-            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket fullPacket = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket decorationPacket = null;
             for (ServerPlayer player : serverLevel.players()) {
                 if (player.isRemoved() || this.distanceToSqr(player) > 160.0D * 160.0D) continue;
                 java.util.UUID playerId = player.getUUID();
                 nearbyIds.add(playerId);
-                if (!Integer.valueOf(stateHash).equals(this.syncedMapViewers.get(playerId))) {
-                    if (packet == null) {
-                        packet = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                boolean sameMap = java.util.Objects.equals(this.syncedMapIds.get(playerId), mapId);
+                Long previous = sameMap ? this.syncedMapViewers.get(playerId) : null;
+                if (previous != null && previous == stateKey) continue;
+                if (previous != null && (int) (previous >>> 32) == colorHash) {
+                    if (decorationPacket == null) {
+                        decorationPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                mapId, savedData.scale, savedData.locked, decorations, null);
+                    }
+                    player.connection.send(decorationPacket);
+                } else {
+                    if (fullPacket == null) {
+                        fullPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
                                 mapId, savedData.scale, savedData.locked, decorations,
                                 new MapItemSavedData.MapPatch(0, 0, 128, 128, savedData.colors.clone()));
                     }
-                    player.connection.send(packet);
-                    this.syncedMapViewers.put(playerId, stateHash);
+                    player.connection.send(fullPacket);
                 }
+                this.syncedMapViewers.put(playerId, stateKey);
+                this.syncedMapIds.put(playerId, mapId);
             }
             this.syncedMapViewers.keySet().retainAll(nearbyIds);
+            this.syncedMapIds.keySet().retainAll(nearbyIds);
         }
 
         private void removeFramedMap(ItemStack stack) {

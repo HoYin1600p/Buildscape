@@ -11,7 +11,7 @@ description = '''Welcome to Buildscape the ultimate expansion for builders, arch
 [[dependencies.buildscape]]
     modId="neoforge"
     type="required"
-    versionRange="[20.6,)"
+    versionRange="[20.6.77-beta,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.buildscape]]

@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:green_flaming_steel_block"
+          "name": "buildscape:green_flaming_steel_block_stairs"
         }
       ],
       "conditions": [

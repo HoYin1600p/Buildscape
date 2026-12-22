@@ -839,7 +839,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
-        if (!state.getValue(WATERLOGGED) && !state.getValue(LAVA_LOGGED) && fluidState.getType() == Fluids.WATER) {
+        if (!state.getValue(WATERLOGGED) && !state.getValue(LAVA_LOGGED) && fluidState.isSource() && fluidState.getType() == Fluids.WATER) {
             if (!level.isClientSide()) {
                 BlockState newState = state.setValue(WATERLOGGED, true);
                 level.setBlock(pos, newState, 3);

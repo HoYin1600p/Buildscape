@@ -39,7 +39,13 @@ public final class BuildscapeBlockStateCacheCoordinator {
             return false;
         }
 
-        PENDING_STATES.add(state);
+        // Forge starts up concurrently, so finish() may have drained the list since the check above.
+        synchronized (BuildscapeBlockStateCacheCoordinator.class) {
+            if (!collecting) {
+                return false;
+            }
+            PENDING_STATES.add(state);
+        }
         return true;
     }
 

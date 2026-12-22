@@ -73,6 +73,7 @@ public class BuildersWorkbenchScreen {
     private int lastInputSignature = Integer.MIN_VALUE;
     private int lastSentSignature = Integer.MIN_VALUE;
     private int initialDataSyncTicks;
+    private net.minecraft.core.BlockPos targetedPos;
 
     public BuildersWorkbenchScreen(BuildersWorkbenchMenu menu, Inventory inventory, Component title) {
         this.menu = menu;
@@ -107,6 +108,11 @@ public class BuildersWorkbenchScreen {
         this.topPos = topPos;
         this.width = screenWidth;
         this.height = screenHeight;
+        // Captured once on open: the crosshair can drift off the workbench while the screen is up.
+        if (targetedPos == null
+                && Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) {
+            targetedPos = hit.getBlockPos();
+        }
         this.activeTab = menu.getActiveTab();
         this.filterMask = menu.getFilterMask();
         for (int tab = 0; tab < resultOffsetsByTab.length; tab++) {
@@ -198,9 +204,7 @@ public class BuildersWorkbenchScreen {
     /** The client menu has no block entity (the 26.x menu factory carries no position), so fall back to the targeted block. */
     private net.minecraft.core.BlockPos workbenchPos() {
         BuildersWorkbenchBlockEntity be = menu.getBlockEntity();
-        if (be != null) return be.getBlockPos();
-        if (Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) return hit.getBlockPos();
-        return null;
+        return be != null ? be.getBlockPos() : targetedPos;
     }
 
     private void sendSolvedResults(int solveSignature) {
@@ -451,6 +455,8 @@ public class BuildersWorkbenchScreen {
         updateDimensions();
         Minecraft mc = Minecraft.getInstance();
         if (mc.gameMode != null) {
+            // Apply locally first, or containerTick reverts to the old tab until the server's data arrives.
+            if (mc.player != null) menu.clickMenuButton(mc.player, tab);
             mc.gameMode.handleInventoryButtonClick(menu.containerId, tab);
         }
         playClick();

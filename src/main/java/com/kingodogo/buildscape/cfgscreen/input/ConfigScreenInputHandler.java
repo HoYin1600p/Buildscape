@@ -359,7 +359,7 @@ public final class ConfigScreenInputHandler {
             return UniversalSearchHelper.handleKeyPressed(s, keyCode, modifiers);
         }
         boolean ctrlGlobal = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
-        if (ctrlGlobal && (keyCode == 75 || (keyCode == 70 && s.selectedTabIndex != 0))) {
+        if (ctrlGlobal && !s.showColorModal && (keyCode == 75 || (keyCode == 70 && s.selectedTabIndex != 0))) {
             UniversalSearchHelper.open(s);
             return true;
         }
@@ -517,7 +517,7 @@ public final class ConfigScreenInputHandler {
                 return true;
             }
         }
-        if ((modifiers & 2) != 0 && keyCode == 70 && s.selectedTabIndex == 0) {
+        if ((modifiers & 2) != 0 && keyCode == 70 && s.selectedTabIndex == 0 && !s.showColorModal) {
             s.focusedSearchField = s.itemsSubTab == 0 ? 1 : 2;
             s.searchTextSelected = false;
             return true;
@@ -535,7 +535,8 @@ public final class ConfigScreenInputHandler {
             return true;
         }
         if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
-            if (s.focusedSearchField != 0 || s.presetNameFocused || s.rewardCodeFocused || s.showColorModal) {
+            if (s.focusedSearchField != 0 || s.presetNameFocused || s.rewardCodeFocused || s.showColorModal
+                    || s.hexColorFocused) {
                 return false;
             }
             int direction = keyCode == 263 ? -1 : 1;

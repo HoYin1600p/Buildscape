@@ -8,12 +8,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class BuildersPouchInventory implements Container {
-    private final ItemStack pouch;
+    private ItemStack pouch;
     private final NonNullList<ItemStack> items = NonNullList.withSize(BuildersPouchItem.SLOT_COUNT, ItemStack.EMPTY);
 
     public BuildersPouchInventory(ItemStack pouch) {
         this.pouch = pouch;
         CompoundTag data = BuildersPouchItem.getData(pouch, false);
+        if (data != null) Services.PLATFORM.loadAllItems(data, items);
+    }
+
+    public void rebind(ItemStack newPouch) {
+        this.pouch = newPouch;
+        for (int i = 0; i < items.size(); i++) {
+            items.set(i, ItemStack.EMPTY);
+        }
+        CompoundTag data = BuildersPouchItem.getData(newPouch, false);
         if (data != null) Services.PLATFORM.loadAllItems(data, items);
     }
 

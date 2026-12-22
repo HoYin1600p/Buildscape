@@ -24,7 +24,8 @@ public class MulticolorGlowLightsBlock extends GlowLightsBlock {
         }
         // Waterlogging follows the fluid in the block being placed.
         BlockPos fluidPos = context.getClickedPos();
-        boolean water = context.getLevel().getFluidState(fluidPos).getType() == Fluids.WATER;
+        boolean water = context.getLevel().getFluidState(fluidPos).isSource()
+                && context.getLevel().getFluidState(fluidPos).getType() == Fluids.WATER;
         return state.setValue(WATERLOGGED, water);
     }
 

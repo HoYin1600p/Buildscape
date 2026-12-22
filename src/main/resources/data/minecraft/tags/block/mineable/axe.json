@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "buildscape:bamboo_vertical_slab",
+    "buildscape:bamboo_mosaic_vertical_slab",
     "buildscape:snowy_leaves",
     "buildscape:acacia_ladder",
     "buildscape:acacia_leaf_layers",

@@ -268,11 +268,17 @@ public class UpdateConfigPacket implements CommonPacket {
                         updatedAny = true;
                     }
                 } else {
-                    if (pData.pattern != null || pData.patternSpeed != null || pData.patternSpread != null) {
+                    if (pData.pattern != null
+                            || pData.patternSpeed != null || pData.pattern_speed != null
+                            || pData.patternSpread != null || pData.pattern_spread != null
+                            || pData.patternIntensity != null || pData.pattern_intensity != null) {
                         pData.pattern = null;
                         pData.patternSpeed = null;
+                        pData.pattern_speed = null;
                         pData.patternSpread = null;
+                        pData.pattern_spread = null;
                         pData.patternIntensity = null;
+                        pData.pattern_intensity = null;
                         updatedAny = true;
                     }
                 }

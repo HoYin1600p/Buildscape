@@ -1,6 +1,5 @@
 package com.kingodogo.buildscape.config;
 
-import com.kingodogo.buildscape.block.PillarBlock;
 import com.kingodogo.buildscape.block.PillarBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -21,19 +20,23 @@ public class PillarResetHandler {
 
                     BlockEntity blockEntity = level.getBlockEntity(pos);
                     if (blockEntity instanceof PillarBlockEntity bottomBE) {
-                        BlockPos bottomPos = bottomBE.findStackBottom();
-                        BlockPos current = bottomPos;
-                        int resetCount = 0;
+                        if (!PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock())) {
+                            bottomBE.resetToDefaultAppearance();
+                        } else {
+                            BlockPos bottomPos = bottomBE.findStackBottom();
+                            BlockPos current = bottomPos;
+                            int resetCount = 0;
 
-                        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
-                            BlockEntity be = level.getBlockEntity(current);
-                            if (be instanceof PillarBlockEntity pillarBE) {
-                                pillarBE.resetToDefaultAppearance();
-                                resetCount++;
-                            }
-                            current = current.above();
-                            if (resetCount > 256) {
-                                break;
+                            while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
+                                BlockEntity be = level.getBlockEntity(current);
+                                if (be instanceof PillarBlockEntity pillarBE) {
+                                    pillarBE.resetToDefaultAppearance();
+                                    resetCount++;
+                                }
+                                current = current.above();
+                                if (resetCount > 256) {
+                                    break;
+                                }
                             }
                         }
                     }

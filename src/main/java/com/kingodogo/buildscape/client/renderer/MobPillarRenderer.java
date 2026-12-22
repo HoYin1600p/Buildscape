@@ -16,9 +16,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class MobPillarRenderer {
 
-    private static final Map<String, Entity> entityCache = new ConcurrentHashMap<>();
+    // Keyed by position alone, so a swapped egg replaces the previous entity instead of leaving it cached.
+    private static final Map<BlockPos, Entity> entityCache = new ConcurrentHashMap<>();
     private static final Map<Integer, MobState> lastAppliedStates = new ConcurrentHashMap<>();
-    private static final Map<String, ItemStack> cachedEggs = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, ItemStack> cachedEggs = new ConcurrentHashMap<>();
     private static final Map<String, Integer> DYE_COLORS = new HashMap<>();
 
     static {
@@ -60,7 +61,7 @@ public class MobPillarRenderer {
 
         MobState state = MobStateParser.parseStates(spawnEggStack);
         CommonId itemId = Services.PLATFORM.getItemId(spawnEggStack.getItem());
-        String cacheKey = pos.getX() + "," + pos.getY() + "," + pos.getZ() + ":" + (itemId != null ? itemId.toString() : "");
+        BlockPos cacheKey = pos.immutable();
 
         Entity entity = entityCache.get(cacheKey);
         boolean canBecomeGiant = itemId != null && java.util.Set.of("zombie_spawn_egg", "husk_spawn_egg", "drowned_spawn_egg")
@@ -272,18 +273,12 @@ public class MobPillarRenderer {
     }
 
     public static void clearEntityCache(BlockPos pos) {
-        entityCache.entrySet().removeIf(entry -> {
-            if (entry.getKey().startsWith(pos.getX() + "," + pos.getY() + "," + pos.getZ() + ":")) {
-                Entity entity = entry.getValue();
-                if (entity != null && entity.isAlive()) {
-                    lastAppliedStates.remove(entity.getId());
-                    entity.discard();
-                }
-                return true;
-            }
-            return false;
-        });
-        cachedEggs.keySet().removeIf(key -> key.startsWith(pos.getX() + "," + pos.getY() + "," + pos.getZ() + ":"));
+        Entity entity = entityCache.remove(pos);
+        if (entity != null) {
+            lastAppliedStates.remove(entity.getId());
+            entity.discard();
+        }
+        cachedEggs.remove(pos);
     }
 
     public static void clearAllEntityCaches() {

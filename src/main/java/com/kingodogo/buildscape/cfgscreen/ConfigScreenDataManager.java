@@ -133,6 +133,7 @@ public final class ConfigScreenDataManager {
     }
 
     public static synchronized void populateStaticTagCache() {
+        if (!itemsCached) populateStaticItemCache();
         if (tagsCached) return;
         Map<String, Integer> counts = new HashMap<>();
         List<String> holderTags = new ArrayList<>();
@@ -318,6 +319,7 @@ public final class ConfigScreenDataManager {
                 s.tagItemCounts.clear();
                 s.tagItemCounts.putAll(STATIC_TAG_ITEM_COUNTS);
             }
+            refreshTagNamespaces(s);
         }
         if (!tagsCached) {
             loadRegisteredTags(s);

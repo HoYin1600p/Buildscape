@@ -376,7 +376,6 @@
     "buildscape:cyan_tiles_wall",
     "buildscape:dark_prismarine_wall",
     "buildscape:deepslate_pillar",
-    "buildscape:diamond_chain",
     "buildscape:dirt_slab",
     "buildscape:dirt_vertical_slab",
     "buildscape:dirt_vertical_stairs",
@@ -385,7 +384,6 @@
     "buildscape:dripstone_block_vertical_slab",
     "buildscape:dripstone_block_vertical_stairs",
     "buildscape:dripstone_block_wall",
-    "buildscape:emerald_chain",
     "buildscape:end_stone_slab",
     "buildscape:end_stone_stairs",
     "buildscape:end_stone_vertical_slab",
@@ -420,7 +418,6 @@
     "buildscape:framed_caution_vertical_slab",
     "buildscape:framed_caution_vertical_stairs",
     "buildscape:gold_bars",
-    "buildscape:gold_chain",
     "buildscape:gold_mesh",
     {
       "id": "buildscape:gray_concrete_slab",
@@ -499,12 +496,8 @@
     "buildscape:iron_mesh",
     "buildscape:large_ancient_steel_chain",
     "buildscape:large_copper_chain",
-    "buildscape:large_diamond_chain",
-    "buildscape:large_emerald_chain",
     "buildscape:large_exposed_copper_chain",
-    "buildscape:large_gold_chain",
     "buildscape:large_iron_chain",
-    "buildscape:large_netherite_chain",
     "buildscape:large_oxidized_copper_chain",
     "buildscape:large_weathered_copper_chain",
     {
@@ -650,7 +643,6 @@
     "buildscape:mycelium_slab",
     "buildscape:mycelium_vertical_slab",
     "buildscape:mycelium_vertical_stairs",
-    "buildscape:netherite_chain",
     {
       "id": "buildscape:orange_concrete_slab",
       "required": false

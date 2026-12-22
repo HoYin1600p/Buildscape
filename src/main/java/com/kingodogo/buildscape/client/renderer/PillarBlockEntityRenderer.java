@@ -48,6 +48,7 @@ public class PillarBlockEntityRenderer {
 
     public static void clearEntityCache(BlockPos pos) {
         MobPillarRenderer.clearEntityCache(pos);
+        ArmorPillarRenderer.clearCache(pos);
         displayInfo.remove(pos);
         cachedIsAshenKing.remove(pos);
     }
@@ -82,7 +83,7 @@ public class PillarBlockEntityRenderer {
         }
 
         if (displayedItem.isEmpty()) {
-            displayInfo.remove(pos);
+            if (displayInfo.containsKey(pos)) clearEntityCache(pos);
             return;
         }
 
@@ -208,14 +209,12 @@ public class PillarBlockEntityRenderer {
                     } else {
                         poseStack.scale(0.5f, 0.5f, 0.5f);
                     }
-                    boolean hasGlint = displayedItem.hasFoil();
                     Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 } else {
                     poseStack.scale(0.5f, 0.5f, 0.5f);
 
                     Level level = blockEntity.getLevel();
                     Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
-                    boolean hasGlint = displayedItem.hasFoil();
 
                     Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 }

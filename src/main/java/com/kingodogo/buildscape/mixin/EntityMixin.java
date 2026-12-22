@@ -84,21 +84,8 @@ public abstract class EntityMixin {
             if (ModFluids.isExperience(fluid)) {
                 return true;
             }
-            CommonId reg = Services.PLATFORM.getFluidId(fluid);
-            if (reg != null && (reg.getPath().contains("experience") || reg.getPath().contains("xp"))) {
-                return true;
-            }
         }
-        if (blockState != null && !blockState.isAir()) {
-            if (blockState.getBlock() instanceof ExperienceFluidBlock) {
-                return true;
-            }
-            CommonId reg = Services.PLATFORM.getBlockId(blockState.getBlock());
-            if (reg != null && (reg.getPath().contains("experience") || reg.getPath().contains("xp"))) {
-                return true;
-            }
-        }
-        return false;
+        return blockState != null && blockState.getBlock() instanceof ExperienceFluidBlock;
     }
 
     private static boolean isChainBlock(BlockState state) {

@@ -438,10 +438,10 @@ public class PillarIdManager {
     public PillarData getOrCreatePillarData(Level level, BlockPos pos) {
         BlockPos basePos = pos;
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock) {
+        if (PillarBlockEntity.isStackablePillar(state.getBlock())) {
             BlockPos current = pos;
-            int limit = 256;
-            while (limit > 0 && level.getBlockState(current.below()).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock) {
+            int limit = Math.max(256, level.getHeight());
+            while (limit > 0 && PillarBlockEntity.isStackablePillar(level.getBlockState(current.below()).getBlock())) {
                 current = current.below();
                 limit--;
             }
@@ -965,9 +965,14 @@ public class PillarIdManager {
         for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
             if (Objects.equals(getDimensionKey(level), data.dimension) && level.hasChunkAt(data.getBlockPos())) {
                 if (!(level.getBlockEntity(data.getBlockPos()) instanceof com.kingodogo.buildscape.block.PillarBlockEntity pillar)) return;
-                BlockPos pos = pillar.findStackBottom();
-                for (int i = 0; i < 256 && level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock; i++, pos = pos.above()) {
-                    if (level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.PillarBlockEntity part) part.resetParticleSettings();
+                if (!PillarBlockEntity.isStackablePillar(pillar.getBlockState().getBlock())) {
+                    pillar.resetParticleSettings();
+                } else {
+                    BlockPos pos = pillar.findStackBottom();
+                    int maxSteps = Math.max(256, level.getHeight());
+                    for (int i = 0; i < maxSteps && PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock()); i++, pos = pos.above()) {
+                        if (level.getBlockEntity(pos) instanceof PillarBlockEntity part) part.resetParticleSettings();
+                    }
                 }
                 data.pillarResetPending = null;
                 requestSave();
@@ -1083,13 +1088,58 @@ public class PillarIdManager {
 
         String idToRemove = positionIndex.remove(posKey);
         if (idToRemove != null) {
+            positionIndex.values().removeIf(idToRemove::equals);
             PillarData dataToReset = pillarData.remove(idToRemove);
             if (dataToReset != null) {
                 PillarResetHandler.resetPillarFromData(dataToReset);
             }
+            if (pillarData.isEmpty()) {
+                allowEmptySave = true;
+            }
             requestSave();
         }
     }
+
+    /** Whether the record for {@code id} sits in the pillar column through {@code pos} between the two heights. */
+    public boolean isRecordedInColumn(Level level, String id, BlockPos pos, int minY, int maxY) {
+        PillarData data = id == null ? null : pillarData.get(id);
+        return data != null && Objects.equals(data.dimension, getDimensionKey(level))
+                && data.x == pos.getX() && data.z == pos.getZ() && data.y >= minY && data.y <= maxY;
+    }
+
+    /** Gives a disconnected segment its own ID, with a copy of the original record's settings. */
+    public String splitPillarRecord(Level level, String oldId, List<BlockPos> segment) {
+        if (level == null || level.isClientSide() || oldId == null || segment.isEmpty()) return null;
+        String dimension = getDimensionKey(level);
+        BlockPos base = segment.get(0);
+        String newId = generatePillarId(idPrefix(level, base, oldId));
+        PillarData source = pillarData.get(oldId);
+        for (BlockPos pos : segment) {
+            positionIndex.remove(positionKey(dimension, pos));
+        }
+        if (source != null) {
+            PillarData copy = GSON.fromJson(GSON.toJson(source), PillarData.class);
+            copy.id = newId;
+            copy.dimension = dimension;
+            copy.x = base.getX();
+            copy.y = base.getY();
+            copy.z = base.getZ();
+            pillarData.put(newId, copy);
+            for (BlockPos pos : segment) {
+                positionIndex.put(positionKey(dimension, pos), newId);
+            }
+        }
+        requestSave();
+        return newId;
+    }
+
+    // Reusing the old prefix keeps the block's variant even while the level cannot be queried for it yet.
+    private static String idPrefix(Level level, BlockPos pos, String id) {
+        java.util.regex.Matcher matcher = ID_PREFIX.matcher(id);
+        return matcher.find() ? matcher.group() : getVariantPrefix(level, pos);
+    }
+
+    private static final java.util.regex.Pattern ID_PREFIX = java.util.regex.Pattern.compile("^[A-Z]+-[A-Z]");
 
     public void clearPillarColors(String pillarId) {
         PillarData data = pillarData.get(pillarId);
@@ -2607,6 +2657,22 @@ public class PillarIdManager {
         String posKey = positionKey(dimension, pos);
 
         PillarData existing = pillarData.get(id);
+        if (existing != null && !isFrameData(existing)) {
+            BlockPos stackBottom = pillar.findStackBottom();
+            if (!isRecordedInColumn(pillar.getLevel(), id, pos, stackBottom.getY(), pillar.findStackTop().getY())) {
+                Boolean occupied = recordedPositionHoldsPillar(pillar.getLevel(), existing);
+                if (Boolean.TRUE.equals(occupied)) {
+                    // A cloned or copied pillar carries the original's ID; it gets its own instead of aliasing it.
+                    id = assignCopyId(pillar, id);
+                    existing = null;
+                } else if (Boolean.FALSE.equals(occupied)) {
+                    // The stack was moved: follow it so that breaking it still removes its record.
+                    positionIndex.remove(positionKey(existing.dimension, existing.getBlockPos()), id);
+                    existing.dimension = dimension;
+                    movePillarPosition(pillar.getLevel(), existing, null, stackBottom);
+                }
+            }
+        }
         if (existing == null) {
             PillarData data = new PillarData(id, dimension, pos);
 
@@ -2635,10 +2701,37 @@ public class PillarIdManager {
                 requestSave();
             }
 
-            if (syncPatternSettingsFromNBT(pillar, existing)) {
+            // Only the record's own block may rewrite it, or each part of a stack overwrites yaw, type and pattern.
+            if (pos.equals(existing.getBlockPos()) && syncPatternSettingsFromNBT(pillar, existing)) {
                 requestSave();
             }
         }
+    }
+
+    /** Null when the recorded position is not loaded and so cannot be judged. */
+    private Boolean recordedPositionHoldsPillar(Level level, PillarData data) {
+        MinecraftServer server = level.getServer();
+        if (server == null) return null;
+        for (net.minecraft.server.level.ServerLevel other : server.getAllLevels()) {
+            if (!Objects.equals(getDimensionKey(other), data.dimension)) continue;
+            if (!other.hasChunkAt(data.getBlockPos())) return null;
+            return other.getBlockState(data.getBlockPos()).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock;
+        }
+        return null;
+    }
+
+    private String assignCopyId(PillarBlockEntity pillar, String oldId) {
+        Level level = pillar.getLevel();
+        BlockPos bottom = pillar.findStackBottom();
+        int topY = pillar.findStackTop().getY();
+        String newId = generatePillarId(idPrefix(level, bottom, oldId));
+        for (BlockPos pos = bottom; pos.getY() <= topY; pos = pos.above()) {
+            if (level.getBlockEntity(pos) instanceof PillarBlockEntity part && oldId.equals(part.getPillarId())) {
+                part.setPillarId(newId);
+                level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+            }
+        }
+        return newId;
     }
 
     private void saveFrameChange(boolean immediate) {

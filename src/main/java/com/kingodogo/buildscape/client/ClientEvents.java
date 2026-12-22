@@ -241,6 +241,10 @@ public class ClientEvents {
         });
         com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
         com.kingodogo.buildscape.block.AuroriteCrystalBlock.setClientListener(AuroraSkyManager::onCrystalChanged);
+        PillarBlockEntity.setClientRemovalListener(
+                com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer::clearEntityCache);
+        com.kingodogo.buildscape.block.HollowLogBlockEntity.setClientRemovalListener(
+                com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient::remove);
     }
 
     public static void onClientTick() {
@@ -331,8 +335,11 @@ public class ClientEvents {
         overlayMessage = null;
         overlayMessageTime = 0;
         lastHedgeStep = -1;
+        HomemakerCooldownTracker.cooldownEndTime = 0L;
 
         try {
+            PillarMarkerManager.get().clearAll();
+            com.kingodogo.buildscape.block.SmokeVentBlockEntity.clearClientVents();
             com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer.clearEntityCache();
             com.kingodogo.buildscape.client.renderer.ArmorPillarRenderer.clearAllCaches();
             com.kingodogo.buildscape.particle.TintedParticleColorTracker.clear();

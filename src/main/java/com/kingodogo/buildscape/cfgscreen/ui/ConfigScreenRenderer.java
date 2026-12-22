@@ -198,7 +198,7 @@ public final class ConfigScreenRenderer {
         String title = current.title.toUpperCase(Locale.ROOT);
         drawText(poseStackOrGraphics, font, title, x + 29, textY, applyAlpha(COLOR_TEXT_WHITE, tabAlpha));
         drawText(poseStackOrGraphics, font, current.subtitle, x + 39 + font.width(title), textY + 1, applyAlpha(COLOR_TEXT_MUTED, tabAlpha));
-        PillarParticleConfig.EditScope tabScope = "items".equals(current.id)
+        PillarParticleConfig.EditScope tabScope = "items".equals(current.id) || "pillars".equals(current.id)
                 ? PillarParticleConfig.EditScope.LIMITED : PillarParticleConfig.EditScope.GENERAL;
         boolean restricted = ("items".equals(current.id) || "particles".equals(current.id)
                 || "pillars".equals(current.id) || "world".equals(current.id)) && !s.hasEditAccess(tabScope);

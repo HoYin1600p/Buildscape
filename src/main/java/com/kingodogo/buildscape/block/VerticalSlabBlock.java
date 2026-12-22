@@ -83,7 +83,7 @@ public class VerticalSlabBlock extends SlabBlock {
         return this.defaultBlockState()
                 .setValue(AXIS, direction.getAxis())
                 .setValue(TYPE, this.typeFromDirection(direction))
-                .setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluid.isSource() && fluid.getType() == Fluids.WATER);
     }
 
     @Override

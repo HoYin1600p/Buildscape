@@ -3180,10 +3180,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         }
 
         private final java.util.Map<java.util.UUID, Long> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Object> syncedMapIds = new java.util.HashMap<>();
 
         @Override
         public void remove(RemovalReason reason) {
             this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
             super.remove(reason);
         }
 
@@ -3200,6 +3202,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             ItemStack stack = this.getItem();
             if (!(stack.getItem() instanceof net.minecraft.world.item.MapItem)) {
                 this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
                 return;
             }
             Integer mapId = net.minecraft.world.item.MapItem.getMapId(stack);
@@ -3207,13 +3210,14 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                     : net.minecraft.world.item.MapItem.getSavedData(stack, this.level());
             if (savedData == null) {
                 this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
                 return;
             }
             java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
             for (var decoration : savedData.getDecorations()) {
                 decorations.add(decoration);
             }
-            int colorHash = 31 * java.util.Arrays.hashCode(savedData.colors) + java.util.Objects.hashCode(mapId);
+            int colorHash = java.util.Arrays.hashCode(savedData.colors);
             int metaHash = 31 * decorations.hashCode() + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
             long stateKey = ((long) colorHash << 32) | (metaHash & 0xFFFFFFFFL);
             java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
@@ -3225,9 +3229,10 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         && serverPlayer.distanceToSqr(this) <= 160.0D * 160.0D) {
                     java.util.UUID playerId = serverPlayer.getUUID();
                     nearbyIds.add(playerId);
-                    Long sent = this.syncedMapViewers.get(playerId);
+                    boolean sameMap = java.util.Objects.equals(this.syncedMapIds.get(playerId), mapId);
+                    Long sent = sameMap ? this.syncedMapViewers.get(playerId) : null;
                     if (sent != null && sent == stateKey) continue;
-                    if (sent != null && (int) (sent >> 32) == colorHash) {
+                    if (sent != null && (int) (sent >>> 32) == colorHash) {
                         if (decorationPacket == null) {
                             decorationPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
                                     mapId, savedData.scale, savedData.locked, decorations, null);
@@ -3243,9 +3248,11 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         serverPlayer.connection.send(fullPacket);
                     }
                     this.syncedMapViewers.put(playerId, stateKey);
+                    this.syncedMapIds.put(playerId, mapId);
                 }
             }
             this.syncedMapViewers.keySet().retainAll(nearbyIds);
+            this.syncedMapIds.keySet().retainAll(nearbyIds);
         }
 
         @Override

@@ -382,7 +382,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override public void renderScreen(net.minecraft.client.gui.screens.Screen screen, Object graphics, int mouseX, int mouseY, float partialTick) {
         if (graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) screen.render(pose, mouseX, mouseY, partialTick);
     }
-    @Override public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) { }
+    @Override public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) { com.kingodogo.buildscape.adapter.client.ClientAccess.renderPillarMarkers(poseStack, camera); }
     @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return player.walkDist; }
     @Override public boolean isWalkAnimationMoving(net.minecraft.world.entity.player.Player player) { return player.walkDist > player.walkDistO; }
     @Override public net.minecraft.network.chat.Component parseComponentJson(String json) { return net.minecraft.network.chat.Component.Serializer.fromJson(json); }
@@ -1686,7 +1686,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             EntityType<?> entityType = spawnEgg.getType(eggStack.getTag());
             if (entityType != null) {
                 Vec3 spawnPos = Vec3.atCenterOf(pos).add(0, 0.5, 0);
-                spawnMob(level, entityType, eggStack, new BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+                spawnMob(level, entityType, eggStack, pos.above());
                 level.sendParticles(ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
             }
         }
@@ -3624,7 +3624,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                 } else {
-                    this.playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
                     this.setRotation(this.getRotation() + 1);
                 }
                 return InteractionResult.CONSUME;
@@ -3911,6 +3910,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
             if (!this.level.isClientSide && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -4147,7 +4147,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         private void dropItem(@Nullable Entity entity, boolean dropSelf) {
             if (this.level.isClientSide) return;
-            if (!this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) return;
+            if (!this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
+                }
+                return;
+            }
             ItemStack storedItem = this.getItem().copy();
             this.setItem(ItemStack.EMPTY);
             if (entity instanceof Player player && player.getAbilities().instabuild) return;
@@ -4204,7 +4209,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(toTake);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -4219,7 +4224,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(canAdd);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -4327,7 +4332,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.isExplosion() && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, silkPlayer.getMainHandItem()) > 0)) {
+            } else if (!source.isExplosion() && !this.getItem().isEmpty()
+                    && this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)
+                    && !(source.getEntity() instanceof Player silkPlayer && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, silkPlayer.getMainHandItem()) > 0)) {
                 if (!this.level.isClientSide) {
                     this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
@@ -4360,13 +4367,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     public static class FestiveWanderingHomemakerEntityImpl extends WanderingTrader implements FestiveWanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public FestiveWanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveWanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(), level);
         }
 
         public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
@@ -4381,6 +4390,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             super.aiStep();
             if (!this.level.isClientSide) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4392,6 +4409,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4400,6 +4418,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4632,6 +4651,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     public static class WanderingHomemakerEntityImpl extends WanderingTrader implements WanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public WanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -4653,6 +4673,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             super.aiStep();
             if (!this.level.isClientSide) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4664,6 +4692,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4672,6 +4701,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4776,7 +4806,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public int getWaterColor(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
-        return (level != null && pos != null) ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) : 0x3F76E4;
+        return (level != null && pos != null) ? com.kingodogo.buildscape.adapter.client.ClientAccess.getWaterColor(level, pos) : 0x3F76E4;
+    }
+
+    @Override
+    public net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(CommonId id) {
+        return com.kingodogo.buildscape.adapter.client.ClientAccess.getBlockAtlasSprite(id);
     }
 
     @Override

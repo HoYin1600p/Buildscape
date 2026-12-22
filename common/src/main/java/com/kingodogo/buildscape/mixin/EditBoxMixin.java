@@ -36,29 +36,29 @@ public abstract class EditBoxMixin implements FilteredEditBox {
             if (this.buildscape$filtering) {
                 return;
             }
-            this.buildscape$filtering = true;
-            try {
-                Predicate<String> filter = this.buildscape$filter;
-                String effective = value;
-                if (filter != null && !filter.test(value)) {
-                    StringBuilder accepted = new StringBuilder(value.length());
-                    for (int i = 0; i < value.length(); i++) {
-                        String candidate = accepted.toString() + value.charAt(i);
-                        if (filter.test(candidate)) {
-                            accepted.append(value.charAt(i));
-                        }
+            Predicate<String> filter = this.buildscape$filter;
+            String effective = value;
+            if (filter != null && !filter.test(value)) {
+                StringBuilder accepted = new StringBuilder(value.length());
+                for (int i = 0; i < value.length(); i++) {
+                    String candidate = accepted.toString() + value.charAt(i);
+                    if (filter.test(candidate)) {
+                        accepted.append(value.charAt(i));
                     }
-                    effective = accepted.toString();
-                    if (!effective.equals(value)) {
+                }
+                effective = accepted.toString();
+                if (!effective.equals(value)) {
+                    this.buildscape$filtering = true;
+                    try {
                         ((EditBox) (Object) this).setValue(effective);
+                    } finally {
+                        this.buildscape$filtering = false;
                     }
                 }
-                Consumer<String> active = this.buildscape$userResponder;
-                if (active != null) {
-                    active.accept(effective);
-                }
-            } finally {
-                this.buildscape$filtering = false;
+            }
+            Consumer<String> active = this.buildscape$userResponder;
+            if (active != null) {
+                active.accept(effective);
             }
         };
     }

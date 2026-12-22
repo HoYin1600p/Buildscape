@@ -34,6 +34,14 @@ public class BuildscapeNeoForge {
         });
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeNeoForgeClient.register(modEventBus);
+        com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (!remote && server != null && server.isRunning()) {
+                server.execute(() -> com.kingodogo.buildscape.network.PacketFactory.sendToAll(
+                        new com.kingodogo.buildscape.network.SyncConfigPacket(
+                                com.kingodogo.buildscape.config.PillarParticleConfig.get())));
+            }
+        });
     }
     private void registerServerRecipeReloading() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.AddReloadListenerEvent event) -> {

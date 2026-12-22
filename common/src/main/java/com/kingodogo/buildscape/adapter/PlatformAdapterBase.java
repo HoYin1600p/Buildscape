@@ -3003,8 +3003,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             this.setDirection(direction);
         }
 
+        @SuppressWarnings("unchecked")
         public ColoredItemFrameEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getColoredItemFrameEntityType(), level, pos);
             this.setDirection(direction);
             this.setColorVariant(color);
             if ("invisible".equals(color)) {
@@ -3037,27 +3038,33 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             this.recalculateBoundingBox();
         }
 
-        protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
-            if (pos == null || direction == null) {
-                return new AABB(this.getX(), this.getY(), this.getZ(), this.getX(), this.getY(), this.getZ());
+        @Override
+        protected void recalculateBoundingBox() {
+            if (this.direction == null || this.pos == null) {
+                return;
             }
 
-            double x = (double) pos.getX() + 0.5D - (double) direction.getStepX() * 0.46875D;
-            double y = (double) pos.getY() + 0.5D - (double) direction.getStepY() * 0.46875D;
-            double z = (double) pos.getZ() + 0.5D - (double) direction.getStepZ() * 0.46875D;
+            double x = (double) this.pos.getX() + 0.5D - (double) this.direction.getStepX() * 0.46875D;
+            double y = (double) this.pos.getY() + 0.5D - (double) this.direction.getStepY() * 0.46875D;
+            double z = (double) this.pos.getZ() + 0.5D - (double) this.direction.getStepZ() * 0.46875D;
+            this.setPosRaw(x, y, z);
 
-            double w = 12 / 32.0D;
-            double h = 12 / 32.0D;
-            double d = 12 / 32.0D;
+            double w = this.getWidth();
+            double h = this.getHeight();
+            double d = this.getWidth();
 
-            Direction.Axis axis = direction.getAxis();
+            Direction.Axis axis = this.direction.getAxis();
             switch (axis) {
-                case X -> w = 1.0D / 32.0D;
-                case Y -> h = 1.0D / 32.0D;
-                case Z -> d = 1.0D / 32.0D;
+                case X -> w = 1.0D;
+                case Y -> h = 1.0D;
+                case Z -> d = 1.0D;
             }
 
-            return new AABB(x - w, y - h, z - d, x + w, y + h, z + d);
+            w /= 32.0D;
+            h /= 32.0D;
+            d /= 32.0D;
+
+            this.setBoundingBox(new AABB(x - w, y - h, z - d, x + w, y + h, z + d));
         }
 
         public int getWidth() {
@@ -3418,7 +3425,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         }
 
         public FallingIcicleEntityImpl(Level level, double x, double y, double z, BlockState state) {
-            this(EntityType.FALLING_BLOCK, level);
+            this(Services.PLATFORM.getFallingIcicleEntityType(), level);
             this.blockState = state;
             this.setPos(x, y, z);
             this.setDeltaMovement(Vec3.ZERO);
@@ -3551,8 +3558,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -3562,9 +3569,10 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
                 if (this.pos != null) {
@@ -3580,12 +3588,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -3599,6 +3607,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         protected void defineSynchedData() {
             this.entityData.define(DATA_ITEM, ItemStack.EMPTY);
+            this.entityData.define(DATA_COLOR, "festive");
         }
 
         @Override
@@ -3607,58 +3616,37 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             this.recalculateBoundingBox();
         }
 
-        protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
-            if (pos == null || direction == null) {
-                return new AABB(this.getX(), this.getY(), this.getZ(), this.getX(), this.getY(), this.getZ());
+        @Override
+        protected void recalculateBoundingBox() {
+            if (this.direction == null || this.pos == null) {
+                return;
             }
 
-            double d0 = (double) pos.getX() + 0.5D;
-            double d1 = (double) pos.getY() + 0.5D;
-            double d2 = (double) pos.getZ() + 0.5D;
-            double d4 = 12 % 32 == 0 ? 0.5D : 0.0D;
-            double d5 = 16 % 32 == 0 ? 0.5D : 0.0D;
-
-            d0 -= (double) direction.getStepX() * 0.46875D;
-            d1 -= (double) direction.getStepY() * 0.46875D;
-            d2 -= (double) direction.getStepZ() * 0.46875D;
-
-            Direction offsetDir;
-            if (direction.getAxis() == Direction.Axis.Y) {
-                offsetDir = Direction.NORTH;
-            } else {
-                offsetDir = switch (direction) {
-                    case NORTH -> Direction.EAST;
-                    case SOUTH -> Direction.WEST;
-                    case EAST -> Direction.SOUTH;
-                    case WEST -> Direction.NORTH;
-                    default -> Direction.NORTH;
-                };
-            }
-
-            d0 += d4 * (double) offsetDir.getStepX();
-            d1 += d5 * (double) offsetDir.getStepY();
-            d2 += d4 * (double) offsetDir.getStepZ();
+            double d0 = (double) this.pos.getX() + 0.5D - (double) this.direction.getStepX() * 0.46875D;
+            double d1 = (double) this.pos.getY() + 0.5D - (double) this.direction.getStepY() * 0.46875D;
+            double d2 = (double) this.pos.getZ() + 0.5D - (double) this.direction.getStepZ() * 0.46875D;
+            this.setPosRaw(d0, d1, d2);
 
             double d6, d7, d8;
-            if (direction.getAxis() == Direction.Axis.Z) {
-                d6 = 12.0D;
-                d7 = 16.0D;
+            if (this.direction.getAxis() == Direction.Axis.Z) {
+                d6 = this.getWidth();
+                d7 = this.getHeight();
                 d8 = 2.0D;
-            } else if (direction.getAxis() == Direction.Axis.X) {
+            } else if (this.direction.getAxis() == Direction.Axis.X) {
                 d6 = 2.0D;
-                d7 = 16.0D;
-                d8 = 12.0D;
+                d7 = this.getHeight();
+                d8 = this.getWidth();
             } else {
-                d6 = 12.0D;
+                d6 = this.getWidth();
                 d7 = 2.0D;
-                d8 = 16.0D;
+                d8 = this.getHeight();
             }
 
             d6 /= 32.0D;
             d7 /= 32.0D;
             d8 /= 32.0D;
 
-            return new AABB(d0 - d6, d1 - d7, d2 - d8, d0 + d6, d1 + d7, d2 + d8);
+            this.setBoundingBox(new AABB(d0 - d6, d1 - d7, d2 - d8, d0 + d6, d1 + d7, d2 + d8));
         }
 
         public int getWidth() {
@@ -3683,7 +3671,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                     }
                 }
 
-                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
 
                 if (hasSilkTouch && !storedItem.isEmpty()) {
                     Services.PLATFORM.updateCustomData(stockingItem, tag -> {
@@ -3793,7 +3781,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 CompoundTag itemTag = Services.PLATFORM.saveSingleItemStack(storedItem);
                 tag.put("Item", itemTag);
             }
-            tag.putString("ColorVariant", colorVariant);
+            tag.putString("ColorVariant", this.getColorVariant());
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            tag.putByte("Facing", (byte) facing.get3DDataValue());
         }
 
         @Override
@@ -3811,7 +3801,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 this.setItem(ItemStack.EMPTY, false);
             }
             if (tag.contains("ColorVariant")) {
-                this.colorVariant = tag.getString("ColorVariant");
+                this.setColorVariant(tag.getString("ColorVariant"));
+            }
+            if (tag.contains("Facing")) {
+                this.setDirection(Direction.from3DDataValue(tag.getByte("Facing")));
+            } else if (this.direction == null) {
+                this.setDirection(Direction.SOUTH);
             }
         }
 
@@ -3837,12 +3832,13 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public Packet<ClientGamePacketListener> getAddEntityPacket() {
-            return new ClientboundAddEntityPacket(this);
+            return new ClientboundAddEntityPacket(this, this.direction.get3DDataValue());
         }
 
         @Override
         public void recreateFromPacket(ClientboundAddEntityPacket packet) {
             super.recreateFromPacket(packet);
+            this.setDirection(Direction.from3DDataValue(packet.getData()));
         }
 
         @Override
@@ -3863,7 +3859,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 Services.PLATFORM.updateCustomData(result, tag -> {
@@ -3897,8 +3893,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveWanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(), level);
         }
 
         @Override
@@ -4155,8 +4152,9 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public WanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getWanderingHomemakerEntityType(), level);
         }
 
         @Override

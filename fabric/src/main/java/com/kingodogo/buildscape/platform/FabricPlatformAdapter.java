@@ -173,10 +173,21 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
                 .displayItems((parameters, output) -> {
                     var added = new java.util.HashSet<String>();
                     for (var id : orderedItemIds) {
+                        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)) continue;
                         var item = items.get(id);
-                        if (item != null && added.add(id)) output.accept(item);
+                        if (item != null && added.add(id)) {
+                            output.accept(item);
+                            if (id.equals("music_disc_builder")) {
+                                com.kingodogo.buildscape.firework.CustomFireworkShapeRegistry.populateCreativeFireworks(output::accept);
+                                added.add("infinite_phoenix_firework_star");
+                            }
+                        }
                     }
-                    items.forEach((id, item) -> { if (added.add(id)) output.accept(item); });
+                    items.forEach((id, item) -> {
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)
+                                && !com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(id)
+                                && added.add(id)) output.accept(item);
+                    });
                 }).build();
     }
 }

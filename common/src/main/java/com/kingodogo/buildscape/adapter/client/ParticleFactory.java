@@ -269,7 +269,7 @@ public final class ParticleFactory {
                 setColor(color[0], color[1], color[2]); this.alpha = 1.0F;
             }
             @Override public void tick() {
-                super.tick(); this.xo = this.x; this.yo = this.y; this.zo = this.z;
+                this.xo = this.x; this.yo = this.y; this.zo = this.z;
                 if (this.age++ >= this.lifetime) { remove(); return; }
                 move(this.xd, this.yd, this.zd); this.xd *= 0.99D; this.yd *= 0.99D; this.zd *= 0.99D;
                 if (this.age > this.lifetime - 20) this.alpha = (this.lifetime - this.age) / 20.0F;

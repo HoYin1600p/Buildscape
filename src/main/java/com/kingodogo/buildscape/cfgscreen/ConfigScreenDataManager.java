@@ -376,6 +376,8 @@ public final class ConfigScreenDataManager {
     }
 
     public static void syncPillars() {
+        // No player means no connection (title screen), where sending a packet crashes on Forge.
+        if (Services.PLATFORM.getClientPlayer() == null) return;
         long now = System.currentTimeMillis();
         if (now - lastPillarsSyncTime < PILLARS_SYNC_COOLDOWN_MS) {
             return;

@@ -30,8 +30,25 @@ public final class ChassisAndNavHelper {
 
     public static void renderSidenav(BuildScapeConfigScreen screen, Object poseStackOrGraphics, Font font,
                                      int x, int y, int w, int h, int mouseX, int mouseY, float alpha) {
-        enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4));
+        String hoveredTooltip = null;
+        if (enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4))) {
+            try {
+                hoveredTooltip = renderSidenavContent(screen, poseStackOrGraphics, font, x, y, w, h, mouseX, mouseY, alpha);
+            } finally {
+                disableGuiScissor(poseStackOrGraphics);
+            }
+        }
 
+        if (hoveredTooltip != null) {
+            screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal(hoveredTooltip));
+            screen.deferredTooltipX = screen.rawMouseX + 12;
+            screen.deferredTooltipY = screen.rawMouseY;
+        }
+    }
+
+    /** Draws the clipped nav entries and returns the tooltip of a hovered collapsed entry, if any. */
+    private static String renderSidenavContent(BuildScapeConfigScreen screen, Object poseStackOrGraphics, Font font,
+                                               int x, int y, int w, int h, int mouseX, int mouseY, float alpha) {
         int tabH = 26;
         int tabGap = 3;
         int startY = y + 4;
@@ -110,13 +127,7 @@ public final class ChassisAndNavHelper {
             drawCenteredText(poseStackOrGraphics, font, "▶", toggleX + toggleW / 2, toggleY + 4, applyAlpha(hoverToggle ? COLOR_TEXT_WHITE : COLOR_TEXT_MUTED, toggleAlpha));
         }
 
-        disableGuiScissor(poseStackOrGraphics);
-
-        if (hoveredTooltip != null) {
-            screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal(hoveredTooltip));
-            screen.deferredTooltipX = screen.rawMouseX + 12;
-            screen.deferredTooltipY = screen.rawMouseY;
-        }
+        return hoveredTooltip;
     }
 
     public static void drawVaultHuntersFrame(Object poseStackOrGraphics, int x, int y, int w, int h, int bgRgb, float alpha) {

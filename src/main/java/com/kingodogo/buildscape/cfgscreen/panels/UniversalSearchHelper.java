@@ -183,32 +183,36 @@ public final class UniversalSearchHelper {
 
         int innerX = dropX + 4;
         int innerW = dropW - 8;
-        enableGuiScissor(graphics, innerX, dropY + 3, innerW, dropH - 6);
-        for (int i = s.universalSearchScroll; i < Math.min(matches.size(), s.universalSearchScroll + MAX_VISIBLE_ROWS); i++) {
-            SearchEntry entry = matches.get(i);
-            int rowY = dropY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
-            boolean hovered = mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H;
-            if (hovered) {
-                s.universalSearchHighlight = i;
+        if (enableGuiScissor(graphics, innerX, dropY + 3, innerW, dropH - 6)) {
+            try {
+                for (int i = s.universalSearchScroll; i < Math.min(matches.size(), s.universalSearchScroll + MAX_VISIBLE_ROWS); i++) {
+                    SearchEntry entry = matches.get(i);
+                    int rowY = dropY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
+                    boolean hovered = mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H;
+                    if (hovered) {
+                        s.universalSearchHighlight = i;
+                    }
+                    boolean selected = i == s.universalSearchHighlight;
+                    int bg = selected ? COLOR_BTN_BG_ACTIVE : (hovered ? COLOR_BTN_BG_HOVER : COLOR_INNER_DARK);
+                    drawBeveledComponent(graphics, innerX, rowY, innerW, ROW_H, bg, alpha);
+
+                    int badgeW = Math.max(44, font.width(entry.tabLabel()) + 10);
+                    int badgeX = innerX + innerW - badgeW - 5;
+                    int badgeY = rowY + (ROW_H - 13) / 2;
+                    drawBeveledButton(graphics, badgeX, badgeY, badgeW, 13, COLOR_BTN_BG, false, selected, alpha);
+                    drawCenteredText(graphics, font, entry.tabLabel(), badgeX + badgeW / 2, badgeY + 2,
+                            applyAlpha(selected ? COLOR_ACCENT : COLOR_TEXT_SILVER, alpha));
+
+                    int textW = Math.max(20, badgeX - (innerX + 7) - 6);
+                    drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.title(), textW, false),
+                            innerX + 7, rowY + 4, applyAlpha(COLOR_TEXT_WHITE, alpha));
+                    drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.description(), textW, false),
+                            innerX + 7, rowY + 14, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                }
+            } finally {
+                disableGuiScissor(graphics);
             }
-            boolean selected = i == s.universalSearchHighlight;
-            int bg = selected ? COLOR_BTN_BG_ACTIVE : (hovered ? COLOR_BTN_BG_HOVER : COLOR_INNER_DARK);
-            drawBeveledComponent(graphics, innerX, rowY, innerW, ROW_H, bg, alpha);
-
-            int badgeW = Math.max(44, font.width(entry.tabLabel()) + 10);
-            int badgeX = innerX + innerW - badgeW - 5;
-            int badgeY = rowY + (ROW_H - 13) / 2;
-            drawBeveledButton(graphics, badgeX, badgeY, badgeW, 13, COLOR_BTN_BG, false, selected, alpha);
-            drawCenteredText(graphics, font, entry.tabLabel(), badgeX + badgeW / 2, badgeY + 2,
-                    applyAlpha(selected ? COLOR_ACCENT : COLOR_TEXT_SILVER, alpha));
-
-            int textW = Math.max(20, badgeX - (innerX + 7) - 6);
-            drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.title(), textW, false),
-                    innerX + 7, rowY + 4, applyAlpha(COLOR_TEXT_WHITE, alpha));
-            drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.description(), textW, false),
-                    innerX + 7, rowY + 14, applyAlpha(COLOR_TEXT_MUTED, alpha));
         }
-        disableGuiScissor(graphics);
     }
 
     public static void open(BuildScapeConfigScreen s) {

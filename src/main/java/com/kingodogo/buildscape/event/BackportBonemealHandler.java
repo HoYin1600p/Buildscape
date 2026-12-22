@@ -19,7 +19,45 @@ import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class BackportBonemealHandler {
+    private static final int MAX_PENDING_SPREADS = 256;
+    private static final java.util.Queue<PendingMossSpread> PENDING_MOSS_SPREADS = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    private record PendingMossSpread(ServerLevel level, Player player, ItemStack held, int beforeCount, BlockPos origin) {}
+
     private BackportBonemealHandler() {}
+
+    public static void onServerTick() {
+        PendingMossSpread entry;
+        while ((entry = PENDING_MOSS_SPREADS.poll()) != null) {
+            ServerLevel level = entry.level();
+            Player player = entry.player();
+            if (level.getServer() == null || !level.getServer().isRunning() || player.isRemoved()) continue;
+            // Only spread saplings when vanilla really used the bone meal.
+            if (!player.getAbilities().instabuild && entry.held().getCount() >= entry.beforeCount()) continue;
+            BlockPos origin = entry.origin();
+            for (BlockPos check : BlockPos.betweenClosed(origin.offset(-3, -1, -3), origin.offset(3, 1, 3))) {
+                if (!level.isLoaded(check) || !level.mayInteract(player, check.above())
+                        || !level.getBlockState(check).is(Blocks.MOSS_BLOCK)
+                        || !level.isEmptyBlock(check.above())) continue;
+                float roll = level.getRandom().nextFloat();
+                String plant = roll < .15F ? "minecraft:cherry_sapling"
+                        : roll < .20F ? "minecraft:mangrove_propagule" : null;
+                if (plant != null) {
+                    Block candidate = block(plant);
+                    if (candidate != null && candidate != Blocks.AIR
+                            && candidate.defaultBlockState().canSurvive(level, check.above())) place(level, check.above(), plant);
+                }
+            }
+        }
+    }
+
+    public static void onLevelUnload(ServerLevel level) {
+        if (level != null) PENDING_MOSS_SPREADS.removeIf(entry -> entry.level() == level);
+    }
+
+    public static void onServerStopping() {
+        PENDING_MOSS_SPREADS.clear();
+    }
 
     private static Block block(String name) {
         return Services.PLATFORM.getBlock(name.contains(":") ? CommonId.parse(name) : new CommonId("buildscape", name));
@@ -63,26 +101,12 @@ public final class BackportBonemealHandler {
                 return consume(player, level, held, pos);
             }
         }
-        if (face == Direction.UP && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK))) {
-            if (level instanceof ServerLevel serverLevel) {
-                boolean moss = state.is(Blocks.MOSS_BLOCK);
-                BlockPos origin = pos.immutable();
-                serverLevel.getServer().execute(() -> {
-                    for (BlockPos check : BlockPos.betweenClosed(origin.offset(-3, -1, -3), origin.offset(3, 1, 3))) {
-                        if (!level.getBlockState(check).is(moss ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK)
-                                || !level.isEmptyBlock(check.above())) continue;
-                        float roll = level.getRandom().nextFloat();
-                        String plant = moss ? (roll < .15F ? "minecraft:cherry_sapling"
-                                : roll < .20F ? "minecraft:mangrove_propagule" : null) : null;
-                        if (plant != null) {
-                            Block candidate = block(plant);
-                            if (candidate != null && candidate != Blocks.AIR
-                                    && candidate.defaultBlockState().canSurvive(level, check.above())) place(level, check.above(), plant);
-                        }
-                    }
-                });
+        if (face == Direction.UP && state.is(Blocks.MOSS_BLOCK) && level.isEmptyBlock(pos.above())) {
+            if (level instanceof ServerLevel serverLevel && PENDING_MOSS_SPREADS.size() < MAX_PENDING_SPREADS) {
+                // Defer to server tick so vanilla finishes consuming bone meal (server.execute runs inline on 26.x).
+                PENDING_MOSS_SPREADS.add(new PendingMossSpread(serverLevel, player, held, held.getCount(), pos.immutable()));
             }
-            // Vanilla still performs and consumes its normal grass/moss bonemeal operation.
+            // Vanilla still performs and consumes its normal moss bonemeal operation.
             return InteractionResult.PASS;
         }
         if (state.is(block("minecraft:pale_oak_leaves"))) {

@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.cfgscreen.tabs;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.rewards.RewardClaimService;
@@ -292,11 +293,14 @@ public final class RewardsTabHelper {
         statusMessage = "Verifying session & claiming code...";
         statusColor = COLOR_ACCENT_GLOW;
 
-        RewardClaimService.claimCodeAsync(code).thenAccept(outcome -> {
+        RewardClaimService.claimCodeAsync(code).whenComplete((outcome, error) -> {
             Minecraft mc = Minecraft.getInstance();
             Runnable apply = () -> {
                 claiming = false;
-                if (outcome.success()) {
+                if (error != null) {
+                    BuildscapeCommon.LOGGER.warn("Insider Reward claim failed", error);
+                    setTransientStatus("Could not claim the code. Please try again.", 0xFFFF6B6B);
+                } else if (outcome.success()) {
                     setTransientStatus(outcome.message(), 0xFF55FF88);
                     screen.rewardCodeInput = "";
                     screen.rewardCodeSelected = false;
@@ -321,11 +325,14 @@ public final class RewardsTabHelper {
             statusColor = COLOR_ACCENT_GLOW;
         }
 
-        RewardClaimService.refreshUnlocksAsync().thenAccept(outcome -> {
+        RewardClaimService.refreshUnlocksAsync().whenComplete((outcome, error) -> {
             Minecraft mc = Minecraft.getInstance();
             Runnable apply = () -> {
                 refreshing = false;
-                if (!silent || outcome.success()) {
+                if (error != null) {
+                    BuildscapeCommon.LOGGER.warn("Insider Reward sync failed", error);
+                    if (!silent) setTransientStatus("Could not sync rewards. Please try again.", 0xFFFF6B6B);
+                } else if (!silent || outcome.success()) {
                     setTransientStatus(outcome.message(), outcome.success() ? 0xFF55FF88 : DEFAULT_STATUS_COLOR);
                 }
             };

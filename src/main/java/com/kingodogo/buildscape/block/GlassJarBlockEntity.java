@@ -371,8 +371,10 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
             this.storedItem = data.getItemOrEmpty("StoredItem");
             // Jar saves use RealCount as the authoritative quantity, including legacy item tags.
             var storedItemData = data.getSubData("StoredItem");
-            if (storedItemData.isPresent()) {
-                this.storedItem.setCount(storedItemData.get().getIntOr("RealCount", this.storedItem.getCount()));
+            // setCount on ItemStack.EMPTY would mutate the shared instance.
+            if (!this.storedItem.isEmpty() && storedItemData.isPresent()) {
+                int realCount = storedItemData.get().getIntOr("RealCount", this.storedItem.getCount());
+                this.storedItem.setCount(Math.max(1, Math.min(64, realCount)));
             }
             this.storedLiquidItem = data.getItemOrEmpty("StoredLiquidItem");
             if (this.storedLiquidItem.getItem() instanceof BucketItem

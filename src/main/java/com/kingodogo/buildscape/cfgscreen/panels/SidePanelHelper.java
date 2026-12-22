@@ -400,8 +400,20 @@ public final class SidePanelHelper {
             Services.PLATFORM.fill(poseStackOrGraphics, x + 2, y + 1, x + w - 2, y + 2, applyAlpha(COLOR_ACCENT, pulseAlpha));
         }
 
-        enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4));
+        if (enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4))) {
+            try {
+                renderPillarDetailRows(s, poseStackOrGraphics, font, x, y, w, data, globalCfg, slideOffsetX,
+                        mouseX, mouseY, contentAlpha);
+            } finally {
+                disableGuiScissor(poseStackOrGraphics);
+            }
+        }
+    }
 
+    private static void renderPillarDetailRows(BuildScapeConfigScreen s, Object poseStackOrGraphics, Font font,
+                                               int x, int y, int w, PillarIdManager.PillarData data,
+                                               PillarParticleConfig globalCfg, int slideOffsetX,
+                                               int mouseX, int mouseY, float contentAlpha) {
         int curY = y + 4;
         int rowH = 22;
         int rowGap = 3;
@@ -455,8 +467,6 @@ public final class SidePanelHelper {
         boolean hoverLoc = mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + btnH;
         drawBeveledButton(poseStackOrGraphics, rowX, curY, rowW, btnH, hoverLoc ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverLoc, false, contentAlpha);
         drawCenteredText(poseStackOrGraphics, font, "⌖ Locate in World", rowX + rowW / 2, curY + 4, applyAlpha(hoverLoc ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, contentAlpha));
-
-        disableGuiScissor(poseStackOrGraphics);
     }
 
     public static void renderColorPicker(BuildScapeConfigScreen s, Object poseStackOrGraphics, Font font,

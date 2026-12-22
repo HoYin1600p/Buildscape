@@ -237,74 +237,7 @@ public class UpdatePillarDataPacket implements CommonPacket {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof PillarBlockEntity pillarBE)) return false;
 
-        BlockPos bottomPos = pillarBE.findStackBottom();
-        BlockEntity bottomBE = level.getBlockEntity(bottomPos);
-        if (!(bottomBE instanceof PillarBlockEntity bottomPillarBE)) return false;
-
-            boolean needsUpdate = false;
-
-            if (data.pattern != null && !data.pattern.isEmpty()) {
-                if (bottomPillarBE.getParticlePattern() == null ||
-                        !bottomPillarBE.getParticlePattern().equals(data.pattern)) {
-                    bottomPillarBE.setParticlePattern(data.pattern);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.patternSpeed != null) {
-                if (bottomPillarBE.getPatternSpeed() == null ||
-                        !bottomPillarBE.getPatternSpeed().equals(data.patternSpeed)) {
-                    bottomPillarBE.setPatternSpeed(data.patternSpeed);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.patternSpread != null) {
-                if (bottomPillarBE.getPatternSpread() == null ||
-                        !bottomPillarBE.getPatternSpread().equals(data.patternSpread)) {
-                    bottomPillarBE.setPatternSpread(data.patternSpread);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.patternIntensity != null) {
-                if (bottomPillarBE.getPatternIntensity() == null ||
-                        !bottomPillarBE.getPatternIntensity().equals(data.patternIntensity)) {
-                    bottomPillarBE.setPatternIntensity(data.patternIntensity);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.usePattern != null) {
-                if (bottomPillarBE.getUsePattern() == null ||
-                        !bottomPillarBE.getUsePattern().equals(data.usePattern)) {
-                    bottomPillarBE.setUsePattern(data.usePattern);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.maxParticleColor != null) {
-                if (bottomPillarBE.getMaxParticleColor() == null ||
-                        !bottomPillarBE.getMaxParticleColor().equals(data.maxParticleColor)) {
-                    bottomPillarBE.setMaxParticleColor(data.maxParticleColor);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.dyeColors != null) {
-                bottomPillarBE.setParticleColors(new ArrayList<>(data.dyeColors));
-                needsUpdate = true;
-            }
-
-            if (needsUpdate) {
-                bottomPillarBE.setChanged();
-                level.sendBlockUpdated(
-                        bottomPos,
-                        level.getBlockState(bottomPos),
-                        level.getBlockState(bottomPos),
-                        3
-                );
-            }
-            return true;
+        pillarBE.applyManagerDataToStack(data);
+        return true;
     }
 }

@@ -80,7 +80,13 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     Item filter = BuildersPouchMenu.this.buildscape$getFilterItem(pouchSlot);
-                    return filter != null && stack.getItem() == filter && !(stack.getItem() instanceof BuildersPouchItem);
+                    return BuildersPouchMenu.this.stillValid(playerInventory.player)
+                            && filter != null && stack.getItem() == filter && !(stack.getItem() instanceof BuildersPouchItem);
+                }
+
+                @Override
+                public boolean mayPickup(Player player) {
+                    return BuildersPouchMenu.this.stillValid(player);
                 }
             });
         }
@@ -113,7 +119,7 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
 

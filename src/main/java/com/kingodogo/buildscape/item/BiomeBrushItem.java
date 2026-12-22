@@ -43,6 +43,16 @@ public class BiomeBrushItem extends BiomeBrushItemBase {
     public static final String KEY_POS1_DIMENSION = "Pos1Dimension";
     public static final String KEY_POS2_DIMENSION = "Pos2Dimension";
     public static final int MAX_HORIZONTAL_SIZE = 64;
+    private static final int PAINT_COOLDOWN_TICKS = 5;
+    private static final java.util.Map<java.util.UUID, Long> LAST_PAINT_TICK = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void clearCooldown(java.util.UUID playerId) {
+        if (playerId != null) LAST_PAINT_TICK.remove(playerId);
+    }
+
+    public static void clearAllCooldowns() {
+        LAST_PAINT_TICK.clear();
+    }
 
     private final BiomeBrushTier tier;
 
@@ -238,14 +248,23 @@ public class BiomeBrushItem extends BiomeBrushItemBase {
                         "Cannot paint: both corners must be within 64 blocks and you must have build permission.").withStyle(ChatFormatting.RED));
                 return InteractionResult.FAIL;
             }
-            if (!allColumnsPaintable(serverLevel, serverPlayer, stack, context.getClickedFace(),
-                    minX, maxX, minY, maxY, minZ, maxZ)) {
-                Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(
-                        "Cannot paint: the selection includes an unloaded or protected column.").withStyle(ChatFormatting.RED));
+            long now = serverLevel.getGameTime();
+            Long lastPaint = LAST_PAINT_TICK.get(serverPlayer.getUUID());
+            if (lastPaint != null && now >= lastPaint && now - lastPaint < PAINT_COOLDOWN_TICKS) {
                 return InteractionResult.FAIL;
             }
+            LAST_PAINT_TICK.put(serverPlayer.getUUID(), now);
 
-            int affectedBlocks = paintColumns(serverLevel, player, stack, biomeKey, minX, maxX, minZ, maxZ);
+            int affectedBlocks = 0;
+            if (changesAnyColumn(serverLevel, biomeKey, minX, maxX, minZ, maxZ)) {
+                if (!allColumnsPaintable(serverLevel, serverPlayer, stack, context.getClickedFace(),
+                        minX, maxX, minY, maxY, minZ, maxZ)) {
+                    Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(
+                            "Cannot paint: the selection includes an unloaded or protected column.").withStyle(ChatFormatting.RED));
+                    return InteractionResult.FAIL;
+                }
+                affectedBlocks = paintColumns(serverLevel, player, stack, biomeKey, minX, maxX, minZ, maxZ);
+            }
 
             Services.PLATFORM.playBoneMealUse(level, player.getX(), player.getY(), player.getZ());
 
@@ -293,24 +312,50 @@ public class BiomeBrushItem extends BiomeBrushItemBase {
         return InteractionResult.SUCCESS;
     }
 
+    private static boolean changesAnyColumn(ServerLevel level, CommonId biome,
+            int minX, int maxX, int minZ, int maxZ) {
+        var tints = com.kingodogo.buildscape.biome.BiomeTintData.get(level);
+        for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+            for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+                var columns = tints.getChunk(com.kingodogo.buildscape.biome.BiomeTintStore.chunkKey(chunkX, chunkZ));
+                for (int x = Math.max(minX, chunkX << 4); x <= Math.min(maxX, (chunkX << 4) + 15); x++) {
+                    for (int z = Math.max(minZ, chunkZ << 4); z <= Math.min(maxZ, (chunkZ << 4) + 15); z++) {
+                        if (!biome.equals(columns.get(com.kingodogo.buildscape.biome.BiomeTintStore.columnIndex(x, z)))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // Protection checks fire a place event per position, so only a coarse grid (including the edges) is sampled.
     private static boolean allColumnsPaintable(ServerLevel level, ServerPlayer player, ItemStack stack,
             net.minecraft.core.Direction face, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+        for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+            for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+                if (!level.hasChunkAt(new BlockPos(chunkX << 4, minY, chunkZ << 4))) return false;
+            }
+        }
         int maxWorldY = Services.PLATFORM.getMaxBuildHeight(level);
         if (level.isOutsideBuildHeight(maxWorldY)) maxWorldY--;
         int minWorldY = maxWorldY - level.getHeight() + 1;
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
+        for (int x = minX; ; x = Math.min(maxX, x + 4)) {
+            for (int z = minZ; ; z = Math.min(maxZ, z + 4)) {
                 BlockPos bottom = new BlockPos(x, minY, z);
                 BlockPos top = new BlockPos(x, maxY, z);
-                if (!level.hasChunkAt(bottom) || !level.getWorldBorder().isWithinBounds(bottom)
+                if (!level.getWorldBorder().isWithinBounds(bottom)
                         || !canPaintAt(level, player, bottom, face, stack)
                         || (!bottom.equals(top) && !canPaintAt(level, player, top, face, stack))) return false;
-                for (int y = minWorldY; y <= maxWorldY; y += 16) {
+                for (int y = minWorldY; y <= maxWorldY; y += 32) {
                     if (y != minY && y != maxY && !canPaintAt(level, player, new BlockPos(x, y, z), face, stack)) {
                         return false;
                     }
                 }
+                if (z == maxZ) break;
             }
+            if (x == maxX) break;
         }
         return true;
     }

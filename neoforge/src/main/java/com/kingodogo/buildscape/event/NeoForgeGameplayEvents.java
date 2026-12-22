@@ -119,6 +119,7 @@ public final class NeoForgeGameplayEvents {
             }
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled() || event.getResult() == net.neoforged.bus.api.Event.Result.DENY) return;
             if (event.getBlock().is(net.minecraft.world.level.block.Blocks.PODZOL)
                     && event.getLevel().isEmptyBlock(event.getPos().above())) {
                 if (!event.getLevel().isClientSide()) {

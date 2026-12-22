@@ -152,6 +152,12 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         // The copper chest sprites belong to the chest atlas, not the block atlas.
         ClientSpriteRegistryCallback.event(net.minecraft.client.renderer.Sheets.CHEST_SHEET)
                 .register((atlas, registry) -> CopperChestClientEvents.onTextureStitch(atlas.location(), registry::register));
+        // Jars and pipes draw these directly; before 1.19.3 nothing else stitches them.
+        ClientSpriteRegistryCallback.event(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+                .register((atlas, registry) -> {
+                    registry.register(new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still"));
+                    registry.register(new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow"));
+                });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 new SimpleSynchronousResourceReloadListener() {
                     public ResourceLocation getFabricId() {
@@ -172,10 +178,11 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             HazeBushParticleHandler.clientTick();
             GeyserParticleHandler.onClientTick();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        // Fired on the network thread; the handlers clear maps the client thread is using.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
-        });
+        }));
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             HazeBushParticleHandler.onChunkLoad(chunk);
             com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);

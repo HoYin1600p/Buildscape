@@ -55,12 +55,14 @@
     "SlotPickupGuardMixin",
     "ItemFrameRewardGuardMixin",
     "CraftingMenuMixin",
+    "CraftingResultPreparationMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
     "GiveCommandGuardMixin"
   ],
   "client": [
     "BiomeColorsMixin",
+    "DryFoliageTintCacheMixin",
     "EmbeddiumBiomeColorMixin",
     "BiomeTintPacketMixin",
     "BiomeTintChunkUnloadMixin",

@@ -9,7 +9,12 @@
           "name": "buildscape:light_blue_decorated_pot"
         }
       ],
-      "rolls": 1.0
+      "rolls": 1.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ]
 }

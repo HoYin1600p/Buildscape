@@ -2063,7 +2063,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         if (reference != null) return reference;
         String parentId = def.getParentBlockId();
         if (parentId != null) {
-            String cleanId = parentId.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
+            String cleanId = parentId.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
             if (!cleanId.contains(":") || cleanId.startsWith("buildscape:")) {
                 Block constructed = RestoredBlockFactory.registeredBlock(cleanId.replace("buildscape:", ""));
                 if (constructed != null && constructed != Blocks.AIR) return constructed;
@@ -2085,7 +2085,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
 
     private Supplier<Block> resolveBlockSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
         return () -> {
             ResourceLocation rl = ResourceLocation.tryParse(cleanId.contains(":") ? cleanId : "buildscape:" + cleanId);
             if (rl != null) {
@@ -2103,7 +2103,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
 
     private Supplier<Item> resolveItemSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
         return () -> {
             ResourceLocation rl = ResourceLocation.tryParse(cleanId.contains(":") ? cleanId : "buildscape:" + cleanId);
             if (rl != null) {
@@ -2121,7 +2121,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
 
     private FlowingFluid resolveFlowingFluid(String id) {
         if (id == null) return (FlowingFluid) Fluids.WATER;
-        String cleanId = id.toLowerCase().replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         if (namespace.equals("buildscape") && path.equals("experience_still")) return ExperienceFluids.still();
@@ -2220,7 +2220,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
     }
     private SoundType mapSound(String sound) {
         if (sound == null) return SoundType.STONE;
-        return switch (sound.toUpperCase()) {
+        return switch (sound.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> SoundType.WOOD;
             case "GRAVEL" -> SoundType.GRAVEL;
             case "GRASS" -> SoundType.GRASS;
@@ -2240,13 +2240,31 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             case "NETHERITE_BLOCK" -> SoundType.NETHERITE_BLOCK;
             case "CANDLE" -> SoundType.CANDLE;
             case "CALCITE" -> SoundType.CALCITE;
+            case "DEEPSLATE" -> SoundType.DEEPSLATE;
+            case "NETHER_BRICKS" -> SoundType.NETHER_BRICKS;
+            case "NETHER_WOOD" -> SoundType.NETHER_WOOD;
+            case "BAMBOO_WOOD" -> SoundType.BAMBOO_WOOD;
+            case "CHERRY_WOOD" -> SoundType.CHERRY_WOOD;
+            case "STEM" -> SoundType.STEM;
+            case "AMETHYST" -> SoundType.AMETHYST;
+            case "AMETHYST_CLUSTER" -> SoundType.AMETHYST_CLUSTER;
+            case "SCULK" -> SoundType.SCULK;
+            case "SCULK_SENSOR" -> SoundType.SCULK_SENSOR;
+            case "MOSS" -> SoundType.MOSS;
+            case "TUFF" -> SoundType.TUFF;
+            case "BASALT" -> SoundType.BASALT;
+            case "MUD" -> SoundType.MUD;
+            case "MUD_BRICKS" -> SoundType.MUD_BRICKS;
+            case "DRIPSTONE_BLOCK" -> SoundType.DRIPSTONE_BLOCK;
+            case "SPORE_BLOSSOM" -> SoundType.SPORE_BLOSSOM;
+            case "CORAL_BLOCK" -> SoundType.CORAL_BLOCK;
             default -> SoundType.STONE;
         };
     }
 
     private MapColor mapColor(String color) {
         if (color == null) return MapColor.NONE;
-        return switch (color.toUpperCase()) {
+        return switch (color.toUpperCase(java.util.Locale.ROOT)) {
             case "COLOR_BLACK", "BLACK" -> MapColor.COLOR_BLACK;
             case "COLOR_BLUE", "BLUE" -> MapColor.COLOR_BLUE;
             case "COLOR_BROWN", "BROWN" -> MapColor.COLOR_BROWN;

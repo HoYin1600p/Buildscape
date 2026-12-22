@@ -285,6 +285,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, Direction direction, BlockState adjacentState, LevelAccessor level, BlockPos pos, BlockPos adjacentPos) {
+                    return onUpdateShape(super.updateShape(state, direction, adjacentState, level, pos, adjacentPos), direction, adjacentState, level, pos, adjacentPos);
+                }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringLargeChain()) {
@@ -621,7 +625,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
             };
         } else if (def.isClassicCreeperJar()) {
-            return new ClassicCreeperJarBlock(props) {
+            class NativeClassicCreeperJarBlock extends ClassicCreeperJarBlock {
+                public NativeClassicCreeperJarBlock(BlockBehaviour.Properties properties) {
+                    super(properties);
+                }
+
                 @Override
                 protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
                     if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
@@ -642,8 +650,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     return toItemInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
                 @Override
-                protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(p -> this); }
-            };
+                protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(p -> new NativeClassicCreeperJarBlock(p)); }
+            }
+            return new NativeClassicCreeperJarBlock(props);
         } else if (def.isLightBulb()) {
             return new LightBulbBlock(props, def.isInvertedLightBulb()) {
                 @Override
@@ -1363,6 +1372,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         } else if (def.isBoneDice()) {
             return new BoneDiceBlock(props) {
                 @Override
+                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+                @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
@@ -1730,8 +1744,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
             };
         } else if (def.isMulticolorGlowLights()) {
-            props.lightLevel(state -> 15);
-            return new MulticolorGlowLightsBlock(props) {
+            class NativeMulticolorGlowLightsBlock extends MulticolorGlowLightsBlock {
+                public NativeMulticolorGlowLightsBlock(BlockBehaviour.Properties properties) {
+                    super(properties.lightLevel(state -> 15));
+                }
+
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     if (state.getValue(WATERLOGGED)) {
@@ -1742,12 +1759,16 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override
                 @SuppressWarnings("unchecked")
                 public MapCodec<VineBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeMulticolorGlowLightsBlock(properties));
                 }
-            };
+            }
+            return new NativeMulticolorGlowLightsBlock(props);
         } else if (def.isGlowLights()) {
-            props.lightLevel(state -> 15);
-            return new GlowLightsBlock(props) {
+            class NativeGlowLightsBlock extends GlowLightsBlock {
+                public NativeGlowLightsBlock(BlockBehaviour.Properties properties) {
+                    super(properties.lightLevel(state -> 15));
+                }
+
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     if (state.getValue(WATERLOGGED)) {
@@ -1758,9 +1779,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override
                 @SuppressWarnings("unchecked")
                 public MapCodec<VineBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeGlowLightsBlock(properties));
                 }
-            };
+            }
+            return new NativeGlowLightsBlock(props);
         } else if (def.isFrostRose()) {
             return new FrostRoseBlock(props) {
                 @Override
@@ -2075,7 +2097,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
 
                 @Override
                 public MapCodec<SporeBlossomBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeColoredSporeBlossomBlock(properties));
                 }
             }
             return new NativeColoredSporeBlossomBlock(props);
@@ -2105,7 +2127,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
 
                 @Override
                 public MapCodec<RotatedPillarBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeCreakingHeartBlock(properties));
                 }
             }
             return new NativeCreakingHeartBlock(props);
@@ -2133,7 +2155,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 public com.mojang.serialization.MapCodec<? extends BushBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeMonetFlowerBlock(properties));
                 }
             }
             return new NativeMonetFlowerBlock(props);
@@ -2224,7 +2246,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             return new NativeSnowyShortGrassBlock(props);
         } else if (def.isSnowyLargeFern()) {
             Supplier<Block> snowBricks = resolveBlockSupplier("snow_bricks");
-            return new SnowyLargeFernBlock(props, snowBricks) {
+            class NativeSnowyLargeFernBlock extends SnowyLargeFernBlock {
+                public NativeSnowyLargeFernBlock(BlockBehaviour.Properties properties) {
+                    super(properties, snowBricks);
+                }
+
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     BlockState updated = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
@@ -2237,12 +2263,17 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 public MapCodec<? extends net.minecraft.world.level.block.DoublePlantBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeSnowyLargeFernBlock(properties));
                 }
-            };
+            }
+            return new NativeSnowyLargeFernBlock(props);
         } else if (def.isSnowyTallGrass()) {
             Supplier<Block> snowBricks = resolveBlockSupplier("snow_bricks");
-            return new SnowyTallGrassBlock(props, snowBricks) {
+            class NativeSnowyTallGrassBlock extends SnowyTallGrassBlock {
+                public NativeSnowyTallGrassBlock(BlockBehaviour.Properties properties) {
+                    super(properties, snowBricks);
+                }
+
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     BlockState updated = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
@@ -2255,9 +2286,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 public MapCodec<? extends net.minecraft.world.level.block.DoublePlantBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> new NativeSnowyTallGrassBlock(properties));
                 }
-            };
+            }
+            return new NativeSnowyTallGrassBlock(props);
         } else if (def.isSnowyGrass()) {
             Supplier<Block> dirtSlab = resolveBlockSupplier("dirt_slab");
             Supplier<Block> snowyGrassSlab = resolveBlockSupplier("snowy_grass_block_slab");

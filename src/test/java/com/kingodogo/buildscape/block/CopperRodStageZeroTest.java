@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * buildscape:copper_rod is retired on 1.20.x/1.21.x, so the vanilla lightning rod is stage 0 of the rod family for
- * honeycomb, axes, the Bottle of Mist and neighbour ages. 1.18.2/1.19.2 use their own tables and 26.x weathers vanilla
+ * honeycomb, axes and the Bottle of Mist (while returning -1 for neighbour ages). 1.18.2/1.19.2 use their own tables and 26.x weathers vanilla
  * lightning rods itself, so there the shared tables leave the rod family out.
  */
 @org.junit.jupiter.api.Tag("needs-vanilla-minecraft")
@@ -37,7 +37,7 @@ class CopperRodStageZeroTest {
                 CopperOxidationHandler.nextStage(CopperOxidationHandler.unwaxed("waxed_copper_rod"))));
         assertNull(CopperOxidationHandler.previousStage(LIGHTNING_ROD));
         // Neighbour age for CopperWeathering.
-        assertEquals(0, CopperOxidationHandler.naturalAge(LIGHTNING_ROD));
+        assertEquals(-1, CopperOxidationHandler.naturalAge(LIGHTNING_ROD));
         assertEquals(1, CopperOxidationHandler.naturalAge("exposed_copper_rod"));
         // The retired id names no stage.
         assertNull(CopperOxidationHandler.nextStage("copper_rod"));

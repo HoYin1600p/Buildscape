@@ -842,12 +842,20 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     }
 
     public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
-        return !state.getValue(WATERLOGGED) && !state.getValue(LAVA_LOGGED) && fluid == Fluids.WATER;
+        if (fluid != Fluids.WATER || state.getValue(WATERLOGGED) || state.getValue(LAVA_LOGGED)
+                || state.getValue(HAS_DECORATION)) {
+            return false;
+        }
+        // Stored fluids such as experience have no block state of their own and must not be overwritten.
+        if (HollowPipeBlock.getContainedFluid(state, level.getBlockEntity(pos)) != Fluids.EMPTY) {
+            return false;
+        }
+        return !(level instanceof Level lvl && HollowPipeBlock.waterEvaporates(lvl, pos, fluid));
     }
 
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
-        if (!state.getValue(WATERLOGGED) && !state.getValue(LAVA_LOGGED) && fluidState.isSource() && fluidState.getType() == Fluids.WATER) {
+        if (fluidState.isSource() && canPlaceLiquid(level, pos, state, fluidState.getType())) {
             if (!level.isClientSide()) {
                 BlockState newState = state.setValue(WATERLOGGED, true);
                 level.setBlock(pos, newState, 3);

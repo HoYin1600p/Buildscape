@@ -137,7 +137,8 @@ public final class ItemFrameParticleHandler {
     private static InteractionResult handleItemFrameInteraction(Player player, Level level, InteractionHand hand, ItemFrame itemFrame) {
         ItemStack heldItem = player.getItemInHand(hand);
 
-        if (!heldItem.isEmpty() && !player.isShiftKeyDown()) {
+        // An empty frame takes the dye as its item through the vanilla interaction.
+        if (!heldItem.isEmpty() && !player.isShiftKeyDown() && !itemFrame.getItem().isEmpty()) {
             Map.Entry<String, String> dyeInfo = getDyeColorAndName(heldItem);
             if (dyeInfo != null) {
                 String dyeColor = dyeInfo.getKey();
@@ -205,7 +206,7 @@ public final class ItemFrameParticleHandler {
     private static InteractionResult handleColoredItemFrameInteraction(Player player, Level level, InteractionHand hand, ColoredItemFrameEntity coloredFrame) {
         ItemStack heldItem = player.getItemInHand(hand);
 
-        if (!heldItem.isEmpty() && !player.isShiftKeyDown()) {
+        if (!heldItem.isEmpty() && !player.isShiftKeyDown() && !coloredFrame.getItem().isEmpty()) {
             Map.Entry<String, String> dyeInfo = getDyeColorAndName(heldItem);
             if (dyeInfo != null) {
                 String dyeColor = dyeInfo.getKey();
@@ -354,6 +355,8 @@ public final class ItemFrameParticleHandler {
                 baseCount, settings.usePattern, settings.intensity);
         double speed = settings.speed;
         double spread = settings.spread;
+        // As on pillars, the pattern only shapes the particles when patterns are in use.
+        String shape = settings.usePattern ? pattern : "ring";
 
         Vec3 upVec, rightVec;
         if (facing == Direction.UP) {
@@ -370,7 +373,7 @@ public final class ItemFrameParticleHandler {
         for (int i = 0; i < count; i++) {
             double u, v, w, vu, vv, vw;
 
-            switch (pattern) {
+            switch (shape) {
                 case "beam":
                     u = (rand.nextDouble() - 0.5) * spread * 0.3;
                     v = (rand.nextDouble() - 0.5) * spread * 0.3;
@@ -489,6 +492,8 @@ public final class ItemFrameParticleHandler {
                 baseCount, settings.usePattern, settings.intensity);
         double speed = settings.speed;
         double spread = settings.spread;
+        // As on pillars, the pattern only shapes the particles when patterns are in use.
+        String shape = settings.usePattern ? pattern : "ring";
 
         Vec3 upVec, rightVec;
         if (facing == Direction.UP) {
@@ -505,7 +510,7 @@ public final class ItemFrameParticleHandler {
         for (int i = 0; i < count; i++) {
             double u, v, w, vu, vv, vw;
 
-            switch (pattern) {
+            switch (shape) {
                 case "beam":
                     u = (rand.nextDouble() - 0.5) * spread * 0.3;
                     v = (rand.nextDouble() - 0.5) * spread * 0.3;
@@ -656,13 +661,17 @@ public final class ItemFrameParticleHandler {
         if (colors.size() >= MAX_DYE_COLORS) return;
 
         colors.add(color.toUpperCase(Locale.ROOT));
-        if (isClientLevel(Services.PLATFORM.getEntityLevel(itemFrame))) {
+        Level level = Services.PLATFORM.getEntityLevel(itemFrame);
+        if (isClientLevel(level)) {
             CLIENT_COLOR_CACHE.put(itemFrame.getId(), colors);
         }
 
-        CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
-        if (data != null) {
-            Services.PLATFORM.putTagStringList(data, PARTICLE_COLORS_KEY, colors);
+        // A client-side tag would shadow later server-synced color edits and resets.
+        if (level != null && !level.isClientSide()) {
+            CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
+            if (data != null) {
+                Services.PLATFORM.putTagStringList(data, PARTICLE_COLORS_KEY, colors);
+            }
         }
     }
 

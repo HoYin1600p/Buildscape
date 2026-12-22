@@ -165,13 +165,14 @@ public class AshenKingPillarBlock extends PillarBlock {
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
-
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (!(blockEntity instanceof PillarBlockEntity pillarBE)) {
             return InteractionResult.PASS;
+        }
+
+        if (level.isClientSide()) {
+            return wouldAshenKingInteract(pillarBE, player, heldItem)
+                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         if (!heldItem.isEmpty()) {
@@ -284,6 +285,13 @@ public class AshenKingPillarBlock extends PillarBlock {
         }
 
         return InteractionResult.PASS;
+    }
+
+    /** Client mirror of the server branches in onInteract: true when the server would act on the click. */
+    private boolean wouldAshenKingInteract(PillarBlockEntity pillarBE, Player player, ItemStack heldItem) {
+        if (player.isShiftKeyDown()) return true;
+        if (!heldItem.isEmpty() && getDyeColorAndName(heldItem) != null && pillarBE.hasDisplayItem()) return true;
+        return heldItem.isEmpty() ? pillarBE.hasDisplayItem() : !pillarBE.hasDisplayItem();
     }
 
     private static String getAshenKingDirectionName(float yaw) {

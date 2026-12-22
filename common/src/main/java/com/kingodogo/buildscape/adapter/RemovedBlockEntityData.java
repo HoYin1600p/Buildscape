@@ -1,12 +1,17 @@
 package com.kingodogo.buildscape.adapter;
 
 import com.kingodogo.buildscape.registry.VanillaReplacementAliases;
+import com.mojang.serialization.Dynamic;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
@@ -20,7 +25,8 @@ public final class RemovedBlockEntityData {
     public record Migration(CompoundTag tag) {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RemovedBlockEntityData.class);
-    private static final Set<String> RETIRED_BLOCK_TARGETS = VanillaReplacementAliases.ALL.stream()
+    private static final String SCOPE = "minecraft263";
+    private static final Set<String> RETIRED_BLOCK_TARGETS = VanillaReplacementAliases.forCluster(SCOPE).stream()
             .filter(VanillaReplacementAliases.Alias::block)
             .map(VanillaReplacementAliases.Alias::target).collect(Collectors.toUnmodifiableSet());
     private static final Set<String> SIGN_TYPES = Set.of(
@@ -43,19 +49,23 @@ public final class RemovedBlockEntityData {
                 && RETIRED_BLOCK_TARGETS.contains(target) && target.endsWith("copper_chest");
         boolean shelf = savedId.toString().equals("buildscape:shelf")
                 && RETIRED_BLOCK_TARGETS.contains(target) && target.endsWith("_shelf");
+        boolean pot = savedId.toString().equals("buildscape:decorated_pot_block_entity")
+                && target.equals("minecraft:decorated_pot") && RETIRED_BLOCK_TARGETS.contains(target);
         // Hanging and wall signs share the retired wood family's ordinary sign data.
         String signTarget = target.replace("_wall_hanging_sign", "_sign")
                 .replace("_hanging_sign", "_sign").replace("_wall_sign", "_sign");
         boolean sign = SIGN_TYPES.contains(savedId.toString())
                 && target.endsWith("_sign") && RETIRED_BLOCK_TARGETS.contains(signTarget);
-        if (!chest && !shelf && !sign) return new Migration(null);
+        if (!chest && !shelf && !pot && !sign) return new Migration(null);
 
-        // Select the type accepted by this block: chest, sign, hanging_sign or shelf.
+        // Select the type accepted by this block: chest, sign, hanging_sign, shelf or decorated_pot.
         for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
             Identifier typeId = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
             if (typeId.getNamespace().equals("minecraft") && type.isValid(state)) {
                 CompoundTag converted = shelf ? convertShelf(saved, typeId.toString())
-                        : chest ? convertChest(saved, typeId.toString()) : convertSign(saved, typeId.toString());
+                        : chest ? convertChest(saved, typeId.toString())
+                        : pot ? convertDecoratedPot(saved, typeId.toString())
+                        : convertSign(saved, typeId.toString());
                 return new Migration(converted);
             }
         }
@@ -75,12 +85,32 @@ public final class RemovedBlockEntityData {
     public static CompoundTag convertChest(CompoundTag saved, String vanillaType) {
         // CopperChestBlockEntity extends vanilla ChestBlockEntity without overriding persistence.
         // Copy all fields, including Items, CustomName, lock, LootTable and LootTableSeed.
-        return withType(saved, vanillaType);
+        CompoundTag converted = withType(saved, vanillaType);
+        saved.getList("Items").ifPresent(entries -> {
+            ListTag items = new ListTag();
+            for (Tag entry : entries) {
+                items.add(entry instanceof CompoundTag stack ? upgradeItemStackTag(stack) : entry.copy());
+            }
+            converted.put("Items", items);
+        });
+        return converted;
     }
 
     public static CompoundTag convertSign(CompoundTag saved, String vanillaType) {
         // Both deleted sign subclasses inherit front_text, back_text and is_waxed unchanged.
         return withType(saved, vanillaType);
+    }
+
+    public static CompoundTag convertDecoratedPot(CompoundTag saved, String vanillaType) {
+        CompoundTag converted = withType(saved, vanillaType);
+        if (converted.contains("StoredItem") && !converted.contains("item")) {
+            converted.getCompound("StoredItem")
+                    .ifPresent(stack -> converted.put("item", upgradeItemStackTag(stack)));
+            converted.remove("StoredItem");
+        } else {
+            converted.getCompound("item").ifPresent(stack -> converted.put("item", upgradeItemStackTag(stack)));
+        }
+        return converted;
     }
 
     public static CompoundTag convertShelf(CompoundTag saved, String vanillaType) {
@@ -92,7 +122,7 @@ public final class RemovedBlockEntityData {
             if (slot < 0 || slot >= 3) continue;
             // ValueOutputData.putItemList stores {Slot: int, Item: ItemStack.CODEC}.
             // ContainerHelper expects ItemStack.MAP_CODEC flattened beside an unsigned-byte Slot.
-            CompoundTag stack = child.getCompound("Item").map(CompoundTag::copy).orElseGet(child::copy);
+            CompoundTag stack = upgradeItemStackTag(child.getCompound("Item").orElse(child));
             stack.remove("Item");
             stack.putByte("Slot", (byte) slot);
             items.add(stack);
@@ -100,6 +130,26 @@ public final class RemovedBlockEntityData {
         converted.put("Items", items);
         // align_items_to_bottom has the same key and meaning in the vanilla shelf.
         return converted;
+    }
+
+    /** Pre-1.20.5 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
+    private static CompoundTag upgradeItemStackTag(CompoundTag stackTag) {
+        CompoundTag copy = stackTag.copy();
+        if (!copy.contains("Count") || copy.contains("count")) return copy;
+        CompoundTag legacy = new CompoundTag();
+        legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
+        legacy.putByte("Count", copy.getByteOr("Count", (byte) 0));
+        copy.getCompound("tag").ifPresent(tag -> legacy.put("tag", tag));
+        Tag fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, legacy),
+                3465, SharedConstants.getCurrentVersion().dataVersion().version()).getValue();
+        if (!(fixed instanceof CompoundTag upgraded)) return copy;
+        // RealCount is authoritative when the byte Count overflowed; vanilla stacks stop at 99.
+        int realCount = copy.getIntOr("RealCount", 0);
+        if (realCount > 0) upgraded.putInt("count", Math.min(realCount, 99));
+        // Slot belongs to the container, not to the item stack schema.
+        Tag slot = copy.get("Slot");
+        if (slot != null) upgraded.put("Slot", slot);
+        return upgraded;
     }
 
     private static CompoundTag withType(CompoundTag saved, String vanillaType) {

@@ -148,6 +148,7 @@ public final class ForgeGameplayEvents {
             if (experience >= 0) event.setExpToDrop(experience);
         });
         bus.addListener((net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled() || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
             if (event.getBlock().is(net.minecraft.world.level.block.Blocks.PODZOL)
                     && event.getWorld().isEmptyBlock(event.getPos().above())) {
                 if (!event.getWorld().isClientSide()) {

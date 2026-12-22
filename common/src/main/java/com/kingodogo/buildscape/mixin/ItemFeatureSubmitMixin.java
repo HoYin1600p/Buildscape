@@ -20,6 +20,8 @@ public abstract class ItemFeatureSubmitMixin {
     private void buildscape$rememberSubmittedStack(PoseStack.Pose pose, ItemDisplayContext displayContext,
             int lightCoords, int overlayCoords, int outlineColor, int[] tintLayers, List<BakedQuad> quads,
             ItemStackRenderState.FoilType foilType, CallbackInfo ci) {
-        FestiveSubmission.remember((ItemFeatureRenderer.Submit) (Object) this, FestiveGlintHandler.getCurrent());
+        if (FestiveGlintHandler.isCurrentFestive()) {
+            FestiveSubmission.remember((ItemFeatureRenderer.Submit) (Object) this, FestiveGlintHandler.getCurrent());
+        }
     }
 }

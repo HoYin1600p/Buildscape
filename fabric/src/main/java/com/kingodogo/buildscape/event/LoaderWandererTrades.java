@@ -49,6 +49,7 @@ public final class LoaderWandererTrades {
                 }
             } else {
                 for (var entry : WandererTradeTable.genericUnique()) {
+                    if ("icicle".equals(entry.item())) continue;
                     var item = Services.PLATFORM.getItem(CommonId.parse(entry.item().contains(":") ? entry.item() : "buildscape:" + entry.item()));
                     if (item != null && item != Items.AIR) {
                         trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.EMERALD, entry.emeralds()),

@@ -367,7 +367,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isWeatheringPressurePlate()) {
-            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(WeatheringBlockLogic.PRESSURE_PLATE_MAX_WEIGHT, BlockSetType.STONE, props.randomTicks().sound(BlockSoundSets.COPPER)) {
+            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(WeatheringBlockLogic.PRESSURE_PLATE_MAX_WEIGHT, BlockSetType.DEFAULT_WOOD, props.randomTicks().sound(BlockSoundSets.COPPER)) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
                     WeatheringBlockLogic.randomTick(state, level, pos);
@@ -583,26 +583,26 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isCopperDoor()) {
             return new DoorBlock(BlockSetType.COPPER, props.sound(def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
         } else if (def.isDoor()) {
-            return new DoorBlock(BlockSetType.STONE, props) {};
+            return new DoorBlock(BlockSetType.DEFAULT_WOOD, props) {};
         } else if (def.isCopperTrapdoor()) {
             return new TrapDoorBlock(BlockSetType.COPPER, props.sound(def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
         } else if (def.isTrapdoor()) {
-            return new TrapDoorBlock(BlockSetType.STONE, props) {};
+            return new TrapDoorBlock(BlockSetType.DEFAULT_WOOD, props) {};
         } else if (def.isButton()) {
             if (def.getBlockType().equals("ModButtonBlock")) {
                 return new ButtonBlock(BlockSetType.STONE, 20, props) {};
             }
-            return new ButtonBlock(BlockSetType.STONE, 30, props) {};
+            return new ButtonBlock(BlockSetType.DEFAULT_WOOD, 30, props) {};
         } else if (def.isWeightedPressurePlate()) {
             // 1.18.2 ModPressurePlateBlock: a weighted plate (max weight 150) with the 'power' property.
-            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.STONE, props.sound(def.getId().contains("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.DEFAULT_WOOD, props.sound(def.getId().contains("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
         } else if (def.isRedstoneLamp()) {
             return new net.minecraft.world.level.block.RedstoneLampBlock(props.lightLevel(
                     state -> state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 15 : 0));
         } else if (def.isLightningRod()) {
             return new net.minecraft.world.level.block.LightningRodBlock(props);
         } else if (def.isPressurePlate()) {
-            return new PressurePlateBlock(BlockSetType.STONE, props.sound(referenceControlSound(def)));
+            return new PressurePlateBlock(BlockSetType.DEFAULT_WOOD, props.sound(referenceControlSound(def)));
         } else if (def.isMushroomShelves()) {
             return new MushroomShelvesBlock(props) {
                 @Override

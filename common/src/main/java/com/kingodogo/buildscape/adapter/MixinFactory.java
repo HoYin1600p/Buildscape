@@ -60,7 +60,7 @@ public class MixinFactory implements IMixinFactory {
         } else {
             // The rewritten vanilla ID makes the nested call bypass migration.
             result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state,
-                    migration.tag(), (net.minecraft.core.HolderLookup.Provider) lookup));
+                    migration.tag(), (net.minecraft.core.HolderGetter.Provider) lookup));
         }
         return true;
     }

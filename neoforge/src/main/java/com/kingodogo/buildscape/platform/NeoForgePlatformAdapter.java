@@ -58,7 +58,7 @@ public class NeoForgePlatformAdapter extends PlatformAdapterBase {
 
     @Override
     public String getPlatformName() {
-        return "NeoForge 26.3";
+        return "NeoForge 26.4";
     }
 
     @Override

@@ -61,8 +61,6 @@ public abstract class ExperienceFluid extends FlowingFluid {
     }
 
     public static class Source extends ExperienceFluid {
-        @Override public int getAmount(FluidState state) { return 8; }
-        @Override public boolean isSource(FluidState state) { return true; }
     }
 
     public static class Flowing extends ExperienceFluid {

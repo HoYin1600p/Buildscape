@@ -87,12 +87,12 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18, Slot.Section.CONTAINER));
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
             final int hotbarSlot = col;
-            addSlot(new Slot(playerInventory, col, INV_X + col * 18, HOTBAR_Y, Slot.Section.CONTAINER) {
+            addSlot(new Slot(playerInventory, col, INV_X + col * 18, HOTBAR_Y, Slot.Section.HOTBAR) {
                 private boolean isOpenPouchSlot() {
                     return BuildersPouchMenu.this.hand == InteractionHand.MAIN_HAND
                             && BuildersPouchMenu.this.originalHotbarSlot == hotbarSlot;

@@ -100,7 +100,7 @@ public class BuildersWorkbenchMenu extends AbstractContainerMenu {
         });
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18, Slot.Section.CONTAINER) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18, Slot.Section.INVENTORY) {
                     @Override
                     public boolean isActive() {
                         return getActiveTab() == 0;
@@ -109,7 +109,7 @@ public class BuildersWorkbenchMenu extends AbstractContainerMenu {
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, INV_X + col * 18, HOTBAR_Y, Slot.Section.CONTAINER) {
+            this.addSlot(new Slot(playerInv, col, INV_X + col * 18, HOTBAR_Y, Slot.Section.HOTBAR) {
                 @Override
                 public boolean isActive() {
                     return getActiveTab() == 0;
@@ -171,7 +171,7 @@ public class BuildersWorkbenchMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18, Slot.Section.CONTAINER) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18, Slot.Section.INVENTORY) {
                     @Override
                     public boolean isActive() {
                         return getActiveTab() == 1;
@@ -180,7 +180,7 @@ public class BuildersWorkbenchMenu extends AbstractContainerMenu {
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, INV_X + col * 18, HOTBAR_Y, Slot.Section.CONTAINER) {
+            this.addSlot(new Slot(playerInv, col, INV_X + col * 18, HOTBAR_Y, Slot.Section.HOTBAR) {
                 @Override
                 public boolean isActive() {
                     return getActiveTab() == 1;

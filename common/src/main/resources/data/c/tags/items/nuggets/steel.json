@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "buildscape:steel_nugget"
+    "buildscape:steel_nugget",
+    {
+      "id": "#forge:nuggets/steel",
+      "required": false
+    }
   ]
 }

@@ -39,6 +39,18 @@ public final class ClientMixins {
     }
 
     private ClientMixins() {}
+
+    public static void renderFilterPlaceholder(net.minecraft.world.inventory.AbstractContainerMenu menu,
+            net.minecraft.world.inventory.Slot slot, Object graphics) {
+        if (!(graphics instanceof net.minecraft.client.gui.GuiGraphics g) || slot.hasItem() || !slot.isActive()
+                || !(menu instanceof com.kingodogo.buildscape.util.GhostFilterMenu filters)
+                || slot.index < 0 || slot.index >= filters.buildscape$getFilterSlotCount()) return;
+        net.minecraft.world.item.Item filter = filters.buildscape$getFilterItem(slot.index);
+        if (filter == null) return;
+        g.renderFakeItem(new net.minecraft.world.item.ItemStack(filter), slot.x, slot.y);
+        g.fill(RenderType.guiGhostRecipeOverlay(), slot.x, slot.y, slot.x + 16, slot.y + 16, 0x80C6C6C6);
+    }
+
     public static void renderSignFrame(SignBlockEntity blockEntity, float partialTicks, PoseStack poseStack, Object bufferSourceObj, int combinedLight, int combinedOverlay) {
         if (blockEntity == null || blockEntity.getLevel() == null) return;
         MultiBufferSource bufferSource = (MultiBufferSource) bufferSourceObj;

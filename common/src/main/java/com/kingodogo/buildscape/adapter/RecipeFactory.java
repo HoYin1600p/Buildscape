@@ -470,7 +470,7 @@ public final class RecipeFactory {
         try {
             if (s.startsWith("{") || s.startsWith("[")) {
                 com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(s);
-                resolveIngredientItems(json);
+                if (!resolveIngredientItems(json)) return Ingredient.EMPTY;
                 return Ingredient.fromJson(json);
             } else if (s.startsWith("#")) {
                 return Services.PLATFORM.createTagIngredient(com.kingodogo.buildscape.util.CommonId.parse(s.substring(1)));
@@ -484,9 +484,15 @@ public final class RecipeFactory {
         return Ingredient.EMPTY;
     }
 
-    private static void resolveIngredientItems(com.google.gson.JsonElement json) {
+    private static boolean resolveIngredientItems(com.google.gson.JsonElement json) {
         if (json.isJsonArray()) {
-            for (com.google.gson.JsonElement entry : json.getAsJsonArray()) resolveIngredientItems(entry);
+            com.google.gson.JsonArray array = json.getAsJsonArray();
+            for (int i = array.size() - 1; i >= 0; i--) {
+                if (!resolveIngredientItems(array.get(i))) {
+                    array.remove(i);
+                }
+            }
+            return array.size() > 0;
         } else if (json.isJsonObject()) {
             com.google.gson.JsonObject object = json.getAsJsonObject();
             if (object.has("item") && object.get("item").isJsonPrimitive()
@@ -495,10 +501,18 @@ public final class RecipeFactory {
                         com.kingodogo.buildscape.util.CommonId.parse(object.get("item").getAsString()));
                 if (item != null && item != net.minecraft.world.item.Items.AIR) {
                     object.addProperty("item", Services.PLATFORM.getItemId(item).toString());
+                } else {
+                    return false;
                 }
             }
-            for (var entry : object.entrySet()) resolveIngredientItems(entry.getValue());
+            for (var entry : object.entrySet()) {
+                if ((entry.getValue().isJsonArray() || entry.getValue().isJsonObject())
+                        && !resolveIngredientItems(entry.getValue())) {
+                    return false;
+                }
+            }
         }
+        return true;
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {

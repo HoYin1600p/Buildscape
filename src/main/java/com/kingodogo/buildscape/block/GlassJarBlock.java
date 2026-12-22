@@ -87,6 +87,15 @@ public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWat
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         return handleJarInteraction(player.getItemInHand(hand), state, level, pos, player, hand, hit);
     }
+    /** Stews leave their bowl through eating rather than a crafting remainder, so they are listed here. */
+    private static ItemStack foodRemainder(ItemStack food) {
+        ItemStack remainder = Services.PLATFORM.getCraftingRemainingItem(food);
+        if (!remainder.isEmpty()) return remainder;
+        boolean stew = food.is(Items.MUSHROOM_STEW) || food.is(Items.RABBIT_STEW)
+                || food.is(Items.BEETROOT_SOUP) || food.is(Items.SUSPICIOUS_STEW);
+        return stew ? new ItemStack(Items.BOWL) : ItemStack.EMPTY;
+    }
+
     private InteractionResult handleJarInteraction(ItemStack handStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof GlassJarBlockEntity jarBE)) {
@@ -231,8 +240,14 @@ public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWat
                         ItemStack singleFood = stored.copy();
                         singleFood.setCount(1);
 
+                        // Read before eating, which empties the stack.
+                        ItemStack remainder = foodRemainder(singleFood);
                         com.kingodogo.buildscape.platform.Services.PLATFORM.applyFoodEffects(player, level, singleFood);
                         jarBE.extractFood(1);
+                        if (!remainder.isEmpty() && !player.getAbilities().instabuild
+                                && !player.getInventory().add(remainder)) {
+                            Services.PLATFORM.dropPlayerItem(player, remainder, false);
+                        }
 
                         com.kingodogo.buildscape.platform.Services.PLATFORM.playEatSound(level, pos);
                         return InteractionResult.SUCCESS;

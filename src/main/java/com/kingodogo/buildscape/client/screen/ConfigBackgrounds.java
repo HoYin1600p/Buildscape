@@ -184,6 +184,8 @@ public class ConfigBackgrounds {
     }
 
     private static final Set<String> REGISTERED_BACKGROUND_IDS = new java.util.HashSet<>();
+    // Files that did not load, by modification time, so they are retried only after they change.
+    private static final Map<Path, Long> FAILED_FILES = new HashMap<>();
     private static long lastScanTimestamp = 0L;
     private static final long SCAN_INTERVAL_MS = 2000L;
 
@@ -247,24 +249,16 @@ public class ConfigBackgrounds {
         }
         lastScanTimestamp = now;
 
-        List<Path> candidateDirs = new java.util.ArrayList<>();
+        // Absolute paths, so one folder reached by two spellings is only scanned once.
+        Set<Path> candidateDirs = new LinkedHashSet<>();
         try {
             Path primary = getCustomBackgroundsDir();
-            if (primary != null) candidateDirs.add(primary);
+            if (primary != null) candidateDirs.add(primary.toAbsolutePath().normalize());
         } catch (Exception ignored) {}
 
         try {
-            Path rootBg = Path.of("backgrounds");
-            if (Files.isDirectory(rootBg) && !candidateDirs.contains(rootBg)) {
-                candidateDirs.add(rootBg);
-            }
-        } catch (Exception ignored) {}
-
-        try {
-            Path configBg = Path.of("config", "buildscape", "backgrounds");
-            if (Files.isDirectory(configBg) && !candidateDirs.contains(configBg)) {
-                candidateDirs.add(configBg);
-            }
+            candidateDirs.add(Path.of("backgrounds").toAbsolutePath().normalize());
+            candidateDirs.add(Path.of("config", "buildscape", "backgrounds").toAbsolutePath().normalize());
         } catch (Exception ignored) {}
 
         for (Path dir : candidateDirs) {
@@ -298,15 +292,24 @@ public class ConfigBackgrounds {
 
         if (REGISTERED_BACKGROUND_IDS.contains(id)) return;
 
-        if (isOversizedPng(filePath)) return;
+        long modified = filePath.toFile().lastModified();
+        Long failedAt = FAILED_FILES.get(filePath);
+        if (failedAt != null && failedAt == modified) return;
+
+        if (isOversizedPng(filePath)) {
+            FAILED_FILES.put(filePath, modified);
+            return;
+        }
 
         String displayName = formatDisplayName(fileName);
         try (InputStream in = Files.newInputStream(filePath)) {
             CommonId texId = Services.PLATFORM.registerExternalTexture("custom_bg_" + id, in);
             if (texId != null) {
                 registerImageBackground(id, displayName, texId);
+                return;
             }
         } catch (Exception ignored) {}
+        FAILED_FILES.put(filePath, modified);
     }
 
     public static Background registerImageBackground(String id, String displayName, CommonId textureId) {
@@ -334,11 +337,8 @@ public class ConfigBackgrounds {
         } catch (Exception ignored) {}
     }
 
+    // No folder scan here: this is reached from the draw loop. Screen open and cycling rescan.
     public static List<Background> getAllBackgrounds() {
-        long now = System.currentTimeMillis();
-        if (now - lastScanTimestamp > SCAN_INTERVAL_MS) {
-            refreshCustomBackgrounds();
-        }
         return BACKGROUNDS;
     }
 
@@ -355,7 +355,7 @@ public class ConfigBackgrounds {
     }
 
     public static Background cycleNextBackground() {
-        getAllBackgrounds();
+        refreshCustomBackgrounds();
         activeBackgroundIndex = (activeBackgroundIndex + 1) % BACKGROUNDS.size();
         Background bg = getCurrentBackground();
         try {
@@ -365,7 +365,7 @@ public class ConfigBackgrounds {
     }
 
     public static Background cyclePrevBackground() {
-        getAllBackgrounds();
+        refreshCustomBackgrounds();
         activeBackgroundIndex = (activeBackgroundIndex - 1 + BACKGROUNDS.size()) % BACKGROUNDS.size();
         Background bg = getCurrentBackground();
         try {

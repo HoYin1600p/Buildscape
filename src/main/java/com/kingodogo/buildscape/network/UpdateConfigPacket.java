@@ -195,6 +195,30 @@ public class UpdateConfigPacket implements CommonPacket {
         return pending.get(sender);
     }
 
+    public static boolean hasOverrides(PillarIdManager.PillarData data) {
+        return data.hasColors()
+                || data.pattern != null && !data.pattern.equals("default")
+                || data.pattern_speed != null || data.patternSpeed != null
+                || data.pattern_spread != null || data.patternSpread != null
+                || data.pattern_intensity != null || data.patternIntensity != null
+                || data.use_pattern != null || data.usePattern != null
+                || data.max_particle_color != null || data.maxParticleColor != null;
+    }
+
+    private static boolean applyToLoadedPillar(net.minecraft.server.MinecraftServer server,
+            PillarIdManager.PillarData data) {
+        if (server == null) return false;
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level == null || !PillarIdManager.getDimensionKey(level).equals(data.dimension)) continue;
+            BlockPos pos = data.getBlockPos();
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos)
+                    instanceof com.kingodogo.buildscape.block.PillarBlockEntity pillar)) return false;
+            pillar.applyManagerDataToStack(data);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public CommonId getId() { return ID; }
 
@@ -255,40 +279,33 @@ public class UpdateConfigPacket implements CommonPacket {
                 && !data.uploadSettings.contains(ConfigSetting.COLORS)) return;
         PillarIdManager manager = PillarIdManager.get();
         if (manager.hasLoaded()) {
-            boolean updatedAny = false;
             boolean isPatternChanged = !serverConfig.pattern.equals(oldPattern);
+            net.minecraft.server.MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
+            java.util.List<PillarIdManager.PillarData> changed = new java.util.ArrayList<>();
 
             for (PillarIdManager.PillarData pData : manager.getAllData()) {
-                boolean hasPatternOverride = pData.pattern != null && !pData.pattern.equals("default");
-                boolean isCustomized = pData.hasColors() || hasPatternOverride;
-
-                if (isCustomized) {
+                if (hasOverrides(pData)) {
                     if (isPatternChanged && (pData.pattern == null || pData.pattern.equals("default"))) {
                         pData.pattern = oldPattern;
-                        updatedAny = true;
+                        changed.add(pData);
+                        manager.markFrameEdit(pData);
                     }
-                } else {
-                    if (pData.pattern != null
-                            || pData.patternSpeed != null || pData.pattern_speed != null
-                            || pData.patternSpread != null || pData.pattern_spread != null
-                            || pData.patternIntensity != null || pData.pattern_intensity != null) {
-                        pData.pattern = null;
-                        pData.patternSpeed = null;
-                        pData.pattern_speed = null;
-                        pData.patternSpread = null;
-                        pData.pattern_spread = null;
-                        pData.patternIntensity = null;
-                        pData.pattern_intensity = null;
-                        updatedAny = true;
-                    }
+                } else if ("default".equals(pData.pattern)) {
+                    pData.pattern = null;
+                    changed.add(pData);
                 }
             }
 
-            if (updatedAny) {
+            if (!changed.isEmpty()) {
+                for (PillarIdManager.PillarData pData : changed) {
+                    if (!PillarIdManager.isFrameData(pData) && !applyToLoadedPillar(server, pData)) {
+                        manager.markPillarEditPending(pData);
+                    }
+                }
                 manager.requestSave();
+                SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
             }
 
-            net.minecraft.server.MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
             if (server != null) {
                 for (ServerLevel level : server.getAllLevels()) {
                     if (level == null) continue;

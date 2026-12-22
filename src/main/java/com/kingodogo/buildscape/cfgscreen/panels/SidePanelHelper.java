@@ -671,6 +671,19 @@ public final class SidePanelHelper {
         }
     }
 
+    /** Before one swatch is edited, a pillar without its own colors takes the five currently shown. */
+    static void seedDyeColors(PillarIdManager.PillarData data) {
+        if (data.dyeColors != null && !data.dyeColors.isEmpty()) return;
+        List<String> shown = new ArrayList<>(PillarParticleConfig.get().particle_color);
+        while (shown.size() < 5) {
+            shown.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(shown.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+        }
+        data.dyeColors = new ArrayList<>(shown.subList(0, 5));
+        if (data.max_particle_color == null) {
+            data.max_particle_color = Math.max(1, Math.min(5, PillarParticleConfig.get().max_particle_color));
+        }
+    }
+
     public static boolean handleClick(BuildScapeConfigScreen s, double mouseX, double mouseY, int button,
                                       int x, int y, int w, int h) {
         SidePanelContentGeometry geometry = calculateSidePanelContentGeometry(x, y, w, h);
@@ -758,6 +771,7 @@ public final class SidePanelHelper {
                 s.persistServerConfig(PillarParticleConfig.get());
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
+                s.tagsListDirty = true;
             }
             return true;
         }
@@ -778,6 +792,7 @@ public final class SidePanelHelper {
                 }
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
+                s.tagsListDirty = true;
             }
             return true;
         }
@@ -797,6 +812,7 @@ public final class SidePanelHelper {
                 s.persistServerConfig(PillarParticleConfig.get());
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
+                s.tagsListDirty = true;
                 return true;
             }
         }
@@ -832,6 +848,7 @@ public final class SidePanelHelper {
             s.selectedPresetIndex = 0;
             s.rebuildActiveItemsCache();
             s.itemsListDirty = true;
+            s.tagsListDirty = true;
             return true;
         }
 
@@ -852,6 +869,7 @@ public final class SidePanelHelper {
         s.presetNameSelected = false;
         s.rebuildActiveItemsCache();
         s.itemsListDirty = true;
+        s.tagsListDirty = true;
     }
 
     private static void showPresetEditFailure(BuildScapeConfigScreen s, PresetsConfig presets) {
@@ -970,14 +988,14 @@ public final class SidePanelHelper {
             if (mouseX >= counterX && mouseX <= counterX + stepW) {
                 if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                 data.max_particle_color = Math.max(1, maxColors - 1);
-                if (data.dyeColors == null) data.dyeColors = new ArrayList<>(colors);
+                seedDyeColors(data);
                 PillarIdManager.getClient().updatePillarData(data);
                 PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
                 return true;
             } else if (mouseX >= counterX + counterW - stepW && mouseX <= counterX + counterW) {
                 if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                 data.max_particle_color = Math.min(5, maxColors + 1);
-                if (data.dyeColors == null) data.dyeColors = new ArrayList<>(colors);
+                seedDyeColors(data);
                 PillarIdManager.getClient().updatePillarData(data);
                 PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
                 return true;
@@ -1107,9 +1125,7 @@ public final class SidePanelHelper {
             if (s.isEditingPillarColor && s.editingPillarId != null) {
                 PillarIdManager.PillarData data = PillarIdManager.getClient().getPillarData(s.editingPillarId);
                 if (data != null) {
-                    if (data.dyeColors == null) {
-                        data.dyeColors = new ArrayList<>(PillarParticleConfig.get().particle_color);
-                    }
+                    seedDyeColors(data);
                     s.setPaletteColor(data.dyeColors, s.editingColorIndex, hexString);
                     PillarIdManager.getClient().updatePillarData(data);
                     PacketFactory.sendToServer(new UpdatePillarDataPacket(data));

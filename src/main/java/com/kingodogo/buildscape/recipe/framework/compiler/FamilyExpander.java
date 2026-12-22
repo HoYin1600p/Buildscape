@@ -100,7 +100,7 @@ public class FamilyExpander {
 
             if ("stone".equalsIgnoreCase(familyType) && !"stonecutter".equals(target)) {
                 String scId = sanitizeId(prefix + target + "_stonecutting");
-                int scCount = "slab".equals(target) ? 2 : 1;
+                int scCount = ("slab".equals(target) || "vertical_slab".equals(target)) ? 2 : 1;
                 addStonecutterRecipe(generated, scId, baseItem, outputItem, scCount);
                 if (reversible && scCount == 1) {
                     String reverseScId = sanitizeId(baseItem + "_from_" + prefix + target + "_stonecutting");

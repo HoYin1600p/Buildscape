@@ -525,6 +525,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             BuildscapeClientConfig cfg = BuildscapeClientConfig.get();
             String savedTheme = cfg.getUiTheme();
             applyTheme(ConfigThemes.getById(savedTheme));
+            ConfigBackgrounds.refreshCustomBackgrounds();
             ConfigBackgrounds.setBackgroundById(cfg.getUiBackground());
             animSpeedIndex = Math.max(0, Math.min(ANIM_SPEEDS.length - 1, cfg.getAnimationSpeedIndex()));
             int savedTab = cfg.getLastActiveTab();
@@ -972,6 +973,11 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
 
     @Override
     public void removed() {
+        // Closing mid-drag means no release event will save the slider.
+        if (draggingPreviewOpacity) {
+            draggingPreviewOpacity = false;
+            BuildscapeClientConfig.get().save();
+        }
         flushConfigUpload();
         if (currentInstance == this) {
             currentInstance = null;

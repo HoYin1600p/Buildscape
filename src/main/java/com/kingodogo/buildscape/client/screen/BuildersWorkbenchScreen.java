@@ -333,22 +333,24 @@ public class BuildersWorkbenchScreen {
         this.leftPos = leftPos;
         this.topPos = topPos;
         Services.PLATFORM.pushGuiPose(poseStackOrGraphics);
-        Services.PLATFORM.translateGuiPose(poseStackOrGraphics, 0.0f, 0.0f, REROLL_Z);
+        try {
+            Services.PLATFORM.translateGuiPose(poseStackOrGraphics, 0.0f, 0.0f, REROLL_Z);
 
-        if (activeTab == 0) {
-            for (int i = 0; i < 9; i++) drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
-                    leftPos + COLOR_RESULT_X + i % 3 * 18, topPos + COLOR_RESULT_Y + i / 3 * 18,
-                    BuildersWorkbenchMenu.MENU_COLOR_RESULT_START + i);
-        } else {
-            for (int i = 0; i < 9; i++) {
-                if (isGradientAnchor(i)) continue;
-                drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
-                        leftPos + GRADIENT_OUTPUT_X + i * 18, topPos + GRADIENT_OUTPUT_Y,
-                        BuildersWorkbenchMenu.MENU_GRADIENT_OUTPUT_START + i);
+            if (activeTab == 0) {
+                for (int i = 0; i < 9; i++) drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
+                        leftPos + COLOR_RESULT_X + i % 3 * 18, topPos + COLOR_RESULT_Y + i / 3 * 18,
+                        BuildersWorkbenchMenu.MENU_COLOR_RESULT_START + i);
+            } else {
+                for (int i = 0; i < 9; i++) {
+                    if (isGradientAnchor(i)) continue;
+                    drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
+                            leftPos + GRADIENT_OUTPUT_X + i * 18, topPos + GRADIENT_OUTPUT_Y,
+                            BuildersWorkbenchMenu.MENU_GRADIENT_OUTPUT_START + i);
+                }
             }
+        } finally {
+            Services.PLATFORM.popGuiPose(poseStackOrGraphics);
         }
-
-        Services.PLATFORM.popGuiPose(poseStackOrGraphics);
     }
 
     private void drawRerollControl(Object poseStackOrGraphics, int mouseX, int mouseY, int slotX, int slotY, int menuSlot) {

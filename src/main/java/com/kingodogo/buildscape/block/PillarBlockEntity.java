@@ -354,7 +354,7 @@ public class PillarBlockEntity extends DataBlockEntity {
     }
     String getParticleColor(PillarParticleConfig cfg) {
         if (particleColors != null && !particleColors.isEmpty()) {
-            int numColors = particleColors.size();
+            int numColors = limitColorCount(particleColors.size());
             int colorIndex = particleColorCounter % numColors;
             particleColorCounter++;
 
@@ -376,7 +376,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             colorsToUse.add("#FFFF00");
         }
 
-        int maxColors = Math.max(1, Math.min(7, Math.min(cfg.max_particle_color, colorsToUse.size())));
+        int maxColors = limitColorCount(Math.max(1, Math.min(7, Math.min(cfg.max_particle_color, colorsToUse.size()))));
         int colorIndex = particleColorCounter % maxColors;
         particleColorCounter++;
         if (colorIndex < 0 || colorIndex >= colorsToUse.size()) {
@@ -398,6 +398,8 @@ public class PillarBlockEntity extends DataBlockEntity {
         PillarIdManager manager = level != null && !level.isClientSide() ? PillarIdManager.get(level) : null;
         PillarIdManager.PillarData data = manager != null ? manager.getOrCreatePillarData(level, worldPosition) : null;
 
+        int previousCount = getDyeColorCount();
+        this.maxParticleColor = raiseColorLimit(this.maxParticleColor, previousCount);
         if (particleColors == null) {
             particleColors = new ArrayList<>();
         }
@@ -410,6 +412,8 @@ public class PillarBlockEntity extends DataBlockEntity {
         if (data != null) {
             this.pillarId = data.id;
             data.addColor(hexColor);
+            data.max_particle_color = raiseColorLimit(data.max_particle_color, previousCount);
+            data.maxParticleColor = raiseColorLimit(data.maxParticleColor, previousCount);
             manager.requestSave();
 
             propagateToStack(this.particleColors, this.pillarId);
@@ -418,6 +422,16 @@ public class PillarBlockEntity extends DataBlockEntity {
             level.sendBlockUpdated(worldPosition, currentState, currentState, 3);
         }
         return true;
+    }
+
+    private int limitColorCount(int available) {
+        return maxParticleColor != null && maxParticleColor > 0 ? Math.min(available, maxParticleColor) : available;
+    }
+
+    // A limit that already covered every color grows with a new dye; a higher or lower deliberate limit stays.
+    private static Integer raiseColorLimit(Integer limit, int previousCount) {
+        return limit != null && limit > 0 && limit == previousCount
+                ? Integer.valueOf(Math.min(MAX_DYE_COLORS, previousCount + 1)) : limit;
     }
 
     public void clearParticleColors() {
@@ -467,6 +481,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particleColors = new ArrayList<>(colors);
+                pillarBE.maxParticleColor = this.maxParticleColor;
                 pillarBE.pillarId = id;
                 pillarBE.colorsInitialized = true;
                 pillarBE.setChanged();
@@ -480,6 +495,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particleColors = new ArrayList<>(colors);
+                pillarBE.maxParticleColor = this.maxParticleColor;
                 pillarBE.pillarId = id;
                 pillarBE.colorsInitialized = true;
                 pillarBE.setChanged();
@@ -596,12 +612,8 @@ public class PillarBlockEntity extends DataBlockEntity {
             return;
         }
 
-        String expectedPrefix = PillarIdManager.getVariantPrefix(level, worldPosition);
         String idToSync = (this.pillarId != null && !this.pillarId.isEmpty()) ? this.pillarId : getStackPillarId();
         if (idToSync == null || idToSync.isEmpty()) {
-            return;
-        }
-        if (!idToSync.startsWith(expectedPrefix)) {
             return;
         }
 

@@ -42,12 +42,14 @@ public final class BackportBonemealHandler {
                         || !level.isEmptyBlock(check.above())
                         || player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, check.above())) continue;
                 float roll = level.getRandom().nextFloat();
-                String plant = roll < .15F ? "minecraft:cherry_sapling"
-                        : roll < .20F ? "minecraft:mangrove_propagule" : null;
+                String plant = roll < .15F ? "cherry_sapling"
+                        : roll < .20F ? "mangrove_propagule" : null;
                 if (plant != null) {
-                    Block candidate = block(plant);
+                    Block candidate = vanillaOrBackport(plant);
                     if (candidate != null && candidate != Blocks.AIR
-                            && candidate.defaultBlockState().canSurvive(level, check.above())) place(level, check.above(), plant);
+                            && candidate.defaultBlockState().canSurvive(level, check.above())) {
+                        level.setBlock(check.above(), candidate.defaultBlockState(), 3);
+                    }
                 }
             }
         }
@@ -65,6 +67,11 @@ public final class BackportBonemealHandler {
         return Services.PLATFORM.getBlock(name.contains(":") ? CommonId.parse(name) : new CommonId("buildscape", name));
     }
 
+    private static Block vanillaOrBackport(String path) {
+        Block vanilla = block("minecraft:" + path);
+        return vanilla != null && vanilla != Blocks.AIR ? vanilla : block(path);
+    }
+
     private static boolean is(BlockState state, String name) {
         var id = Services.PLATFORM.getBlockId(state.getBlock());
         return id != null && "buildscape".equals(id.getNamespace()) && name.equals(id.getPath());
@@ -80,7 +87,8 @@ public final class BackportBonemealHandler {
         if (!held.is(Items.BONE_MEAL)) return InteractionResult.PASS;
         BlockState state = level.getBlockState(pos);
         if (Services.isVersionCluster("minecraft1182") && face == Direction.UP
-                && (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) && level.isEmptyBlock(pos.above())) {
+                && (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) && level.isEmptyBlock(pos.above())
+                && canGrowAt(level, player, pos.above())) {
             if (!level.isClientSide()) {
                 place(level, pos.above(), "dry_grass");
             }
@@ -115,7 +123,7 @@ public final class BackportBonemealHandler {
             // Vanilla still performs and consumes its normal moss bonemeal operation.
             return InteractionResult.PASS;
         }
-        if (state.is(block("minecraft:pale_oak_leaves"))) {
+        if (state.is(vanillaOrBackport("pale_oak_leaves"))) {
             BlockPos target = pos.below();
             while (is(level.getBlockState(target), "pale_hanging_moss")) target = target.below();
             Block moss = block("pale_hanging_moss");
@@ -130,35 +138,44 @@ public final class BackportBonemealHandler {
             }
         }
         if (is(state, "creaking_heart")) {
+            // Both sides decide from the same synced state, so the client never predicts a use the server refuses.
+            boolean canActivate = state.hasProperty(CreakingHeartBlock.ACTIVE) && !state.getValue(CreakingHeartBlock.ACTIVE);
+            var targets = new java.util.ArrayList<Direction>();
+            Block resin = block("resin_clump");
+            if (resin != null && resin != Blocks.AIR) {
+                for (Direction direction : Direction.values()) {
+                    if (resinFace(level, player, pos, direction, resin) != null) targets.add(direction);
+                }
+            }
+            if (!canActivate && targets.isEmpty()) return InteractionResult.PASS;
             if (!level.isClientSide()) {
-                boolean activated = false;
-                int spawned = 0;
                 if (state.hasProperty(CreakingHeartBlock.ACTIVE)) {
-                    activated = !state.getValue(CreakingHeartBlock.ACTIVE);
                     level.setBlock(pos, state.setValue(CreakingHeartBlock.ACTIVE, true), 3);
                     level.scheduleTick(pos, state.getBlock(), 40);
                 }
-                var directions = new java.util.ArrayList<>(java.util.List.of(Direction.values()));
-                java.util.Collections.shuffle(directions, new java.util.Random(level.getRandom().nextLong()));
-                Block resin = block("resin_clump");
-                if (resin != null && resin != Blocks.AIR) {
-                    for (Direction direction : directions) {
-                        BlockPos adjacent = pos.relative(direction);
-                        if (!canGrowAt(level, player, adjacent)) continue;
-                        BlockState adjacentState = level.getBlockState(adjacent);
-                        var property = MultifaceBlock.getFaceProperty(direction.getOpposite());
-                        BlockState resinState = is(adjacentState, "resin_clump") ? adjacentState : resin.defaultBlockState();
-                        if ((adjacentState.isAir() || is(adjacentState, "resin_clump"))
-                                && resinState.hasProperty(property) && !resinState.getValue(property)) {
-                            if (level.setBlock(adjacent, resinState.setValue(property, true), 3) && ++spawned >= 2) break;
-                        }
-                    }
+                java.util.Collections.shuffle(targets, new java.util.Random(level.getRandom().nextLong()));
+                int spawned = 0;
+                for (Direction direction : targets) {
+                    BlockState resinState = resinFace(level, player, pos, direction, resin);
+                    if (resinState != null && level.setBlock(pos.relative(direction), resinState, 3) && ++spawned >= 2) break;
                 }
-                if (!activated && spawned == 0) return InteractionResult.PASS;
             }
             return consume(player, level, held, pos);
         }
         return InteractionResult.PASS;
+    }
+
+    /** The resin state that would grow beside {@code pos} in {@code direction}, or null when none fits. */
+    private static BlockState resinFace(Level level, Player player, BlockPos pos, Direction direction, Block resin) {
+        BlockPos adjacent = pos.relative(direction);
+        if (!canGrowAt(level, player, adjacent)) return null;
+        BlockState adjacentState = level.getBlockState(adjacent);
+        boolean existing = is(adjacentState, "resin_clump");
+        if (!existing && !adjacentState.isAir()) return null;
+        var property = MultifaceBlock.getFaceProperty(direction.getOpposite());
+        BlockState resinState = existing ? adjacentState : resin.defaultBlockState();
+        return resinState.hasProperty(property) && !resinState.getValue(property)
+                ? resinState.setValue(property, true) : null;
     }
 
     private static boolean canGrowAt(Level level, Player player, BlockPos pos) {

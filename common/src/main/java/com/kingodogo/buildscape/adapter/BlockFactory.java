@@ -188,8 +188,9 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
-public class BlockFactory implements IBlockFactory {
+public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft263"; }
+    @Override public String removalScope() { return "minecraft264"; }
     private static final java.util.Set<String> CONSTRUCTING_BASES = new java.util.HashSet<>();
 
     @Override

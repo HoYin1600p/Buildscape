@@ -101,7 +101,10 @@
     "buildscape:smooth_cardboard_wall",
     "buildscape:smooth_quartz_wall",
     "buildscape:smooth_sandstone_wall",
-    "buildscape:snow_bricks_wall",
+    {
+      "id": "buildscape:snow_bricks_wall",
+      "required": false
+    },
     "buildscape:spruce_wood_wall",
     "buildscape:stone_wall",
     "buildscape:stripped_acacia_wood_wall",
@@ -162,7 +165,10 @@
     "buildscape:peppermint_red_wall",
     "buildscape:peppermint_cola_wall",
     "buildscape:polished_packed_ice_wall",
-    "buildscape:packed_ice_bricks_wall",
+    {
+      "id": "buildscape:packed_ice_bricks_wall",
+      "required": false
+    },
     "buildscape:packed_ice_tiles_wall",
     "buildscape:polished_blue_ice_wall",
     "buildscape:blue_ice_bricks_wall",

@@ -51,8 +51,6 @@
     "StonecutterMenuMixin",
     "VineBlockMixin",
     "WallBlockMixin",
-    "SulfurCubeMixin",
-    "SulfurCubePassengerDamageMixin",
     "SlotPickupGuardMixin",
     "ItemFrameRewardGuardMixin",
     "CraftingMenuMixin",
@@ -99,9 +97,6 @@
     "ModelSubmitMixin",
     "SpellcasterIllagerMixin",
     "WorldOverlayExtractionMixin",
-    "SulfurCubeRenderStateMixin",
-    "SulfurCubeRendererMixin",
-    "SulfurCubeInnerLayerMixin",
     "EditBoxMixin"
   ],
   "injectors": {

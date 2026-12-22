@@ -1451,6 +1451,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && pos != null && Boolean.TRUE.equals(level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos));
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return Fluids.WATER.getSource();
+    }
+
+    @Override
     public net.minecraft.world.item.trading.MerchantOffer createMerchantOffer(net.minecraft.world.item.ItemStack cost, net.minecraft.world.item.ItemStack result, int maxUses, int xp, float priceMultiplier) {
         return new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(cost.getItem(), cost.getCount()), result, maxUses, xp, priceMultiplier);
     }
@@ -2756,7 +2766,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public float getWalkDistO(Player player) {
-        return (float) Math.max(0.0D, player.moveDist - Math.hypot(player.getX() - player.xo, player.getZ() - player.zo));
+        return Math.max(0.0F, player.moveDist - (float) (Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) * 0.6D));
     }
 
     @Override
@@ -3000,7 +3010,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override public boolean isKeyDown(int key) { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.isKeyDown(key); }
 
     @Override public net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getCameraPosition(camera); }
-    @Override public net.minecraft.world.phys.Vec3 getMainCameraPosition() { return net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position(); }
+    @Override public net.minecraft.world.phys.Vec3 getMainCameraPosition() { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getMainCameraPosition(); }
 
     @Override public void renderFallingIcicleBlock(net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState blockState, net.minecraft.core.BlockPos blockPos, net.minecraft.core.BlockPos startPos, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource) { com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.renderFallingIcicleBlock(level, blockState, blockPos, startPos, poseStack, bufferSource); }
 

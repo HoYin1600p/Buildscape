@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:burnt_pressed_cardboard_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

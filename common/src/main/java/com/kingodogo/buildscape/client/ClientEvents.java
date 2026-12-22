@@ -349,6 +349,7 @@ public class ClientEvents {
             com.kingodogo.buildscape.particle.SmokeColorRegistry.clearColorCache();
             PillarMarkerManager.get().clearAll();
             com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.clear();
+            com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.event.ItemFrameParticleHandler.clearCaches();
             MuffBlockManager.clear();
             AuroraSkyManager.clear();

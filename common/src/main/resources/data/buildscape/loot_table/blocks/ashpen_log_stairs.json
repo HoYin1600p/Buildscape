@@ -12,10 +12,7 @@
           },
           "name": "buildscape:ashpen_log_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

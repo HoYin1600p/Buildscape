@@ -12,10 +12,7 @@
           },
           "name": "buildscape:hay_bale_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

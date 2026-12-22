@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:red_sandstone_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

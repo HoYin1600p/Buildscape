@@ -58,10 +58,12 @@ public abstract class SulfurCubeRendererMixin {
                 if (block instanceof CushionBlock) {
                     BlockState state = block.defaultBlockState();
                     this.blockModelResolver.update(cushionRenderState, state, BLOCK_DISPLAY_CONTEXT);
+                    renderState.headItem.clear();
                 } else if (headItem.getItem() instanceof CushionItem || headItem.is(ItemTags.CUSHIONS)) {
                     DyeColor color = buildscape$resolveVanillaCushionColor(headItem);
                     cushionStateHolder.buildscape$setVanillaCushionTexture(
                             Identifier.withDefaultNamespace("textures/entity/cushion/" + color.getName() + "_cushion.png"));
+                    renderState.headItem.clear();
                 }
             }
         }

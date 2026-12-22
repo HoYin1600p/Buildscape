@@ -128,7 +128,6 @@ public final class BuildscapeForgeClient {
             if (mc.level == null || mc.player == null) return;
             var buffers = mc.renderBuffers().bufferSource();
             var pose = new com.mojang.blaze3d.vertex.PoseStack();
-            pose.mulPose(event.getPoseStack());
             com.kingodogo.buildscape.client.ClientEvents.renderLevel(pose, event.getCamera(), buffers);
             buffers.endBatch();
         });

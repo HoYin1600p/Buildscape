@@ -32,6 +32,12 @@ import java.util.List;
 
 /** Client-only implementations of mixin hooks. */
 public final class ClientMixins {
+    private static java.util.function.Function<net.minecraft.resources.ResourceLocation, BakedModel> extraModelLookup;
+
+    public static void installExtraModelLookup(java.util.function.Function<net.minecraft.resources.ResourceLocation, BakedModel> lookup) {
+        extraModelLookup = lookup;
+    }
+
     private ClientMixins() {}
     public static void renderSignFrame(SignBlockEntity blockEntity, float partialTicks, PoseStack poseStack, Object bufferSourceObj, int combinedLight, int combinedOverlay) {
         if (blockEntity == null || blockEntity.getLevel() == null) return;
@@ -43,8 +49,10 @@ public final class ClientMixins {
         ModelManager modelManager = Minecraft.getInstance().getModelManager();
         com.kingodogo.buildscape.util.CommonId modelLoc = frameType.getModelLocation();
         net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(modelLoc.getNamespace(), modelLoc.getPath());
-        net.minecraft.client.resources.model.ModelResourceLocation mrl = new net.minecraft.client.resources.model.ModelResourceLocation(rl, "standalone");
-        BakedModel frameModel = modelManager.getModel(mrl);
+        BakedModel frameModel = extraModelLookup != null ? extraModelLookup.apply(rl) : null;
+        if (frameModel == null || frameModel == modelManager.getMissingModel()) {
+            frameModel = modelManager.getModel(new net.minecraft.client.resources.model.ModelResourceLocation(rl, "standalone"));
+        }
         if (frameModel == null || frameModel == modelManager.getMissingModel()) return;
 
         BlockState state = blockEntity.getBlockState();

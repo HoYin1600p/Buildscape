@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class BuildscapeFabricClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         SpecialItemRenderers.registerToIdMapper();
+        com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(rl));
         ClientMixins.installWidgetRegistrar((screen, widget) ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.ScreenWidgetAccess) screen).buildscape$addWidget(widget));
         DryFoliageColor.installHumidityAccess(biome ->

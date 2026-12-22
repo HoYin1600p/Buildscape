@@ -188,6 +188,12 @@ public final class GuiProvider {
             }
 
             @Override
+            public void removed() {
+                delegate.removed();
+                super.removed();
+            }
+
+            @Override
             public void tick() {
                 super.tick();
                 delegate.tick();

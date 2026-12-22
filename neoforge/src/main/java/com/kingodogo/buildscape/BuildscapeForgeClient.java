@@ -12,6 +12,7 @@ public final class BuildscapeForgeClient {
     private BuildscapeForgeClient() {}
 
     public static void register(IEventBus bus) {
+        com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(rl));
         com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
                 (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));
         net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(

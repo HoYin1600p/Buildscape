@@ -34,37 +34,39 @@ public final class LoaderWandererTrades {
     private static void extend(java.util.Optional<? extends Holder.Reference<TradeSet>> reference, boolean rare) {
         if (reference.isEmpty()) return;
         var holder = reference.get();
-        TradeSet set = holder.value();
-        if (EXTENDED.contains(set)) return;
-        try {
-            var trades = new ArrayList<Holder<VillagerTrade>>();
-            set.trades().forEach(trades::add);
-            if (rare) {
-                var scroll = Services.PLATFORM.getItem(new CommonId("buildscape", "ancient_ashen_scroll"));
-                if (scroll != null && scroll != Items.AIR) {
-                    trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.DIAMOND, 12),
-                            new ItemStackTemplate(scroll, 1), 1, 1, 0F)
-                            .merchantPredicate(Holder.direct(LootItemRandomChanceCondition.randomChance(1F / 5000F).build()))
-                            .build()));
-                }
-            } else {
-                for (var entry : WandererTradeTable.genericUnique()) {
-                    var item = Services.PLATFORM.getItem(CommonId.parse(entry.item().contains(":") ? entry.item() : "buildscape:" + entry.item()));
-                    if (item != null && item != Items.AIR) {
-                        trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.EMERALD, entry.emeralds()),
-                                new ItemStackTemplate(item, entry.count()), entry.maxUses(), 1, .05F).build()));
+        synchronized (EXTENDED) {
+            TradeSet set = holder.value();
+            if (EXTENDED.contains(set)) return;
+            try {
+                var trades = new ArrayList<Holder<VillagerTrade>>();
+                set.trades().forEach(trades::add);
+                if (rare) {
+                    var scroll = Services.PLATFORM.getItem(new CommonId("buildscape", "ancient_ashen_scroll"));
+                    if (scroll != null && scroll != Items.AIR) {
+                        trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.DIAMOND, 12),
+                                new ItemStackTemplate(scroll, 1), 1, 1, 0F)
+                                .merchantPredicate(Holder.direct(LootItemRandomChanceCondition.randomChance(1F / 5000F).build()))
+                                .build()));
+                    }
+                } else {
+                    for (var entry : WandererTradeTable.genericUnique()) {
+                        var item = Services.PLATFORM.getItem(CommonId.parse(entry.item().contains(":") ? entry.item() : "buildscape:" + entry.item()));
+                        if (item != null && item != Items.AIR) {
+                            trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.EMERALD, entry.emeralds()),
+                                    new ItemStackTemplate(item, entry.count()), entry.maxUses(), 1, .05F).build()));
+                        }
                     }
                 }
+                // 26.3 exposes no pool-extension event or setter on either loader, and TradeSet is a
+                // record whose fields cannot be reassigned. Replace the value held by the registry reference.
+                var extended = new TradeSet(HolderSet.direct(trades), set.amount(), set.allowDuplicates(), set.randomSequence());
+                var field = Holder.Reference.class.getDeclaredField("value");
+                field.setAccessible(true);
+                field.set(holder, extended);
+                EXTENDED.add(extended);
+            } catch (ReflectiveOperationException | RuntimeException exception) {
+                BuildscapeCommon.LOGGER.error("Failed to extend wandering trader offers", exception);
             }
-            // 26.3 exposes no pool-extension event or setter on either loader, and TradeSet is a
-            // record whose fields cannot be reassigned. Replace the value held by the registry reference.
-            var extended = new TradeSet(HolderSet.direct(trades), set.amount(), set.allowDuplicates(), set.randomSequence());
-            var field = Holder.Reference.class.getDeclaredField("value");
-            field.setAccessible(true);
-            field.set(holder, extended);
-            EXTENDED.add(extended);
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            BuildscapeCommon.LOGGER.error("Failed to extend wandering trader offers", exception);
         }
     }
 }

@@ -222,11 +222,16 @@ public final class WorldGenFactory {
             com.kingodogo.buildscape.worldgen.MangrovePropaguleLogic.place(context.logs(), context.leaves(), requiredEmptyBlocks,
                     pos -> context.checkBlock(pos, state -> state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock),
                     pos -> context.checkBlock(pos, state -> state.isAir() || state.is(Blocks.WATER)),
-                    pos -> context.checkBlock(pos, state -> state.is(Blocks.WATER)), context::setBlock,
+                    pos -> context.checkBlock(pos, state -> state.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)),
+                    context::setBlock,
                     Blocks.AIR.defaultBlockState(), context.random()::nextInt,
                     age -> com.kingodogo.buildscape.block.BlockDefinition.vanilla("minecraft:mangrove_propagule").defaultBlockState()
-                            .setValue(com.kingodogo.buildscape.block.MangrovePropaguleBlock.AGE, age)
-                            .setValue(com.kingodogo.buildscape.block.MangrovePropaguleBlock.HANGING, true));
+                            .setValue(net.minecraft.world.level.block.MangrovePropaguleBlock.AGE, age)
+                            .setValue(net.minecraft.world.level.block.MangrovePropaguleBlock.HANGING, true),
+                    probability,
+                    context.random()::nextFloat,
+                    () -> exclusionRadiusXZ.sample(context.random()),
+                    () -> exclusionRadiusY.sample(context.random()));
         }
     }
 
@@ -246,12 +251,22 @@ public final class WorldGenFactory {
             this.maxRootWidth = maxRootWidth; this.maxRootLength = maxRootLength;
             this.randomSkewChance = chance; this.trunkOffsetY = trunkOffsetY;
         }
+        int sampleTrunkOffset(RandomSource random) { return trunkOffsetY.sample(random); }
         @Override protected TreeDecoratorType<?> type() { return mangroveRootType; }
-        @Override public void place(Context context) { placeRoots(context, randomSkewChance); }
+        @Override public void place(Context context) {
+            placeRoots(context, randomSkewChance, maxRootWidth.sample(context.random()), maxRootLength.sample(context.random()));
+        }
     }
 
-    private static void placeRoots(TreeDecorator.Context context, float chance) {
-        com.kingodogo.buildscape.worldgen.MangroveRootLogic.place(context.logs(), chance,
+    private static void placeRoots(TreeDecorator.Context context, float chance, int maxWidth, int maxLength) {
+        java.util.function.BiConsumer<BlockPos, BlockState> setter = (pos, state) -> {
+            BlockState placed = state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)
+                    ? state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
+                            context.checkBlock(pos, s -> s.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)))
+                    : state;
+            context.setBlock(pos, placed);
+        };
+        com.kingodogo.buildscape.worldgen.MangroveRootLogic.place(context.logs(), chance, maxWidth, maxLength,
                 pos -> context.checkBlock(pos, state -> {
                     boolean terrain = state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.STONE)
                             || state.is(Blocks.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY);
@@ -262,8 +277,7 @@ public final class WorldGenFactory {
                 }),
                 pos -> context.checkBlock(pos, state -> !state.is(net.minecraft.tags.BlockTags.LOGS)
                         && (state.is(com.kingodogo.buildscape.block.BlockDefinition.vanilla("minecraft:mangrove_roots").getBlock())
-                        || state.is(com.kingodogo.buildscape.block.BlockDefinition.vanilla("minecraft:muddy_mangrove_roots").getBlock())
-                        || state.isAir() || state.is(Blocks.WATER))), context::setBlock,
+                        || state.isAir() || state.is(Blocks.WATER))), setter,
                 () -> com.kingodogo.buildscape.block.BlockDefinition.vanilla("minecraft:mangrove_roots").defaultBlockState(),
                 context.random()::nextInt, context.random()::nextFloat);
     }
@@ -428,6 +442,12 @@ public final class WorldGenFactory {
         ) {
             java.util.List<FoliagePlacer.FoliageAttachment> attachments = new java.util.ArrayList<>();
             int elevationShift = 2 + random.nextInt(3);
+            for (TreeDecorator decorator : config.decorators()) {
+                if (decorator instanceof MangroveRootDecorator rootDecorator) {
+                    elevationShift = rootDecorator.sampleTrunkOffset(random);
+                    break;
+                }
+            }
             int extraHeight = random.nextInt(4);
             int branchSteps = this.extraBranchSteps.sample(random);
             int branchLength = this.extraBranchLength.sample(random);

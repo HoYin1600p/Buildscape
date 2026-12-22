@@ -1658,7 +1658,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         net.minecraft.world.entity.EntityType<?> entityType = net.minecraft.world.item.SpawnEggItem.getType(eggStack);
         if (entityType != null) {
             net.minecraft.world.phys.Vec3 spawnPos = net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0);
-            spawnMob(level, entityType, eggStack, new net.minecraft.core.BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+            spawnMob(level, entityType, eggStack, pos.above());
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
         }
     }
@@ -3250,8 +3250,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityTypes.ITEM_FRAME, level, pos);
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
             this.colorVariant = color != null ? color : "festive";
             if (direction != null) {
                 this.setDirection(direction);
@@ -3366,6 +3367,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         private void dropItem(ServerLevel level, @Nullable Entity entity, boolean dropSelf) {
             if (!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
+                }
                 return;
             }
             ItemStack storedItem = this.getItem().copy();
@@ -3517,7 +3521,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
             if (this.isInvulnerableToBase(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
+            } else if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)
+                    && !source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()
+                    && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 this.dropItem(level, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
                 return true;

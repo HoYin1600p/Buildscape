@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -168,6 +167,18 @@ public final class RestoredCopperOxidation {
         registerWaxPair(block("exposed_slit_copper_vertical_slab"), block("waxed_exposed_slit_copper_vertical_slab"));
         registerWaxPair(block("weathered_slit_copper_vertical_slab"), block("waxed_weathered_slit_copper_vertical_slab"));
         registerWaxPair(block("oxidized_slit_copper_vertical_slab"), block("waxed_oxidized_slit_copper_vertical_slab"));
+
+        registerChain(block("cut_copper_vertical_stairs"), block("exposed_cut_copper_vertical_stairs"), block("weathered_cut_copper_vertical_stairs"), block("oxidized_cut_copper_vertical_stairs"));
+        registerWaxPair(block("cut_copper_vertical_stairs"), block("waxed_cut_copper_vertical_stairs"));
+        registerWaxPair(block("exposed_cut_copper_vertical_stairs"), block("waxed_exposed_cut_copper_vertical_stairs"));
+        registerWaxPair(block("weathered_cut_copper_vertical_stairs"), block("waxed_weathered_cut_copper_vertical_stairs"));
+        registerWaxPair(block("oxidized_cut_copper_vertical_stairs"), block("waxed_oxidized_cut_copper_vertical_stairs"));
+
+        registerChain(block("slit_copper_vertical_stairs"), block("exposed_slit_copper_vertical_stairs"), block("weathered_slit_copper_vertical_stairs"), block("oxidized_slit_copper_vertical_stairs"));
+        registerWaxPair(block("slit_copper_vertical_stairs"), block("waxed_slit_copper_vertical_stairs"));
+        registerWaxPair(block("exposed_slit_copper_vertical_stairs"), block("waxed_exposed_slit_copper_vertical_stairs"));
+        registerWaxPair(block("weathered_slit_copper_vertical_stairs"), block("waxed_weathered_slit_copper_vertical_stairs"));
+        registerWaxPair(block("oxidized_slit_copper_vertical_stairs"), block("waxed_oxidized_slit_copper_vertical_stairs"));
     }
 
     private static void registerChain(Supplier<Block> b0, Supplier<Block> b1, Supplier<Block> b2, Supplier<Block> b3) {
@@ -269,7 +280,7 @@ public final class RestoredCopperOxidation {
             }
         }
 
-        if (held.getItem() instanceof AxeItem) {
+        if (Services.PLATFORM.isAxeItem(held)) {
             if (block instanceof EyeblossomBlock) {
                 if (state.getValue(EyeblossomBlock.WAXED)) {
                     if (!level.isClientSide) {

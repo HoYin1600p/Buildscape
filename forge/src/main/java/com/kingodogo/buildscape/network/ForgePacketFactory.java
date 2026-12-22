@@ -106,6 +106,10 @@ public final class ForgePacketFactory implements IPacketFactory {
     }
     @Override public void sendToServer(CommonPacket packet) {
         requireDirection(packet.getId(), PacketDirection.CLIENT_TO_SERVER);
+        if (FMLEnvironment.dist != Dist.CLIENT
+                || com.kingodogo.buildscape.platform.Services.PLATFORM.getClientPlayer() == null) {
+            return;
+        }
         channel.send(packet, PacketDistributor.SERVER.noArg());
     }
     @Override public void sendToPlayer(ServerPlayer player, CommonPacket packet) {

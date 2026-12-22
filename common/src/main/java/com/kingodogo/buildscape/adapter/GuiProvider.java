@@ -353,6 +353,6 @@ public final class GuiProvider {
         if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_A && k <= com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
             return 65 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_A);
         }
-        return k;
+        return -1;
     }
 }

@@ -1000,10 +1000,21 @@ public class ModConfiguredFeatures {
         return new CommonId(BuildscapeCommon.MOD_ID, variant);
     }
 
+    private static net.minecraft.world.level.block.Block resolvePoplarBlock(
+            com.kingodogo.buildscape.registry.RegistrySupplier<com.kingodogo.buildscape.block.BlockDefinition> supplier,
+            String vanillaId,
+            net.minecraft.world.level.block.Block fallback) {
+        if (supplier != null && supplier.get() != null && supplier.get().getBlock() != null) {
+            return supplier.get().getBlock();
+        }
+        net.minecraft.world.level.block.Block vanilla = Services.PLATFORM.getBlock(new CommonId("minecraft", vanillaId));
+        return vanilla != null && vanilla != net.minecraft.world.level.block.Blocks.AIR ? vanilla : fallback;
+    }
+
     private static Object createPoplarTreeConfiguration() {
         return Services.PLATFORM.createTreeConfiguration(
                 Services.PLATFORM.createSimpleStateProvider(
-                        ModBlocks.POPLAR_LOG.get().defaultBlockState()
+                        resolvePoplarBlock(ModBlocks.POPLAR_LOG, "poplar_log", net.minecraft.world.level.block.Blocks.OAK_LOG).defaultBlockState()
                 ),
                 new net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer(
                         4,
@@ -1012,9 +1023,9 @@ public class ModConfiguredFeatures {
                 ),
                 Services.PLATFORM.createWeightedStateProvider(
                         List.of(
-                                ModBlocks.RED_POPLAR_LEAVES.get().defaultBlockState(),
-                                ModBlocks.ORANGE_POPLAR_LEAVES.get().defaultBlockState(),
-                                ModBlocks.YELLOW_POPLAR_LEAVES.get().defaultBlockState()
+                                resolvePoplarBlock(ModBlocks.RED_POPLAR_LEAVES, "red_poplar_leaves", net.minecraft.world.level.block.Blocks.OAK_LEAVES).defaultBlockState(),
+                                resolvePoplarBlock(ModBlocks.ORANGE_POPLAR_LEAVES, "orange_poplar_leaves", net.minecraft.world.level.block.Blocks.OAK_LEAVES).defaultBlockState(),
+                                resolvePoplarBlock(ModBlocks.YELLOW_POPLAR_LEAVES, "yellow_poplar_leaves", net.minecraft.world.level.block.Blocks.OAK_LEAVES).defaultBlockState()
                         ),
                         List.of(1, 1, 1)
                 ),

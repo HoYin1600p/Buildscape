@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:brown_flaming_cut_steel"
+          "name": "buildscape:brown_flaming_cut_steel_stairs"
         }
       ],
       "conditions": [

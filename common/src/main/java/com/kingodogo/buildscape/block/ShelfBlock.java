@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
@@ -220,7 +221,9 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
 
             for (int shelfPartIndex = 0; shelfPartIndex < connectedBlocks.size(); ++shelfPartIndex) {
                 BlockPos partPos = connectedBlocks.get(shelfPartIndex);
-                if (!level.isLoaded(partPos) || !level.mayInteract(player, partPos)) {
+                if (!level.isLoaded(partPos) || !level.mayInteract(player, partPos)
+                        || (!partPos.equals(pos) && player instanceof ServerPlayer serverPlayer
+                                && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, partPos))) {
                     continue;
                 }
                 BlockEntity be = level.getBlockEntity(partPos);

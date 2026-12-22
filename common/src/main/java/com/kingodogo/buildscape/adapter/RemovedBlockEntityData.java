@@ -190,7 +190,7 @@ public final class RemovedBlockEntityData {
         return converted;
     }
 
-    private static final int PRE_DOUBLE_SIDED_SIGN_VERSION = 2975;
+    private static final int PRE_DOUBLE_SIDED_SIGN_VERSION = 3120;
     private static final int PRE_COMPONENT_TEXT_VERSION = 4189;
 
     private static boolean hasLegacyFlatSignKeys(CompoundTag tag) {

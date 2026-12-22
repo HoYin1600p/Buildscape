@@ -563,8 +563,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
             BlockPos targetPos = findTopBlock(level, pos);
-            if (!level.isLoaded(targetPos) || !level.mayInteract(player, targetPos)) {
-                return InteractionResult.PASS;
+            if (!level.isLoaded(targetPos) || !level.mayInteract(player, targetPos)
+                    || (!targetPos.equals(pos) && player instanceof ServerPlayer serverPlayer
+                            && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, targetPos))) {
+                return InteractionResult.CONSUME;
             }
             BlockEntity targetEntity = level.getBlockEntity(targetPos);
             PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
@@ -601,8 +603,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         BlockPos topBlockPos = findTopBlock(level, pos);
         if (!topBlockPos.equals(pos)) {
-            if (!level.isLoaded(topBlockPos) || !level.mayInteract(player, topBlockPos)) {
-                return InteractionResult.PASS;
+            if (!level.isLoaded(topBlockPos) || !level.mayInteract(player, topBlockPos)
+                    || (player instanceof ServerPlayer serverPlayer
+                            && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, topBlockPos))) {
+                return InteractionResult.CONSUME;
             }
             BlockEntity topEntity = level.getBlockEntity(topBlockPos);
             if (topEntity instanceof PillarBlockEntity topPillarBE) {

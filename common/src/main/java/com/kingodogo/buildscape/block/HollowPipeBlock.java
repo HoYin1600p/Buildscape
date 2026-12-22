@@ -626,6 +626,11 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             BlockEntity be = level.getBlockEntity(pos);
             Fluid worldFluid = PLACED_FLUID.get();
             PLACED_FLUID.remove();
+            // A fluid left over from a failed placement does not match the state placed now.
+            if (worldFluid != null && ((worldFluid == Fluids.WATER) != state.getValue(WATERLOGGED)
+                    || (worldFluid == Fluids.LAVA) != state.getValue(LAVA_LOGGED))) {
+                worldFluid = null;
+            }
 
             if (be instanceof HollowLogBlockEntity hollowBe) {
                 if (worldFluid != null && worldFluid != Fluids.EMPTY) {
@@ -710,8 +715,9 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
 
     public static boolean canConnectTo(BlockGetter level, BlockPos pos, BlockState state, Direction dir) {
         BlockPos neighborPos = pos.relative(dir);
-        if (level instanceof Level lvl && !lvl.isLoaded(neighborPos)) {
-            return false;
+        // An unloaded neighbour cannot be read without loading it, so the existing connection is kept.
+        if (level instanceof net.minecraft.world.level.LevelReader reader && !reader.hasChunkAt(neighborPos)) {
+            return state.getValue(getPropertyForDirection(dir));
         }
         BlockState neighborState = level.getBlockState(neighborPos);
         Block neighborBlock = neighborState.getBlock();

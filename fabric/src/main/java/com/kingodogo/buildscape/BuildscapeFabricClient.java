@@ -106,10 +106,11 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             HazeBushParticleHandler.clientTick();
             GeyserParticleHandler.onClientTick();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        // Fired on the network thread; the handlers clear maps the client thread is using.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
-        });
+        }));
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             HazeBushParticleHandler.onChunkLoad(chunk);
             com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);

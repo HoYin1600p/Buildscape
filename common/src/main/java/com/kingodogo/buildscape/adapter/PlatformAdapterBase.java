@@ -3173,6 +3173,44 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         }
 
         @Override
+        public void tick() {
+            super.tick();
+            if (!this.level().isClientSide() && this.tickCount % 10 == 0) {
+                this.syncFramedMap();
+            }
+        }
+
+        /** Vanilla's ServerEntity only sends map data for its own item frames. */
+        private void syncFramedMap() {
+            ItemStack stack = this.getItem();
+            if (!(stack.getItem() instanceof net.minecraft.world.item.MapItem)) return;
+            Integer mapId = net.minecraft.world.item.MapItem.getMapId(stack);
+            net.minecraft.world.level.saveddata.maps.MapItemSavedData savedData = mapId == null ? null
+                    : net.minecraft.world.item.MapItem.getSavedData(stack, this.level());
+            if (savedData == null) return;
+            // Prune first: a respawned player reuses the entity id, so would match the stale entry.
+            if (savedData instanceof com.kingodogo.buildscape.mixin.MapItemSavedDataAccessor accessor) {
+                var it = accessor.buildscape$getCarriedBy().iterator();
+                while (it.hasNext()) {
+                    var holder = it.next();
+                    if (holder.player.isRemoved()) {
+                        it.remove();
+                        accessor.buildscape$getCarriedByPlayers().remove(holder.player);
+                    }
+                }
+            }
+            for (net.minecraft.world.entity.player.Player player : this.level().players()) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                        && serverPlayer.distanceToSqr(this) <= 160.0D * 160.0D) {
+                    // Not tickCarriedBy: it drops viewers who do not hold a map that is outside a real ItemFrame.
+                    savedData.getHoldingPlayer(serverPlayer);
+                    net.minecraft.network.protocol.Packet<?> packet = savedData.getUpdatePacket(mapId, serverPlayer);
+                    if (packet != null) serverPlayer.connection.send(packet);
+                }
+            }
+        }
+
+        @Override
         public InteractionResult interact(Player player, InteractionHand hand) {
             ItemStack heldItem = player.getItemInHand(hand);
             ItemStack frameItem = this.getItem();
@@ -4110,7 +4148,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             double supportHeight = com.kingodogo.buildscape.block.CushionSurface.topAt(
                     support.getShape(this.level(), this.supportPos), this.supportLocalX, this.supportLocalZ);
             if (Double.isNaN(supportHeight)) {
-                this.dropAndDiscard();
+                this.dropAndDiscard(true);
                 return;
             }
             this.setPos(this.supportPos.getX() + 0.5, this.supportPos.getY() + supportHeight, this.supportPos.getZ() + 0.5);
@@ -4137,16 +4175,19 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
-            if (!this.isRemoved()) {
-                this.dropAndDiscard();
+            if (this.isInvulnerableTo(source)) return false;
+            if (!this.level().isClientSide() && !this.isRemoved()) {
+                boolean creative = source.getEntity() instanceof net.minecraft.world.entity.player.Player player
+                        && player.getAbilities().instabuild;
+                this.dropAndDiscard(!creative);
             }
             return true;
         }
 
-        private void dropAndDiscard() {
+        private void dropAndDiscard(boolean drop) {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null) {
+            if (drop && item != null && this.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) {
                 this.spawnAtLocation(new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();

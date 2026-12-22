@@ -285,6 +285,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
             };
         } else if (def.isWeatheringLargeChain()) {
             return new WeatheringLargeChainBlock(props) {
@@ -488,9 +492,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
             };
         } else if (def.isSlab()) {
             return new ModSlabBlock(getBaseBlock(def), referenceSlabProperties(def, props)) {
@@ -572,8 +573,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     }
                     return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
                 @Override
                 public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
@@ -598,8 +600,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isWorkbench()) {
             return new BuildersWorkbenchBlock(props) {
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
                 @Override
                 public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
@@ -661,9 +664,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public MapCodec<? extends BaseEntityBlock> codec() {
                     return MapCodec.unit(this);
@@ -683,9 +683,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
@@ -710,9 +707,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
@@ -921,12 +915,16 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         } else if (def.isAshenKingPillar()) {
             return new AshenKingPillarBlock(props) {
                 @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    if (state.getValue(PillarBlock.WATERLOGGED)) {
+                        level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    }
+                    return onUpdateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
+                @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
@@ -971,9 +969,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
                     if (fromPos.equals(pos.above()) || fromPos.equals(pos.below())) {
@@ -1013,9 +1008,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
@@ -1059,9 +1051,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
@@ -1139,9 +1128,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
                     onRandomTick(state, level, pos);
@@ -1166,9 +1152,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) { return getAnalogOutput(state, level, pos); }
@@ -1198,9 +1181,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) { return getAnalogOutput(state, level, pos); }
@@ -1236,9 +1216,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) { return getAnalogOutput(state, level, pos); }
                 @Override
@@ -1253,9 +1230,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
                     return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    InteractionResult result = onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                    return result != InteractionResult.PASS ? result : super.use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
             };
         } else if (def.isCascade()) {
@@ -1269,9 +1246,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
             };
         } else if (def.isGlazedGlass()) {
@@ -1299,9 +1273,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
@@ -1333,8 +1304,14 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isBoneDice()) {
             return new BoneDiceBlock(props) {
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
+                @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
                 }
                 @Override
                 public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
@@ -1356,13 +1333,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override
                 public List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     return getReferenceDrops(state);
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    InteractionResult res = onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                    if (res != InteractionResult.PASS) {
-                        return res;
-                    }
-                    return super.use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -1395,13 +1365,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    InteractionResult res = onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                    if (res != InteractionResult.PASS) {
-                        return res;
-                    }
-                    return super.use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
                 }
             };
         } else if (def.isBigBook()) {
@@ -1536,9 +1499,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public boolean isRandomlyTicking(BlockState state) {
                     return state.getValue(LIT);
@@ -1571,9 +1531,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
                     return getReferenceDrops(state);
@@ -1604,9 +1561,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
             };
         } else if (def.isOrnament()) {
             boolean tinted = def.isTintedOrnament();
@@ -1621,7 +1575,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); if (!canSurvive(state, level, pos) && level instanceof ServerLevel) level.scheduleTick(pos, this, 1); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
                 @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand); return toInteractionResult(onInteract(level, pos, state, player, hand, hit)); }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit); }
             };
         } else if (def.isStringLight()) {
             props.lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : def.getProperties().getLightLevel());
@@ -1656,9 +1609,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
             };
         } else if (def.isExperienceCauldron()) {
@@ -1742,13 +1692,12 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isStrawBed()) {
             return new StrawBedBlock(props) {
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    InteractionResult res = onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                    if (res != InteractionResult.PASS) {
-                        return res;
-                    }
+                @Override
+                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    InteractionResult res = toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                    if (res != InteractionResult.PASS) return res;
                     try {
-                        return super.use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+                        return super.use(state, level, pos, player, hand, hit);
                     } catch (Exception e) {
                         return InteractionResult.sidedSuccess(level.isClientSide());
                     }
@@ -1950,10 +1899,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
                 }
 
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
-
                 @Override
                 public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
                     return true;
@@ -2041,11 +1986,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             class NativeCreakingHeartBlock extends CreakingHeartBlock {
                 public NativeCreakingHeartBlock(BlockBehaviour.Properties properties) {
                     super(properties, resinClumpSupplier);
-                }
-
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    InteractionResult result = onInteract(state, level, pos, player, InteractionHand.MAIN_HAND);
-                    return result != InteractionResult.PASS ? result : super.use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
                 }
 
                 @Override
@@ -2318,9 +2258,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isSilkTouchOnlyGlass()) {
             return new SilkTouchOnlyGlassBlock(props) {
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
@@ -2335,9 +2272,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isSilkTouchOnlyPane()) {
             return new SilkTouchOnlyPaneBlock(props) {
-                public InteractionResult buildscape$unusedUseWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);

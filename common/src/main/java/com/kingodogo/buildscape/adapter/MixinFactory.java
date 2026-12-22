@@ -39,6 +39,48 @@ import java.util.Set;
 
 public class MixinFactory implements IMixinFactory {
 
+    @Override
+    public boolean loadRemovedBlockEntity(BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag tag,
+            Object lookup, java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> result) {
+        String id = tag.getString("id");
+        net.minecraft.nbt.CompoundTag copy;
+        if (("buildscape:bamboo_sign_block_entity".equals(id) || "buildscape:mangrove_sign_block_entity".equals(id))
+                && (state.is(net.minecraft.world.level.block.Blocks.BAMBOO_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.BAMBOO_WALL_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_WALL_SIGN))) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:sign");
+            if (!copy.contains("front_text") && (copy.contains("Text1") || copy.contains("Text2")
+                    || copy.contains("Text3") || copy.contains("Text4")
+                    || copy.contains("Color") || copy.contains("GlowingText"))) {
+                copy = upgradeSavedData(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY, copy);
+            }
+        } else if ("buildscape:decorated_pot_block_entity".equals(id)
+                // Only pots whose block was replaced by the vanilla one change their block entity type.
+                && state.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:decorated_pot");
+            if (copy.contains("StoredItem", 10) && !copy.contains("item", 10)) {
+                copy.put("item", upgradeSavedData(net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                        copy.getCompound("StoredItem")));
+                copy.remove("StoredItem");
+            }
+        } else {
+            return false;
+        }
+        result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state, copy));
+        return true;
+    }
+
+    // 2975 is the 1.18.2 data version; vanilla's fixers never saw data saved under Buildscape ids.
+    private static net.minecraft.nbt.CompoundTag upgradeSavedData(com.mojang.datafixers.DSL.TypeReference type,
+            net.minecraft.nbt.CompoundTag tag) {
+        return (net.minecraft.nbt.CompoundTag) net.minecraft.util.datafix.DataFixers.getDataFixer().update(type,
+                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, tag), 2975,
+                net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+    }
+
     private static final Set<String> OBSOLETE_118_MIXINS = Set.of(
             "com.kingodogo.buildscape.mixin.BuildscapeBlockModelMixin",
             "com.kingodogo.buildscape.mixin.BuildscapeBlockStateCacheMixin",

@@ -187,10 +187,14 @@ public final class ModCommonEvents {
                 return Services.PLATFORM.sidedSuccess(level.isClientSide());
             }
         }
-        if (state.is(net.minecraft.world.level.block.Blocks.DIRT) && Services.PLATFORM.isWaterPotion(held)) {
-            if (!level.isClientSide()) {
-                Block mudBlock = Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId("buildscape", "mud"));
-                if (mudBlock != null && mudBlock != net.minecraft.world.level.block.Blocks.AIR) {
+        // 1.18.2 mud backport: require an actual drinkable water bottle, never splash/lingering/buckets.
+        if (Services.isVersionCluster("minecraft1182")
+                && state.is(net.minecraft.world.level.block.Blocks.DIRT)
+                && held.is(net.minecraft.world.item.Items.POTION)
+                && Services.PLATFORM.isWaterPotion(held)) {
+            Block mudBlock = Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId("buildscape", "mud"));
+            if (mudBlock != null && mudBlock != net.minecraft.world.level.block.Blocks.AIR) {
+                if (!level.isClientSide()) {
                     level.setBlock(pos, mudBlock.defaultBlockState(), 3);
                     level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                     if (!player.getAbilities().instabuild) {
@@ -203,9 +207,9 @@ public final class ModCommonEvents {
                         }
                     }
                 }
+                Services.PLATFORM.swingPlayerHand(player, hand);
+                return Services.PLATFORM.sidedSuccess(level.isClientSide());
             }
-            Services.PLATFORM.swingPlayerHand(player, hand);
-            return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
         return LogStrippingLogic.handleAxeStrip(player, level, hand, pos);
     }
@@ -563,6 +567,7 @@ public final class ModCommonEvents {
 
 
     public static void onServerTick(MinecraftServer server) {
+        BackportBonemealHandler.onServerTick();
         FrostRoseDropHandler.onServerTick(server);
         MudToClayHandler.onServerTick(server);
         TreeChopJobManager.onServerTick(server);
@@ -582,6 +587,8 @@ public final class ModCommonEvents {
     }
 
     public static void onServerStopping() {
+        BackportBonemealHandler.onServerStopping();
+        com.kingodogo.buildscape.item.BiomeBrushItem.clearAllCooldowns();
         FrostRoseDropHandler.onServerStopping();
         MudToClayHandler.onServerStopping();
         TreeChopJobManager.onServerStopping();
@@ -611,6 +618,8 @@ public final class ModCommonEvents {
         } catch (Exception exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to save pillar data after server shutdown", exception);
         } finally {
+            BackportBonemealHandler.onServerStopping();
+            com.kingodogo.buildscape.item.BiomeBrushItem.clearAllCooldowns();
             com.kingodogo.buildscape.BuildscapeCommon.setServerFullyInitialized(false);
             PILLAR_MAINTENANCE.reset();
             PillarIdManager.fullReset();
@@ -624,6 +633,7 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());
+        com.kingodogo.buildscape.item.BiomeBrushItem.clearCooldown(player.getUUID());
     }
 
     public static void onLevelUnload(net.minecraft.server.level.ServerLevel level) {
@@ -637,6 +647,7 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.block.CascadeWaterManager.onLevelUnload(level);
         TreeChopJobManager.onLevelUnload(level);
         FrostRoseDropHandler.onLevelUnload(level);
+        BackportBonemealHandler.onLevelUnload(level);
     }
 
     /**

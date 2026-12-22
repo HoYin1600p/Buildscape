@@ -125,6 +125,7 @@ public class PillarIdManager {
         lastFileSize = 0L;
         allowEmptySave = false;
         dirty = false;
+        saveRequested = false;
         fileWasDeleted = false;
         syncSnapshot = Collections.emptyList();
     }
@@ -775,10 +776,17 @@ public class PillarIdManager {
         if (targetFile == null) {
             return;
         }
+        final String json;
+        try {
+            final Map<String, PillarData> snapshot = new HashMap<>(removedFrames);
+            snapshot.putAll(pillarData);
+            json = GSON.toJson(snapshot);
+        } catch (Exception e) {
+            dirty = true;
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
+            return;
+        }
         final long gen = saveGeneration.incrementAndGet();
-        final Map<String, PillarData> snapshot = new HashMap<>(removedFrames);
-        snapshot.putAll(pillarData);
-        final String json = GSON.toJson(snapshot);
         refreshSyncSnapshot();
         if (getCurrentServer() != null) {
             try {
@@ -946,6 +954,7 @@ public class PillarIdManager {
             changed = true;
         }
         if (!frames.isEmpty()) removePillars(frames);
+        if (changed) requestSave();
         return changed;
     }
 
@@ -1044,6 +1053,19 @@ public class PillarIdManager {
                 requestSave();
             }
         }
+    }
+
+    public void movePillarPosition(Level level, PillarData data, BlockPos oldPos, BlockPos newPos) {
+        if (level == null || data == null || data.id == null || newPos == null) return;
+        String dimension = getDimensionKey(level);
+        if (oldPos != null) {
+            positionIndex.remove(positionKey(dimension, oldPos), data.id);
+        }
+        data.x = newPos.getX();
+        data.y = newPos.getY();
+        data.z = newPos.getZ();
+        positionIndex.put(positionKey(dimension, newPos), data.id);
+        requestSave();
     }
 
     public void removePillarPositionOnly(Level level, BlockPos pos) {
@@ -2041,11 +2063,17 @@ public class PillarIdManager {
     private boolean saveToFile(File file, String tempFileName) {
         final String json;
         final long gen;
-        synchronized (this) {
-            Map<String, PillarData> persisted = new HashMap<>(removedFrames);
-            persisted.putAll(pillarData);
-            json = GSON.toJson(persisted);
-            gen = saveGeneration.incrementAndGet();
+        try {
+            synchronized (this) {
+                Map<String, PillarData> persisted = new HashMap<>(removedFrames);
+                persisted.putAll(pillarData);
+                json = GSON.toJson(persisted);
+                gen = saveGeneration.incrementAndGet();
+            }
+        } catch (Exception e) {
+            dirty = true;
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
+            return false;
         }
         return writeSnapshotToFile(file, tempFileName, json, gen);
     }
@@ -2395,9 +2423,8 @@ public class PillarIdManager {
 
         java.util.List<String> nbtColors = pillarBE.getParticleColors();
         if (nbtColors != null && !nbtColors.isEmpty()) {
-            int nbtColorCount = nbtColors.size();
-            if (data.max_particle_color == null || data.max_particle_color != nbtColorCount) {
-                data.max_particle_color = nbtColorCount;
+            if (data.max_particle_color == null) {
+                data.max_particle_color = nbtColors.size();
                 needsSave = true;
             }
         }
@@ -2602,24 +2629,8 @@ public class PillarIdManager {
             }
 
             if (Boolean.TRUE.equals(existing.pillarEditPending)) {
-                if (existing.pattern != null && !existing.pattern.isEmpty()) {
-                    pillar.setParticlePattern(existing.pattern);
-                }
-                if (existing.patternSpeed != null) {
-                    pillar.setPatternSpeed(existing.patternSpeed);
-                }
-                if (existing.patternSpread != null) {
-                    pillar.setPatternSpread(existing.patternSpread);
-                }
-                if (existing.patternIntensity != null) {
-                    pillar.setPatternIntensity(existing.patternIntensity);
-                }
-                if (existing.use_pattern != null) {
-                    pillar.setUsePattern(existing.use_pattern);
-                }
-                if (existing.max_particle_color != null) {
-                    pillar.setMaxParticleColor(existing.max_particle_color);
-                }
+                // The whole stack must take the edit first, or another part would write its stale NBT back.
+                pillar.applyManagerDataToStack(existing);
                 existing.pillarEditPending = null;
                 requestSave();
             }

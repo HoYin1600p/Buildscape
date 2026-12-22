@@ -57,7 +57,11 @@ public class RecipeValidator {
         }
         CommonId result = parseId(recipe.resultItem());
         if (result == null || !hasItem(result)) return "result resolves to air: " + recipe.resultItem();
-        if (isRetiredResult(result)) return "result is a retired id: " + recipe.resultItem();
+        String soleInput = type.equals("stonecutting") ? recipe.input()
+                : type.equals("shapeless") && recipe.ingredients().size() == 1 ? recipe.ingredients().get(0) : null;
+        if (isRetiredResult(result) && !isReverseVerticalConversion(result, soleInput, recipe.resultCount())) {
+            return "result is a retired id: " + recipe.resultItem();
+        }
         boolean shaped = type.equals("shaped") || type.equals("shaped_durability");
         if (shaped || type.equals("shapeless") || type.equals("shapeless_durability") || type.equals("haze_bush_dye")
                 || type.equals("jar_contents_copy")) {
@@ -152,8 +156,17 @@ public class RecipeValidator {
         String resultItemStr = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
                 .remapIfMissing(aliasResolver.resolveString(spec.result().item()), this::hasItem);
         CommonId resultLoc = parseId(resultItemStr);
-        if (resultLoc == null || !hasItem(resultLoc) || isRetiredResult(resultLoc)) {
+        if (resultLoc == null || !hasItem(resultLoc)) {
             return false;
+        }
+        if (isRetiredResult(resultLoc)) {
+            String soleInput = "stonecutting".equalsIgnoreCase(spec.type()) ? spec.input()
+                    : "shapeless".equalsIgnoreCase(spec.type()) && spec.ingredients() != null
+                    && spec.ingredients().size() == 1 ? spec.ingredients().get(0) : null;
+            if (soleInput == null || !isReverseVerticalConversion(resultLoc,
+                    aliasResolver.resolveString(soleInput), spec.result().count())) {
+                return false;
+            }
         }
 
         if ("shapeless".equalsIgnoreCase(spec.type())) {
@@ -234,18 +247,35 @@ public class RecipeValidator {
     private static final java.util.Map<String, Boolean> RETIRED_RESULTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * On 26.3+ getItem falls back to the replacement alias, so a retired buildscape result would resolve to the
-     * vanilla item and duplicate its recipe. Ingredients may still use the fallback; results may not.
+     * getItem falls back to the replacement alias, so a retired buildscape result would resolve to the vanilla item
+     * and duplicate its recipe. Ingredients may still use the fallback; results may not.
      */
     private static boolean isRetiredResult(CommonId id) {
         if (!"buildscape".equals(id.getNamespace())) return false;
         try {
-            if (!Services.isVersionCluster("minecraft263")) return false;
+            String cluster = Services.BLOCK_FACTORY.versionCluster();
+            if ("minecraft1182".equals(cluster)) return false;
             return RETIRED_RESULTS.computeIfAbsent(id.toString(),
-                    key -> com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft263", key));
+                    key -> com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, key));
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    /**
+     * One vertical slab or stairs turned back into its flat form stays craftable when the flat form is retired, so
+     * vertical blocks are not stranded. A 1-to-1 conversion cannot duplicate anything.
+     */
+    private boolean isReverseVerticalConversion(CommonId result, String input, int count) {
+        if (count != 1) return false;
+        CommonId source = parseId(input);
+        if (source == null || !"buildscape".equals(source.getNamespace())) return false;
+        String from = source.getPath();
+        String to = result.getPath();
+        boolean slab = from.endsWith("_vertical_slab") && to.endsWith("_slab") && !to.endsWith("_vertical_slab");
+        boolean stairs = from.endsWith("_vertical_stairs") && to.endsWith("_stairs")
+                && !to.endsWith("_vertical_stairs");
+        return (slab || stairs) && hasItem(source) && !isRetiredResult(source);
     }
 
     public boolean hasItem(CommonId loc) {

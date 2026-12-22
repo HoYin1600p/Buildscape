@@ -147,56 +147,59 @@ public final class ItemsAndTagsTabHelper {
 
             int startY = viewportY + 2 - (int) s.scrollOffset;
 
-            enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH);
+            if (enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH)) {
+                try {
+                    int startRow = Math.max(0, (int) (s.scrollOffset / step));
+                    int endRow = Math.min(rows, (int) ((s.scrollOffset + viewportH) / step) + 1);
 
-            int startRow = Math.max(0, (int) (s.scrollOffset / step));
-            int endRow = Math.min(rows, (int) ((s.scrollOffset + viewportH) / step) + 1);
+                    for (int r = startRow; r < endRow; r++) {
+                        for (int c = 0; c < cols; c++) {
+                            int index = r * cols + c;
+                            if (index >= itemsToDisplay.size()) break;
 
-            for (int r = startRow; r < endRow; r++) {
-                for (int c = 0; c < cols; c++) {
-                    int index = r * cols + c;
-                    if (index >= itemsToDisplay.size()) break;
+                            int slotX = gridStartX + c * step;
+                            int slotY = startY + r * step;
 
-                    int slotX = gridStartX + c * step;
-                    int slotY = startY + r * step;
+                            if (slotY + slotSize < viewportY || slotY > viewportY + viewportH) {
+                                continue;
+                            }
 
-                    if (slotY + slotSize < viewportY || slotY > viewportY + viewportH) {
-                        continue;
+                            Item item = itemsToDisplay.get(index);
+                            boolean isSelected = s.cachedActiveItems.contains(item);
+
+                            boolean hover = mouseX >= slotX && mouseX <= slotX + slotSize && mouseY >= slotY && mouseY <= slotY + slotSize &&
+                                    mouseY >= viewportY && mouseY <= viewportY + viewportH;
+
+                            int bg = isSelected ? COLOR_TOGGLE_ON_BG : (hover ? COLOR_SLOT_BG_HOVER : COLOR_SLOT_BG);
+                            int topLeft;
+                            int bottomRight;
+                            if (isSelected) {
+                                topLeft = applyAlpha(hover ? 0xFF86EFAC : 0xFF4ADE80, alpha);
+                                bottomRight = applyAlpha(0xFF14532D, alpha);
+                            } else if (hover) {
+                                topLeft = applyAlpha(COLOR_BEVEL_HIGHLIGHT, alpha);
+                                bottomRight = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
+                            } else {
+                                topLeft = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
+                                bottomRight = applyAlpha(COLOR_SLOT_BORDER, alpha);
+                            }
+                            Services.PLATFORM.fill(poseStackOrGraphics, slotX, slotY, slotX + slotSize, slotY + slotSize, bottomRight);
+                            Services.PLATFORM.fill(poseStackOrGraphics, slotX, slotY, slotX + slotSize - 1, slotY + slotSize - 1, topLeft);
+                            Services.PLATFORM.fill(poseStackOrGraphics, slotX + 1, slotY + 1, slotX + slotSize - 1, slotY + slotSize - 1, applyAlpha(bg, alpha));
+
+                            ItemStack stack = s.itemStackCache.computeIfAbsent(item, ItemStack::new);
+                            Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, stack, slotX + 2, slotY + 2, s.getGuiUiScale());
+
+                            if (hover) {
+                                hoveredStack = stack;
+                                hoveredIsActive = isSelected;
+                            }
+                        }
                     }
-
-                    Item item = itemsToDisplay.get(index);
-                    boolean isSelected = s.cachedActiveItems.contains(item);
-
-                    boolean hover = mouseX >= slotX && mouseX <= slotX + slotSize && mouseY >= slotY && mouseY <= slotY + slotSize &&
-                            mouseY >= viewportY && mouseY <= viewportY + viewportH;
-
-                    int bg = isSelected ? COLOR_TOGGLE_ON_BG : (hover ? COLOR_SLOT_BG_HOVER : COLOR_SLOT_BG);
-                    int topLeft;
-                    int bottomRight;
-                    if (isSelected) {
-                        topLeft = applyAlpha(hover ? 0xFF86EFAC : 0xFF4ADE80, alpha);
-                        bottomRight = applyAlpha(0xFF14532D, alpha);
-                    } else if (hover) {
-                        topLeft = applyAlpha(COLOR_BEVEL_HIGHLIGHT, alpha);
-                        bottomRight = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
-                    } else {
-                        topLeft = applyAlpha(COLOR_BEVEL_SHADOW, alpha);
-                        bottomRight = applyAlpha(COLOR_SLOT_BORDER, alpha);
-                    }
-                    Services.PLATFORM.fill(poseStackOrGraphics, slotX, slotY, slotX + slotSize, slotY + slotSize, bottomRight);
-                    Services.PLATFORM.fill(poseStackOrGraphics, slotX, slotY, slotX + slotSize - 1, slotY + slotSize - 1, topLeft);
-                    Services.PLATFORM.fill(poseStackOrGraphics, slotX + 1, slotY + 1, slotX + slotSize - 1, slotY + slotSize - 1, applyAlpha(bg, alpha));
-
-                    ItemStack stack = s.itemStackCache.computeIfAbsent(item, ItemStack::new);
-                    Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, stack, slotX + 2, slotY + 2, s.getGuiUiScale());
-
-                    if (hover) {
-                        hoveredStack = stack;
-                        hoveredIsActive = isSelected;
-                    }
+                } finally {
+                    disableGuiScissor(poseStackOrGraphics);
                 }
             }
-            disableGuiScissor(poseStackOrGraphics);
 
             ConfigScreenRowWidgets.renderCustomScrollbar(s, poseStackOrGraphics, scrollbarTrackX, viewportY, scrollbarW, viewportH, s.scrollOffset, s.maxScroll, mouseX, mouseY, alpha);
 
@@ -220,62 +223,65 @@ public final class ItemsAndTagsTabHelper {
             int rowW = availGridW;
             int rowX = x + 6;
 
-            enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH);
+            if (enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH)) {
+                try {
+                    int firstTag = firstVisibleRow(viewportY, startY, tagRowH + tagRowGap);
+                    int lastTag = endVisibleRow(viewportY, viewportH, startY, tagRowH + tagRowGap, tagsToDisplay.size());
+                    for (int ti = firstTag; ti < lastTag; ti++) {
+                        String tagId = tagsToDisplay.get(ti);
+                        int rowY = startY + ti * (tagRowH + tagRowGap);
+                        if (rowY + tagRowH < viewportY || rowY > viewportY + viewportH) continue;
 
-            int firstTag = firstVisibleRow(viewportY, startY, tagRowH + tagRowGap);
-            int lastTag = endVisibleRow(viewportY, viewportH, startY, tagRowH + tagRowGap, tagsToDisplay.size());
-            for (int ti = firstTag; ti < lastTag; ti++) {
-                String tagId = tagsToDisplay.get(ti);
-                int rowY = startY + ti * (tagRowH + tagRowGap);
-                if (rowY + tagRowH < viewportY || rowY > viewportY + viewportH) continue;
+                        boolean isActive = cfg.items.contains(tagId);
+                        boolean hover = mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= rowY && mouseY <= rowY + tagRowH &&
+                                mouseY >= viewportY && mouseY <= viewportY + viewportH;
 
-                boolean isActive = cfg.items.contains(tagId);
-                boolean hover = mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= rowY && mouseY <= rowY + tagRowH &&
-                        mouseY >= viewportY && mouseY <= viewportY + viewportH;
+                        int rBg = isActive ? 0xFF142418 : (hover ? COLOR_ROW_BG_HOVER : COLOR_ROW_BG);
+                        drawBeveledButton(poseStackOrGraphics, rowX, rowY, rowW, tagRowH, rBg, hover, isActive, alpha);
 
-                int rBg = isActive ? 0xFF142418 : (hover ? COLOR_ROW_BG_HOVER : COLOR_ROW_BG);
-                drawBeveledButton(poseStackOrGraphics, rowX, rowY, rowW, tagRowH, rBg, hover, isActive, alpha);
+                        int emblemSize = 14;
+                        int emblemX = rowX + 5;
+                        int emblemY = rowY + (tagRowH - emblemSize) / 2;
+                        int embCol = isActive ? (currentTheme.isLight() ? 0xFF15803D : 0xFF4ADE80) : COLOR_TEXT_SILVER;
+                        drawBeveledButton(poseStackOrGraphics, emblemX, emblemY, emblemSize, emblemSize, isActive ? (currentTheme.isLight() ? 0xFFDCFCE7 : 0xFF1A3820) : COLOR_BTN_BG, false, isActive, alpha);
+                        drawCenteredText(poseStackOrGraphics, font, "#", emblemX + emblemSize / 2, emblemY + 3, applyAlpha(embCol, alpha));
 
-                int emblemSize = 14;
-                int emblemX = rowX + 5;
-                int emblemY = rowY + (tagRowH - emblemSize) / 2;
-                int embCol = isActive ? (currentTheme.isLight() ? 0xFF15803D : 0xFF4ADE80) : COLOR_TEXT_SILVER;
-                drawBeveledButton(poseStackOrGraphics, emblemX, emblemY, emblemSize, emblemSize, isActive ? (currentTheme.isLight() ? 0xFFDCFCE7 : 0xFF1A3820) : COLOR_BTN_BG, false, isActive, alpha);
-                drawCenteredText(poseStackOrGraphics, font, "#", emblemX + emblemSize / 2, emblemY + 3, applyAlpha(embCol, alpha));
+                        int textCol = isActive ? COLOR_TEXT_WHITE : (hover ? COLOR_TEXT_SILVER : COLOR_TEXT_MUTED);
+                        drawText(poseStackOrGraphics, font, tagId, emblemX + emblemSize + 6, rowY + 7, applyAlpha(textCol, alpha));
 
-                int textCol = isActive ? COLOR_TEXT_WHITE : (hover ? COLOR_TEXT_SILVER : COLOR_TEXT_MUTED);
-                drawText(poseStackOrGraphics, font, tagId, emblemX + emblemSize + 6, rowY + 7, applyAlpha(textCol, alpha));
+                        int count = s.tagItemCounts.getOrDefault(tagId, 1);
+                        String countStr = count + " items";
+                        int countW = font.width(countStr) + 8;
+                        int countX = rowX + rowW - countW - 52;
+                        int countY = rowY + (tagRowH - 12) / 2;
+                        drawBeveledButton(poseStackOrGraphics, countX, countY, countW, 12, COLOR_SLOT_BG, false, false, alpha);
+                        drawCenteredText(poseStackOrGraphics, font, countStr, countX + countW / 2, countY + 2, applyAlpha(COLOR_TEXT_MUTED, alpha));
 
-                int count = s.tagItemCounts.getOrDefault(tagId, 1);
-                String countStr = count + " items";
-                int countW = font.width(countStr) + 8;
-                int countX = rowX + rowW - countW - 52;
-                int countY = rowY + (tagRowH - 12) / 2;
-                drawBeveledButton(poseStackOrGraphics, countX, countY, countW, 12, COLOR_SLOT_BG, false, false, alpha);
-                drawCenteredText(poseStackOrGraphics, font, countStr, countX + countW / 2, countY + 2, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                        int tBtnW = 42;
+                        int tBtnH = 14;
+                        int tBtnX = rowX + rowW - tBtnW - 6;
+                        int tBtnY = rowY + (tagRowH - tBtnH) / 2;
+                        if (isActive) {
+                            drawBeveledGreenButton(poseStackOrGraphics, tBtnX, tBtnY, tBtnW, tBtnH, hover, alpha);
+                        } else {
+                            drawBeveledButton(poseStackOrGraphics, tBtnX, tBtnY, tBtnW, tBtnH, COLOR_TOGGLE_OFF_BG, hover, false, alpha);
+                        }
+                        int tBtnTextCol = isActive ? (hover ? (currentTheme.isLight() ? 0xFF14532D : 0xFFFFFFFF) : COLOR_TOGGLE_ON_TEXT) : (hover ? (currentTheme.isLight() ? 0xFF1E293B : 0xFFFFFFFF) : COLOR_TOGGLE_OFF_TEXT);
+                        drawCenteredText(poseStackOrGraphics, font, isActive ? "ON" : "OFF", tBtnX + tBtnW / 2, tBtnY + 3, applyAlpha(tBtnTextCol, alpha));
 
-                int tBtnW = 42;
-                int tBtnH = 14;
-                int tBtnX = rowX + rowW - tBtnW - 6;
-                int tBtnY = rowY + (tagRowH - tBtnH) / 2;
-                if (isActive) {
-                    drawBeveledGreenButton(poseStackOrGraphics, tBtnX, tBtnY, tBtnW, tBtnH, hover, alpha);
-                } else {
-                    drawBeveledButton(poseStackOrGraphics, tBtnX, tBtnY, tBtnW, tBtnH, COLOR_TOGGLE_OFF_BG, hover, false, alpha);
-                }
-                int tBtnTextCol = isActive ? (hover ? (currentTheme.isLight() ? 0xFF14532D : 0xFFFFFFFF) : COLOR_TOGGLE_ON_TEXT) : (hover ? (currentTheme.isLight() ? 0xFF1E293B : 0xFFFFFFFF) : COLOR_TOGGLE_OFF_TEXT);
-                drawCenteredText(poseStackOrGraphics, font, isActive ? "ON" : "OFF", tBtnX + tBtnW / 2, tBtnY + 3, applyAlpha(tBtnTextCol, alpha));
-
-                if (hover) {
-                    List<Component> tooltip = new ArrayList<>();
-                    tooltip.add(ComponentHelper.literal(tagId));
-                    tooltip.add(ComponentHelper.literal(isActive ? "§a[Active Display Tag - Click to Remove]" : "§7[Click to Add as Display Tag]"));
-                    s.deferredTooltip = tooltip;
-                    s.deferredTooltipX = s.rawMouseX + 12;
-                    s.deferredTooltipY = s.rawMouseY;
+                        if (hover) {
+                            List<Component> tooltip = new ArrayList<>();
+                            tooltip.add(ComponentHelper.literal(tagId));
+                            tooltip.add(ComponentHelper.literal(isActive ? "§a[Active Display Tag - Click to Remove]" : "§7[Click to Add as Display Tag]"));
+                            s.deferredTooltip = tooltip;
+                            s.deferredTooltipX = s.rawMouseX + 12;
+                            s.deferredTooltipY = s.rawMouseY;
+                        }
+                    }
+                } finally {
+                    disableGuiScissor(poseStackOrGraphics);
                 }
             }
-            disableGuiScissor(poseStackOrGraphics);
 
             ConfigScreenRowWidgets.renderCustomScrollbar(s, poseStackOrGraphics, scrollbarTrackX, viewportY, scrollbarW, viewportH, s.scrollOffset, s.maxScroll, mouseX, mouseY, alpha);
         }

@@ -164,29 +164,32 @@ public class PillarBlockEntityRenderer {
             if (isSpawnEgg) {
                 poseStack.pushPose();
                 try {
-                    MobPillarRenderer.renderMob(
-                            displayedItem.getItem(),
-                            displayedItem,
-                            pos,
-                            blockEntity.getLevel(),
-                            partialTicks,
-                            poseStack,
-                            bufferSource,
-                            combinedLight,
-                            rotation,
-                            gameTime,
-                            blockEntity.getFacingYaw()
-                    );
-                } catch (Exception e) {
-                    logRenderFailure(displayedItem, e);
+                    try {
+                        MobPillarRenderer.renderMob(
+                                displayedItem.getItem(),
+                                displayedItem,
+                                pos,
+                                blockEntity.getLevel(),
+                                partialTicks,
+                                poseStack,
+                                bufferSource,
+                                combinedLight,
+                                rotation,
+                                gameTime,
+                                blockEntity.getFacingYaw()
+                        );
+                    } catch (Exception e) {
+                        logRenderFailure(displayedItem, e);
+                        poseStack.popPose();
+                        poseStack.pushPose();
+                        poseStack.scale(0.5f, 0.5f, 0.5f);
+                        Level level = blockEntity.getLevel();
+                        Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
+                        Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
+                    }
+                } finally {
                     poseStack.popPose();
-                    poseStack.pushPose();
-                    poseStack.scale(0.5f, 0.5f, 0.5f);
-                    Level level = blockEntity.getLevel();
-                    Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
-                    Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 }
-                poseStack.popPose();
             } else {
                 if (isFixed) {
                     Object model = Services.PLATFORM.getItemModel(displayedItem, blockEntity.getLevel(), 0);

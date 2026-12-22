@@ -161,120 +161,122 @@ public final class PillarsTabHelper {
 
         int startY = viewportY + 2 - (int) s.scrollOffset;
 
-        enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH);
-
-        if (pillarList.isEmpty()) {
-            int emptyY = startY + 8;
-            drawBeveledButton(poseStackOrGraphics, colX, emptyY, availW, 36, COLOR_ROW_BG, false, false, alpha);
-            drawCenteredText(poseStackOrGraphics, font, "No placed pillars found in world.", colX + availW / 2, emptyY + 8, applyAlpha(COLOR_TEXT_SILVER, alpha));
-            drawCenteredText(poseStackOrGraphics, font, "Place and customize pillar columns to synchronize their IDs.", colX + availW / 2, emptyY + 20, applyAlpha(COLOR_TEXT_MUTED, alpha));
-        } else {
-            int firstRow = firstVisibleRow(viewportY, startY, rowH + rowGap);
-            int endRow = endVisibleRow(viewportY, viewportH, startY, rowH + rowGap, pillarList.size());
-            for (int r = firstRow; r < endRow; r++) {
-                PillarIdManager.PillarData data = pillarList.get(r);
-                int rowY = startY + r * (rowH + rowGap);
-                if (rowY + rowH < viewportY || rowY > viewportY + viewportH) continue;
-
-                boolean isSelected = s.selectedPillarIds.contains(data.id);
-                boolean isEditingInSidePanel = s.sidePanelProgress > 0.05f && s.sidePanelType == SidePanelType.PILLAR_DETAIL && Objects.equals(s.selectedPillarDetailId, data.id);
-                boolean hover = mouseX >= colX && mouseX <= colX + availW && mouseY >= rowY && mouseY <= rowY + rowH &&
-                        mouseY >= viewportY && mouseY <= viewportY + viewportH;
-
-                int rowBg = isEditingInSidePanel ? (currentTheme.isLight() ? 0xFFDCFCE7 : 0xFF1C2C22) : (isSelected ? (currentTheme.isLight() ? 0xFFF0FDF4 : 0xFF16241A) : (hover ? COLOR_ROW_BG_HOVER : COLOR_ROW_BG));
-                drawBeveledButton(poseStackOrGraphics, colX, rowY, availW, rowH, rowBg, hover, isSelected || isEditingInSidePanel, alpha);
-
-                int rChkX = colX + (chkW - chkBoxSize) / 2;
-                int rChkY = rowY + (rowH - chkBoxSize) / 2;
-                drawBeveledButton(poseStackOrGraphics, rChkX, rChkY, chkBoxSize, chkBoxSize, COLOR_SLOT_BG, hover, isSelected, alpha);
-                if (isSelected) {
-                    Services.PLATFORM.fill(poseStackOrGraphics, rChkX + 2, rChkY + 2, rChkX + chkBoxSize - 2, rChkY + chkBoxSize - 2, applyAlpha(0xFF22C55E, alpha));
-                }
-
-                int rcX = colX + chkW + gap;
-
-                String idText = data.id != null ? data.id : "unknown";
-                int idTextCol = hover ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER;
-                drawText(poseStackOrGraphics, font, font.plainSubstrByWidth(idText, idColW - 4), rcX + 2, rowY + 8, applyAlpha(idTextCol, alpha));
-                rcX += idColW + gap;
-
-                ItemStack pillarTypeStack = s.getItemStackFromId(data.pillarType);
-                ItemStack dispStack = s.getItemStackFromId(data.displayedItem);
-                int iconY = rowY + (rowH - 16) / 2;
-                int iconStartX = rcX + (iconColW - 36) / 2;
-
-                if (!pillarTypeStack.isEmpty() || !dispStack.isEmpty()) {
-                    if (!pillarTypeStack.isEmpty()) {
-                        Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, pillarTypeStack, iconStartX, iconY, s.getGuiUiScale());
-                    }
-                    if (!dispStack.isEmpty()) {
-                        Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, dispStack, iconStartX + 18, iconY, s.getGuiUiScale());
-                    }
+        if (enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH)) {
+            try {
+                if (pillarList.isEmpty()) {
+                    int emptyY = startY + 8;
+                    drawBeveledButton(poseStackOrGraphics, colX, emptyY, availW, 36, COLOR_ROW_BG, false, false, alpha);
+                    drawCenteredText(poseStackOrGraphics, font, "No placed pillars found in world.", colX + availW / 2, emptyY + 8, applyAlpha(COLOR_TEXT_SILVER, alpha));
+                    drawCenteredText(poseStackOrGraphics, font, "Place and customize pillar columns to synchronize their IDs.", colX + availW / 2, emptyY + 20, applyAlpha(COLOR_TEXT_MUTED, alpha));
                 } else {
-                    drawCenteredText(poseStackOrGraphics, font, "—", rcX + iconColW / 2, rowY + 8, applyAlpha(COLOR_TEXT_MUTED, alpha));
-                }
-                rcX += iconColW + gap;
+                    int firstRow = firstVisibleRow(viewportY, startY, rowH + rowGap);
+                    int endRow = endVisibleRow(viewportY, viewportH, startY, rowH + rowGap, pillarList.size());
+                    for (int r = firstRow; r < endRow; r++) {
+                        PillarIdManager.PillarData data = pillarList.get(r);
+                        int rowY = startY + r * (rowH + rowGap);
+                        if (rowY + rowH < viewportY || rowY > viewportY + viewportH) continue;
 
-                List<String> colors = (data.dyeColors != null && !data.dyeColors.isEmpty()) ? data.dyeColors : PillarParticleConfig.get().particle_color;
-                int numSwatches = Math.min(5, colors != null ? colors.size() : 0);
-                if (numSwatches > 0) {
-                    int swSize = 8;
-                    int swGap = 2;
-                    int totalSwW = numSwatches * swSize + (numSwatches - 1) * swGap;
-                    int swStartX = rcX + (colorsColW - totalSwW) / 2;
-                    int swY = rowY + (rowH - swSize) / 2;
-                    for (int idx = 0; idx < numSwatches; idx++) {
-                        int swX = swStartX + idx * (swSize + swGap);
-                        int colInt = 0xFFFFFFFF;
-                        try {
-                            String hex = colors.get(idx).replace("#", "");
-                            colInt = 0xFF000000 | Integer.parseInt(hex, 16);
-                        } catch (Exception ignored) {}
-                        Services.PLATFORM.fill(poseStackOrGraphics, swX, swY, swX + swSize, swY + swSize, applyAlpha(colInt, alpha));
-                        drawBorder(poseStackOrGraphics, swX, swY, swSize, swSize, applyAlpha(0xFF000000, alpha));
+                        boolean isSelected = s.selectedPillarIds.contains(data.id);
+                        boolean isEditingInSidePanel = s.sidePanelProgress > 0.05f && s.sidePanelType == SidePanelType.PILLAR_DETAIL && Objects.equals(s.selectedPillarDetailId, data.id);
+                        boolean hover = mouseX >= colX && mouseX <= colX + availW && mouseY >= rowY && mouseY <= rowY + rowH &&
+                                mouseY >= viewportY && mouseY <= viewportY + viewportH;
+
+                        int rowBg = isEditingInSidePanel ? (currentTheme.isLight() ? 0xFFDCFCE7 : 0xFF1C2C22) : (isSelected ? (currentTheme.isLight() ? 0xFFF0FDF4 : 0xFF16241A) : (hover ? COLOR_ROW_BG_HOVER : COLOR_ROW_BG));
+                        drawBeveledButton(poseStackOrGraphics, colX, rowY, availW, rowH, rowBg, hover, isSelected || isEditingInSidePanel, alpha);
+
+                        int rChkX = colX + (chkW - chkBoxSize) / 2;
+                        int rChkY = rowY + (rowH - chkBoxSize) / 2;
+                        drawBeveledButton(poseStackOrGraphics, rChkX, rChkY, chkBoxSize, chkBoxSize, COLOR_SLOT_BG, hover, isSelected, alpha);
+                        if (isSelected) {
+                            Services.PLATFORM.fill(poseStackOrGraphics, rChkX + 2, rChkY + 2, rChkX + chkBoxSize - 2, rChkY + chkBoxSize - 2, applyAlpha(0xFF22C55E, alpha));
+                        }
+
+                        int rcX = colX + chkW + gap;
+
+                        String idText = data.id != null ? data.id : "unknown";
+                        int idTextCol = hover ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER;
+                        drawText(poseStackOrGraphics, font, font.plainSubstrByWidth(idText, idColW - 4), rcX + 2, rowY + 8, applyAlpha(idTextCol, alpha));
+                        rcX += idColW + gap;
+
+                        ItemStack pillarTypeStack = s.getItemStackFromId(data.pillarType);
+                        ItemStack dispStack = s.getItemStackFromId(data.displayedItem);
+                        int iconY = rowY + (rowH - 16) / 2;
+                        int iconStartX = rcX + (iconColW - 36) / 2;
+
+                        if (!pillarTypeStack.isEmpty() || !dispStack.isEmpty()) {
+                            if (!pillarTypeStack.isEmpty()) {
+                                Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, pillarTypeStack, iconStartX, iconY, s.getGuiUiScale());
+                            }
+                            if (!dispStack.isEmpty()) {
+                                Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, dispStack, iconStartX + 18, iconY, s.getGuiUiScale());
+                            }
+                        } else {
+                            drawCenteredText(poseStackOrGraphics, font, "—", rcX + iconColW / 2, rowY + 8, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                        }
+                        rcX += iconColW + gap;
+
+                        List<String> colors = (data.dyeColors != null && !data.dyeColors.isEmpty()) ? data.dyeColors : PillarParticleConfig.get().particle_color;
+                        int numSwatches = Math.min(5, colors != null ? colors.size() : 0);
+                        if (numSwatches > 0) {
+                            int swSize = 8;
+                            int swGap = 2;
+                            int totalSwW = numSwatches * swSize + (numSwatches - 1) * swGap;
+                            int swStartX = rcX + (colorsColW - totalSwW) / 2;
+                            int swY = rowY + (rowH - swSize) / 2;
+                            for (int idx = 0; idx < numSwatches; idx++) {
+                                int swX = swStartX + idx * (swSize + swGap);
+                                int colInt = 0xFFFFFFFF;
+                                try {
+                                    String hex = colors.get(idx).replace("#", "");
+                                    colInt = 0xFF000000 | Integer.parseInt(hex, 16);
+                                } catch (Exception ignored) {}
+                                Services.PLATFORM.fill(poseStackOrGraphics, swX, swY, swX + swSize, swY + swSize, applyAlpha(colInt, alpha));
+                                drawBorder(poseStackOrGraphics, swX, swY, swSize, swSize, applyAlpha(0xFF000000, alpha));
+                            }
+                        } else {
+                            drawCenteredText(poseStackOrGraphics, font, "—", rcX + colorsColW / 2, rowY + 8, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                        }
+                        rcX += colorsColW + gap;
+
+                        String dimName = formatDimensionName(data.dimension);
+                        drawCenteredText(poseStackOrGraphics, font, font.plainSubstrByWidth(dimName, dimColW - 2), rcX + dimColW / 2, rowY + 8, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                        rcX += dimColW + gap;
+
+                        String coordsStr = String.format("%d %d %d", data.x, data.y, data.z);
+                        int coordTextW = font.width(coordsStr);
+                        int cX = rcX + (coordsColW - coordTextW) / 2;
+                        String xStr = String.valueOf(data.x);
+                        String yStr = String.valueOf(data.y);
+                        String zStr = String.valueOf(data.z);
+                        drawText(poseStackOrGraphics, font, xStr, cX, rowY + 8, applyAlpha(0xFFFF5555, alpha));
+                        int xW = font.width(xStr + " ");
+                        drawText(poseStackOrGraphics, font, yStr, cX + xW, rowY + 8, applyAlpha(0xFF5599FF, alpha));
+                        int yW = font.width(yStr + " ");
+                        drawText(poseStackOrGraphics, font, zStr, cX + xW + yW, rowY + 8, applyAlpha(0xFF55FF55, alpha));
+                        rcX += coordsColW + gap;
+
+                        int actH = 13;
+                        int actY = rowY + (rowH - actH) / 2;
+
+                        int editW = 34;
+                        int editX = rcX + 2;
+                        boolean hoverEdit = mouseX >= editX && mouseX <= editX + editW && mouseY >= actY && mouseY <= actY + actH;
+                        drawBeveledButton(poseStackOrGraphics, editX, actY, editW, actH, hoverEdit ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverEdit, false, alpha);
+                        drawCenteredText(poseStackOrGraphics, font, "✎ Edit", editX + editW / 2, actY + 2, applyAlpha(hoverEdit ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
+
+                        int delW = 16;
+                        int delX = editX + editW + 4;
+                        boolean hoverDel = mouseX >= delX && mouseX <= delX + delW && mouseY >= actY && mouseY <= actY + actH;
+                        int delBg = hoverDel ? (currentTheme.isLight() ? 0xFFFEE2E2 : 0xFF3D1616) : (currentTheme.isLight() ? 0xFFF1F5F9 : 0xFF241414);
+                        drawBeveledButton(poseStackOrGraphics, delX, actY, delW, actH, delBg, hoverDel, false, alpha);
+                        int delTextCol = hoverDel ? (currentTheme.isLight() ? 0xFFDC2626 : 0xFFFFFFFF) : 0xFFE05050;
+                        drawCenteredText(poseStackOrGraphics, font, "✕", delX + delW / 2, actY + 2, applyAlpha(delTextCol, alpha));
                     }
-                } else {
-                    drawCenteredText(poseStackOrGraphics, font, "—", rcX + colorsColW / 2, rowY + 8, applyAlpha(COLOR_TEXT_MUTED, alpha));
                 }
-                rcX += colorsColW + gap;
-
-                String dimName = formatDimensionName(data.dimension);
-                drawCenteredText(poseStackOrGraphics, font, font.plainSubstrByWidth(dimName, dimColW - 2), rcX + dimColW / 2, rowY + 8, applyAlpha(COLOR_TEXT_MUTED, alpha));
-                rcX += dimColW + gap;
-
-                String coordsStr = String.format("%d %d %d", data.x, data.y, data.z);
-                int coordTextW = font.width(coordsStr);
-                int cX = rcX + (coordsColW - coordTextW) / 2;
-                String xStr = String.valueOf(data.x);
-                String yStr = String.valueOf(data.y);
-                String zStr = String.valueOf(data.z);
-                drawText(poseStackOrGraphics, font, xStr, cX, rowY + 8, applyAlpha(0xFFFF5555, alpha));
-                int xW = font.width(xStr + " ");
-                drawText(poseStackOrGraphics, font, yStr, cX + xW, rowY + 8, applyAlpha(0xFF5599FF, alpha));
-                int yW = font.width(yStr + " ");
-                drawText(poseStackOrGraphics, font, zStr, cX + xW + yW, rowY + 8, applyAlpha(0xFF55FF55, alpha));
-                rcX += coordsColW + gap;
-
-                int actH = 13;
-                int actY = rowY + (rowH - actH) / 2;
-
-                int editW = 34;
-                int editX = rcX + 2;
-                boolean hoverEdit = mouseX >= editX && mouseX <= editX + editW && mouseY >= actY && mouseY <= actY + actH;
-                drawBeveledButton(poseStackOrGraphics, editX, actY, editW, actH, hoverEdit ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverEdit, false, alpha);
-                drawCenteredText(poseStackOrGraphics, font, "✎ Edit", editX + editW / 2, actY + 2, applyAlpha(hoverEdit ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
-
-                int delW = 16;
-                int delX = editX + editW + 4;
-                boolean hoverDel = mouseX >= delX && mouseX <= delX + delW && mouseY >= actY && mouseY <= actY + actH;
-                int delBg = hoverDel ? (currentTheme.isLight() ? 0xFFFEE2E2 : 0xFF3D1616) : (currentTheme.isLight() ? 0xFFF1F5F9 : 0xFF241414);
-                drawBeveledButton(poseStackOrGraphics, delX, actY, delW, actH, delBg, hoverDel, false, alpha);
-                int delTextCol = hoverDel ? (currentTheme.isLight() ? 0xFFDC2626 : 0xFFFFFFFF) : 0xFFE05050;
-                drawCenteredText(poseStackOrGraphics, font, "✕", delX + delW / 2, actY + 2, applyAlpha(delTextCol, alpha));
+            } finally {
+                disableGuiScissor(poseStackOrGraphics);
             }
         }
-
-        disableGuiScissor(poseStackOrGraphics);
 
         ConfigScreenRowWidgets.renderCustomScrollbar(s, poseStackOrGraphics, scrollbarTrackX, viewportY, scrollbarW, viewportH, s.scrollOffset, s.maxScroll, mouseX, mouseY, alpha);
     }
@@ -333,56 +335,58 @@ public final class PillarsTabHelper {
         int startY = viewportY + 2 - (int) s.scrollOffset;
         int rY = startY;
 
-        enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH);
+        if (enableGuiScissor(poseStackOrGraphics, x + 4, viewportY, w - 8, viewportH)) {
+            try {
+                boolean usePat = data.use_pattern != null ? data.use_pattern : globalCfg.use_pattern;
+                ConfigScreenRowWidgets.renderConfigRowToggle(s, poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Use Custom Pattern", "Override global particle pattern for this pillar", usePat, mouseX, mouseY, alpha);
+                rY += rowH + rowGap;
 
-        boolean usePat = data.use_pattern != null ? data.use_pattern : globalCfg.use_pattern;
-        ConfigScreenRowWidgets.renderConfigRowToggle(s, poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Use Custom Pattern", "Override global particle pattern for this pillar", usePat, mouseX, mouseY, alpha);
-        rY += rowH + rowGap;
+                String curPat = data.pattern != null && !data.pattern.isEmpty() ? data.pattern : "default";
+                String patDisplay = curPat.substring(0, 1).toUpperCase() + curPat.substring(1);
+                ConfigScreenRowWidgets.renderConfigRowCycle(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Particle Pattern", "Select particle movement animation", patDisplay, mouseX, mouseY, alpha);
+                rY += rowH + rowGap;
 
-        String curPat = data.pattern != null && !data.pattern.isEmpty() ? data.pattern : "default";
-        String patDisplay = curPat.substring(0, 1).toUpperCase() + curPat.substring(1);
-        ConfigScreenRowWidgets.renderConfigRowCycle(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Particle Pattern", "Select particle movement animation", patDisplay, mouseX, mouseY, alpha);
-        rY += rowH + rowGap;
+                double speed = data.pattern_speed != null ? data.pattern_speed : globalCfg.pattern_speed;
+                ConfigScreenRowWidgets.renderConfigRowCounter(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Pattern Speed", "Animation rotation and movement speed", ParticleRange.PATTERN_SPEED.formatValue(speed), mouseX, mouseY, alpha);
+                if (rY >= viewportY && rY + rowH <= viewportY + viewportH) {
+                    s.offerRangeTooltip(ParticleRange.PATTERN_SPEED, speed, rowX + rowW - 94, rY + (rowH - 16) / 2, 86, 16, mouseX, mouseY);
+                }
+                rY += rowH + rowGap;
 
-        double speed = data.pattern_speed != null ? data.pattern_speed : globalCfg.pattern_speed;
-        ConfigScreenRowWidgets.renderConfigRowCounter(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Pattern Speed", "Animation rotation and movement speed", ParticleRange.PATTERN_SPEED.formatValue(speed), mouseX, mouseY, alpha);
-        if (rY >= viewportY && rY + rowH <= viewportY + viewportH) {
-            s.offerRangeTooltip(ParticleRange.PATTERN_SPEED, speed, rowX + rowW - 94, rY + (rowH - 16) / 2, 86, 16, mouseX, mouseY);
+                double spread = data.pattern_spread != null ? data.pattern_spread : globalCfg.pattern_spread;
+                ConfigScreenRowWidgets.renderConfigRowCounter(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Pattern Spread", "Particle spread radius", ParticleRange.PATTERN_SPREAD.formatValue(spread), mouseX, mouseY, alpha);
+                if (rY >= viewportY && rY + rowH <= viewportY + viewportH) {
+                    s.offerRangeTooltip(ParticleRange.PATTERN_SPREAD, spread, rowX + rowW - 94, rY + (rowH - 16) / 2, 86, 16, mouseX, mouseY);
+                }
+                rY += rowH + rowGap;
+
+                double intensity = data.pattern_intensity != null ? data.pattern_intensity : globalCfg.pattern_intensity;
+                ConfigScreenRowWidgets.renderConfigRowCounter(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Pattern Intensity", "Particle spawn rate and density multiplier", ParticleRange.PATTERN_INTENSITY.formatValue(intensity), mouseX, mouseY, alpha);
+                if (rY >= viewportY && rY + rowH <= viewportY + viewportH) {
+                    s.offerRangeTooltip(ParticleRange.PATTERN_INTENSITY, intensity, rowX + rowW - 94, rY + (rowH - 16) / 2, 86, 16, mouseX, mouseY);
+                }
+                rY += rowH + rowGap;
+
+                List<String> colors = new ArrayList<>((data.dyeColors != null && !data.dyeColors.isEmpty()) ? data.dyeColors : globalCfg.particle_color);
+                while (colors.size() < 5) {
+                    colors.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(colors.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+                }
+                int maxColors = data.max_particle_color != null ? data.max_particle_color : (globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : Math.min(5, Math.max(1, colors.size())));
+                ConfigScreenRowWidgets.renderConfigRowPalette(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Pillar Colors", colors, maxColors, mouseX, mouseY, alpha);
+                rY += rowH + rowGap;
+
+                ConfigScreenRowWidgets.renderConfigRowButton(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
+                        "Save Changes", "Save and sync pillar settings to server", "✓ Save", mouseX, mouseY, alpha);
+            } finally {
+                disableGuiScissor(poseStackOrGraphics);
+            }
         }
-        rY += rowH + rowGap;
-
-        double spread = data.pattern_spread != null ? data.pattern_spread : globalCfg.pattern_spread;
-        ConfigScreenRowWidgets.renderConfigRowCounter(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Pattern Spread", "Particle spread radius", ParticleRange.PATTERN_SPREAD.formatValue(spread), mouseX, mouseY, alpha);
-        if (rY >= viewportY && rY + rowH <= viewportY + viewportH) {
-            s.offerRangeTooltip(ParticleRange.PATTERN_SPREAD, spread, rowX + rowW - 94, rY + (rowH - 16) / 2, 86, 16, mouseX, mouseY);
-        }
-        rY += rowH + rowGap;
-
-        double intensity = data.pattern_intensity != null ? data.pattern_intensity : globalCfg.pattern_intensity;
-        ConfigScreenRowWidgets.renderConfigRowCounter(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Pattern Intensity", "Particle spawn rate and density multiplier", ParticleRange.PATTERN_INTENSITY.formatValue(intensity), mouseX, mouseY, alpha);
-        if (rY >= viewportY && rY + rowH <= viewportY + viewportH) {
-            s.offerRangeTooltip(ParticleRange.PATTERN_INTENSITY, intensity, rowX + rowW - 94, rY + (rowH - 16) / 2, 86, 16, mouseX, mouseY);
-        }
-        rY += rowH + rowGap;
-
-        List<String> colors = new ArrayList<>((data.dyeColors != null && !data.dyeColors.isEmpty()) ? data.dyeColors : globalCfg.particle_color);
-        while (colors.size() < 5) {
-            colors.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(colors.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
-        }
-        int maxColors = data.max_particle_color != null ? data.max_particle_color : (globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : Math.min(5, Math.max(1, colors.size())));
-        ConfigScreenRowWidgets.renderConfigRowPalette(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Pillar Colors", colors, maxColors, mouseX, mouseY, alpha);
-        rY += rowH + rowGap;
-
-        ConfigScreenRowWidgets.renderConfigRowButton(poseStackOrGraphics, font, rowX, rY, rowW, rowH, viewportY, viewportH,
-                "Save Changes", "Save and sync pillar settings to server", "✓ Save", mouseX, mouseY, alpha);
-
-        disableGuiScissor(poseStackOrGraphics);
 
         ConfigScreenRowWidgets.renderCustomScrollbar(s, poseStackOrGraphics, scrollbarTrackX, viewportY, scrollbarW, viewportH, s.scrollOffset, s.maxScroll, mouseX, mouseY, alpha);
     }

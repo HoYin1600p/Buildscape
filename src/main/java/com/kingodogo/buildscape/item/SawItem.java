@@ -267,6 +267,7 @@ public class SawItem extends Item {
         }
 
         if (!level.isClientSide()) {
+            if (!canEditAt(level, player, clickedPos, stack)) return InteractionResult.FAIL;
             StringLightShape stringTemplate = getAttachedTemplate(stack);
             StarShape starTemplate = getAttachedStarTemplate(stack);
 

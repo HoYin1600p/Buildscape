@@ -81,10 +81,12 @@ public final class ConfigScreenRenderer {
         if (s.sidePanelProgress > 0.001f && s.sidePanelType != SidePanelType.NONE) {
             int visibleStartX = Math.max(sidePanelX, frameRight - 2);
             int visibleW = (sidePanelX + sidePanelW) - visibleStartX;
-            if (visibleW > 0) {
-                enableGuiScissor(poseStackOrGraphics, visibleStartX, sidePanelY, visibleW, sidePanelH);
-                SidePanelHelper.render(s, poseStackOrGraphics, font, sidePanelX, sidePanelY, sidePanelW, sidePanelH, effMouseX, effMouseY, alpha);
-                disableGuiScissor(poseStackOrGraphics);
+            if (visibleW > 0 && enableGuiScissor(poseStackOrGraphics, visibleStartX, sidePanelY, visibleW, sidePanelH)) {
+                try {
+                    SidePanelHelper.render(s, poseStackOrGraphics, font, sidePanelX, sidePanelY, sidePanelW, sidePanelH, effMouseX, effMouseY, alpha);
+                } finally {
+                    disableGuiScissor(poseStackOrGraphics);
+                }
             }
         }
 
@@ -248,15 +250,19 @@ public final class ConfigScreenRenderer {
 
             int startY = viewY + 2 - (int) s.scrollOffset;
 
-            enableGuiScissor(poseStackOrGraphics, x + 4, clipY, w - 8, viewH);
-            switch (current.id) {
-                case "particles" -> ParticlesTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "world" -> WorldTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "system" -> SystemTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "rewards" -> RewardsTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                case "links" -> LinksTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+            if (enableGuiScissor(poseStackOrGraphics, x + 4, clipY, w - 8, viewH)) {
+                try {
+                    switch (current.id) {
+                        case "particles" -> ParticlesTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                        case "world" -> WorldTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                        case "system" -> SystemTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                        case "rewards" -> RewardsTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                        case "links" -> LinksTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
+                    }
+                } finally {
+                    disableGuiScissor(poseStackOrGraphics);
+                }
             }
-            disableGuiScissor(poseStackOrGraphics);
 
             ConfigScreenRowWidgets.renderCustomScrollbar(s, poseStackOrGraphics, scrollbarTrackX, clipY, scrollbarW, viewH, s.scrollOffset, s.maxScroll, mouseX, mouseY, tabAlpha);
         }

@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.config.PillarIdManager;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
+import com.kingodogo.buildscape.network.NetworkPacketLimits;
 import com.kingodogo.buildscape.particle.ModParticles;
 import com.kingodogo.buildscape.particle.PillarSparkleDataQueue;
 import com.kingodogo.buildscape.platform.Services;
@@ -55,6 +56,8 @@ public class PillarBlockEntity extends DataBlockEntity {
     };
 
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
+    // Looser than generated IDs so older saves keep theirs, but bounded and free of odd characters.
+    private static final Pattern SAVED_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     private ItemStack displayedItem = ItemStack.EMPTY;
     private float facingYaw = 0.0f;
@@ -369,6 +372,10 @@ public class PillarBlockEntity extends DataBlockEntity {
             return false;
         }
 
+        // A new record copies the block's colors, so fetch it before adding the dye locally.
+        PillarIdManager manager = level != null && !level.isClientSide() ? PillarIdManager.get(level) : null;
+        PillarIdManager.PillarData data = manager != null ? manager.getOrCreatePillarData(level, worldPosition) : null;
+
         if (particleColors == null) {
             particleColors = new ArrayList<>();
         }
@@ -378,9 +385,7 @@ public class PillarBlockEntity extends DataBlockEntity {
         colorsVersion++;
         setChanged();
 
-        if (level != null && !level.isClientSide()) {
-            PillarIdManager manager = PillarIdManager.get(level);
-            PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, worldPosition);
+        if (data != null) {
             this.pillarId = data.id;
             data.addColor(hexColor);
             manager.requestSave();
@@ -703,6 +708,71 @@ public class PillarBlockEntity extends DataBlockEntity {
                 level.sendBlockUpdated(worldPosition, currentState, currentState, 3);
             }
         }
+    }
+
+    /** Applies the manager record to every part of this pillar's stack, bottom to top. */
+    public void applyManagerDataToStack(PillarIdManager.PillarData data) {
+        if (level == null || getBlockState().getBlock() instanceof AshenKingPillarBlock) {
+            applyFromManagerData(data);
+            return;
+        }
+        BlockPos current = findStackBottom();
+        for (int checked = 0; checked < 256; checked++, current = current.above()) {
+            net.minecraft.world.level.block.Block block = level.getBlockState(current).getBlock();
+            if (!(block instanceof PillarBlock) || block instanceof AshenKingPillarBlock) break;
+            if (level.getBlockEntity(current) instanceof PillarBlockEntity part) {
+                part.applyFromManagerData(data);
+            }
+        }
+    }
+
+    /** Takes the manager record as authoritative, including cleared values. */
+    public void applyFromManagerData(PillarIdManager.PillarData data) {
+        if (data == null) {
+            return;
+        }
+
+        this.pillarId = data.id;
+        if (data.dyeColors == null || data.dyeColors.isEmpty()) {
+            this.particleColors = null;
+            this.colorsInitialized = false;
+        } else {
+            this.particleColors = new ArrayList<>(data.dyeColors);
+            this.colorsInitialized = true;
+        }
+        this.particleColorCounter = 0;
+        this.lastParticleTick = 0;
+        this.colorsVersion++;
+
+        if (data.pattern == null || data.pattern.isEmpty()) {
+            this.particlePattern = null;
+        } else if (java.util.Arrays.asList(PATTERNS).contains(data.pattern)) {
+            this.particlePattern = data.pattern;
+        }
+
+        this.usePattern = data.use_pattern != null ? data.use_pattern : data.usePattern;
+        this.patternSpeed = boundedRate(data.pattern_speed != null ? data.pattern_speed : data.patternSpeed,
+                NetworkPacketLimits.MAX_PARTICLE_SPEED);
+        this.patternSpread = boundedRate(data.pattern_spread != null ? data.pattern_spread : data.patternSpread,
+                NetworkPacketLimits.MAX_PARTICLE_SPREAD);
+        this.patternIntensity = boundedRate(data.pattern_intensity != null ? data.pattern_intensity : data.patternIntensity,
+                NetworkPacketLimits.MAX_PARTICLE_INTENSITY);
+        Integer maxColors = data.max_particle_color != null ? data.max_particle_color : data.maxParticleColor;
+        this.maxParticleColor = maxColors == null ? null
+                : Math.max(0, Math.min(NetworkPacketLimits.MAX_DYE_COLORS, maxColors));
+
+        this.setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            Services.PLATFORM.markChunkUnsaved(level, worldPosition);
+        }
+    }
+
+    private static Double boundedRate(Double value, double maximum) {
+        if (value == null || !Double.isFinite(value)) {
+            return null;
+        }
+        return NetworkPacketLimits.clamp(value, NetworkPacketLimits.MIN_PARTICLE_RATE, maximum);
     }
 
     public String getParticlePattern() {
@@ -1068,13 +1138,14 @@ public class PillarBlockEntity extends DataBlockEntity {
                 if (HEX_COLOR_PATTERN.matcher(color).matches()) colors.add(color.toUpperCase(java.util.Locale.ROOT));
             }
             String id = input.getStringOr("PillarId", null);
-            if (id != null && id.isEmpty()) id = null;
+            if (id != null && !SAVED_ID_PATTERN.matcher(id).matches()) id = null;
             float yaw = input.getFloatOr("FacingYaw", 0) % 360.0f;
+            if (!Float.isFinite(yaw)) yaw = 0.0f;
             if (yaw < 0) yaw += 360.0f;
             return new SavedSettings(yaw, pattern,
-                    input.getDouble("PatternSpeed").orElse(null),
-                    input.getDouble("PatternSpread").orElse(null),
-                    input.getDouble("PatternIntensity").orElse(null),
+                    boundedRate(input.getDouble("PatternSpeed").orElse(null), NetworkPacketLimits.MAX_PARTICLE_SPEED),
+                    boundedRate(input.getDouble("PatternSpread").orElse(null), NetworkPacketLimits.MAX_PARTICLE_SPREAD),
+                    boundedRate(input.getDouble("PatternIntensity").orElse(null), NetworkPacketLimits.MAX_PARTICLE_INTENSITY),
                     input.getBoolean("UsePattern").orElse(null),
                     input.getInt("MaxParticleColor").orElse(null), id,
                     colors.isEmpty() ? null : colors,

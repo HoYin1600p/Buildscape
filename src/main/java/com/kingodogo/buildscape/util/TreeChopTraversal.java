@@ -45,6 +45,6 @@ public final class TreeChopTraversal {
     }
 
     public static Set<BlockPos> findConnectedLogs(net.minecraft.world.level.Level level, BlockPos startPos, net.minecraft.world.level.block.Block targetBlock, int limit) {
-        return collect(startPos, pos -> level.getBlockState(pos).getBlock() == targetBlock, limit);
+        return collect(startPos, pos -> level.isLoaded(pos) && level.getBlockState(pos).getBlock() == targetBlock, limit);
     }
 }

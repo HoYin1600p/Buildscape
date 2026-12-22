@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -144,7 +145,9 @@ public class RotateBlockPacket implements CommonPacket {
         if (state.hasProperty(BlockStateProperties.BED_PART)
                 || state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
                 || state.getBlock() instanceof net.minecraft.world.level.block.piston.PistonHeadBlock
-                || (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED))) {
+                || (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED))
+                || (state.hasProperty(BlockStateProperties.CHEST_TYPE)
+                && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE)) {
             return state;
         }
         BlockState newState = state;

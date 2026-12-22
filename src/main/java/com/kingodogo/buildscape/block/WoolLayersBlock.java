@@ -123,8 +123,8 @@ public class WoolLayersBlock extends SnowLayerBlock {
     }
 
     public List<ItemStack> getReferenceDrops(BlockState state) {
+        // Drop the layer item itself: dropping full carpets would multiply them through the layer recipes.
         int layerCount = state.getValue(LAYERS);
-        Item carpet = carpetItemSupplier != null ? carpetItemSupplier.get() : null;
-        return Collections.singletonList(new ItemStack(carpet != null ? carpet : this.asItem(), layerCount));
+        return Collections.singletonList(new ItemStack(this.asItem(), layerCount));
     }
 }

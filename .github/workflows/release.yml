@@ -47,6 +47,13 @@ jobs:
             echo "ERROR: Manual releases must run from 'main' or a release tag, not branch '$REF_NAME'." >&2
             exit 1
           fi
+          cleanup_git_token() {
+            git config --global --unset-all "url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" 2>/dev/null || true
+          }
+          trap cleanup_git_token EXIT
+          if [ -n "${GH_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           git submodule sync --recursive
           git submodule update --init --depth 1 shared || {
             rm -rf shared
@@ -178,7 +185,16 @@ jobs:
 
       - name: Initialize Submodules
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          cleanup_git_token() {
+            git config --global --unset-all "url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" 2>/dev/null || true
+          }
+          trap cleanup_git_token EXIT
+          if [ -n "${GH_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           if [ -f .gitmodules ]; then
             git submodule sync --recursive
             git submodule update --init --recursive || {

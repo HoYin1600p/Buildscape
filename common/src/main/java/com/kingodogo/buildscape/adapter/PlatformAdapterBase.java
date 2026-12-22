@@ -2091,6 +2091,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public void loadAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items) {
         if (tag == null || !tag.contains("Items")) return;
+        int tagDv = tag.getIntOr("DataVersion", 0);
+        int fallbackDv = tagDv > 0 ? tagDv : ValueInputData.PRE_26_2_ITEM_VERSION;
         net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
         net.minecraft.nbt.ListTag list = tag.getListOrEmpty("Items");
         for (int i = 0; i < list.size(); i++) {
@@ -2100,7 +2102,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             if (slot >= 0 && slot < items.size()) {
                 net.minecraft.world.level.storage.ValueInput entryInput =
                         net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, entry);
-                items.set(slot, ValueInputData.readSavedItem(entryInput));
+                items.set(slot, ValueInputData.readSavedItem(entryInput, fallbackDv));
             }
         }
     }
@@ -2110,6 +2112,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
         net.minecraft.world.level.storage.TagValueOutput output =
                 net.minecraft.world.level.storage.TagValueOutput.createWithContext(LOGGING_REPORTER, provider);
+        output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         net.minecraft.world.ContainerHelper.saveAllItems(output, items);
         tag.remove("Items");
         tag.merge(output.buildResult());
@@ -2118,12 +2121,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public net.minecraft.world.item.ItemStack loadSingleItemStack(net.minecraft.nbt.CompoundTag tag) {
         if (tag == null || tag.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
+        int tagDv = tag.getIntOr("DataVersion", 0);
+        int fallbackDv = tagDv > 0 ? tagDv : ValueInputData.PRE_26_2_ITEM_VERSION;
         net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
         net.minecraft.world.level.storage.ValueInput input =
                 net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, tag);
         var root = input.child("root");
         if (root.isPresent()) {
-            return ValueInputData.readSavedItem(root.get());
+            return ValueInputData.readSavedItem(root.get(), fallbackDv);
         }
         if (tag.contains("Items")) {
             net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> list =
@@ -2131,7 +2136,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             loadAllItems(tag, list);
             return list.get(0);
         }
-        return ValueInputData.readSavedItem(input);
+        return ValueInputData.readSavedItem(input, fallbackDv);
     }
 
     @Override
@@ -2140,6 +2145,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
         net.minecraft.world.level.storage.TagValueOutput output =
                 net.minecraft.world.level.storage.TagValueOutput.createWithContext(LOGGING_REPORTER, provider);
+        output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         output.store("root", net.minecraft.world.item.ItemStack.CODEC, stack);
         return output.buildResult();
     }
@@ -3241,6 +3247,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void addAdditionalSaveData(ValueOutput output) {
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             output.putString("ColorVariant", this.getColorVariant());
             output.putString("BuildScapeParticlePattern", this.getParticlePattern());
             output.putString("BuildScapeParticleColorsRaw", this.getParticleColorsRaw());
@@ -3255,9 +3262,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            int dataVersion = input.getIntOr("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
             input.child("Item").ifPresent(itemInput -> {
-                if (ValueInputData.isLegacyStack(itemInput)) {
-                    ItemStack upgraded = ValueInputData.readSavedItem(itemInput);
+                if (ValueInputData.isLegacyStack(itemInput, dataVersion)) {
+                    ItemStack upgraded = ValueInputData.readSavedItem(itemInput, dataVersion);
                     this.setItem(upgraded, false);
                 }
             });
@@ -3685,6 +3693,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void addAdditionalSaveData(ValueOutput output) {
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 output.store("Item", ItemStack.CODEC, storedItem);
@@ -3696,8 +3705,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            int dataVersion = input.getIntOr("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
             input.read("Facing", Direction.LEGACY_ID_CODEC).ifPresent(this::setDirection);
-            ItemStack item = input.child("Item").map(ValueInputData::readSavedItem).orElse(ItemStack.EMPTY);
+            ItemStack item = input.child("Item")
+                    .map(itemInput -> ValueInputData.readSavedItem(itemInput, dataVersion))
+                    .orElse(ItemStack.EMPTY);
             this.setItem(item, false);
             this.setColorVariant(input.getStringOr("ColorVariant", "festive"));
         }
@@ -3796,6 +3808,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            MerchantOffers upgradedOffers = ValueInputData.readUpgradedLegacyOffers(
+                    input, ValueInputData.PRE_26_2_ITEM_VERSION);
+            if (upgradedOffers != null) {
+                this.offers = upgradedOffers;
+            }
             this.despawnDelay = input.getIntOr("DespawnDelay", 48000);
             this.allTradesExhausted = input.getBooleanOr("AllTradesExhausted", false);
         }
@@ -3872,6 +3889,24 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void addAdditionalSaveData(ValueOutput output) {
             // The reference seat has no custom persistent state beyond Entity's position/passengers.
+        }
+
+        @Override
+        public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+            BlockPos blockPos = new BlockPos(
+                    (int) Math.floor(this.getX()),
+                    (int) Math.floor(this.getY() + 0.1D),
+                    (int) Math.floor(this.getZ()));
+            BlockState state = this.level().getBlockState(blockPos);
+            double topY = state.getCollisionShape(this.level(), blockPos).max(Direction.Axis.Y);
+            if (passenger != null && Double.isFinite(topY) && topY > 0.0D) {
+                Vec3 candidate = new Vec3(this.getX(), blockPos.getY() + topY, this.getZ());
+                if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(
+                        this.level(), candidate, passenger, passenger.getPose())) {
+                    return candidate;
+                }
+            }
+            return super.getDismountLocationForPassenger(passenger);
         }
 
         @Override
@@ -4070,6 +4105,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            MerchantOffers upgradedOffers = ValueInputData.readUpgradedLegacyOffers(
+                    input, ValueInputData.PRE_26_2_ITEM_VERSION);
+            if (upgradedOffers != null) {
+                this.offers = upgradedOffers;
+            }
             this.despawnDelay = input.getIntOr("DespawnDelay", 48000);
             this.allTradesExhausted = input.getBooleanOr("AllTradesExhausted", false);
         }

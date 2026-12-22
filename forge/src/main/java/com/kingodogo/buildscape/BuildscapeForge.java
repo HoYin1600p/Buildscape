@@ -36,6 +36,8 @@ public final class BuildscapeForge {
         ServerStartedEvent.BUS.addListener(BuildscapeForge::serverStarted);
         ServerStoppedEvent.BUS.addListener(BuildscapeForge::serverStopped);
         ForgeGameplayEvents.register();
+        net.minecraftforge.event.TagsUpdatedEvent.BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent event) ->
+                com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeForgeClient.register(group);
     }
 

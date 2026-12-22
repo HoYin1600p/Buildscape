@@ -374,6 +374,10 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isWeatheringLargeChain()) {
             return new WeatheringLargeChainBlock(props) {
+                @Override protected int getLightDampening(BlockState state) { return 0; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+                @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringBlock()) {
@@ -436,6 +440,7 @@ public class BlockFactory implements IBlockFactory {
             return new VerticalSlabBlock(base, props);
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
@@ -446,9 +451,12 @@ public class BlockFactory implements IBlockFactory {
                 return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps) {
                     @Override protected int getLightDampening(BlockState state) { return 15; }
                     @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                    @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
                 };
             }
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps);
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps) {
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+            };
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");
@@ -787,7 +795,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
-                    onNeighborUpdate(level, pos, state, block, null, isMoving);
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
                 @Override
                 public boolean hasAnalogOutputSignal(BlockState state) {
@@ -810,7 +818,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
-                    onNeighborUpdate(level, pos, state, block, null, isMoving);
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
             };
         } else if (def.isFenceGate()) {
@@ -1240,7 +1248,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
-                    onNeighborUpdate(level, pos, state, block, null, isMoving);
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
                 @Override
                 protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
@@ -1726,6 +1734,7 @@ public class BlockFactory implements IBlockFactory {
             return new OrnamentBlock(props, tinted) {
                 @Override protected int getLightDampening(BlockState state) { return isTinted() ? 0 : super.getLightDampening(state); }
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); if (!canSurvive(state, level, pos)) tickAccess.scheduleTick(pos, this, 1); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+                @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { if (!state.canSurvive(level, pos)) level.destroyBlock(pos, true); }
                 @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return onInteract(level, pos, state, player, hand, hit); }
                 @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit); }
             };

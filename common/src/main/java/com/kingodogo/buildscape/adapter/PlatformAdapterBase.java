@@ -2084,16 +2084,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
         if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
             try {
-                var mc = net.minecraft.client.Minecraft.getInstance();
-                if (mc != null && mc.isSameThread() && mc.level != null) return mc.level.registryAccess();
+                var access = ClientAccess.getClientRegistryAccess(true);
+                if (access != null) return access;
             } catch (Throwable ignored) {}
         }
         var server = PacketFactory.getServer();
         if (server != null) return server.registryAccess();
         if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
             try {
-                var mc = net.minecraft.client.Minecraft.getInstance();
-                if (mc != null && mc.level != null) return mc.level.registryAccess();
+                var access = ClientAccess.getClientRegistryAccess(false);
+                if (access != null) return access;
             } catch (Throwable ignored) {}
         }
         return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
@@ -3105,8 +3105,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             this.setDirection(direction);
         }
 
+        @SuppressWarnings("unchecked")
         public ColoredItemFrameEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getColoredItemFrameEntityType(), level, pos);
             this.setDirection(direction);
             this.setColorVariant(color);
             if ("invisible".equals(color)) {
@@ -3137,6 +3138,16 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             this.xRotO = this.getXRot();
             this.yRotO = this.getYRot();
             this.recalculateBoundingBox();
+        }
+
+        // Vanilla 1.20.6 cannot size a hanging entity that faces up or down.
+        @Override
+        protected void recalculateBoundingBox() {
+            if (this.direction == null || this.pos == null) return;
+            AABB box = this.calculateBoundingBox(this.pos, this.direction);
+            Vec3 center = box.getCenter();
+            this.setPosRaw(center.x, center.y, center.z);
+            this.setBoundingBox(box);
         }
 
         protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
@@ -3520,7 +3531,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         }
 
         public FallingIcicleEntityImpl(Level level, double x, double y, double z, BlockState state) {
-            this(EntityType.FALLING_BLOCK, level);
+            this(Services.PLATFORM.getFallingIcicleEntityType(), level);
             this.blockState = state;
             this.setPos(x, y, z);
             this.setDeltaMovement(Vec3.ZERO);
@@ -3653,8 +3664,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -3664,9 +3675,10 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
                 if (this.pos != null) {
@@ -3682,12 +3694,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -3701,12 +3713,23 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             builder.define(DATA_ITEM, ItemStack.EMPTY);
+            builder.define(DATA_COLOR, "festive");
         }
 
         @Override
         public void setPos(double x, double y, double z) {
             super.setPos(x, y, z);
             this.recalculateBoundingBox();
+        }
+
+        // Vanilla 1.20.6 cannot size a hanging entity that faces up or down.
+        @Override
+        protected void recalculateBoundingBox() {
+            if (this.direction == null || this.pos == null) return;
+            AABB box = this.calculateBoundingBox(this.pos, this.direction);
+            Vec3 center = box.getCenter();
+            this.setPosRaw(center.x, center.y, center.z);
+            this.setBoundingBox(box);
         }
 
         protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
@@ -3785,7 +3808,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                     }
                 }
 
-                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
 
                 if (hasSilkTouch && !storedItem.isEmpty()) {
                     Services.PLATFORM.updateCustomData(stockingItem, tag -> {
@@ -3895,7 +3918,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 CompoundTag itemTag = Services.PLATFORM.saveSingleItemStack(storedItem);
                 tag.put("Item", itemTag);
             }
-            tag.putString("ColorVariant", colorVariant);
+            tag.putString("ColorVariant", this.getColorVariant());
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            tag.putByte("Facing", (byte) facing.get3DDataValue());
         }
 
         @Override
@@ -3913,7 +3938,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 this.setItem(ItemStack.EMPTY, false);
             }
             if (tag.contains("ColorVariant")) {
-                this.colorVariant = tag.getString("ColorVariant");
+                this.setColorVariant(tag.getString("ColorVariant"));
+            }
+            if (tag.contains("Facing")) {
+                this.setDirection(Direction.from3DDataValue(tag.getByte("Facing")));
+            } else if (this.direction == null) {
+                this.setDirection(Direction.SOUTH);
             }
         }
 
@@ -3939,12 +3969,13 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public Packet<ClientGamePacketListener> getAddEntityPacket() {
-            return new ClientboundAddEntityPacket(this);
+            return new ClientboundAddEntityPacket(this, this.direction.get3DDataValue());
         }
 
         @Override
         public void recreateFromPacket(ClientboundAddEntityPacket packet) {
             super.recreateFromPacket(packet);
+            this.setDirection(Direction.from3DDataValue(packet.getData()));
         }
 
         @Override
@@ -3965,7 +3996,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 Services.PLATFORM.updateCustomData(result, tag -> {
@@ -3999,8 +4030,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveWanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(), level);
         }
 
         @Override
@@ -4257,8 +4289,9 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public WanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getWanderingHomemakerEntityType(), level);
         }
 
         @Override
@@ -4442,8 +4475,21 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     @Override
     public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        if (stack == null || stack.isEmpty() || shape == null || shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) return;
+        if (stack == null || stack.isEmpty() || shape == null) return;
         net.minecraft.world.item.component.BlockItemStateProperties props = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            String key = com.kingodogo.buildscape.block.StarBlock.SHAPE.getName();
+            if (props != null && props.properties().containsKey(key)) {
+                java.util.Map<String, String> updated = new java.util.HashMap<>(props.properties());
+                updated.remove(key);
+                if (updated.isEmpty()) {
+                    stack.remove(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+                } else {
+                    stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, new net.minecraft.world.item.component.BlockItemStateProperties(updated));
+                }
+            }
+            return;
+        }
         if (props == null) props = net.minecraft.world.item.component.BlockItemStateProperties.EMPTY;
         stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
     }

@@ -717,7 +717,8 @@ public class PillarBlockEntity extends DataBlockEntity {
             return;
         }
         BlockPos current = findStackBottom();
-        for (int checked = 0; checked < 256; checked++, current = current.above()) {
+        int maxSteps = Math.max(256, level.getHeight());
+        for (int checked = 0; checked < maxSteps; checked++, current = current.above()) {
             net.minecraft.world.level.block.Block block = level.getBlockState(current).getBlock();
             if (!(block instanceof PillarBlock) || block instanceof AshenKingPillarBlock) break;
             if (level.getBlockEntity(current) instanceof PillarBlockEntity part) {

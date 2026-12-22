@@ -480,9 +480,10 @@ public final class RecipeFactory {
                 Item item = Registry.ITEM.get(id);
                 if (item == null || item == net.minecraft.world.item.Items.AIR) return false;
             }
-            for (var entry : object.entrySet()) {
-                if ((entry.getValue().isJsonArray() || entry.getValue().isJsonObject())
-                        && !pruneIngredientItems(entry.getValue())) {
+            for (String nestedKey : java.util.List.of("children", "values", "ingredient", "ingredients", "base", "subtracted", "first", "second")) {
+                com.google.gson.JsonElement nested = object.get(nestedKey);
+                if (nested != null && (nested.isJsonArray() || nested.isJsonObject())
+                        && !pruneIngredientItems(nested)) {
                     return false;
                 }
             }

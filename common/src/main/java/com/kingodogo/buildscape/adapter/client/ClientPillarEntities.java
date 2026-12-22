@@ -108,7 +108,7 @@ public final class ClientPillarEntities {
         boolean horns = !state.parsedStates.contains("no_horns") && !state.parsedStates.contains("nohorns");
         data.putBoolean("HasLeftHorn", horns);
         data.putBoolean("HasRightHorn", horns);
-        data.putBoolean("Pumpkin", !state.parsedStates.contains("no_pumpkin"));
+        data.putBoolean("Pumpkin", !state.parsedStates.contains("no_pumpkin") && !state.parsedStates.contains("nopumpkin"));
         data.putByte("Peek", (byte) (state.parsedStates.contains("open") ? 100 : 0));
         data.putInt("PuffState", state.parsedStates.contains("full") || state.parsedStates.contains("puff")
                 ? 2 : state.parsedStates.contains("half") ? 1 : 0);

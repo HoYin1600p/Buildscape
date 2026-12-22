@@ -140,7 +140,12 @@ public class HammerReplacePacket implements CommonPacket {
         ItemStack placedFrom = offhandStack.copy();
 
         if (!level.setBlock(pos, newState, 3)) return;
-        newState.getBlock().setPlacedBy(level, pos, newState, serverPlayer, placedFrom);
+        com.kingodogo.buildscape.block.HollowPipeBlock.PLACED_FLUID.remove();
+        try {
+            newState.getBlock().setPlacedBy(level, pos, newState, serverPlayer, placedFrom);
+        } finally {
+            com.kingodogo.buildscape.block.HollowPipeBlock.PLACED_FLUID.remove();
+        }
         Services.PLATFORM.afterPlayerBlockBreak(serverPlayer, pos, targetState, blockEntity);
         Services.PLATFORM.afterHammerReplacement(serverPlayer, pos, targetState, hammerStack, tier);
         AdvancementMilestoneLogic.onHammerReplace(serverPlayer);

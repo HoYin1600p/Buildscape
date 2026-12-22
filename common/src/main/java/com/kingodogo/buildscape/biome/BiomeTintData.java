@@ -29,32 +29,84 @@ public final class BiomeTintData extends SavedData {
     private static final SavedDataType<BiomeTintData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("buildscape", "biome_tints"), BiomeTintData::new, CODEC, null);
     private final BiomeTintStore store = new BiomeTintStore();
+    private boolean legacyChecked;
 
     public static BiomeTintData get(ServerLevel level) {
         var storage = level.getDataStorage();
+        Path worldRoot = level.getServer().getWorldPath(LevelResource.ROOT);
         BiomeTintData existing = storage.get(TYPE);
-        if (existing != null) return existing;
+        if (existing != null) {
+            if (!existing.legacyChecked) {
+                existing.legacyChecked = true;
+                if (mergeLegacyFiles(existing, legacyPaths(level.dimension(), worldRoot))) {
+                    existing.setDirty();
+                }
+            }
+            return existing;
+        }
 
-        Path dimension = DimensionType.getStorageFolder(level.dimension(),
-                level.getServer().getWorldPath(LevelResource.ROOT));
+        Path dimension = DimensionType.getStorageFolder(level.dimension(), worldRoot);
         Path modern = dimension.resolve("data/buildscape/biome_tints.dat");
         if (Files.exists(modern)) {
             throw new IllegalStateException("Unable to load existing biome tint data: " + modern);
         }
-        Path legacy = dimension.resolve("data/buildscape_biome_tints.dat");
         BiomeTintData data = new BiomeTintData();
-        if (Files.exists(legacy)) {
+        data.legacyChecked = true;
+        if (mergeLegacyFiles(data, legacyPaths(level.dimension(), worldRoot))) {
+            data.setDirty();
+        }
+        storage.set(TYPE, data);
+        return data;
+    }
+
+    static java.util.List<Path> legacyPaths(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+                                            Path worldRoot) {
+        java.util.LinkedHashSet<Path> paths = new java.util.LinkedHashSet<>();
+        paths.add(DimensionType.getStorageFolder(dimension, worldRoot).resolve("data/buildscape_biome_tints.dat"));
+        if (net.minecraft.world.level.Level.OVERWORLD.equals(dimension)) {
+            paths.add(worldRoot.resolve("data/buildscape_biome_tints.dat"));
+        } else if (net.minecraft.world.level.Level.NETHER.equals(dimension)) {
+            paths.add(worldRoot.resolve("DIM-1/data/buildscape_biome_tints.dat"));
+        } else if (net.minecraft.world.level.Level.END.equals(dimension)) {
+            paths.add(worldRoot.resolve("DIM1/data/buildscape_biome_tints.dat"));
+        }
+        return java.util.List.copyOf(paths);
+    }
+
+    static boolean mergeLegacyFiles(BiomeTintData target, java.util.List<Path> paths) {
+        boolean merged = false;
+        for (Path legacy : paths) {
+            if (!Files.exists(legacy)) continue;
             try {
                 if (!Files.isRegularFile(legacy)) throw new IOException("Not a regular file");
                 CompoundTag root = NbtIo.readCompressed(legacy, NbtAccounter.create(256L * 1024 * 1024));
-                data = fromLegacy(root);
-                data.setDirty();
+                merged |= target.mergeMissingFrom(fromLegacy(root));
             } catch (IOException | RuntimeException error) {
                 throw new IllegalStateException("Unable to import legacy biome tint data: " + legacy, error);
             }
         }
-        storage.set(TYPE, data);
-        return data;
+        return merged;
+    }
+
+    boolean mergeMissingFrom(BiomeTintData other) {
+        boolean changed = false;
+        for (var entry : other.store.snapshot().entrySet()) {
+            long chunkKey = entry.getKey();
+            Map<Integer, CommonId> current = store.getChunk(chunkKey);
+            Map<Integer, CommonId> merged = new HashMap<>(current);
+            boolean chunkChanged = false;
+            for (var column : entry.getValue().entrySet()) {
+                if (!merged.containsKey(column.getKey())) {
+                    merged.put(column.getKey(), column.getValue());
+                    chunkChanged = true;
+                }
+            }
+            if (chunkChanged) {
+                store.restoreChunk(chunkKey, merged);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     static BiomeTintData fromLegacy(CompoundTag root) {

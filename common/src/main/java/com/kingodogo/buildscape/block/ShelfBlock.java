@@ -219,7 +219,11 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
             boolean anySwapped = false;
 
             for (int shelfPartIndex = 0; shelfPartIndex < connectedBlocks.size(); ++shelfPartIndex) {
-                BlockEntity be = level.getBlockEntity(connectedBlocks.get(shelfPartIndex));
+                BlockPos partPos = connectedBlocks.get(shelfPartIndex);
+                if (!level.isLoaded(partPos) || !level.mayInteract(player, partPos)) {
+                    continue;
+                }
+                BlockEntity be = level.getBlockEntity(partPos);
                 if (be instanceof ShelfBlockEntity shelfPart) {
                     for (int slot = 0; slot < shelfPart.getContainerSize(); ++slot) {
                         int inventorySlot = 9 - (connectedBlocks.size() - shelfPartIndex) * shelfPart.getContainerSize() + slot;

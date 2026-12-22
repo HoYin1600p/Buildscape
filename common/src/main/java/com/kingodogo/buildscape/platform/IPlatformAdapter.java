@@ -769,4 +769,8 @@ public interface IPlatformAdapter {
     default boolean hasVanillaRegistryEntry(String path) {
         return false;
     }
+
+    default boolean areItemComponentsBound(net.minecraft.world.item.Item item) {
+        return true;
+    }
 }

@@ -40,7 +40,7 @@ public class ForgePlatformAdapter extends PlatformAdapterBase {
             canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
                     net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
         } finally {
-            PROBING_ROTATION.set(Boolean.FALSE);
+            PROBING_ROTATION.remove();
         }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
         return !canceled;

@@ -30,7 +30,7 @@ public abstract class AbstractContainerMenuMixin {
                     && slotId < containerMenu.slots.size()) {
                 Slot sourceSlot = containerMenu.getSlot(slotId);
                 ItemStack source = sourceSlot.getItem();
-                if (!source.isEmpty() && hasFilters(filterMenu)) {
+                if (!source.isEmpty() && sourceSlot.mayPickup(player) && hasFilters(filterMenu)) {
                     moveToFilteredSlots(containerMenu, filterMenu, source);
                     if (source.isEmpty()) sourceSlot.set(ItemStack.EMPTY);
                     else sourceSlot.setChanged();
@@ -50,7 +50,9 @@ public abstract class AbstractContainerMenuMixin {
         }
 
         if ((Object) this instanceof StonecutterMenu menu) {
-            if (slotId == 1 && ((StonecutterMenuExtension) menu).buildscape$isCutAll()) {
+            if (slotId == 1 && ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                    && ("PICKUP".equals(clickTypeName) || "QUICK_MOVE".equals(clickTypeName)
+                    || "THROW".equals(clickTypeName) || "SWAP".equals(clickTypeName))) {
                 ci.cancel();
                 net.minecraft.world.level.Level level = com.kingodogo.buildscape.platform.Services.PLATFORM.getEntityLevel(player);
                 if (level != null && !level.isClientSide()) {

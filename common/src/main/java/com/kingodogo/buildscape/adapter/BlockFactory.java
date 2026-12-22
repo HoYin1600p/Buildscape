@@ -218,7 +218,7 @@ public class BlockFactory implements IBlockFactory {
             return new net.minecraft.world.level.block.FlowerPotBlock(vanillaPotPlant, props) {
             };
         }
-        if ("FlowerPotBlock".equals(def.getBlockType())) {
+        if ("FlowerPotBlock".equals(def.getBlockType()) && def.getId().startsWith("potted_")) {
             Block pottedPlant = registeredReferenceBlock(def.getId().substring(7));
             props = BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_POPPY).setId(
                     net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
@@ -998,6 +998,17 @@ public class BlockFactory implements IBlockFactory {
             return new ModLayerBlock(props);
         } else if (def.isAshenKingPillar()) {
             return new AshenKingPillarBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    if (state.getValue(PillarBlock.WATERLOGGED)) {
+                        tickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+                    }
+                    // Reconcile only placed pillars after a vertical neighbor change.
+                    if ((direction == Direction.UP || direction == Direction.DOWN) && level instanceof Level realLevel && !realLevel.isClientSide() && level.getBlockState(pos).is(state.getBlock())) {
+                        reconcileStackDisplays(realLevel, pos);
+                    }
+                    return onUpdateShape(state, direction, adjacentState, level, pos, adjacentPos);
+                }
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, hand, hit);

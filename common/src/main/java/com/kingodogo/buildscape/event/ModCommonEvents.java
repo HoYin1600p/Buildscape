@@ -205,14 +205,19 @@ public final class ModCommonEvents {
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
         if (player == null || level == null || pos == null || player.isSpectator()
-                || !player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
+                || !player.getAbilities().mayBuild || !level.mayInteract(player, pos)
+                || player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) {
             return InteractionResult.PASS;
         }
-        if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
-            return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer sp1) || Services.PLATFORM.canPlayerBreakBlock(sp1, pos)) {
+            if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
+                return InteractionResult.SUCCESS;
+            }
         }
-        if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
-            return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer sp2) || Services.PLATFORM.canPlayerBreakBlock(sp2, pos.above())) {
+            if (com.kingodogo.buildscape.block.OverlaySupport.tryBreakOverlayAbove(level, pos, player)) {
+                return InteractionResult.SUCCESS;
+            }
         }
         ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND);
         if (held.getItem() instanceof com.kingodogo.buildscape.item.SawItem saw && player.isShiftKeyDown()) {
@@ -432,7 +437,9 @@ public final class ModCommonEvents {
         if (player == null) return;
         // Hold DEV-only items without deleting them until the API has returned a verified answer.
         var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
-        if (serverState == null || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY) {
+        if (serverState == null
+                || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY
+                || serverState.isClientReported()) {
             return;
         }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
@@ -566,6 +573,7 @@ public final class ModCommonEvents {
         try {
             PillarIdManager manager = PillarIdManager.get();
             if (manager != null && manager.hasLoaded()) {
+                manager.drainPendingSaves(3000L);
                 manager.savePeriodic(true);
             }
         } catch (Exception exception) {
@@ -577,6 +585,7 @@ public final class ModCommonEvents {
         try {
             PillarIdManager manager = PillarIdManager.get();
             if (manager.hasLoaded()) {
+                manager.drainPendingSaves(3000L);
                 manager.savePeriodic(true);
             }
         } catch (Exception exception) {

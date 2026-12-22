@@ -69,7 +69,7 @@ public final class ExperienceCauldronInteractions {
                     : state.setValue(LayeredCauldronBlock.LEVEL, next));
             level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
             player.setItemInHand(hand,
-                    net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, new ItemStack(result), false));
+                    net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, new ItemStack(result)));
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }

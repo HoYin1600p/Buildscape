@@ -242,24 +242,15 @@ public class StreamingRecipeParser {
         }
 
         int numIndex = 0;
+        List<Double> timing = new ArrayList<>();
         while (reader.hasNext()) {
             JsonToken nextToken = reader.peek();
             if (nextToken == JsonToken.NUMBER) {
                 double val = reader.nextDouble();
                 if (numIndex == 0) {
                     count = (int) val;
-                } else if (numIndex == 1) {
-                    if (val == (int) val) {
-                        cookingTime = (int) val;
-                    } else {
-                        experience = (float) val;
-                    }
-                } else if (numIndex == 2) {
-                    if (val == (int) val) {
-                        cookingTime = (int) val;
-                    } else {
-                        experience = (float) val;
-                    }
+                } else {
+                    timing.add(val);
                 }
                 numIndex++;
             } else if (nextToken == JsonToken.STRING) {
@@ -283,6 +274,22 @@ public class StreamingRecipeParser {
         }
         if (reader.peek() == JsonToken.END_ARRAY) {
             reader.endArray();
+        }
+
+        // The written order is experience then cooking time; a lone or swapped value is told apart by its fraction.
+        if (timing.size() == 1) {
+            double value = timing.get(0);
+            if (value == (int) value) {
+                cookingTime = (int) value;
+            } else {
+                experience = (float) value;
+            }
+        } else if (timing.size() >= 2) {
+            double first = timing.get(0);
+            double second = timing.get(1);
+            boolean swapped = first == (int) first && second != (int) second;
+            experience = (float) (swapped ? second : first);
+            cookingTime = (int) (swapped ? first : second);
         }
 
         RecipeIR.ResultSpec resultSpec = new RecipeIR.ResultSpec(resultItem, count, null);
@@ -335,19 +342,19 @@ public class StreamingRecipeParser {
         com.google.gson.JsonObject json = jsonElement.getAsJsonObject();
         String rawJson = json.toString();
 
-        String id = json.has("id") ? json.get("id").getAsString() : null;
-        String type = json.has("type") ? json.get("type").getAsString() : defaultType;
-        String group = json.has("group") ? json.get("group").getAsString() : "";
+        String id = text(json.get("id"), null);
+        String type = text(json.get("type"), defaultType);
+        String group = text(json.get("group"), "");
         List<String> pattern = new ArrayList<>();
         if (json.has("pattern") && json.get("pattern").isJsonArray()) {
             for (com.google.gson.JsonElement el : json.getAsJsonArray("pattern")) {
-                pattern.add(el.getAsString());
+                pattern.add(text(el, ""));
             }
         }
         Map<String, String> keys = new HashMap<>();
         if (json.has("keys") && json.get("keys").isJsonObject()) {
             for (Map.Entry<String, com.google.gson.JsonElement> e : json.getAsJsonObject("keys").entrySet()) {
-                keys.put(e.getKey(), e.getValue().getAsString());
+                keys.put(e.getKey(), ingredientText(e.getValue()));
             }
         } else if (json.has("key") && json.get("key").isJsonObject()) {
             for (Map.Entry<String, com.google.gson.JsonElement> e : json.getAsJsonObject("key").entrySet()) {
@@ -357,10 +364,10 @@ public class StreamingRecipeParser {
         List<String> ingredients = new ArrayList<>();
         if (json.has("ingredients") && json.get("ingredients").isJsonArray()) {
             for (com.google.gson.JsonElement el : json.getAsJsonArray("ingredients")) {
-                ingredients.add(el.getAsString());
+                ingredients.add(ingredientText(el));
             }
         }
-        String input = json.has("input") ? json.get("input").getAsString() : null;
+        String input = json.has("input") && !json.get("input").isJsonNull() ? ingredientText(json.get("input")) : null;
         RecipeIR.ResultSpec result = null;
         if (json.has("result")) {
             com.google.gson.JsonElement resEl = json.get("result");
@@ -368,16 +375,35 @@ public class StreamingRecipeParser {
                 result = new RecipeIR.ResultSpec(resEl.getAsString(), 1, null);
             } else if (resEl.isJsonObject()) {
                 com.google.gson.JsonObject resObj = resEl.getAsJsonObject();
-                String item = resObj.has("item") ? resObj.get("item").getAsString() : null;
-                int count = resObj.has("count") ? resObj.get("count").getAsInt() : 1;
+                String item = text(resObj.get("item"), null);
+                int count = isNumber(resObj.get("count")) ? resObj.get("count").getAsInt() : 1;
                 String nbt = resObj.has("nbt") ? resObj.get("nbt").toString() : null;
                 result = new RecipeIR.ResultSpec(item, count, nbt);
             }
         }
-        int cookingTime = json.has("cookingtime") ? json.get("cookingtime").getAsInt() : (json.has("cookingTime") ? json.get("cookingTime").getAsInt() : 200);
-        float experience = json.has("experience") ? json.get("experience").getAsFloat() : 0.1f;
+        com.google.gson.JsonElement timeElement = json.has("cookingtime") ? json.get("cookingtime") : json.get("cookingTime");
+        int cookingTime = isNumber(timeElement) ? timeElement.getAsInt() : 200;
+        float experience = isNumber(json.get("experience")) ? json.get("experience").getAsFloat() : 0.1f;
 
         return new RecipeIR.RecipeSpec(id, type, group, pattern, keys, ingredients, input, result, cookingTime, experience, rawJson);
+    }
+
+    private static boolean isPrimitive(com.google.gson.JsonElement element) {
+        return element != null && element.isJsonPrimitive();
+    }
+
+    private static boolean isNumber(com.google.gson.JsonElement element) {
+        return isPrimitive(element) && element.getAsJsonPrimitive().isNumber();
+    }
+
+    private static String text(com.google.gson.JsonElement element, String fallback) {
+        return isPrimitive(element) ? element.getAsString() : fallback;
+    }
+
+    /** Object and array ingredient forms stay as JSON text, which the compiler understands. */
+    private static String ingredientText(com.google.gson.JsonElement element) {
+        if (element.isJsonNull()) return "";
+        return element.isJsonPrimitive() ? element.getAsString() : element.toString();
     }
 
     private static RecipeIR.ResultSpec parseResultSpec(JsonReader reader) throws IOException {

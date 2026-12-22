@@ -2,11 +2,9 @@ package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.particle.ModParticles;
 import com.kingodogo.buildscape.platform.Services;
-import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -69,19 +67,12 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
 
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-        Block snowBricks = Services.PLATFORM.getBlock(new CommonId("buildscape", "snow_bricks"));
-        return (
-                state.is(BlockTags.DIRT) ||
-                        state.is(Blocks.GRASS_BLOCK) ||
-                        state.is(Blocks.FARMLAND) ||
-                        state.is(Blocks.ICE) ||
-                        state.is(Blocks.PACKED_ICE) ||
-                        state.is(Blocks.BLUE_ICE) ||
-                        state.is(Blocks.SNOW) ||
-                        state.is(Blocks.SNOW_BLOCK) ||
-                        state.is(Blocks.POWDER_SNOW) ||
-                        (snowBricks != null && snowBricks != Blocks.AIR && state.is(snowBricks))
-        );
+        return SnowyPlantSupport.test(state) ||
+                state.is(Blocks.ICE) ||
+                state.is(Blocks.PACKED_ICE) ||
+                state.is(Blocks.BLUE_ICE) ||
+                state.is(Blocks.SNOW) ||
+                state.is(Blocks.POWDER_SNOW);
     }
 
     @Override

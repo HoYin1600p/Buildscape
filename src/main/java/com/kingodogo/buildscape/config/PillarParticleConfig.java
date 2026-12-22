@@ -158,7 +158,17 @@ public class PillarParticleConfig {
     public List<String> particle_color = new ArrayList<>();
     public int max_particle_color = 3;
 
-    public Set<String> items = new HashSet<>();
+    public volatile Set<String> items = ConcurrentHashMap.newKeySet();
+
+    /** A set that may be read by the particle and network threads while another thread edits it. */
+    public static Set<String> newItemSet(Collection<String> values) {
+        Set<String> set = ConcurrentHashMap.newKeySet();
+        for (String value : values) {
+            if (value != null) set.add(value);
+        }
+        return set;
+    }
+
     public EditPermissionMode edit_permission_mode = EditPermissionMode.STRICT;
 
     public PillarParticleConfig() {
@@ -462,13 +472,15 @@ public class PillarParticleConfig {
                     INSTANCE.lastFileSizeItems = 0L;
                 }
 
+                boolean reloaded = false;
                 if (reloadProperties) {
-                    INSTANCE.loadPropertiesInternal();
+                    reloaded = INSTANCE.loadPropertiesInternal();
                 }
                 if (reloadItems) {
                     INSTANCE.loadItemsInternal();
+                    reloaded = true;
                 }
-                if (reloadProperties || reloadItems) {
+                if (reloaded) {
                     INSTANCE.onReload();
                     notifyCallbacks(false);
                 }
@@ -583,133 +595,149 @@ public class PillarParticleConfig {
         establishBaseline();
     }
 
-    private void loadPropertiesInternal() {
+    private static double positiveFinite(double value, double fallback) {
+        return Double.isFinite(value) && value > 0 ? value : fallback;
+    }
+
+    /** Returns whether the file was read; an unreadable one leaves the previous values in place. */
+    private synchronized boolean loadPropertiesInternal() {
         File file = getPropertiesFile();
         if (!file.exists()) {
             writeDefaultProperties(file);
         }
         if (!file.exists()) {
-            this.particle_color.clear();
-            this.particle_color.add("#FFB81C");
-            this.particle_color.add("#FFFFFF");
-            this.particle_color.add("#FFFF00");
-            this.particle_color.add("#E8FEFD");
-            this.particle_color.add("#FF5C00");
-            this.particle_color.add("#3CDFFF");
-            this.max_particle_color = 3;
-            loadedPropertyValues = propertyValues();
-            corruptedProperties = true;
-            lastLoadedProperties = file.lastModified();
-            lastFileSizeProperties = file.length();
-            return;
+            applyMissingFileDefaults(file);
+            return true;
         }
 
-        try (java.io.StringReader r = new java.io.StringReader(ConfigLayoutIO.readText(file.toPath()))) {
-            StringBuilder content = new StringBuilder();
-            int ch;
-            while ((ch = r.read()) != -1) {
-                content.append((char) ch);
+        // Stamped before reading, so a save that finishes during a failed parse still counts as a later change.
+        long modifiedBeforeRead = file.lastModified();
+        long sizeBeforeRead = file.length();
+        boolean fileRead = false;
+        try {
+            String content = ConfigLayoutIO.readText(file.toPath());
+            fileRead = true;
+            ParsedProperties parsed = parsePropertiesMap(content);
+            Map<String, Object> jsonMap = parsed.values();
+            normalizeLegacyPropertyKeys(jsonMap);
+            Type type = new TypeToken<PillarParticleConfig>() {}.getType();
+            PillarParticleConfig loaded = GSON.fromJson(GSON.toJson(jsonMap), type);
+            if (loaded != null) {
+                applyLoadedProperties(loaded, jsonMap);
             }
-            JsonObject original = null;
-            boolean legacyReadOnly = false;
-            String jsonWithoutComments;
-            try {
-                original = ConfigLayoutIO.readProperties(content.toString());
-                jsonWithoutComments = GSON.toJson(original);
-            } catch (Exception strictFailure) {
-                // Preserve 4.0.4's loading semantics for hand-edited files, but never migrate them.
-                jsonWithoutComments = stripComments(content.toString());
-                legacyReadOnly = true;
-            }
-
-            Type mapType = new TypeToken<Map<String, Object>>() {}.getType();
-            Map<String, Object> jsonMap = GSON.fromJson(jsonWithoutComments, mapType);
-
-            if (jsonMap == null) throw new IllegalArgumentException("Empty pillar properties");
-
-            if (jsonMap != null) {
-                if (jsonMap.containsKey("use_template") && !jsonMap.containsKey("use_pattern")) {
-                    jsonMap.put("use_pattern", jsonMap.get("use_template"));
-                }
-                if (jsonMap.containsKey("template") && !jsonMap.containsKey("pattern")) {
-                    jsonMap.put("pattern", jsonMap.get("template"));
-                }
-                if (jsonMap.containsKey("template_speed") && !jsonMap.containsKey("pattern_speed")) {
-                    jsonMap.put("pattern_speed", jsonMap.get("template_speed"));
-                }
-                if (jsonMap.containsKey("template_spread") && !jsonMap.containsKey("pattern_spread")) {
-                    jsonMap.put("pattern_spread", jsonMap.get("template_spread"));
-                }
-                if (jsonMap.containsKey("template_intensity") && !jsonMap.containsKey("pattern_intensity")) {
-                    jsonMap.put("pattern_intensity", jsonMap.get("template_intensity"));
-                }
-
-                if (jsonMap.get("particle_color") instanceof String color) {
-                    jsonMap.put("particle_color", List.of(color));
-                }
-                String updatedJson = GSON.toJson(jsonMap);
-                Type type = new TypeToken<PillarParticleConfig>() {}.getType();
-                PillarParticleConfig loaded = GSON.fromJson(updatedJson, type);
-
-                if (loaded != null) {
-                    this.particle_speed = loaded.particle_speed > 0 ? loaded.particle_speed : this.particle_speed;
-                    this.particle_spread = loaded.particle_spread > 0 ? loaded.particle_spread : this.particle_spread;
-                    this.particle_lifetime = loaded.particle_lifetime > 0 ? loaded.particle_lifetime : this.particle_lifetime;
-                    this.particle_density = jsonMap.containsKey("particle_density")
-                            ? Math.max(0, loaded.particle_density) : this.particle_density;
-                    this.use_pattern = loaded.use_pattern;
-                    this.pattern = (loaded.pattern != null && !loaded.pattern.isBlank()) ? loaded.pattern.trim() : "ring";
-                    this.pattern_speed = loaded.pattern_speed > 0 ? loaded.pattern_speed : this.pattern_speed;
-                    this.pattern_spread = loaded.pattern_spread > 0 ? loaded.pattern_spread : this.pattern_spread;
-                    this.pattern_intensity = loaded.pattern_intensity > 0 ? loaded.pattern_intensity : this.pattern_intensity;
-                    Object permissionMode = jsonMap.get("edit_permission_mode");
-                    this.edit_permission_mode = parseEditPermissionMode(permissionMode instanceof String value ? value : null);
-
-                    List<String> rawColors = null;
-                    if (loaded.particle_color != null && !loaded.particle_color.isEmpty()) {
-                        rawColors = loaded.particle_color;
-                    }
-
-                    this.particle_color = new ArrayList<>();
-                    if (rawColors != null && !rawColors.isEmpty()) {
-                        for (String color : rawColors) {
-                            if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
-                                this.particle_color.add(color.toUpperCase());
-                            }
-                        }
-                    }
-
-                    if (this.particle_color.isEmpty()) {
-                        this.particle_color.add("#FFB81C");
-                        this.particle_color.add("#FFFFFF");
-                        this.particle_color.add("#FFFF00");
-                    }
-
-                    if (this.particle_color.size() > 7) {
-                        this.particle_color = new ArrayList<>(this.particle_color.subList(0, 7));
-                    }
-
-                    int numColors = this.particle_color.size();
-                    int requestedColors = jsonMap.containsKey("max_particle_color") && loaded.max_particle_color > 0
-                            ? loaded.max_particle_color : numColors;
-                    this.max_particle_color = Math.max(1, Math.min(7, Math.min(requestedColors, numColors)));
-                }
-            }
-            originalProperties = original;
-            propertiesSource = content.toString();
+            originalProperties = parsed.original();
+            propertiesSource = content;
             loadedPropertyValues = propertyValues();
-            corruptedProperties = legacyReadOnly || ConfigLayoutIO.protectInvalidEncoding(file.toPath())
+            corruptedProperties = parsed.legacyReadOnly() || ConfigLayoutIO.protectInvalidEncoding(file.toPath())
                     || !ConfigLayoutIO.isWritable(file.toPath());
-            if (legacyReadOnly) {
+            if (parsed.legacyReadOnly()) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
                         "Loaded pillar properties using the legacy parser; the file is read-only and will be kept as-is");
             }
-            lastLoadedProperties = file.lastModified();
-            lastFileSizeProperties = file.length();
+            return true;
         } catch (Exception ignored) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Unable to load pillar properties", ignored);
             corruptedProperties = true;
+            return false;
+        } finally {
+            // A failed read (such as a file locked mid-write) is left unstamped so the next check retries it.
+            if (fileRead) {
+                lastLoadedProperties = modifiedBeforeRead;
+                lastFileSizeProperties = sizeBeforeRead;
+            }
         }
+    }
+
+    private void applyMissingFileDefaults(File file) {
+        this.particle_color.clear();
+        this.particle_color.add("#FFB81C");
+        this.particle_color.add("#FFFFFF");
+        this.particle_color.add("#FFFF00");
+        this.particle_color.add("#E8FEFD");
+        this.particle_color.add("#FF5C00");
+        this.particle_color.add("#3CDFFF");
+        this.max_particle_color = 3;
+        loadedPropertyValues = propertyValues();
+        corruptedProperties = true;
+        lastLoadedProperties = file.lastModified();
+        lastFileSizeProperties = file.length();
+    }
+
+    private record ParsedProperties(Map<String, Object> values, JsonObject original, boolean legacyReadOnly) {}
+
+    private static ParsedProperties parsePropertiesMap(String content) {
+        JsonObject original = null;
+        boolean legacyReadOnly = false;
+        String jsonWithoutComments;
+        try {
+            original = ConfigLayoutIO.readProperties(content);
+            jsonWithoutComments = GSON.toJson(original);
+        } catch (Exception strictFailure) {
+            // Preserve 4.0.4's loading semantics for hand-edited files, but never migrate them.
+            jsonWithoutComments = stripComments(content);
+            legacyReadOnly = true;
+        }
+
+        Type mapType = new TypeToken<Map<String, Object>>() {}.getType();
+        Map<String, Object> jsonMap = GSON.fromJson(jsonWithoutComments, mapType);
+        if (jsonMap == null) throw new IllegalArgumentException("Empty pillar properties");
+        return new ParsedProperties(jsonMap, original, legacyReadOnly);
+    }
+
+    private static void normalizeLegacyPropertyKeys(Map<String, Object> jsonMap) {
+        String[][] aliases = {
+                {"use_template", "use_pattern"},
+                {"template", "pattern"},
+                {"template_speed", "pattern_speed"},
+                {"template_spread", "pattern_spread"},
+                {"template_intensity", "pattern_intensity"}};
+        for (String[] alias : aliases) {
+            if (jsonMap.containsKey(alias[0]) && !jsonMap.containsKey(alias[1])) {
+                jsonMap.put(alias[1], jsonMap.get(alias[0]));
+            }
+        }
+        if (jsonMap.get("particle_color") instanceof String color) {
+            jsonMap.put("particle_color", List.of(color));
+        }
+    }
+
+    private void applyLoadedProperties(PillarParticleConfig loaded, Map<String, Object> jsonMap) {
+        this.particle_speed = positiveFinite(loaded.particle_speed, this.particle_speed);
+        this.particle_spread = positiveFinite(loaded.particle_spread, this.particle_spread);
+        this.particle_lifetime = loaded.particle_lifetime > 0 ? loaded.particle_lifetime : this.particle_lifetime;
+        this.particle_density = jsonMap.containsKey("particle_density")
+                ? Math.max(0, loaded.particle_density) : this.particle_density;
+        this.use_pattern = loaded.use_pattern;
+        this.pattern = (loaded.pattern != null && !loaded.pattern.isBlank()) ? loaded.pattern.trim() : "ring";
+        this.pattern_speed = positiveFinite(loaded.pattern_speed, this.pattern_speed);
+        this.pattern_spread = positiveFinite(loaded.pattern_spread, this.pattern_spread);
+        this.pattern_intensity = positiveFinite(loaded.pattern_intensity, this.pattern_intensity);
+        Object permissionMode = jsonMap.get("edit_permission_mode");
+        this.edit_permission_mode = parseEditPermissionMode(permissionMode instanceof String value ? value : null);
+
+        this.particle_color = normalizeParticleColors(loaded.particle_color);
+        int numColors = this.particle_color.size();
+        int requestedColors = jsonMap.containsKey("max_particle_color") && loaded.max_particle_color > 0
+                ? loaded.max_particle_color : numColors;
+        this.max_particle_color = Math.max(1, Math.min(7, Math.min(requestedColors, numColors)));
+    }
+
+    /** Keeps up to 7 valid hex colors, falling back to the first three defaults when none are usable. */
+    private static List<String> normalizeParticleColors(List<String> rawColors) {
+        List<String> colors = new ArrayList<>();
+        if (rawColors != null) {
+            for (String color : rawColors) {
+                if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
+                    colors.add(color.toUpperCase());
+                }
+            }
+        }
+        if (colors.isEmpty()) {
+            colors.add("#FFB81C");
+            colors.add("#FFFFFF");
+            colors.add("#FFFF00");
+        }
+        return colors.size() > 7 ? new ArrayList<>(colors.subList(0, 7)) : colors;
     }
 
     private void loadItemsInternal() {
@@ -719,7 +747,7 @@ public class PillarParticleConfig {
     synchronized void loadItemsInternal(boolean vaultLoaded) {
         File file = getItemsFile();
         if (!itemsLoaded) {
-            items = new HashSet<>(ConfigPaths.loadDefaultItems(vaultLoaded));
+            items = newItemSet(ConfigPaths.loadDefaultItems(vaultLoaded));
             itemsLoaded = true;
         }
         if (!file.exists()) {
@@ -767,7 +795,7 @@ public class PillarParticleConfig {
             }
             itemsSource = source;
             originalItems = document;
-            items = new HashSet<>(parsed);
+            items = newItemSet(parsed);
             clearMatchCache();
             corruptedItems = false;
         } catch (Exception e) {
@@ -996,7 +1024,7 @@ public class PillarParticleConfig {
             ConfigLayoutIO.writeItems(file.toPath(), output, itemsSource,
                     itemsOnDiskIs405 || isLegacyItems(originalItems));
             itemsOnDiskIs405 = false;
-            items = new HashSet<>(parseItems(output));
+            items = newItemSet(parseItems(output));
             clearMatchCache();
             itemsSource = output;
             originalItems = json;
@@ -1049,7 +1077,7 @@ public class PillarParticleConfig {
     public void saveProperties() {
         savePropertiesToDisk();
     }
-    public boolean savePropertiesToDisk() {
+    public synchronized boolean savePropertiesToDisk() {
         if (remote || corruptedProperties) return false;
         File file = getPropertiesFile();
         try {
@@ -1228,7 +1256,7 @@ public class PillarParticleConfig {
     }
 
     public synchronized void replaceItems(Collection<String> updatedItems) {
-        items = new HashSet<>(updatedItems);
+        items = newItemSet(updatedItems);
         clearMatchCache();
     }
 
@@ -1241,7 +1269,7 @@ public class PillarParticleConfig {
         for (String item : updatedItems) {
             if (isValidItemId(item)) replacement.add(item);
         }
-        items = replacement;
+        items = newItemSet(replacement);
         clearMatchCache();
     }
 

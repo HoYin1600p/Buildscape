@@ -766,6 +766,10 @@ public interface IPlatformAdapter {
         return false;
     }
 
+    default boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) {
+        return false;
+    }
+
     /** False while an item cannot yet back a stack, as on newer versions before any world has bound its components. */
     default boolean areItemComponentsBound(Item item) {
         return true;

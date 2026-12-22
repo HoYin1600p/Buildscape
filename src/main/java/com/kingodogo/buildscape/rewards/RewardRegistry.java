@@ -79,8 +79,9 @@ public final class RewardRegistry {
             if (unlockId == null || unlockId.isBlank() || itemId == null || itemId.isBlank()) {
                 continue;
             }
-            String fullItemId = itemId.contains(":") ? itemId : "buildscape:" + itemId;
-            if (!isBuildscapeItemId(fullItemId)) {
+            String fullItemId = (itemId.contains(":") ? itemId : "buildscape:" + itemId)
+                    .trim().toLowerCase(Locale.ROOT);
+            if (!isBuildscapeItemId(fullItemId) || CommonId.tryParse(fullItemId) == null) {
                 warnRejectedOnce(fullItemId);
                 continue;
             }
@@ -105,7 +106,7 @@ public final class RewardRegistry {
 
     private static void warnRejectedOnce(String itemId) {
         if (REJECTED_IDS.add(itemId.trim().toLowerCase(Locale.ROOT))) {
-            BuildscapeCommon.LOGGER.warn("Ignoring rewards catalog entry for non-buildscape item id: {}", itemId);
+            BuildscapeCommon.LOGGER.warn("Ignoring rewards catalog entry for invalid or non-buildscape item id: {}", itemId);
         }
     }
 

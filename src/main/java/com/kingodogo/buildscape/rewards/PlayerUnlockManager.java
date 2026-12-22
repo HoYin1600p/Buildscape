@@ -289,7 +289,8 @@ public final class PlayerUnlockManager {
                                                    java.util.function.Supplier<String> currentUserUuid) {
         try {
             String account = currentUserUuidOrNull(isClient, hasCurrentUser, currentUserUuid);
-            if (account != null && uuid != null && uuid.toString().equalsIgnoreCase(account)) {
+            // Older versions report the session UUID without dashes.
+            if (uuid != null && uuid.equals(parseUuid(account))) {
                 noteRemoteStateVersion(stateVersion);
             }
         } catch (Throwable t) {

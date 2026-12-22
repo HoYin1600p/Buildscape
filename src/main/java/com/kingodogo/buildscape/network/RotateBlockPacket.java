@@ -156,6 +156,7 @@ public class RotateBlockPacket implements CommonPacket {
                 // Turning one part of a powered shelf chain would leave its neighbours pointing at it.
                 || (state.getBlock() instanceof ShelfBlock && state.getValue(ShelfBlock.POWERED)
                 && state.getValue(ShelfBlock.SIDE_CHAIN_PART).isConnected())
+                || com.kingodogo.buildscape.platform.Services.PLATFORM.isConnectedPoweredShelf(state)
                 || (state.hasProperty(BlockStateProperties.CHEST_TYPE)
                 && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE)) {
             return state;

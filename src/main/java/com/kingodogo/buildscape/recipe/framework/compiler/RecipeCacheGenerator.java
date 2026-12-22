@@ -36,7 +36,7 @@ public class RecipeCacheGenerator {
     public static final int CACHE_VERSION = 5;
     public static final int SOURCE_SCHEMA_VERSION = 1;
     // Bump whenever compilation logic changes, even if the binary layout does not.
-    public static final int GENERATOR_VERSION = 6;
+    public static final int GENERATOR_VERSION = 7;
 
     public static final String[] CATEGORIES = {
             "crafting", "stonecutting", "smelting", "blasting",
@@ -368,7 +368,16 @@ public class RecipeCacheGenerator {
             return "";
         }
 
+        // Object-form ingredients are already JSON; wrapping them again would nest them inside "item".
+        if (rawSpec.startsWith("{")) {
+            return rawSpec;
+        }
+
         if (rawSpec.startsWith("[") && rawSpec.endsWith("]")) {
+            String head = rawSpec.substring(1).stripLeading();
+            if (head.startsWith("{") || head.startsWith("\"")) {
+                return rawSpec;
+            }
             String inner = rawSpec.substring(1, rawSpec.length() - 1);
             String[] parts = inner.split(",");
             List<String> entries = new ArrayList<>();

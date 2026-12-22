@@ -16,6 +16,8 @@ import java.util.*;
 
 public class BuildScapeRecipeCompiler {
 
+    private static final int MAX_CONDITION_DEPTH = 8;
+
     private final Predicate<String> modLoaded;
 
     public BuildScapeRecipeCompiler() {
@@ -117,7 +119,9 @@ public class BuildScapeRecipeCompiler {
                     if (!json.has("recipes") || !json.get("recipes").isJsonArray()) return null;
                     for (JsonElement element : json.getAsJsonArray("recipes")) {
                         JsonObject entry = element.getAsJsonObject();
-                        if (conditionsMet(entry.get("conditions"), modLoaded)) {
+                        if (conditionsMet(entry.get("conditions"), modLoaded)
+                                && conditionsMet(entry.get("neoforge:conditions"), modLoaded)
+                                && conditionsMet(entry.get("fabric:load_conditions"), modLoaded)) {
                             if (!entry.has("recipe") || !entry.get("recipe").isJsonObject()) return null;
                             JsonObject recipe = entry.getAsJsonObject("recipe").deepCopy();
                             if (isVanillaRecipeType(recipe)) return compileVanillaPassthrough(category, spec, recipe);
@@ -253,32 +257,93 @@ public class BuildScapeRecipeCompiler {
         if (conditions == null) return true;
         if (!conditions.isJsonArray()) return false;
         for (JsonElement element : conditions.getAsJsonArray()) {
-            if (!element.isJsonObject()) return false;
-            JsonObject condition = element.getAsJsonObject();
-            String type = condition.has("type") ? condition.get("type").getAsString()
-                    : condition.has("condition") ? condition.get("condition").getAsString() : "";
-            if ("forge:mod_loaded".equals(type) || "neoforge:mod_loaded".equals(type)) {
-                if (!condition.has("modid") || !isLoaded(condition.get("modid").getAsString(), modLoaded)) return false;
-            } else if ("fabric:all_mods_loaded".equals(type)) {
-                if (condition.has("values") && condition.get("values").isJsonArray()) {
-                    for (JsonElement value : condition.getAsJsonArray("values")) {
-                        if (!isLoaded(value.getAsString(), modLoaded)) return false;
-                    }
-                } else if (!condition.has("modid") || !isLoaded(condition.get("modid").getAsString(), modLoaded)) {
-                    return false;
-                }
+            if (!element.isJsonObject()
+                    || !Boolean.TRUE.equals(conditionMet(element.getAsJsonObject(), modLoaded, 0))) {
+                return false;
             }
         }
         return true;
     }
 
-    private static boolean isLoaded(String modid, Predicate<String> modLoaded) {
-        if (modid == null || modid.isBlank()) return false;
+    /**
+     * Returns null for a condition that cannot be evaluated. Negating it stays null, so an unknown or malformed
+     * condition can never enable a recipe.
+     */
+    private static Boolean conditionMet(JsonObject condition, Predicate<String> modLoaded, int depth) {
+        if (depth >= MAX_CONDITION_DEPTH) return null;
+        String type = stringValue(condition.has("type") ? condition.get("type") : condition.get("condition"));
+        if (type == null) return null;
+        return switch (type) {
+            case "forge:mod_loaded", "neoforge:mod_loaded" -> isLoaded(condition.get("modid"), modLoaded);
+            case "fabric:all_mods_loaded" -> condition.has("values")
+                    ? modsLoaded(condition.get("values"), modLoaded, false)
+                    : isLoaded(condition.get("modid"), modLoaded);
+            case "fabric:any_mod_loaded" -> condition.has("values")
+                    ? modsLoaded(condition.get("values"), modLoaded, true)
+                    : isLoaded(condition.get("modid"), modLoaded);
+            case "forge:true", "neoforge:true" -> Boolean.TRUE;
+            case "forge:false", "neoforge:false" -> Boolean.FALSE;
+            case "forge:not", "neoforge:not", "fabric:not" -> negate(condition, modLoaded, depth);
+            case "forge:and", "neoforge:and", "fabric:and" ->
+                    combine(condition.get("values"), modLoaded, depth, false);
+            case "forge:or", "neoforge:or", "fabric:or" ->
+                    combine(condition.get("values"), modLoaded, depth, true);
+            default -> null;
+        };
+    }
+
+    private static Boolean negate(JsonObject condition, Predicate<String> modLoaded, int depth) {
+        JsonElement nested = condition.has("value") ? condition.get("value") : condition.get("condition");
+        Boolean result = nested != null && nested.isJsonObject()
+                ? conditionMet(nested.getAsJsonObject(), modLoaded, depth + 1)
+                : combine(condition.get("values"), modLoaded, depth, false);
+        return result == null ? null : !result;
+    }
+
+    /** AND ({@code any} false) or OR ({@code any} true) over a non-empty array of condition objects. */
+    private static Boolean combine(JsonElement values, Predicate<String> modLoaded, int depth, boolean any) {
+        if (values == null || !values.isJsonArray() || values.getAsJsonArray().size() == 0) return null;
+        for (JsonElement value : values.getAsJsonArray()) {
+            if (!value.isJsonObject()) return null;
+        }
+        boolean unknown = false;
+        for (JsonElement value : values.getAsJsonArray()) {
+            Boolean result = conditionMet(value.getAsJsonObject(), modLoaded, depth + 1);
+            if (result == null) {
+                unknown = true;
+            } else if (result == any) {
+                return any;
+            }
+        }
+        return unknown ? null : !any;
+    }
+
+    private static Boolean modsLoaded(JsonElement values, Predicate<String> modLoaded, boolean any) {
+        if (!values.isJsonArray()) return null;
+        boolean unknown = false;
+        for (JsonElement value : values.getAsJsonArray()) {
+            Boolean result = isLoaded(value, modLoaded);
+            if (result == null) {
+                unknown = true;
+            } else if (result == any) {
+                return any;
+            }
+        }
+        return unknown ? null : !any;
+    }
+
+    private static String stringValue(JsonElement element) {
+        return element != null && element.isJsonPrimitive() ? element.getAsString() : null;
+    }
+
+    private static Boolean isLoaded(JsonElement modid, Predicate<String> modLoaded) {
+        String id = stringValue(modid);
+        if (id == null || id.isBlank()) return null;
         try {
-            return modLoaded.test(modid);
+            return modLoaded.test(id);
         } catch (RuntimeException | LinkageError exception) {
             BuildscapeCommon.LOGGER.warn("BDRE Compiler: Unable to test recipe condition", exception);
-            return false;
+            return null;
         }
     }
 

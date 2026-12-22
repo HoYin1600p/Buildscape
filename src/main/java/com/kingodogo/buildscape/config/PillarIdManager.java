@@ -388,14 +388,14 @@ public class PillarIdManager {
 
         for (int attempt = 0; attempt < 50; attempt++) {
             int num = random.nextInt(9999) + 1;
-            String id = prefix + String.format("%04d", num);
+            String id = prefix + String.format(Locale.ROOT, "%04d", num);
             if (!isIdTaken(id)) {
                 return id;
             }
         }
 
         for (int num = 1; num <= 9999; num++) {
-            String id = prefix + String.format("%04d", num);
+            String id = prefix + String.format(Locale.ROOT, "%04d", num);
             if (!isIdTaken(id)) {
                 return id;
             }
@@ -1440,6 +1440,15 @@ public class PillarIdManager {
 
     private volatile boolean fileWasDeleted = false;
 
+    private static String toAsciiDigits(String id) {
+        StringBuilder result = new StringBuilder(id.length());
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            result.append(Character.isDigit(c) ? (char) ('0' + Character.getNumericValue(c)) : c);
+        }
+        return result.toString();
+    }
+
     private void processLoadedData(Map<String, PillarData> loaded, MinecraftServer server, File sourceFile) {
         try {
 
@@ -1465,6 +1474,14 @@ public class PillarIdManager {
                             }
 
                             boolean needsMigration = false;
+
+                            // IDs saved under some locales hold non-ASCII digits, which the ID pattern rejects.
+                            String asciiId = toAsciiDigits(id);
+                            if (!asciiId.equals(id) && !loaded.containsKey(asciiId) && !pillarData.containsKey(asciiId)) {
+                                id = asciiId;
+                                data.id = asciiId;
+                                needsMigration = true;
+                            }
 
                             if (data.dimension == null || data.dimension.isEmpty()) {
                                 data.dimension = "minecraft:overworld";

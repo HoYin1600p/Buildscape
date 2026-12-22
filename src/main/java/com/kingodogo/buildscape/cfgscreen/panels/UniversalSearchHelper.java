@@ -181,6 +181,12 @@ public final class UniversalSearchHelper {
         int maxScroll = Math.max(0, matches.size() - MAX_VISIBLE_ROWS);
         s.universalSearchScroll = Math.max(0, Math.min(maxScroll, s.universalSearchScroll));
 
+        // A pointer resting over the list must not override the row picked with the arrow keys.
+        boolean mouseMoved = s.universalSearchMouseX != Integer.MIN_VALUE
+                && (mouseX != s.universalSearchMouseX || mouseY != s.universalSearchMouseY);
+        s.universalSearchMouseX = mouseX;
+        s.universalSearchMouseY = mouseY;
+
         int innerX = dropX + 4;
         int innerW = dropW - 8;
         if (enableGuiScissor(graphics, innerX, dropY + 3, innerW, dropH - 6)) {
@@ -189,7 +195,7 @@ public final class UniversalSearchHelper {
                     SearchEntry entry = matches.get(i);
                     int rowY = dropY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
                     boolean hovered = mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H;
-                    if (hovered) {
+                    if (hovered && mouseMoved) {
                         s.universalSearchHighlight = i;
                     }
                     boolean selected = i == s.universalSearchHighlight;
@@ -222,6 +228,7 @@ public final class UniversalSearchHelper {
         s.universalSearchSelected = s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty();
         s.universalSearchHighlight = 0;
         s.universalSearchScroll = 0;
+        s.universalSearchMouseX = Integer.MIN_VALUE;
     }
 
     public static void close(BuildScapeConfigScreen s) {
@@ -558,6 +565,8 @@ public final class UniversalSearchHelper {
         if (entry.focusRewardInput()) {
             s.rewardCodeFocused = true;
         }
+        // An unvisited tab has no scroll range until it is drawn, which would clamp the jump to the top.
+        s.maxScroll = Math.max(s.maxScroll, entry.scrollYOffset());
         s.scrollOffset = entry.scrollYOffset();
         s.targetScrollOffset = entry.scrollYOffset();
     }

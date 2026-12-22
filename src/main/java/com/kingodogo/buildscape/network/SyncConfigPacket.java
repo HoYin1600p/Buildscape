@@ -193,7 +193,7 @@ public class SyncConfigPacket implements CommonPacket {
                 cfg.particle_color = new ArrayList<>(this.particle_color);
             }
             if (this.items != null) {
-                cfg.items = new HashSet<>(this.items);
+                cfg.items = PillarParticleConfig.newItemSet(this.items);
             }
             cfg.edit_permission_mode = this.edit_permission_mode != null
                     ? this.edit_permission_mode : PillarParticleConfig.EditPermissionMode.STRICT;

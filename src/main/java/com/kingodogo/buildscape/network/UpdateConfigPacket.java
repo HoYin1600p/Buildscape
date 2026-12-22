@@ -235,10 +235,10 @@ public class UpdateConfigPacket implements CommonPacket {
     @Override
     public PacketDirection getDirection() { return PacketDirection.CLIENT_TO_SERVER; }
 
-    private static void refuse(ServerPlayer player, String reason, PillarParticleConfig config) {
+    private static void refuse(ServerPlayer player, String reason) {
         Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(reason));
         PacketFactory.sendToPlayer(player, new EditRefusedPacket(null));
-        PacketFactory.sendToPlayer(player, new SyncConfigPacket(config, player));
+        EditGuard.resyncConfig(player);
     }
 
     @Override
@@ -250,7 +250,7 @@ public class UpdateConfigPacket implements CommonPacket {
         ConfigAssembly assembly = pendingAssembly(ServerPendingHolder.PENDING, serverPlayer, this,
                 serverConfig.edit_permission_mode, permissionLevel);
         if (assembly == null) {
-            refuse(serverPlayer, "BuildScape: This setting is locked by the server edit policy.", serverConfig);
+            refuse(serverPlayer, "BuildScape: This setting is locked by the server edit policy.");
             return;
         }
         SyncConfigPacket data;
@@ -259,19 +259,19 @@ public class UpdateConfigPacket implements CommonPacket {
         } catch (RuntimeException e) {
             ServerPendingHolder.PENDING.remove(serverPlayer);
             BuildscapeCommon.LOGGER.warn("Rejected config update from {}", serverPlayer.getUUID(), e);
-            refuse(serverPlayer, "BuildScape: Invalid config update refused.", serverConfig);
+            refuse(serverPlayer, "BuildScape: Invalid config update refused.");
             return;
         }
         if (data == null) return;
         ServerPendingHolder.PENDING.remove(serverPlayer);
         // A finished upload saves to disk and broadcasts to everyone; chunks of one upload count once.
         if (!EditGuard.withinEditRate(serverPlayer)) {
-            refuse(serverPlayer, "BuildScape: Too many config edits at once; slow down.", serverConfig);
+            refuse(serverPlayer, "BuildScape: Too many config edits at once; slow down.");
             return;
         }
         String oldPattern = serverConfig.pattern;
         String refusal = applyValues(serverConfig, data, permissionLevel);
-        if (refusal != null) refuse(serverPlayer, refusal, serverConfig);
+        if (refusal != null) refuse(serverPlayer, refusal);
         if (data.uploadSettings.isEmpty()) {
             if (refusal == null) PacketFactory.sendToPlayer(serverPlayer, new SyncConfigPacket(serverConfig, serverPlayer));
             return;

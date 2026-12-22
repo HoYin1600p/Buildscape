@@ -205,8 +205,6 @@ public class PotentSulfurBlockEntity extends DataBlockEntity {
       return pos.getY() + 23;
    }
 
-   private static void tickLivingLift(Level level, BlockPos pos, int topY) {}
-
    public PotentSulfurBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
       super(com.kingodogo.buildscape.adapter.RestoredContentTypes.blockEntity("potent_sulfur"), worldPosition, blockState);
    }

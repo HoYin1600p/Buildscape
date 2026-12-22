@@ -98,6 +98,12 @@ public class MixinFactory implements IMixinFactory {
         net.minecraft.world.SimpleContainer recipeInput = new net.minecraft.world.SimpleContainer(inputStack);
         ItemStack resultPrototype = recipe.assemble(recipeInput, player.level().registryAccess());
         if (resultPrototype.isEmpty()) return;
+        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canCraftItem(player, resultPrototype)) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                com.kingodogo.buildscape.event.ModCommonEvents.sendLockedRewardActionBar(serverPlayer, resultPrototype);
+            }
+            return;
+        }
 
         Item inputItem = inputStack.getItem();
         int totalInputCount = inputStack.getCount();

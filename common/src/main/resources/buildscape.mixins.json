@@ -9,7 +9,6 @@
     "BeaconStopperMixin",
     "BiomeTintChunkWatchMixin",
     "AgeableMobMixin",
-    "MapItemSavedDataAccessor",
     "AbstractContainerMenuMixin",
     "AnvilMenuMixin",
     "CraftingResultPreparationMixin",

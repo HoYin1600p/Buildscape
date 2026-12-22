@@ -24,6 +24,7 @@ public abstract class MinecraftDisconnectMixin {
     private static void buildscape$cleanupOnDisconnect() {
         ClientEvents.onClientDisconnect();
         HollowLogRenderer.clearFailedRenderCache();
+        com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
         com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
         com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
     }

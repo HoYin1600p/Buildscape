@@ -45,7 +45,6 @@ public final class NeoForgeGameplayEvents {
         bus.addListener(NeoForgeGameplayEvents::rightClickBlock);
         bus.addListener(NeoForgeGameplayEvents::rightClickItem);
         bus.addListener(NeoForgeGameplayEvents::entityInteract);
-        // Armor stands swap equipment through interactAt, which only fires the Specific event.
         bus.addListener(NeoForgeGameplayEvents::entityInteractSpecific);
         bus.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
             InteractionResult result = ModCommonEvents.onLeftClickBlock(event.getEntity(), event.getLevel(), event.getPos());
@@ -162,7 +161,12 @@ public final class NeoForgeGameplayEvents {
     }
 
     private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        // Only intercept ArmorStand here; other entities proceed through EntityInteract.
+        if (!(event.getTarget() instanceof net.minecraft.world.entity.decoration.ArmorStand)) return;
+        InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result == InteractionResult.PASS) {
+            result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        }
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

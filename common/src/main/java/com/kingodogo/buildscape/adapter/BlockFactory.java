@@ -1674,6 +1674,12 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isExperienceCauldron()) {
             return new LayeredCauldronBlock(Biome.Precipitation.NONE, CauldronInteraction.EMPTY, props) {
                 @Override
+                protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                        Player player, InteractionHand hand, BlockHitResult hit) {
+                    return com.kingodogo.buildscape.adapter.fluid.ExperienceCauldronInteractions.use(
+                            stack, state, level, pos, player, hand);
+                }
+                @Override
                 public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
                     int levelVal = state.getValue(LEVEL);
                     if (levelVal > 0 && random.nextInt(25 - levelVal * 5) == 0) {

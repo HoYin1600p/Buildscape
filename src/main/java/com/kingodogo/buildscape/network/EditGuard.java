@@ -21,6 +21,13 @@ public final class EditGuard {
      */
     private static final RateLimiter<UUID> EDIT_RATE = new RateLimiter<>(30, 170L);
 
+    /** A resync can carry every pillar record, so repeated refused packets only trigger one per window. */
+    private static final RateLimiter<UUID> RESYNC_RATE = new RateLimiter<>(1, 2000L);
+
+    static boolean tryRefusalResync(UUID playerId) {
+        return RESYNC_RATE.tryAcquire(playerId);
+    }
+
     public static boolean requirePillarEdit(ServerPlayer player) {
         return require(player, ConfigSetting.PILLAR_EDIT) && withinEditRate(player);
     }
@@ -38,6 +45,7 @@ public final class EditGuard {
         if (PillarParticleConfig.canPlayerEdit(player, config.edit_permission_mode, setting.scope)) return true;
         Services.PLATFORM.sendActionBarMessage(player,
                 ComponentHelper.literal("BuildScape: This setting is locked by the server edit policy.").withStyle(ChatFormatting.RED));
+        if (!tryRefusalResync(player.getUUID())) return false;
         try {
             PacketFactory.sendToPlayer(player, new EditRefusedPacket(setting));
             PacketFactory.sendToPlayer(player, new SyncConfigPacket(config, player));

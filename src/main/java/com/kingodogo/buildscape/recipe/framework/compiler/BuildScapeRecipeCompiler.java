@@ -117,7 +117,9 @@ public class BuildScapeRecipeCompiler {
                     if (!json.has("recipes") || !json.get("recipes").isJsonArray()) return null;
                     for (JsonElement element : json.getAsJsonArray("recipes")) {
                         JsonObject entry = element.getAsJsonObject();
-                        if (conditionsMet(entry.get("conditions"), modLoaded)) {
+                        if (conditionsMet(entry.get("conditions"), modLoaded)
+                                && conditionsMet(entry.get("neoforge:conditions"), modLoaded)
+                                && conditionsMet(entry.get("fabric:load_conditions"), modLoaded)) {
                             if (!entry.has("recipe") || !entry.get("recipe").isJsonObject()) return null;
                             JsonObject recipe = entry.getAsJsonObject("recipe").deepCopy();
                             if (isVanillaRecipeType(recipe)) return compileVanillaPassthrough(category, spec, recipe);
@@ -267,6 +269,9 @@ public class BuildScapeRecipeCompiler {
                 } else if (!condition.has("modid") || !isLoaded(condition.get("modid").getAsString(), modLoaded)) {
                     return false;
                 }
+            } else {
+                // A condition that cannot be evaluated must not enable the recipe.
+                return false;
             }
         }
         return true;

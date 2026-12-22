@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.cfgscreen;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.client.screen.ParticleRange;
 import com.kingodogo.buildscape.config.ConfigSetting;
@@ -90,10 +91,20 @@ public final class ConfigScreenPersistence {
         }
         if (!s.uploadBatch.hasPending()) return;
         Set<ConfigSetting> changed = s.uploadBatch.pendingSettings();
-        List<UpdateConfigPacket> packets = UpdateConfigPacket.split(config, changed);
-        s.uploadBatch.take();
-        s.uploadBatch.measureFrom(config);
-        for (UpdateConfigPacket packet : packets) PacketFactory.sendToServer(packet);
+        try {
+            List<UpdateConfigPacket> packets = UpdateConfigPacket.split(config, changed);
+            s.uploadBatch.take();
+            s.uploadBatch.measureFrom(config);
+            for (UpdateConfigPacket packet : packets) PacketFactory.sendToServer(packet);
+        } catch (RuntimeException exception) {
+            BuildscapeCommon.LOGGER.warn("Unable to send the config update", exception);
+            // Retrying an unsendable batch every tick would fail the same way, so drop it.
+            for (ConfigSetting setting : changed) s.uploadBatch.revert(setting, config);
+            s.showFeedback("Unable to send this configuration change.", 4000L);
+            s.rebuildActiveItemsCache();
+            s.itemsListDirty = true;
+            s.tagsListDirty = true;
+        }
     }
 
     public static boolean confirmDestructiveAction(BuildScapeConfigScreen s, String action) {

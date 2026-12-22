@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Asynchronous HTTP client for the Buildscape Rewards Cloudflare Worker API.
@@ -191,6 +192,7 @@ public final class RewardApiClient {
                             errCode != null ? errCode : "HTTP_" + res.statusCode(),
                             errMsg != null ? errMsg : "Failed to obtain verification challenge.");
                 })
+                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /challenge failed: {}", ex.getMessage());
                     return new ChallengeResult(false, null, 0, "OFFLINE", "Could not reach Buildscape Insider Rewards API.");
@@ -245,6 +247,7 @@ public final class RewardApiClient {
                             errCode != null ? errCode : "HTTP_" + res.statusCode(),
                             errMsg != null ? errMsg : "Code claim failed (" + res.statusCode() + ").");
                 })
+                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /claim failed: {}", ex.getMessage());
                     return new ClaimResult(false, code, List.of(), Set.of(), Set.of(), false, null,
@@ -283,6 +286,7 @@ public final class RewardApiClient {
 
         return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenApply(res -> classifyUnlocksResponse(res.statusCode(), res.body()))
+                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
                     return networkFailure(ex.getMessage());
@@ -348,6 +352,7 @@ public final class RewardApiClient {
                     }
                     return null;
                 })
+                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> null);
     }
 

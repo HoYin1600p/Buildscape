@@ -7,7 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +19,9 @@ public class SignFrameAttachment {
     public static final String NBT_KEY = "BuildscapeSignFrame";
 
     public static boolean isValidSign(BlockState state, @Nullable BlockEntity be) {
-        return state.getBlock() instanceof SignBlock && be instanceof SignBlockEntity;
+        // Hanging signs are excluded: the frame renderer draws only standing and wall signs.
+        return (state.getBlock() instanceof StandingSignBlock || state.getBlock() instanceof WallSignBlock)
+                && be instanceof SignBlockEntity;
     }
 
     public static boolean isValidSign(BlockGetter level, BlockPos pos) {

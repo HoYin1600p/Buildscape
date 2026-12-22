@@ -329,12 +329,13 @@ public final class ConfigScreenRowWidgets {
         for (int i = 0; i < 7; i++) {
             int swX = swatchStartX + i * (swatchSize + swatchGap);
             int colorInt = 0xFFFFFFFF;
-            if (colors != null && i < colors.size()) {
-                try {
-                    String hex = colors.get(i).replace("#", "");
-                    colorInt = 0xFF000000 | Integer.parseInt(hex, 16);
-                } catch (Exception ignored) {}
-            }
+            String color = colors != null && i < colors.size() ? colors.get(i)
+                    : com.kingodogo.buildscape.config.PillarParticleConfig.DEFAULT_COLORS[
+                            Math.min(i, com.kingodogo.buildscape.config.PillarParticleConfig.DEFAULT_COLORS.length - 1)];
+            try {
+                String hex = color.replace("#", "");
+                colorInt = 0xFF000000 | Integer.parseInt(hex, 16);
+            } catch (Exception ignored) {}
 
             boolean active = i < maxColors;
             Services.PLATFORM.fill(poseStackOrGraphics, swX, swatchY, swX + swatchSize, swatchY + swatchSize, applyAlpha(colorInt, active ? alpha : alpha * 0.30f));

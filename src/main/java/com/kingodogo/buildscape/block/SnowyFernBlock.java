@@ -4,14 +4,12 @@ import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -76,12 +74,7 @@ public abstract class SnowyFernBlock extends BushBlock implements SinksOnFarmlan
             BlockPos pos
     ) {
         Block snowBricks = snowBricksSupplier != null ? snowBricksSupplier.get() : null;
-        return (
-                state.is(BlockTags.DIRT) ||
-                state.is(Blocks.FARMLAND) ||
-                state.is(Blocks.SNOW_BLOCK) ||
-                (snowBricks != null && state.is(snowBricks))
-        );
+        return SnowyPlantSupport.test(state) || (snowBricks != null && state.is(snowBricks));
     }
 
     @Override

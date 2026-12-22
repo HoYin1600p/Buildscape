@@ -226,16 +226,16 @@ public class BuildScapeRecipeLoader {
             }
         });
 
-        List<RecipeIR.CompiledRecipe> orderedRecipes = new ArrayList<>();
-        Set<RecipeIR.CompiledRecipe> cacheableCandidates = new HashSet<>();
+        List<RecipeIR.CompiledRecipe> baseRecipes = new ArrayList<>();
+        List<RecipeIR.CompiledRecipe> runtimeRecipes = new ArrayList<>();
         for (String category : CATEGORIES) {
-            List<RecipeIR.CompiledRecipe> categoryRecipes = compiledByCategory.getOrDefault(category, List.of());
-            orderedRecipes.addAll(categoryRecipes);
-            if (!runtimeCategories.contains(category)) cacheableCandidates.addAll(categoryRecipes);
+            (runtimeCategories.contains(category) ? runtimeRecipes : baseRecipes)
+                    .addAll(compiledByCategory.getOrDefault(category, List.of()));
         }
 
-        List<RecipeIR.CompiledRecipe> recipes = mergeRuntimeRecipes(List.of(), orderedRecipes, true);
-        List<RecipeIR.CompiledRecipe> cacheableSourceRecipes = recipes.stream().filter(cacheableCandidates::contains).toList();
+        // Same precedence as a cache hit: the cached set is the base and runtime categories override it.
+        List<RecipeIR.CompiledRecipe> cacheableSourceRecipes = mergeRuntimeRecipes(baseRecipes, List.of(), true);
+        List<RecipeIR.CompiledRecipe> recipes = mergeRuntimeRecipes(cacheableSourceRecipes, runtimeRecipes, false);
         if (!cacheableSourceRecipes.isEmpty()) {
             BinaryRecipeCache.saveCache(localCacheKey, cacheableSourceRecipes);
         }

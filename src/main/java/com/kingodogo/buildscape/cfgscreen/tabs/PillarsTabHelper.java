@@ -35,6 +35,24 @@ public final class PillarsTabHelper {
 
     private PillarsTabHelper() {}
 
+    private static List<PillarIdManager.PillarData> sortedCache = Collections.emptyList();
+
+    /** Re-sorts only when a record was added, removed or replaced, not on every frame. */
+    private static List<PillarIdManager.PillarData> sortedPillars(PillarIdManager manager) {
+        Collection<PillarIdManager.PillarData> current = manager.getAllData();
+        boolean stale = sortedCache.size() != current.size();
+        for (int i = 0; !stale && i < sortedCache.size(); i++) {
+            PillarIdManager.PillarData data = sortedCache.get(i);
+            stale = manager.getPillarData(data.id) != data;
+        }
+        if (stale) {
+            List<PillarIdManager.PillarData> sorted = new ArrayList<>(current);
+            sorted.sort(Comparator.comparing(d -> d.id != null ? d.id : ""));
+            sortedCache = sorted;
+        }
+        return sortedCache;
+    }
+
     public static void renderPanel(BuildScapeConfigScreen s, Object poseStackOrGraphics, Font font,
                                    int x, int y, int w, int h, int catHeaderH,
                                    int mouseX, int mouseY, float alpha) {
@@ -44,10 +62,7 @@ public final class PillarsTabHelper {
     public static void renderTablePanel(BuildScapeConfigScreen s, Object poseStackOrGraphics, Font font,
                                         int x, int y, int w, int h, int catHeaderH,
                                         int mouseX, int mouseY, float alpha) {
-        PillarIdManager manager = PillarIdManager.getClient();
-        Collection<PillarIdManager.PillarData> pillars = manager.getAllData();
-        List<PillarIdManager.PillarData> pillarList = new ArrayList<>(pillars);
-        pillarList.sort(Comparator.comparing(d -> d.id != null ? d.id : ""));
+        List<PillarIdManager.PillarData> pillarList = sortedPillars(PillarIdManager.getClient());
 
         int curY = y + catHeaderH + 4;
 

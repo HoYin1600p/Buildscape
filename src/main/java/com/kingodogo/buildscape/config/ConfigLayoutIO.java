@@ -50,6 +50,12 @@ final class ConfigLayoutIO {
     }
 
     static synchronized String readText(Path file, byte[] bytes, Charset legacy) throws IOException {
+        String text = decodeText(file, bytes, legacy);
+        // Editors may save a byte order mark, which the line and JSON readers would treat as content.
+        return text.startsWith("﻿") ? text.substring(1) : text;
+    }
+
+    private static String decodeText(Path file, byte[] bytes, Charset legacy) throws IOException {
         Path key = file.toAbsolutePath().normalize();
         FailedMigration failure = failedMigrations.get(key);
         if (failure != null && Arrays.equals(failure.bytes(), bytes)) {

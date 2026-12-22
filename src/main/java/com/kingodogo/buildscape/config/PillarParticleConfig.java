@@ -158,7 +158,17 @@ public class PillarParticleConfig {
     public List<String> particle_color = new ArrayList<>();
     public int max_particle_color = 3;
 
-    public Set<String> items = new HashSet<>();
+    public volatile Set<String> items = ConcurrentHashMap.newKeySet();
+
+    /** A set that may be read by the particle and network threads while another thread edits it. */
+    public static Set<String> newItemSet(Collection<String> values) {
+        Set<String> set = ConcurrentHashMap.newKeySet();
+        for (String value : values) {
+            if (value != null) set.add(value);
+        }
+        return set;
+    }
+
     public EditPermissionMode edit_permission_mode = EditPermissionMode.STRICT;
 
     public PillarParticleConfig() {
@@ -462,13 +472,15 @@ public class PillarParticleConfig {
                     INSTANCE.lastFileSizeItems = 0L;
                 }
 
+                boolean reloaded = false;
                 if (reloadProperties) {
-                    INSTANCE.loadPropertiesInternal();
+                    reloaded = INSTANCE.loadPropertiesInternal();
                 }
                 if (reloadItems) {
                     INSTANCE.loadItemsInternal();
+                    reloaded = true;
                 }
-                if (reloadProperties || reloadItems) {
+                if (reloaded) {
                     INSTANCE.onReload();
                     notifyCallbacks(false);
                 }
@@ -583,7 +595,12 @@ public class PillarParticleConfig {
         establishBaseline();
     }
 
-    private void loadPropertiesInternal() {
+    private static double positiveFinite(double value, double fallback) {
+        return Double.isFinite(value) && value > 0 ? value : fallback;
+    }
+
+    /** Returns whether the file was read; an unreadable one leaves the previous values in place. */
+    private synchronized boolean loadPropertiesInternal() {
         File file = getPropertiesFile();
         if (!file.exists()) {
             writeDefaultProperties(file);
@@ -601,7 +618,7 @@ public class PillarParticleConfig {
             corruptedProperties = true;
             lastLoadedProperties = file.lastModified();
             lastFileSizeProperties = file.length();
-            return;
+            return true;
         }
 
         try (java.io.StringReader r = new java.io.StringReader(ConfigLayoutIO.readText(file.toPath()))) {
@@ -652,16 +669,16 @@ public class PillarParticleConfig {
                 PillarParticleConfig loaded = GSON.fromJson(updatedJson, type);
 
                 if (loaded != null) {
-                    this.particle_speed = loaded.particle_speed > 0 ? loaded.particle_speed : this.particle_speed;
-                    this.particle_spread = loaded.particle_spread > 0 ? loaded.particle_spread : this.particle_spread;
+                    this.particle_speed = positiveFinite(loaded.particle_speed, this.particle_speed);
+                    this.particle_spread = positiveFinite(loaded.particle_spread, this.particle_spread);
                     this.particle_lifetime = loaded.particle_lifetime > 0 ? loaded.particle_lifetime : this.particle_lifetime;
                     this.particle_density = jsonMap.containsKey("particle_density")
                             ? Math.max(0, loaded.particle_density) : this.particle_density;
                     this.use_pattern = loaded.use_pattern;
                     this.pattern = (loaded.pattern != null && !loaded.pattern.isBlank()) ? loaded.pattern.trim() : "ring";
-                    this.pattern_speed = loaded.pattern_speed > 0 ? loaded.pattern_speed : this.pattern_speed;
-                    this.pattern_spread = loaded.pattern_spread > 0 ? loaded.pattern_spread : this.pattern_spread;
-                    this.pattern_intensity = loaded.pattern_intensity > 0 ? loaded.pattern_intensity : this.pattern_intensity;
+                    this.pattern_speed = positiveFinite(loaded.pattern_speed, this.pattern_speed);
+                    this.pattern_spread = positiveFinite(loaded.pattern_spread, this.pattern_spread);
+                    this.pattern_intensity = positiveFinite(loaded.pattern_intensity, this.pattern_intensity);
                     Object permissionMode = jsonMap.get("edit_permission_mode");
                     this.edit_permission_mode = parseEditPermissionMode(permissionMode instanceof String value ? value : null);
 
@@ -704,11 +721,14 @@ public class PillarParticleConfig {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
                         "Loaded pillar properties using the legacy parser; the file is read-only and will be kept as-is");
             }
-            lastLoadedProperties = file.lastModified();
-            lastFileSizeProperties = file.length();
+            return true;
         } catch (Exception ignored) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Unable to load pillar properties", ignored);
             corruptedProperties = true;
+            return false;
+        } finally {
+            lastLoadedProperties = file.lastModified();
+            lastFileSizeProperties = file.length();
         }
     }
 
@@ -719,7 +739,7 @@ public class PillarParticleConfig {
     synchronized void loadItemsInternal(boolean vaultLoaded) {
         File file = getItemsFile();
         if (!itemsLoaded) {
-            items = new HashSet<>(ConfigPaths.loadDefaultItems(vaultLoaded));
+            items = newItemSet(ConfigPaths.loadDefaultItems(vaultLoaded));
             itemsLoaded = true;
         }
         if (!file.exists()) {
@@ -767,7 +787,7 @@ public class PillarParticleConfig {
             }
             itemsSource = source;
             originalItems = document;
-            items = new HashSet<>(parsed);
+            items = newItemSet(parsed);
             clearMatchCache();
             corruptedItems = false;
         } catch (Exception e) {
@@ -996,7 +1016,7 @@ public class PillarParticleConfig {
             ConfigLayoutIO.writeItems(file.toPath(), output, itemsSource,
                     itemsOnDiskIs405 || isLegacyItems(originalItems));
             itemsOnDiskIs405 = false;
-            items = new HashSet<>(parseItems(output));
+            items = newItemSet(parseItems(output));
             clearMatchCache();
             itemsSource = output;
             originalItems = json;
@@ -1049,7 +1069,7 @@ public class PillarParticleConfig {
     public void saveProperties() {
         savePropertiesToDisk();
     }
-    public boolean savePropertiesToDisk() {
+    public synchronized boolean savePropertiesToDisk() {
         if (remote || corruptedProperties) return false;
         File file = getPropertiesFile();
         try {
@@ -1228,7 +1248,7 @@ public class PillarParticleConfig {
     }
 
     public synchronized void replaceItems(Collection<String> updatedItems) {
-        items = new HashSet<>(updatedItems);
+        items = newItemSet(updatedItems);
         clearMatchCache();
     }
 
@@ -1241,7 +1261,7 @@ public class PillarParticleConfig {
         for (String item : updatedItems) {
             if (isValidItemId(item)) replacement.add(item);
         }
-        items = replacement;
+        items = newItemSet(replacement);
         clearMatchCache();
     }
 

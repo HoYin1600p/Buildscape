@@ -73,6 +73,7 @@ public class UpdateGameRulePacket implements CommonPacket {
             return;
         }
         if (!EditGuard.withinEditRate(serverPlayer)) {
+            if (!EditGuard.tryRefusalResync(serverPlayer.getUUID())) return;
             PacketFactory.sendToPlayer(serverPlayer, ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
             return;
         }

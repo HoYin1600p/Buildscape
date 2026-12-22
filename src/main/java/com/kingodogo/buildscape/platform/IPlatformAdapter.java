@@ -765,4 +765,8 @@ public interface IPlatformAdapter {
     default boolean hasVanillaRegistryEntry(String path) {
         return false;
     }
+
+    default boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) {
+        return false;
+    }
 }

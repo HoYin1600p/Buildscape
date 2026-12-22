@@ -261,6 +261,8 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public boolean universalSearchSelected = false;
     public int universalSearchHighlight = 0;
     public int universalSearchScroll = 0;
+    public int universalSearchMouseX = Integer.MIN_VALUE;
+    public int universalSearchMouseY = Integer.MIN_VALUE;
     public double scrollDragStartY = 0.0;
     public double scrollDragStartOffset = 0.0;
     public int currentScrollbarTrackX = 0;
@@ -458,6 +460,15 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         BuildScapeConfigScreen screen = currentInstance;
         if (screen != null) {
             screen.tabCache.invalidate("pillars");
+            PillarIdManager manager = PillarIdManager.getClient();
+            screen.selectedPillarIds.removeIf(id -> manager.getPillarData(id) == null);
+            if (screen.selectedPillarDetailId != null && manager.getPillarData(screen.selectedPillarDetailId) == null) {
+                if (screen.sidePanelType == SidePanelType.PILLAR_DETAIL
+                        || (screen.sidePanelType == SidePanelType.COLOR_PICKER && screen.isEditingPillarColor)) {
+                    screen.closeSidePanel();
+                }
+                screen.selectedPillarDetailId = null;
+            }
         }
     }
 

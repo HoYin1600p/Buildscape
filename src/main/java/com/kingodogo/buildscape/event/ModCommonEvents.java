@@ -491,11 +491,10 @@ public final class ModCommonEvents {
 
     private static void stripUnauthorizedDevItems(ServerPlayer player) {
         if (player == null) return;
-        // Hold DEV-only items without deleting them until the API has returned a verified answer.
+        // Hold DEV-only items without deleting them until the API has returned a verified answer;
+        // a disk-cached entry may predate a grant made while the API is unreachable.
         var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
-        if (serverState == null
-                || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY
-                || serverState.isClientReported()) {
+        if (serverState == null || !serverState.isApiVerified()) {
             return;
         }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".

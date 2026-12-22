@@ -209,6 +209,7 @@ public final class ColorPickerModalHelper {
                 PillarParticleConfig cfg = PillarParticleConfig.get();
                 if (!s.requireConfigFilesEditable(false, true)) return true;
                 s.setPaletteColor(cfg.particle_color, s.editingColorIndex, hexString);
+                cfg.max_particle_color = Math.max(cfg.max_particle_color, s.editingColorIndex + 1);
                 s.persistServerConfig(cfg);
             }
 

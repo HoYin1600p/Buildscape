@@ -197,7 +197,10 @@ public final class SidePanelHelper {
             boolean hoverDelete = mouseX >= selectorX && mouseX <= selectorX + selectorW && mouseY >= deleteY && mouseY <= deleteY + btnH;
             drawBeveledRedButton(poseStackOrGraphics, selectorX, deleteY, selectorW, visibleDeleteH, hoverDelete, alpha * deleteReveal);
             if (deleteReveal > 0.45F) {
-                drawCenteredText(poseStackOrGraphics, font, "✕ Delete Preset", selectorX + selectorW / 2, deleteY + 5,
+                boolean confirmingDelete = isConfirmedAction(s.pendingDestructiveAction, "preset:delete:" + currentKey)
+                        && System.currentTimeMillis() <= s.pendingDestructiveActionUntil;
+                drawCenteredText(poseStackOrGraphics, font, confirmingDelete ? "Confirm Delete" : "✕ Delete Preset",
+                        selectorX + selectorW / 2, deleteY + 5,
                         applyAlpha(hoverDelete ? (currentTheme.isLight() ? 0xFF1E293B : 0xFFFFFFFF) : COLOR_TOGGLE_OFF_TEXT, alpha * deleteReveal));
             }
         }
@@ -220,7 +223,9 @@ public final class SidePanelHelper {
 
         boolean hoverReset = mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + btnH;
         drawBeveledButton(poseStackOrGraphics, rowX, curY, rowW, btnH, hoverReset ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverReset, false, alpha);
-        drawCenteredText(poseStackOrGraphics, font, "Reset to Defaults", rowX + rowW / 2, curY + 5, applyAlpha(hoverReset ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
+        boolean confirmingReset = isConfirmedAction(s.pendingDestructiveAction, "preset:reset")
+                && System.currentTimeMillis() <= s.pendingDestructiveActionUntil;
+        drawCenteredText(poseStackOrGraphics, font, confirmingReset ? "Confirm Reset" : "Reset to Defaults", rowX + rowW / 2, curY + 5, applyAlpha(hoverReset ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
     }
 
     public static void drawInlinePresetsTab(Object poseStackOrGraphics, int btnX, int btnY, int btnW, int btnH,
@@ -831,15 +836,24 @@ public final class SidePanelHelper {
             int deleteY = manageY + btnH + 4;
             if (mouseX >= selectorX && mouseX <= selectorX + selectorW && mouseY >= deleteY && mouseY <= deleteY + btnH) {
                 if (!s.requireConfigModificationAccess()) return true;
-                if (!requirePresetApplyAccess(s, presetsCfg, "default")) return true;
+                if (!s.confirmDestructiveAction("preset:delete:" + currentKey)) return true;
+                // Deleting a preset that is not in use must leave the active item list alone.
+                PresetsConfig.Preset doomed = presetsCfg.getPreset(currentKey);
+                boolean wasApplied = doomed != null
+                        && (currentKey.equals(presetsCfg.getLastAppliedPreset())
+                        || currentKey.equals(BuildscapeClientConfig.get().getLastPreset()))
+                        && doomed.items.equals(PillarParticleConfig.get().items);
+                if (wasApplied && !requirePresetApplyAccess(s, presetsCfg, "default")) return true;
                 if (!presetsCfg.deletePreset(currentKey)) {
                     showPresetEditFailure(s, presetsCfg);
                     return true;
                 }
                 s.selectedPresetIndex = 0;
-                presetsCfg.applyPreset("default");
-                BuildscapeClientConfig.get().setLastPreset("default");
-                s.persistServerConfig(PillarParticleConfig.get());
+                if (wasApplied) {
+                    presetsCfg.applyPreset("default");
+                    BuildscapeClientConfig.get().setLastPreset("default");
+                    s.persistServerConfig(PillarParticleConfig.get());
+                }
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
                 s.tagsListDirty = true;
@@ -872,6 +886,7 @@ public final class SidePanelHelper {
         if (mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + btnH) {
             if (!s.requireConfigModificationAccess()) return true;
             if (!requirePresetApplyAccess(s, presetsCfg, "default")) return true;
+            if (!s.confirmDestructiveAction("preset:reset")) return true;
             presetsCfg.applyPreset("default");
             BuildscapeClientConfig.get().setLastPreset("default");
             s.persistServerConfig(PillarParticleConfig.get());
@@ -1088,6 +1103,9 @@ public final class SidePanelHelper {
         int hueY = gradY;
         int hueH = gradH;
 
+        // The panel can still be sliding in; dividing by a zero width would poison the picker with NaN.
+        if (gradW <= 0 || gradH <= 0) return false;
+
         if (mouseX >= gradX && mouseX <= gradX + gradW && mouseY >= gradY && mouseY <= gradY + gradH) {
             ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.draggingGradient = true;
@@ -1169,6 +1187,7 @@ public final class SidePanelHelper {
                 PillarParticleConfig cfg = PillarParticleConfig.get();
                 if (!s.requireConfigFilesEditable(false, true)) return true;
                 s.setPaletteColor(cfg.particle_color, s.editingColorIndex, hexString);
+                cfg.max_particle_color = Math.max(cfg.max_particle_color, s.editingColorIndex + 1);
                 s.persistServerConfig(cfg);
             }
 

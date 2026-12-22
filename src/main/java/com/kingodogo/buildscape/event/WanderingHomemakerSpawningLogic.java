@@ -37,14 +37,21 @@ public final class WanderingHomemakerSpawningLogic {
         if (block instanceof BigCandleBlock) return BlockCategory.BIG_CANDLE;
         if (block instanceof PillarBlock || block instanceof AshenKingPillarBlock) return BlockCategory.PILLAR;
         if (block instanceof StarBlock) return BlockCategory.STAR;
-        if (block instanceof CushionBlock) return BlockCategory.CUSHION;
+        if (block instanceof CushionBlock || isVanillaCushion(block)) return BlockCategory.CUSHION;
         return BlockCategory.NONE;
+    }
+
+    // Targets with vanilla cushions drop Buildscape's, so theirs have to keep counting for the square.
+    private static boolean isVanillaCushion(Block block) {
+        CommonId id = Services.PLATFORM.getBlockId(block);
+        return id != null && "minecraft".equals(id.getNamespace()) && id.getPath().endsWith("_cushion");
     }
 
     // 1.21.1 and 26.x drop Buildscape's plain decorated pot in favour of the vanilla one (ContentRemovalPolicy), so the
     // vanilla pot has to keep counting for the Wandering Homemaker square as main's plain pot does.
     private static boolean isVanillaPotReplacement(Block block) {
-        return (Services.isVersionCluster("minecraft1211") || Services.isVersionCluster("minecraft262"))
+        return (Services.isVersionCluster("minecraft1211") || Services.isVersionCluster("minecraft262")
+                || Services.isVersionCluster("minecraft263"))
                 && "block.minecraft.decorated_pot".equals(block.getDescriptionId());
     }
 

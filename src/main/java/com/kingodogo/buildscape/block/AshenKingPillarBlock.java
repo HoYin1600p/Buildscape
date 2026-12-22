@@ -105,7 +105,7 @@ public class AshenKingPillarBlock extends PillarBlock {
 
         return this.defaultBlockState()
                 .setValue(FACING, facing)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(WATERLOGGED, fluidState.isSource() && fluidState.getType() == Fluids.WATER)
                 .setValue(PART, PillarPart.SINGLE);
     }
 

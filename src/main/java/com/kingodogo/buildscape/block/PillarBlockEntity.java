@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import java.util.Random;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -78,6 +79,27 @@ public class PillarBlockEntity extends DataBlockEntity {
     public PillarBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PILLAR_TYPE, pos, state);
     }
+
+    /** Ashen King pillars are pillars but never join a stack. */
+    public static boolean isStackablePillar(Block block) {
+        return block instanceof PillarBlock && !(block instanceof AshenKingPillarBlock);
+    }
+
+    // Set by client setup, so this common class never links the client-only renderers.
+    private static java.util.function.Consumer<BlockPos> clientRemovalListener = pos -> {};
+
+    public static void setClientRemovalListener(java.util.function.Consumer<BlockPos> listener) {
+        clientRemovalListener = listener;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide()) {
+            clientRemovalListener.accept(worldPosition);
+        }
+    }
+
     public static void clientTick(Level level, BlockPos pos, BlockState state, PillarBlockEntity be) {
         if (level == null || !level.isClientSide()) {
             return;
@@ -399,11 +421,12 @@ public class PillarBlockEntity extends DataBlockEntity {
     }
 
     public void clearParticleColors() {
+        String oldId = this.pillarId;
         clearLocalStateOnly();
         if (level != null && !level.isClientSide()) {
             PillarIdManager manager = PillarIdManager.get(level);
-            if (this.pillarId != null) {
-                manager.removePillar(this.pillarId);
+            if (oldId != null) {
+                manager.removePillar(oldId);
             }
             manager.removePillarByPosition(level, worldPosition);
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -435,12 +458,12 @@ public class PillarBlockEntity extends DataBlockEntity {
         }
     }
     public void propagateToStack(List<String> colors, String id) {
-        if (level == null || level.isClientSide()) {
+        if (level == null || level.isClientSide() || !isStackablePillar(getBlockState().getBlock())) {
             return;
         }
 
         BlockPos current = worldPosition.above();
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
+        while (isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particleColors = new ArrayList<>(colors);
@@ -453,7 +476,7 @@ public class PillarBlockEntity extends DataBlockEntity {
         }
 
         current = worldPosition.below();
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
+        while (isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particleColors = new ArrayList<>(colors);
@@ -466,12 +489,12 @@ public class PillarBlockEntity extends DataBlockEntity {
         }
     }
     public void propagatePatternToStack(String pattern) {
-        if (level == null || level.isClientSide()) {
+        if (level == null || level.isClientSide() || !isStackablePillar(getBlockState().getBlock())) {
             return;
         }
 
         BlockPos current = worldPosition.above();
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
+        while (isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particlePattern = pattern;
@@ -482,7 +505,7 @@ public class PillarBlockEntity extends DataBlockEntity {
         }
 
         current = worldPosition.below();
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
+        while (isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particlePattern = pattern;
@@ -808,15 +831,16 @@ public class PillarBlockEntity extends DataBlockEntity {
     }
 
     private String getStackParticlePattern() {
-        if (level == null) {
+        if (level == null || !isStackablePillar(getBlockState().getBlock())) {
             return null;
         }
 
         BlockPos bottom = findStackBottom();
         BlockPos current = bottom;
         int checked = 0;
+        int maxSteps = Math.max(256, level.getHeight());
 
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock && checked < 256) {
+        while (isStackablePillar(level.getBlockState(current).getBlock()) && checked < maxSteps) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 if (pillarBE.particlePattern != null && !pillarBE.particlePattern.isEmpty() && !"default".equals(pillarBE.particlePattern)) {
@@ -830,15 +854,16 @@ public class PillarBlockEntity extends DataBlockEntity {
     }
 
     public String getStackPillarId() {
-        if (level == null) {
+        if (level == null || !isStackablePillar(getBlockState().getBlock())) {
             return this.pillarId;
         }
 
         BlockPos bottom = findStackBottom();
         BlockPos current = bottom;
         int checked = 0;
+        int maxSteps = Math.max(256, level.getHeight());
 
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock && checked < 256) {
+        while (isStackablePillar(level.getBlockState(current).getBlock()) && checked < maxSteps) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 if (pillarBE.pillarId != null && !pillarBE.pillarId.isEmpty()) {
@@ -852,24 +877,22 @@ public class PillarBlockEntity extends DataBlockEntity {
     }
 
     public BlockPos findStackBottom() {
-        if (level == null) {
+        if (level == null || !isStackablePillar(getBlockState().getBlock())) {
             return worldPosition;
         }
         BlockPos current = worldPosition;
-        while (level.getBlockState(current.below()).getBlock() instanceof PillarBlock &&
-                !(level.getBlockState(current.below()).getBlock() instanceof AshenKingPillarBlock)) {
+        while (isStackablePillar(level.getBlockState(current.below()).getBlock())) {
             current = current.below();
         }
         return current;
     }
 
     public BlockPos findStackTop() {
-        if (level == null) {
+        if (level == null || !isStackablePillar(getBlockState().getBlock())) {
             return worldPosition;
         }
         BlockPos current = worldPosition;
-        while (level.getBlockState(current.above()).getBlock() instanceof PillarBlock &&
-                !(level.getBlockState(current.above()).getBlock() instanceof AshenKingPillarBlock)) {
+        while (isStackablePillar(level.getBlockState(current.above()).getBlock())) {
             current = current.above();
         }
         return current;
@@ -884,10 +907,10 @@ public class PillarBlockEntity extends DataBlockEntity {
     }
 
     public boolean isTopPillar() {
-        if (level == null) {
+        if (level == null || !isStackablePillar(getBlockState().getBlock())) {
             return true;
         }
-        return !(level.getBlockState(worldPosition.above()).getBlock() instanceof PillarBlock);
+        return !isStackablePillar(level.getBlockState(worldPosition.above()).getBlock());
     }
 
     public ItemStack getDisplayedItem() {

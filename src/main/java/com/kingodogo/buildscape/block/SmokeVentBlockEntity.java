@@ -9,14 +9,43 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 public class SmokeVentBlockEntity extends DataBlockEntity implements IDataSerializable {
+    private static final Map<BlockPos, SmokeVentBlockEntity> CLIENT_VENTS = new ConcurrentHashMap<>();
+
     private String smokeColor = null;
     private boolean active = true;
 
     public SmokeVentBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SMOKE_VENT_TYPE, pos, state);
+    }
+
+    /** Client-loaded vents, so the particle tick does not have to scan every loaded chunk. */
+    public static Map<BlockPos, SmokeVentBlockEntity> clientVents() {
+        return CLIENT_VENTS;
+    }
+
+    public static void clearClientVents() {
+        CLIENT_VENTS.clear();
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (level.isClientSide()) {
+            CLIENT_VENTS.put(worldPosition, this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        CLIENT_VENTS.remove(worldPosition, this);
     }
     public String getSmokeColor() {
         return smokeColor;

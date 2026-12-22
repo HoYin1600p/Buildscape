@@ -190,9 +190,7 @@ public final class ColorPickerModalHelper {
         int applyX = modalX + modalW - applyW - 16;
         int applyY = modalY + modalH - applyH - 12;
         if (mouseX >= applyX && mouseX <= applyX + applyW && mouseY >= applyY && mouseY <= applyY + applyH) {
-            PillarParticleConfig.EditScope colorScope = s.isEditingPillarColor
-                    ? PillarParticleConfig.EditScope.GENERAL : PillarParticleConfig.EditScope.LIMITED;
-            if (!s.requireConfigModificationAccess(colorScope)) return true;
+            if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
             int currentColorInt = hsbToRgb(s.pickerHue, s.pickerSat, s.pickerBri);
             int r = (currentColorInt >> 16) & 0xFF;
             int g = (currentColorInt >> 8) & 0xFF;

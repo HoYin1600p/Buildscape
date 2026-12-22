@@ -66,6 +66,15 @@ public final class HollowLogDisplayClient {
         return cached;
     }
 
+    public static void remove(BlockPos pos) {
+        ArmorStand stand = ARMOR_STAND_CACHE.remove(pos);
+        if (stand != null) stand.discard();
+        Entity entity = DISPLAY_ENTITY_CACHE.remove(pos);
+        if (entity != null) entity.discard();
+        ARMOR_STAND_HASHES.remove(pos);
+        DISPLAY_ITEM_CACHE.remove(pos);
+    }
+
     public static void clear() {
         for (ArmorStand stand : ARMOR_STAND_CACHE.values()) {
             if (stand != null) stand.discard();

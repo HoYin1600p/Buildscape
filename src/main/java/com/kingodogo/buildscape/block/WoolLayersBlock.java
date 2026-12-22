@@ -25,12 +25,10 @@ import java.util.function.Supplier;
 public class WoolLayersBlock extends SnowLayerBlock {
 
     private final String colorName;
-    private final Supplier<Item> carpetItemSupplier;
 
     public WoolLayersBlock(BlockBehaviour.Properties properties, String colorName, Supplier<Item> carpetItemSupplier) {
         super(properties);
         this.colorName = colorName;
-        this.carpetItemSupplier = carpetItemSupplier;
     }
 
     public String getColorName() {
@@ -39,7 +37,7 @@ public class WoolLayersBlock extends SnowLayerBlock {
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        if (level.getFluidState(pos).getType() == Fluids.WATER) {
+        if (level.getFluidState(pos).isSource() && level.getFluidState(pos).getType() == Fluids.WATER) {
             return false;
         }
 
@@ -59,10 +57,7 @@ public class WoolLayersBlock extends SnowLayerBlock {
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         int layers = state.getValue(LAYERS);
 
-        boolean isMatchingItem = context.getItemInHand().is(this.asItem())
-                || (carpetItemSupplier != null && carpetItemSupplier.get() != null && context.getItemInHand().is(carpetItemSupplier.get()));
-
-        if (isMatchingItem && layers < 8) {
+        if (context.getItemInHand().is(this.asItem()) && layers < 8) {
             if (context.replacingClickedOnBlock()) {
                 return context.getClickedFace() == Direction.UP;
             } else {

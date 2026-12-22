@@ -36,7 +36,7 @@ public class RecipeCacheGenerator {
     public static final int CACHE_VERSION = 5;
     public static final int SOURCE_SCHEMA_VERSION = 1;
     // Bump whenever compilation logic changes, even if the binary layout does not.
-    public static final int GENERATOR_VERSION = 5;
+    public static final int GENERATOR_VERSION = 6;
 
     public static final String[] CATEGORIES = {
             "crafting", "stonecutting", "smelting", "blasting",
@@ -426,6 +426,9 @@ public class RecipeCacheGenerator {
             String source = new String(entry.getValue(), StandardCharsets.UTF_8);
             if (source.contains("\"forge:conditional\"")
                     || source.contains("\"conditions\"")
+                    || source.contains("\"neoforge:conditional\"")
+                    || source.contains("\"neoforge:conditions\"")
+                    || source.contains("\"fabric:load_conditions\"")
                     || source.contains("\"botanypots:crop\"")) {
                 runtimeCategories.add(entry.getKey());
             }

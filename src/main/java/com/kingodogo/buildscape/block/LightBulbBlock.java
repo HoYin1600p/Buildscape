@@ -68,7 +68,7 @@ public abstract class LightBulbBlock extends Block implements SimpleWaterloggedB
                 .setValue(FACING, context.getClickedFace())
                 .setValue(LIT, true)
                 .setValue(POWERED, powered)
-                .setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluid.isSource() && fluid.getType() == Fluids.WATER);
     }
 
     @Override

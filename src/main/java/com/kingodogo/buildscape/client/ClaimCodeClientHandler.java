@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.client;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.rewards.RewardClaimService;
 import com.kingodogo.buildscape.util.ComponentHelper;
@@ -61,13 +62,17 @@ public final class ClaimCodeClientHandler {
             Services.PLATFORM.sendSystemMessage(mc.player,
                     ComponentHelper.literal("\u00a77[Buildscape] Claiming code \u00a7f" + code + "\u00a77..."));
         }
-        RewardClaimService.claimCodeAsync(code).thenAccept(outcome -> {
+        RewardClaimService.claimCodeAsync(code).whenComplete((outcome, error) -> {
+            if (error != null) {
+                BuildscapeCommon.LOGGER.warn("Insider Reward claim failed", error);
+            }
             if (mc != null) {
                 mc.execute(() -> {
                     if (mc.player != null) {
-                        String prefix = outcome.success() ? "\u00a7a[Buildscape] " : "\u00a7c[Buildscape] ";
-                        Services.PLATFORM.sendSystemMessage(mc.player,
-                                ComponentHelper.literal(prefix + outcome.message()));
+                        String message = error != null
+                                ? "\u00a7c[Buildscape] Could not claim the code. Please try again."
+                                : (outcome.success() ? "\u00a7a[Buildscape] " : "\u00a7c[Buildscape] ") + outcome.message();
+                        Services.PLATFORM.sendSystemMessage(mc.player, ComponentHelper.literal(message));
                     }
                 });
             }

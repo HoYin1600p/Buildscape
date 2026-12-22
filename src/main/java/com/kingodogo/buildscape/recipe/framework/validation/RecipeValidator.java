@@ -59,7 +59,7 @@ public class RecipeValidator {
         if (result == null || !hasItem(result)) return "result resolves to air: " + recipe.resultItem();
         String soleInput = type.equals("stonecutting") ? recipe.input()
                 : type.equals("shapeless") && recipe.ingredients().size() == 1 ? recipe.ingredients().get(0) : null;
-        if (isRetiredResult(result) && !isReverseVerticalConversion(result, soleInput, recipe.resultCount())) {
+        if (isRetiredResult(result) && !isAllowedRetiredConversion(result, soleInput, recipe.resultCount())) {
             return "result is a retired id: " + recipe.resultItem();
         }
         boolean shaped = type.equals("shaped") || type.equals("shaped_durability");
@@ -91,14 +91,12 @@ public class RecipeValidator {
             if (inner.startsWith("\"") || inner.startsWith("{")) {
                 try {
                     JsonElement json = JsonParser.parseString(value);
-                    boolean valid = false;
                     for (JsonElement entry : json.getAsJsonArray()) {
                         String ingredient = entry.isJsonPrimitive() && entry.getAsJsonPrimitive().isString()
                                 ? entry.getAsString() : entry.toString();
-                        if (!validCompiledIngredient(ingredient)) return false;
-                        valid = true;
+                        if (validCompiledIngredient(ingredient)) return true;
                     }
-                    return valid;
+                    return false;
                 } catch (RuntimeException exception) {
                     return false;
                 }
@@ -163,7 +161,7 @@ public class RecipeValidator {
             String soleInput = "stonecutting".equalsIgnoreCase(spec.type()) ? spec.input()
                     : "shapeless".equalsIgnoreCase(spec.type()) && spec.ingredients() != null
                     && spec.ingredients().size() == 1 ? spec.ingredients().get(0) : null;
-            if (soleInput == null || !isReverseVerticalConversion(resultLoc,
+            if (soleInput == null || !isAllowedRetiredConversion(resultLoc,
                     aliasResolver.resolveString(soleInput), spec.result().count())) {
                 return false;
             }
@@ -254,7 +252,6 @@ public class RecipeValidator {
         if (!"buildscape".equals(id.getNamespace())) return false;
         try {
             String cluster = Services.BLOCK_FACTORY.versionCluster();
-            if ("minecraft1182".equals(cluster)) return false;
             return RETIRED_RESULTS.computeIfAbsent(id.toString(),
                     key -> com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, key));
         } catch (Throwable ignored) {
@@ -263,19 +260,32 @@ public class RecipeValidator {
     }
 
     /**
-     * One vertical slab or stairs turned back into its flat form stays craftable when the flat form is retired, so
-     * vertical blocks are not stranded. A 1-to-1 conversion cannot duplicate anything.
+     * Kept blocks must not be stranded when what they turn back into is retired: a vertical slab or stairs converts
+     * 1-to-1 into its flat form, and a storage block unpacks into its item. Neither can duplicate anything.
      */
-    private boolean isReverseVerticalConversion(CommonId result, String input, int count) {
-        if (count != 1) return false;
-        CommonId source = parseId(input);
+    private boolean isAllowedRetiredConversion(CommonId result, String input, int count) {
+        CommonId source = parseId(soleItemId(input));
         if (source == null || !"buildscape".equals(source.getNamespace())) return false;
         String from = source.getPath();
         String to = result.getPath();
         boolean slab = from.endsWith("_vertical_slab") && to.endsWith("_slab") && !to.endsWith("_vertical_slab");
         boolean stairs = from.endsWith("_vertical_stairs") && to.endsWith("_stairs")
                 && !to.endsWith("_vertical_stairs");
-        return (slab || stairs) && hasItem(source) && !isRetiredResult(source);
+        boolean unpacking = count > 1 && from.equals(to + "_block");
+        return ((count == 1 && (slab || stairs)) || unpacking) && hasItem(source) && !isRetiredResult(source);
+    }
+
+    /** Cached inputs are JSON ({@code {"item":...}}, possibly in a one-entry array); tags yield null. */
+    private static String soleItemId(String input) {
+        if (input == null || !(input.startsWith("{") || input.startsWith("["))) return input;
+        try {
+            JsonElement json = JsonParser.parseString(input);
+            if (json.isJsonArray() && json.getAsJsonArray().size() == 1) json = json.getAsJsonArray().get(0);
+            if (json.isJsonObject()) json = json.getAsJsonObject().get("item");
+            return json != null && json.isJsonPrimitive() ? json.getAsString() : null;
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
     public boolean hasItem(CommonId loc) {

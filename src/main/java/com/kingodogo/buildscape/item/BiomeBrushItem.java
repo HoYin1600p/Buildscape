@@ -163,6 +163,8 @@ public class BiomeBrushItem extends BiomeBrushItemBase {
 
     public void setPos2(ItemStack stack, BlockPos pos, Player player) {
         String dimension = Services.PLATFORM.getDimensionId(Services.PLATFORM.getEntityLevel(player)).toString();
+        // Holding left-click repeats this; an unchanged corner needs no rewrite, message or sound.
+        if (pos.equals(getPos2(stack)) && isInDimension(stack, KEY_POS2_DIMENSION, dimension)) return;
         Services.PLATFORM.updateCustomData(stack, tag -> {
             writeCorner(tag, KEY_POS2, pos);
             tag.putString(KEY_POS2_DIMENSION, dimension);

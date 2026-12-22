@@ -77,7 +77,7 @@ public abstract class ClassicCreeperJarBlock extends GlassJarBlock {
         FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
         return this.defaultBlockState()
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSource() && fluidState.getType() == Fluids.WATER);
     }
 
     @Override

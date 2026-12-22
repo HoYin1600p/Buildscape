@@ -47,6 +47,21 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         super(ModBlockEntities.HOLLOW_LOG_TYPE, pos, state);
     }
 
+    // Set by client setup, so this common class never links the client-only display cache.
+    private static java.util.function.Consumer<BlockPos> clientRemovalListener = pos -> {};
+
+    public static void setClientRemovalListener(java.util.function.Consumer<BlockPos> listener) {
+        clientRemovalListener = listener;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide()) {
+            clientRemovalListener.accept(worldPosition);
+        }
+    }
+
     @Override
     protected boolean syncCustomData() {
         return true;

@@ -363,6 +363,9 @@ public class BuildScapeRecipeLoader {
             String source = new String(entry.getValue(), StandardCharsets.UTF_8);
             if (source.contains("\"forge:conditional\"")
                     || source.contains("\"conditions\"")
+                    || source.contains("\"neoforge:conditional\"")
+                    || source.contains("\"neoforge:conditions\"")
+                    || source.contains("\"fabric:load_conditions\"")
                     || source.contains("\"botanypots:crop\"")) {
                 runtimeCategories.add(entry.getKey());
             }

@@ -7,6 +7,7 @@ import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -38,7 +39,8 @@ public final class BackportBonemealHandler {
             for (BlockPos check : BlockPos.betweenClosed(origin.offset(-3, -1, -3), origin.offset(3, 1, 3))) {
                 if (!level.isLoaded(check) || !level.mayInteract(player, check.above())
                         || !level.getBlockState(check).is(Blocks.MOSS_BLOCK)
-                        || !level.isEmptyBlock(check.above())) continue;
+                        || !level.isEmptyBlock(check.above())
+                        || player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, check.above())) continue;
                 float roll = level.getRandom().nextFloat();
                 String plant = roll < .15F ? "minecraft:cherry_sapling"
                         : roll < .20F ? "minecraft:mangrove_propagule" : null;
@@ -87,11 +89,15 @@ public final class BackportBonemealHandler {
         }
         if (face == Direction.UP && state.is(Blocks.PODZOL)) {
             var positions = new java.util.ArrayList<BlockPos>();
-            if (level.isEmptyBlock(pos.above())) positions.add(pos.above());
-            else for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            if (level.isEmptyBlock(pos.above())) {
+                if (canGrowAt(level, player, pos.above())) positions.add(pos.above());
+            } else for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
                 BlockPos ground = pos.offset(dx, 0, dz);
-                if (level.getBlockState(ground).is(Blocks.PODZOL) && level.isEmptyBlock(ground.above())) positions.add(ground.above());
+                if (canGrowAt(level, player, ground.above())
+                        && level.getBlockState(ground).is(Blocks.PODZOL) && level.isEmptyBlock(ground.above())) {
+                    positions.add(ground.above());
+                }
             }
             if (!positions.isEmpty()) {
                 if (!level.isClientSide()) {
@@ -113,18 +119,22 @@ public final class BackportBonemealHandler {
             BlockPos target = pos.below();
             while (is(level.getBlockState(target), "pale_hanging_moss")) target = target.below();
             Block moss = block("pale_hanging_moss");
-            if (level.isEmptyBlock(target) && moss != null && moss != Blocks.AIR) {
+            if (canGrowAt(level, player, target) && level.isEmptyBlock(target) && moss != null && moss != Blocks.AIR) {
+                boolean placed = true;
                 if (!level.isClientSide()) {
                     BlockState newState = moss.defaultBlockState();
                     if (newState.hasProperty(HangingMossBlock.TIP)) newState = newState.setValue(HangingMossBlock.TIP, true);
-                    level.setBlock(target, newState, 3);
+                    placed = level.setBlock(target, newState, 3);
                 }
-                return consume(player, level, held, pos);
+                if (placed) return consume(player, level, held, pos);
             }
         }
         if (is(state, "creaking_heart")) {
             if (!level.isClientSide()) {
+                boolean activated = false;
+                int spawned = 0;
                 if (state.hasProperty(CreakingHeartBlock.ACTIVE)) {
+                    activated = !state.getValue(CreakingHeartBlock.ACTIVE);
                     level.setBlock(pos, state.setValue(CreakingHeartBlock.ACTIVE, true), 3);
                     level.scheduleTick(pos, state.getBlock(), 40);
                 }
@@ -132,23 +142,27 @@ public final class BackportBonemealHandler {
                 java.util.Collections.shuffle(directions, new java.util.Random(level.getRandom().nextLong()));
                 Block resin = block("resin_clump");
                 if (resin != null && resin != Blocks.AIR) {
-                    int spawned = 0;
                     for (Direction direction : directions) {
                         BlockPos adjacent = pos.relative(direction);
+                        if (!canGrowAt(level, player, adjacent)) continue;
                         BlockState adjacentState = level.getBlockState(adjacent);
                         var property = MultifaceBlock.getFaceProperty(direction.getOpposite());
                         BlockState resinState = is(adjacentState, "resin_clump") ? adjacentState : resin.defaultBlockState();
                         if ((adjacentState.isAir() || is(adjacentState, "resin_clump"))
                                 && resinState.hasProperty(property) && !resinState.getValue(property)) {
-                            level.setBlock(adjacent, resinState.setValue(property, true), 3);
-                            if (++spawned >= 2) break;
+                            if (level.setBlock(adjacent, resinState.setValue(property, true), 3) && ++spawned >= 2) break;
                         }
                     }
                 }
+                if (!activated && spawned == 0) return InteractionResult.PASS;
             }
             return consume(player, level, held, pos);
         }
         return InteractionResult.PASS;
+    }
+
+    private static boolean canGrowAt(Level level, Player player, BlockPos pos) {
+        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.mayInteract(player, pos);
     }
 
     private static InteractionResult consume(Player player, Level level, ItemStack held, BlockPos pos) {

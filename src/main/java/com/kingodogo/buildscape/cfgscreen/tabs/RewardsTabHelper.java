@@ -293,27 +293,33 @@ public final class RewardsTabHelper {
         statusMessage = "Verifying session & claiming code...";
         statusColor = COLOR_ACCENT_GLOW;
 
-        RewardClaimService.claimCodeAsync(code).whenComplete((outcome, error) -> {
-            Minecraft mc = Minecraft.getInstance();
-            Runnable apply = () -> {
-                claiming = false;
-                if (error != null) {
-                    BuildscapeCommon.LOGGER.warn("Insider Reward claim failed", error);
-                    setTransientStatus("Could not claim the code. Please try again.", 0xFFFF6B6B);
-                } else if (outcome.success()) {
-                    setTransientStatus(outcome.message(), 0xFF55FF88);
-                    screen.rewardCodeInput = "";
-                    screen.rewardCodeSelected = false;
+        try {
+            RewardClaimService.claimCodeAsync(code).whenComplete((outcome, error) -> {
+                Minecraft mc = Minecraft.getInstance();
+                Runnable apply = () -> {
+                    claiming = false;
+                    if (error != null) {
+                        BuildscapeCommon.LOGGER.warn("Insider Reward claim failed", error);
+                        setTransientStatus("Could not claim the code. Please try again.", 0xFFFF6B6B);
+                    } else if (outcome.success()) {
+                        setTransientStatus(outcome.message(), 0xFF55FF88);
+                        screen.rewardCodeInput = "";
+                        screen.rewardCodeSelected = false;
+                    } else {
+                        setTransientStatus(outcome.message(), 0xFFFF6B6B);
+                    }
+                };
+                if (mc != null) {
+                    mc.execute(apply);
                 } else {
-                    setTransientStatus(outcome.message(), 0xFFFF6B6B);
+                    apply.run();
                 }
-            };
-            if (mc != null) {
-                mc.execute(apply);
-            } else {
-                apply.run();
-            }
-        });
+            });
+        } catch (Throwable error) {
+            claiming = false;
+            BuildscapeCommon.LOGGER.warn("Insider Reward claim failed", error);
+            setTransientStatus("Could not claim the code. Please try again.", 0xFFFF6B6B);
+        }
     }
 
     public static void triggerRefresh(boolean silent) {
@@ -325,23 +331,29 @@ public final class RewardsTabHelper {
             statusColor = COLOR_ACCENT_GLOW;
         }
 
-        RewardClaimService.refreshUnlocksAsync().whenComplete((outcome, error) -> {
-            Minecraft mc = Minecraft.getInstance();
-            Runnable apply = () -> {
-                refreshing = false;
-                if (error != null) {
-                    BuildscapeCommon.LOGGER.warn("Insider Reward sync failed", error);
-                    if (!silent) setTransientStatus("Could not sync rewards. Please try again.", 0xFFFF6B6B);
-                } else if (!silent || outcome.success()) {
-                    setTransientStatus(outcome.message(), outcome.success() ? 0xFF55FF88 : DEFAULT_STATUS_COLOR);
+        try {
+            RewardClaimService.refreshUnlocksAsync().whenComplete((outcome, error) -> {
+                Minecraft mc = Minecraft.getInstance();
+                Runnable apply = () -> {
+                    refreshing = false;
+                    if (error != null) {
+                        BuildscapeCommon.LOGGER.warn("Insider Reward sync failed", error);
+                        if (!silent) setTransientStatus("Could not sync rewards. Please try again.", 0xFFFF6B6B);
+                    } else if (!silent || outcome.success()) {
+                        setTransientStatus(outcome.message(), outcome.success() ? 0xFF55FF88 : DEFAULT_STATUS_COLOR);
+                    }
+                };
+                if (mc != null) {
+                    mc.execute(apply);
+                } else {
+                    apply.run();
                 }
-            };
-            if (mc != null) {
-                mc.execute(apply);
-            } else {
-                apply.run();
-            }
-        });
+            });
+        } catch (Throwable error) {
+            refreshing = false;
+            BuildscapeCommon.LOGGER.warn("Insider Reward sync failed", error);
+            if (!silent) setTransientStatus("Could not sync rewards. Please try again.", 0xFFFF6B6B);
+        }
     }
 
     private static ItemStack getCachedStack(RewardDefinition def) {

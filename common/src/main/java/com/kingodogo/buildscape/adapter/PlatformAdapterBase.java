@@ -4195,6 +4195,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public void readAdditionalSaveData(CompoundTag compound) {
+            com.kingodogo.buildscape.block.entity.CompoundTagData.upgradeLegacyOffers(compound);
             super.readAdditionalSaveData(compound);
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
@@ -4278,6 +4279,20 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         protected void addAdditionalSaveData(CompoundTag tag) {}
+
+        @Override
+        public net.minecraft.world.phys.Vec3 getDismountLocationForPassenger(net.minecraft.world.entity.LivingEntity passenger) {
+            // Stand on top of the supporting block instead of sinking into a slab.
+            BlockPos supportPos = BlockPos.containing(this.getX(), this.getY() + 0.1D, this.getZ());
+            double top = this.level().getBlockState(supportPos).getCollisionShape(this.level(), supportPos).max(Direction.Axis.Y);
+            if (Double.isFinite(top) && top > 0) {
+                net.minecraft.world.phys.Vec3 target = new net.minecraft.world.phys.Vec3(this.getX(), supportPos.getY() + top, this.getZ());
+                if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(this.level(), target, passenger, passenger.getPose())) {
+                    return target;
+                }
+            }
+            return super.getDismountLocationForPassenger(passenger);
+        }
 
         @Override
         public void tick() {
@@ -4470,6 +4485,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         public void readAdditionalSaveData(CompoundTag compound) {
+            com.kingodogo.buildscape.block.entity.CompoundTagData.upgradeLegacyOffers(compound);
             super.readAdditionalSaveData(compound);
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");

@@ -16,6 +16,7 @@
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",
     "BlockEntityMigrationMixin",
+    "BoatMigrationMixin",
     "MappedRegistryAccessor",
     "BlockMixin",
     "BlockStatePlanterMixin",

@@ -96,6 +96,29 @@ public final class CompoundTagData implements IBlockEntityData {
         }
         return ItemStack.parseOptional(registries, itemTag);
     }
+    /** Mod traders are outside vanilla's entity fixer schema, so upgrade their pre-1.20.5 offer stacks here. */
+    public static void upgradeLegacyOffers(CompoundTag entityTag) {
+        if (!entityTag.contains("Offers", Tag.TAG_COMPOUND)) return;
+        ListTag recipes = entityTag.getCompound("Offers").getList("Recipes", Tag.TAG_COMPOUND);
+        for (int i = 0; i < recipes.size(); i++) {
+            CompoundTag recipe = recipes.getCompound(i);
+            for (String key : new String[] {"buy", "buyB", "sell"}) {
+                if (!recipe.contains(key, Tag.TAG_COMPOUND)) continue;
+                CompoundTag stack = recipe.getCompound(key);
+                if (!stack.contains("Count", Tag.TAG_ANY_NUMERIC) || stack.contains("count")) continue;
+                int count = stack.getByte("Count") & 255;
+                CompoundTag legacy = stack.copy();
+                legacy.putByte("Count", (byte) count);
+                var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                        net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
+                        3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+                if (count > 0 && !"minecraft:air".equals(stack.getString("id"))
+                        && fixed.getValue() instanceof CompoundTag fixedTag) recipe.put(key, fixedTag);
+                else if (key.equals("buyB")) recipe.remove(key);
+            }
+        }
+    }
     @Override public ItemStack getItemOrEmpty(String key) {
         if (!tag.contains(key, Tag.TAG_COMPOUND)) return ItemStack.EMPTY;
         CompoundTag itemTag = tag.getCompound(key);

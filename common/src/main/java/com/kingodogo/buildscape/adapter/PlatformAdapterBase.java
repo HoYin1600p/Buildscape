@@ -945,7 +945,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of()
                 .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
                         Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId())))
                 .strength(definition.getHardness(), definition.getResistance())
@@ -1767,7 +1767,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             case DIAMOND -> Items.DIAMOND;
             case NETHERITE -> Items.NETHERITE_INGOT;
         };
+        net.minecraft.world.item.component.Tool pickaxe = tier.getHarvestToolItem().components()
+                .get(net.minecraft.core.component.DataComponents.TOOL);
+        if (pickaxe != null) {
+            properties.component(net.minecraft.core.component.DataComponents.TOOL,
+                    new net.minecraft.world.item.component.Tool(
+                            pickaxe.rules(), pickaxe.defaultMiningSpeed(), 0, pickaxe.canDestroyBlocksInCreative()));
+        }
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repair)) {
+            @Override
+            public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+                return new ItemStack(tier.getHarvestToolItem()).isCorrectToolForDrops(state);
+            }
+
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
@@ -1986,17 +1998,58 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         return entity != null && entity.removeTag(tag);
     }
 
+    private static final net.minecraft.util.ProblemReporter LOGGING_REPORTER = new net.minecraft.util.ProblemReporter() {
+        @Override
+        public net.minecraft.util.ProblemReporter forChild(net.minecraft.util.ProblemReporter.PathElement path) {
+            return this;
+        }
+
+        @Override
+        public void report(net.minecraft.util.ProblemReporter.Problem problem) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Item serialization problem: {}", problem.description());
+        }
+    };
+
+    private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var access = com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getClientRegistryAccess(true);
+                if (access != null) return access;
+            } catch (Throwable ignored) {}
+        }
+        var server = PacketFactory.getServer();
+        if (server != null) return server.registryAccess();
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var access = com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getClientRegistryAccess(false);
+                if (access != null) return access;
+            } catch (Throwable ignored) {}
+        }
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+    }
+
     @Override
     public void loadAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items) {
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.ValueInput input = net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, provider, tag);
-        net.minecraft.world.ContainerHelper.loadAllItems(input, items);
+        if (tag == null || !tag.contains("Items")) return;
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.nbt.ListTag list = tag.getListOrEmpty("Items");
+        for (int i = 0; i < list.size(); i++) {
+            net.minecraft.nbt.CompoundTag entry = list.getCompound(i).orElse(null);
+            if (entry == null || entry.isEmpty()) continue;
+            int slot = entry.getByteOr("Slot", (byte) -1) & 255;
+            if (slot < items.size()) {
+                net.minecraft.world.level.storage.ValueInput entryInput =
+                        net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, entry);
+                items.set(slot, ValueInputData.readSavedItem(entryInput));
+            }
+        }
     }
 
     @Override
     public void saveAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items) {
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.TagValueOutput output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, provider);
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.world.level.storage.TagValueOutput output =
+                net.minecraft.world.level.storage.TagValueOutput.createWithContext(LOGGING_REPORTER, provider);
         net.minecraft.world.ContainerHelper.saveAllItems(output, items);
         tag.remove("Items");
         tag.merge(output.buildResult());
@@ -2005,22 +2058,35 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public net.minecraft.world.item.ItemStack loadSingleItemStack(net.minecraft.nbt.CompoundTag tag) {
         if (tag == null || tag.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.ValueInput input = net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, provider, tag);
-        return input.read("root", net.minecraft.world.item.ItemStack.CODEC).orElseGet(() -> {
-            net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> list = net.minecraft.core.NonNullList.withSize(1, net.minecraft.world.item.ItemStack.EMPTY);
-            net.minecraft.world.ContainerHelper.loadAllItems(input, list);
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.world.level.storage.ValueInput input =
+                net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, tag);
+        var root = input.child("root");
+        if (root.isPresent()) {
+            return ValueInputData.readSavedItem(root.get());
+        }
+        if (tag.contains("Items")) {
+            net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> list =
+                    net.minecraft.core.NonNullList.withSize(1, net.minecraft.world.item.ItemStack.EMPTY);
+            loadAllItems(tag, list);
             return list.get(0);
-        });
+        }
+        return ValueInputData.readSavedItem(input);
     }
 
     @Override
     public net.minecraft.nbt.CompoundTag saveSingleItemStack(net.minecraft.world.item.ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new net.minecraft.nbt.CompoundTag();
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.TagValueOutput output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, provider);
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.world.level.storage.TagValueOutput output =
+                net.minecraft.world.level.storage.TagValueOutput.createWithContext(LOGGING_REPORTER, provider);
         output.store("root", net.minecraft.world.item.ItemStack.CODEC, stack);
         return output.buildResult();
+    }
+
+    @Override
+    public void clearSpriteCache() {
+        com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearSpriteCache();
     }
 
     @Override
@@ -2717,8 +2783,18 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     private void registerPot(Block flower, String pottedId) {
         Block potted = getBlock(new CommonId("buildscape", pottedId));
-        if (flower != null && potted != null) {
+        if (flower != null && flower != Blocks.AIR && potted != null && potted != Blocks.AIR) {
             try {
+                Identifier flowerKey = BuiltInRegistries.BLOCK.getKey(flower);
+                try {
+                    java.lang.reflect.Method addPlant = net.minecraft.world.level.block.FlowerPotBlock.class
+                            .getMethod("addPlant", Identifier.class, java.util.function.Supplier.class);
+                    java.util.function.Supplier<? extends Block> potSupplier = () -> potted;
+                    addPlant.invoke(Blocks.FLOWER_POT, flowerKey, potSupplier);
+                    return;
+                } catch (NoSuchMethodException ignored) {
+                    // Fabric / NeoForge / vanilla path uses the static content map.
+                }
                 for (java.lang.reflect.Field f : net.minecraft.world.level.block.FlowerPotBlock.class.getDeclaredFields()) {
                     if (java.util.Map.class.isAssignableFrom(f.getType()) && java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
                         f.setAccessible(true);
@@ -2731,7 +2807,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                     }
                 }
             } catch (Throwable exception) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed in 26.x registerPot", exception);}
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed in 26.x registerPot", exception);
+            }
         }
     }
 

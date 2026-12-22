@@ -12,8 +12,11 @@ public final class ExperienceFluidFog {
 
     public static boolean isExperienceFluid(Camera camera, ClientLevel level) {
         if (camera == null || level == null) return false;
-        var fluid = level.getFluidState(camera.blockPosition()).getType();
-        return fluid == ExperienceFluids.still() || fluid == ExperienceFluids.flowing();
+        var pos = camera.blockPosition();
+        var fluidState = level.getFluidState(pos);
+        var fluid = fluidState.getType();
+        if (fluid != ExperienceFluids.still() && fluid != ExperienceFluids.flowing()) return false;
+        return camera.position().y < pos.getY() + fluidState.getHeight(level, pos);
     }
 
     public static void color(Vector4f color) { color.set(0.3F, 0.9F, 0.1F, 1.0F); }

@@ -97,7 +97,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             if (!hasArmorStand) HollowLogDisplayClient.removeArmorStand(entity.getBlockPos());
             if (!hasDisplayItem || !Services.PLATFORM.isSpawnEgg(displayItem)) HollowLogDisplayClient.removeDisplayEntity(entity.getBlockPos());
             if (hasArmorStand) {
-                extractDisplayEntity(state, partialTick, "armor_stand",
+                extractDisplayEntity(state, partialTick, "armor_stand@" + entity.getBlockPos().asLong() + ":" + java.lang.System.identityHashCode(standData),
                         () -> HollowLogDisplayClient.getOrCreateArmorStand(entity.getLevel(), entity.getBlockPos(), standData),
                         (stand, ePose) -> {
                             HollowLogDisplayClient.applyTransform(cfg, ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
@@ -105,7 +105,7 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
                         });
             } else if (hasDisplayItem && Services.PLATFORM.isSpawnEgg(displayItem)) {
                 extractDisplayEntity(state, partialTick,
-                        String.valueOf(Services.PLATFORM.getItemId(displayItem.getItem())),
+                        entity.getBlockPos().asLong() + ":" + Services.PLATFORM.getItemId(displayItem.getItem()) + ":" + displayItem.getComponents().hashCode(),
                         () -> HollowLogDisplayClient.getOrCreateDisplayEntity(entity.getLevel(), entity.getBlockPos(), displayItem),
                         (mob, ePose) -> HollowLogDisplayClient.applyTransformWithScale(cfg, ePose, state.axis,
                                 HollowLogDisplayHandler.resolveEntityScale(mob, cfg.getScale()),

@@ -55,7 +55,7 @@ public final class BiomeTintRendering {
         int radius = minecraft.options.biomeBlendRadius().get();
         for (int x = ((chunkX << 4) - radius) >> 4; x <= ((chunkX << 4) + 15 + radius) >> 4; x++) {
             for (int z = ((chunkZ << 4) - radius) >> 4; z <= ((chunkZ << 4) + 15 + radius) >> 4; z++) {
-                for (int y = level.getMinSectionY(); y < level.getMaxSectionY(); y++) {
+                for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
                     level.setSectionDirtyWithNeighbors(x, y, z);
                 }
             }

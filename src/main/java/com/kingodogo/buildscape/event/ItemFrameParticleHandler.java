@@ -313,7 +313,8 @@ public final class ItemFrameParticleHandler {
         double centerZ = itemFrame.getZ() + normal.z * 0.0625;
 
         int baseCount = cfg.particle_density;
-        int count = Math.max(1, cfg.use_pattern ? (int) Math.round(baseCount * cfg.pattern_intensity) : baseCount);
+        int count = com.kingodogo.buildscape.block.PillarBlockEntity.particleCount(
+                baseCount, cfg.use_pattern, cfg.pattern_intensity);
         double speed = cfg.use_pattern ? cfg.pattern_speed * cfg.pattern_intensity : cfg.particle_speed;
         double spread = cfg.use_pattern ? cfg.pattern_spread : cfg.particle_spread;
 
@@ -446,7 +447,8 @@ public final class ItemFrameParticleHandler {
         double centerZ = coloredFrame.getZ() + normal.z * 0.0625;
 
         int baseCount = cfg.particle_density;
-        int count = Math.max(1, cfg.use_pattern ? (int) Math.round(baseCount * cfg.pattern_intensity) : baseCount);
+        int count = com.kingodogo.buildscape.block.PillarBlockEntity.particleCount(
+                baseCount, cfg.use_pattern, cfg.pattern_intensity);
         double speed = cfg.use_pattern ? cfg.pattern_speed * cfg.pattern_intensity : cfg.particle_speed;
         double spread = cfg.use_pattern ? cfg.pattern_spread : cfg.particle_spread;
 

@@ -122,7 +122,7 @@ public class PillarBlockEntity extends DataBlockEntity {
         ClientParticleHelper.spawnParticles(level, pos, be, cfg, settings, time, count, rand, centerX, centerY, centerZ);
     }
 
-    static int particleCount(int density, boolean usePattern, double intensity) {
+    public static int particleCount(int density, boolean usePattern, double intensity) {
         if (density <= 0) return 0;
         return (int) Math.min(64L, Math.max(0L, usePattern ? Math.round(density * intensity) : density));
     }

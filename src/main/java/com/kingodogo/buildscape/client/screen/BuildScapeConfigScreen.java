@@ -970,8 +970,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return ComponentHelper.literal("Buildscape Configuration. " + tab + state);
     }
 
-    @Override
-    public void onClose() {
+    public void removed() {
         flushConfigUpload();
         if (currentInstance == this) {
             currentInstance = null;
@@ -979,5 +978,10 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         if (activeTab != null) {
             activeTab.onClose();
         }
+    }
+
+    @Override
+    public void onClose() {
+        removed();
     }
 }

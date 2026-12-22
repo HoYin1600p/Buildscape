@@ -148,15 +148,26 @@ public class SyncPillarIdsPacket implements CommonPacket {
     }
 
     private static int encodedEntrySize(PillarIdManager.PillarData data) {
-        var buffer = io.netty.buffer.Unpooled.buffer();
-        try {
-            writePillarData(new FriendlyByteBuf(buffer), data);
-            return buffer.readableBytes();
-        } catch (RuntimeException exception) {
-            return -1;
-        } finally {
-            buffer.release();
+        if (data == null) return 0;
+        int bytes = 128; // fixed primitives, booleans, ints, longs, timestamps, and collection counts
+        bytes += utf8Size(data.id);
+        bytes += utf8Size(data.pillarType);
+        bytes += utf8Size(data.dimension);
+        bytes += utf8Size(data.facing);
+        bytes += utf8Size(data.displayedItem);
+        bytes += utf8Size(data.pattern);
+        if (data.dyeColors != null) {
+            for (String color : data.dyeColors) {
+                bytes += utf8Size(color);
+            }
         }
+        return bytes;
+    }
+
+    private static int utf8Size(String value) {
+        if (value == null) return 4;
+        // VarInt length prefix (up to 4 bytes) + worst-case 3 UTF-8 bytes per UTF-16 char.
+        return 4 + value.length() * 3;
     }
 
     @Override

@@ -231,9 +231,12 @@ public final class ColorGradientSolver {
 
         Item[] defaults = new Item[9];
         Set<Item> used = new HashSet<>(anchorItems);
+        @SuppressWarnings("unchecked")
+        List<BlockColor>[] sortedBySlot = new List[9];
         for (int slot = 0; slot < 9; slot++) {
             if (targets[slot] == null) continue;
             List<BlockColor> sorted = sortedForTarget(candidates, targets[slot]);
+            sortedBySlot[slot] = sorted;
             BlockColor chosen = firstUnused(sorted, used);
             if (chosen == null && !sorted.isEmpty()) chosen = sorted.get(0);
             if (chosen != null) {
@@ -243,8 +246,8 @@ public final class ColorGradientSolver {
         }
 
         for (int slot = 0; slot < 9; slot++) {
-            if (targets[slot] == null) continue;
-            List<BlockColor> sorted = sortedForTarget(candidates, targets[slot]);
+            List<BlockColor> sorted = sortedBySlot[slot];
+            if (sorted == null) continue;
             List<BlockColor> available = excludingOtherDefaults(sorted, defaults, slot, anchorItems);
             if (available.isEmpty()) {
                 available = new ArrayList<>();

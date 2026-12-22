@@ -61,6 +61,17 @@ public class WorldGenTypeHelper {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T, P> T createBlockStateProviderType(Class<T> typeClass, Codec<P> codec) {
+        try {
+            Constructor<?> ctor = typeClass.getDeclaredConstructor(Codec.class);
+            ctor.setAccessible(true);
+            return (T) ctor.newInstance(codec);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to instantiate BlockStateProviderType", e);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T, P> T createBlockStateProviderType(Codec<P> codec) {
         try {
             Class<?> cls = Class.forName("net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType");

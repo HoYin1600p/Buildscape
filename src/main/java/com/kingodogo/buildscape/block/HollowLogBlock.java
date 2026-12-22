@@ -476,6 +476,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                         level.setBlock(pos, state, 3);
                         if (hollowBe != null) {
                             hollowBe.setDecorationState(stateToStore);
+                            hollowBe.setDecorationItem(held);
                             hollowBe.setChanged();
                         }
                         if (!player.getAbilities().instabuild) {
@@ -519,7 +520,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     level.setBlock(pos, state, 3);
                     if (hollowBe != null) {
                         BlockState decState = hollowBe.getDecorationState();
-                        for (ItemStack drop : getDecorationDrops(decState)) {
+                        for (ItemStack drop : getDecorationDrops(decState, hollowBe.getDecorationItem())) {
                             popResource(level, pos, drop);
                         }
                         for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
@@ -539,7 +540,11 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         return InteractionResult.PASS;
     }
 
-    private static List<ItemStack> getDecorationDrops(BlockState decState) {
+    public static List<ItemStack> getDecorationDrops(BlockState decState) {
+        return getDecorationDrops(decState, ItemStack.EMPTY);
+    }
+
+    public static List<ItemStack> getDecorationDrops(BlockState decState, ItemStack decItem) {
         if (decState == null || decState.isAir()) return Collections.emptyList();
         if (decState.getBlock() instanceof SeaPickleBlock && decState.hasProperty(SeaPickleBlock.PICKLES)) {
             return List.of(new ItemStack(decState.getBlock(), decState.getValue(SeaPickleBlock.PICKLES)));
@@ -562,6 +567,11 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     return List.of(new ItemStack(potBlock.asItem()));
                 }
             }
+        }
+        if (decItem != null && !decItem.isEmpty()) {
+            ItemStack copy = decItem.copy();
+            copy.setCount(1);
+            return List.of(copy);
         }
         return List.of(new ItemStack(decState.getBlock()));
     }
@@ -690,7 +700,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 popResource(level, pos, new ItemStack(hollowBe.getGlassCoverPos().getBlock()));
             }
             if (!hollowBe.getDecorationState().isAir()) {
-                for (ItemStack drop : getDecorationDrops(hollowBe.getDecorationState())) {
+                for (ItemStack drop : getDecorationDrops(hollowBe.getDecorationState(), hollowBe.getDecorationItem())) {
                     popResource(level, pos, drop);
                 }
             }

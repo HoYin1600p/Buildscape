@@ -118,7 +118,9 @@ public final class ConfigScreenDrawing {
     public static void enableGuiScissor(Object graphics, int guiX, int guiY, int guiW, int guiH) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
-        double scale = mc.getWindow().getGuiScale();
+        float uiScale = BuildScapeConfigScreen.currentInstance != null
+                ? BuildScapeConfigScreen.currentInstance.getGuiUiScale() : 1.0F;
+        double scale = mc.getWindow().getGuiScale() * uiScale;
         int winH = mc.getWindow().getHeight();
         int sx = (int) Math.round(guiX * scale);
         int sy = (int) Math.round(winH - (guiY + guiH) * scale);

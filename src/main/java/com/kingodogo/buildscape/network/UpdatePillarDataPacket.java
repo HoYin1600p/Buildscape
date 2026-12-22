@@ -206,10 +206,11 @@ public class UpdatePillarDataPacket implements CommonPacket {
 
         if (changed) {
             data.modifiedTime = System.currentTimeMillis();
+            manager.markPillarEditPending(data);
             manager.markFrameEdit(data);
-            manager.saveImmediate();
             updateBlockEntity(com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(serverPlayer), data);
-            SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
+            manager.requestSave();
+            SyncPillarIdsPacket.sendToAll(java.util.Collections.singletonList(data));
         }
     }
 

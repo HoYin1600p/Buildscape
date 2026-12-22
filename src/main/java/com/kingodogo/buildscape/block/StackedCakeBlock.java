@@ -365,11 +365,11 @@ public class StackedCakeBlock extends Block
             int tier = candleState.getValue(StackedCandleCakeBlock.TIER);
             if (tier == 2) {
                 BlockPos basePos = candlePos.below();
+                level.setBlock(candlePos, Blocks.AIR.defaultBlockState(), FLAG_SUPPRESS_DROPS_CLEANUP);
                 level.setBlock(
                         basePos,
                         stackedCake.defaultBlockState().setValue(PART, Part.DOUBLE).setValue(BITES, 1),
                         FLAG_UPDATE_ALL);
-                level.setBlock(candlePos, Blocks.AIR.defaultBlockState(), FLAG_UPDATE_ALL);
             } else {
                 level.setBlock(
                         candlePos,

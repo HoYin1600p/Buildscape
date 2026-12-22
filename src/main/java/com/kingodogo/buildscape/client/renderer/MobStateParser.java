@@ -218,7 +218,7 @@ public class MobStateParser {
 
         loadStates();
 
-        String lowerName = customName.toLowerCase();
+        String lowerName = customName.toLowerCase(java.util.Locale.ROOT);
         lowerName = lowerName.replace("no pumpkin", "nopumpkin");
         lowerName = lowerName.replace("no horns", "nohorns");
         lowerName = lowerName.replace("no ai", "noai");

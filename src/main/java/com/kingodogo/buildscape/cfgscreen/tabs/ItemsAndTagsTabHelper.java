@@ -314,7 +314,7 @@ public final class ItemsAndTagsTabHelper {
                 s.itemsListDirty = true;
                 s.startItemContentTransition();
             }
-            s.scrollOffset = 0;
+            s.resetSearchViewport();
             return true;
         }
 
@@ -326,7 +326,7 @@ public final class ItemsAndTagsTabHelper {
                 s.loadRegisteredTags();
                 s.startItemContentTransition();
             }
-            s.scrollOffset = 0;
+            s.resetSearchViewport();
             return true;
         }
 
@@ -350,7 +350,7 @@ public final class ItemsAndTagsTabHelper {
                     s.tagsListDirty = true;
                 }
                 s.startItemContentTransition();
-                s.scrollOffset = 0;
+                s.resetSearchViewport();
                 return true;
             }
         }
@@ -394,7 +394,7 @@ public final class ItemsAndTagsTabHelper {
                 s.focusedSearchField = 0;
                 s.searchTextSelected = false;
                 s.startItemContentTransition();
-                s.scrollOffset = 0;
+                s.resetSearchViewport();
                 return true;
             }
         }
@@ -406,7 +406,7 @@ public final class ItemsAndTagsTabHelper {
         int viewportH = (contentY + contentH - 6) - viewportY;
 
         if (mouseY >= viewportY && mouseY <= viewportY + viewportH) {
-            int scrollbarW = 4;
+            int scrollbarW = 6;
             int scrollbarTrackX = contentX + contentW - scrollbarW - 5;
             int availGridW = (scrollbarTrackX - 6) - (contentX + 6);
 

@@ -23,6 +23,7 @@ public class HollowPipeTransportManager {
     public static boolean DEBUG_TRANSPORT = false;
     private static final Map<Level, Set<BlockPos>> PENDING_DIRTY = new ConcurrentHashMap<>();
     private static final Map<Level, Map<BlockPos, NetworkJob>> IN_FLIGHT = new ConcurrentHashMap<>();
+    private static final Map<Level, Long> LAST_TICKED_GAME_TIME = new ConcurrentHashMap<>();
     private static final Queue<CompletedJob> COMPLETED = new ConcurrentLinkedQueue<>();
     private static final AtomicInteger ASYNC_NETWORKS = new AtomicInteger();
 
@@ -42,6 +43,11 @@ public class HollowPipeTransportManager {
 
     public static void tickLevel(Level level) {
         if (level == null || level.isClientSide()) return;
+        long gameTime = level.getGameTime();
+        Long previous = LAST_TICKED_GAME_TIME.put(level, gameTime);
+        if (previous != null && previous == gameTime) {
+            return;
+        }
         long deadlineNanos = System.nanoTime() + RECALCULATION_BUDGET_NANOS;
         int remainingNetworks = MAX_NETWORKS_PER_TICK;
         remainingNetworks -= processCompletedRecalculations(deadlineNanos, remainingNetworks);

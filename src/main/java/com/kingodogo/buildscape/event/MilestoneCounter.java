@@ -9,7 +9,12 @@ public final class MilestoneCounter {
     }
 
     public static int baseline(int current, Integer previous) {
-        return previous == null || current < previous ? Math.max(0, current - 1) : previous;
+        return baseline(current, previous, 1);
+    }
+
+    public static int baseline(int current, Integer previous, int amount) {
+        int step = Math.max(1, amount);
+        return previous == null || current < previous ? Math.max(0, current - step) : previous;
     }
 
     public static boolean reached(int current, int baseline, int target) {

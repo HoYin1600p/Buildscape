@@ -915,7 +915,12 @@ public final class PlayerUnlockManager {
                         if (existing.isJsonObject()) {
                             root = existing.getAsJsonObject();
                         }
-                    } catch (Exception ignored) {
+                    } catch (Exception parseEx) {
+                        try {
+                            Path backup = file.resolveSibling(file.getFileName() + ".corrupted." + System.currentTimeMillis());
+                            Files.copy(file, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        } catch (Exception ignored) {
+                        }
                     }
                 }
 
@@ -933,7 +938,7 @@ public final class PlayerUnlockManager {
                 entry.addProperty("sig", computeSignature(getCacheKey(), sigPrefix + key, unlocks, devUnlocks, state.isDev(), state.getUpdatedAt()));
                 root.add(key, entry);
 
-                Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
+                com.kingodogo.buildscape.core.io.AtomicFiles.write(file, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
                 if (sigPrefix.isEmpty()) OFFLINE_LOOKUPS.remove(uuid);
             } catch (Exception e) {
                 BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache: {}", e.getMessage());

@@ -117,6 +117,15 @@ public class IcicleCauldronBlockEntity extends DataBlockEntity implements Worldl
     @Override
     public void setItem(int slot, ItemStack stack) {
         if (slot == 0) {
+            if (stack != null && !stack.isEmpty() && level != null && !level.isClientSide()
+                    && level.getBlockEntity(worldPosition) != this) {
+                // Restore the icicle cauldron if a hopper rolled back an extraction after we swapped to vanilla cauldron.
+                level.setBlock(worldPosition, getBlockState(), 3);
+                if (level.getBlockEntity(worldPosition) instanceof IcicleCauldronBlockEntity restored) {
+                    restored.setStoredIcicle(stack);
+                    return;
+                }
+            }
             setStoredIcicle(stack);
         }
     }

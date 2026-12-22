@@ -66,6 +66,19 @@ public final class HollowLogDisplayClient {
         return cached;
     }
 
+    public static void clear() {
+        for (ArmorStand stand : ARMOR_STAND_CACHE.values()) {
+            if (stand != null) stand.discard();
+        }
+        for (Entity entity : DISPLAY_ENTITY_CACHE.values()) {
+            if (entity != null) entity.discard();
+        }
+        ARMOR_STAND_CACHE.clear();
+        ARMOR_STAND_HASHES.clear();
+        DISPLAY_ENTITY_CACHE.clear();
+        DISPLAY_ITEM_CACHE.clear();
+    }
+
     public static void zeroEntityRotations(Entity entity) {
         entity.setYRot(0.0F);
         entity.yRotO = 0.0F;

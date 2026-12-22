@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.particle;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 public final class FireflyTracker {
@@ -11,8 +12,14 @@ public final class FireflyTracker {
 
     public static boolean canSpawn(Object level, double x, double y, double z) {
         int count = 0;
-        for (Entry entry : ACTIVE.values()) {
-            if (entry.level == level) {
+        for (var iterator = ACTIVE.entrySet().iterator(); iterator.hasNext(); ) {
+            Entry entry = iterator.next().getValue();
+            Object entryLevel = entry.level.get();
+            if (entryLevel == null) {
+                iterator.remove();
+                continue;
+            }
+            if (entryLevel == level) {
                 double dx = entry.x - x, dy = entry.y - y, dz = entry.z - z;
                 if (dx * dx + dy * dy + dz * dz <= RANGE_SQUARED && ++count >= MAX_IN_RANGE) return false;
             }
@@ -31,11 +38,13 @@ public final class FireflyTracker {
 
     public static void remove(Object token) { ACTIVE.remove(token); }
 
+    public static void clear() { ACTIVE.clear(); }
+
     private static final class Entry {
-        private final Object level;
+        private final WeakReference<Object> level;
         private volatile double x, y, z;
         private Entry(Object level, double x, double y, double z) {
-            this.level = level; this.x = x; this.y = y; this.z = z;
+            this.level = new WeakReference<>(level); this.x = x; this.y = y; this.z = z;
         }
     }
 }

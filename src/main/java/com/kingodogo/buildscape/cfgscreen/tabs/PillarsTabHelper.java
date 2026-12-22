@@ -475,7 +475,7 @@ public final class PillarsTabHelper {
         curY += bar1H + 2;
 
         int headH = 16;
-        int scrollbarW = 4;
+        int scrollbarW = 6;
         int scrollbarTrackX = x + w - scrollbarW - 5;
         int availW = (scrollbarTrackX - 6) - (x + 6);
         int colX = x + 6;

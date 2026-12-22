@@ -69,6 +69,21 @@ public class HollowLogRenderConfig {
     public boolean isAxisAligned() { return axisAligned; }
     public void setAxisAligned(boolean axisAligned) { this.axisAligned = axisAligned; }
 
+    public void copyFrom(HollowLogRenderConfig other) {
+        if (other == null) return;
+        this.scale = other.scale;
+        this.offsetX = other.offsetX;
+        this.offsetY = other.offsetY;
+        this.offsetZ = other.offsetZ;
+        this.rotX = other.rotX;
+        this.rotY = other.rotY;
+        this.rotZ = other.rotZ;
+        this.alignment = other.alignment;
+        this.axisAligned = other.axisAligned;
+        this.fullBright = other.fullBright;
+        this.clampToInterior = other.clampToInterior;
+    }
+
     public boolean isFullBright() { return fullBright; }
     public void setFullBright(boolean fullBright) { this.fullBright = fullBright; }
     public boolean toggleFullBright() {

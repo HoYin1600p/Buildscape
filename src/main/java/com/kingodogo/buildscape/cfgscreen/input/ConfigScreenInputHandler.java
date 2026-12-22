@@ -518,17 +518,6 @@ public final class ConfigScreenInputHandler {
             s.searchTextSelected = false;
             return true;
         }
-        if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
-            int direction = keyCode == 263 ? -1 : 1;
-            s.selectedTabIndex = moveSelection(s.selectedTabIndex, direction, s.navItems.size());
-            s.scrollOffset = 0;
-            s.targetScrollOffset = 0;
-            s.focusedSearchField = 0;
-            s.searchTextSelected = false;
-            s.presetNameFocused = false;
-            s.presetNameSelected = false;
-            return true;
-        }
         if (s.showColorModal) {
             if (keyCode == 256) {
                 s.showColorModal = false;
@@ -539,6 +528,12 @@ public final class ConfigScreenInputHandler {
             return true;
         }
         if (s.activeTab != null && s.activeTab.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+        if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
+            int direction = keyCode == 263 ? -1 : 1;
+            int nextTab = moveSelection(s.selectedTabIndex, direction, s.navItems.size());
+            s.selectTab(nextTab);
             return true;
         }
         if (keyCode == 256) {

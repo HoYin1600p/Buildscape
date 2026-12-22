@@ -215,9 +215,9 @@ public class WrenchClientHandler {
             PillarOverlayHandler.renderPanelBackground(poseStackOrGraphics, x, y, overlayW, overlayH);
 
             if (hasStand) {
-                Services.PLATFORM.renderGuiItem(poseStackOrGraphics,
+                Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics,
                         new ItemStack(net.minecraft.world.item.Items.ARMOR_STAND),
-                        x + 8, y + (overlayH - 16) / 2);
+                        x + 8, y + (overlayH - 16) / 2, uiScale);
             }
 
             int contentCenterX = x + 6 + iconPad + (overlayW - 12 - iconPad) / 2;

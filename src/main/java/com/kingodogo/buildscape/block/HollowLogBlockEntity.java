@@ -29,6 +29,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerializable {
     private BlockState decorationState = Blocks.AIR.defaultBlockState();
+    private ItemStack decorationItem = ItemStack.EMPTY;
     private final HollowLogArmorStandData armorStandData = new HollowLogArmorStandData();
     private ItemStack displayItem = ItemStack.EMPTY;
     private final HollowLogRenderConfig renderConfig = new HollowLogRenderConfig();
@@ -66,7 +67,12 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
     }
 
     public void setPipeFlowState(PipeFlowState pipeFlowState) {
-        this.pipeFlowState = pipeFlowState != null ? pipeFlowState : new PipeFlowState();
+        PipeFlowState next = pipeFlowState != null ? pipeFlowState : new PipeFlowState();
+        if (this.pendingTargetState == null && this.flowDelayTicks == 0
+                && java.util.Objects.equals(this.pipeFlowState, next)) {
+            return;
+        }
+        this.pipeFlowState = next;
         this.pendingTargetState = null;
         this.flowDelayTicks = 0;
         setChanged();
@@ -113,6 +119,19 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         syncToClient();
     }
 
+    public ItemStack getDecorationItem() {
+        return decorationItem;
+    }
+
+    public void setDecorationItem(ItemStack stack) {
+        this.decorationItem = (stack != null && !stack.isEmpty()) ? stack.copy() : ItemStack.EMPTY;
+        if (!this.decorationItem.isEmpty()) {
+            this.decorationItem.setCount(1);
+        }
+        setChanged();
+        syncToClient();
+    }
+
     public HollowLogArmorStandData getArmorStandData() {
         return armorStandData;
     }
@@ -140,6 +159,7 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
 
     public void clearAllDecorations() {
         decorationState = Blocks.AIR.defaultBlockState();
+        decorationItem = ItemStack.EMPTY;
         armorStandData.clear();
         displayItem = ItemStack.EMPTY;
         renderConfig.reset();
@@ -276,6 +296,9 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (!decorationState.isAir()) {
             data.putBlockState("DecorationState", decorationState);
         }
+        if (!decorationItem.isEmpty()) {
+            data.putItem("DecorationItem", decorationItem);
+        }
         if (armorStandData.isPresent()) {
             IBlockEntityWriteData standChild = data.createChild();
             armorStandData.writeData(standChild);
@@ -314,6 +337,7 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
     public void readData(IBlockEntityReadData data) {
         PipeFlowState previousFlow = pipeFlowState;
         decorationState = data.getBlockStateOrAir("DecorationState");
+        decorationItem = data.getItemOrEmpty("DecorationItem");
         data.getSubData("ArmorStandData").ifPresentOrElse(armorStandData::readData, armorStandData::clear);
         displayItem = data.getItemOrEmpty("DisplayItem");
         data.getSubData("RenderConfig").ifPresentOrElse(renderConfig::readData, renderConfig::reset);

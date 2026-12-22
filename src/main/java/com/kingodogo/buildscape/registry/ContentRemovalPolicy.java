@@ -508,10 +508,30 @@ public final class ContentRemovalPolicy {
             return false;
         }
         try {
-            return com.kingodogo.buildscape.platform.Services.PLATFORM != null
-                    && com.kingodogo.buildscape.platform.Services.PLATFORM.hasVanillaRegistryEntry(rawPath);
+            if (com.kingodogo.buildscape.platform.Services.PLATFORM != null
+                    && com.kingodogo.buildscape.platform.Services.PLATFORM.hasVanillaRegistryEntry(rawPath)) {
+                AUTO_REMOVED_ALIASES.putIfAbsent("buildscape:" + rawPath, "minecraft:" + rawPath);
+                return true;
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static final java.util.Map<String, String> AUTO_REMOVED_ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static String getAutoRemovedAlias(String id) {
+        if (id == null) return null;
+        String normalized = id.contains(":") ? id : "buildscape:" + id;
+        return AUTO_REMOVED_ALIASES.get(normalized);
+    }
+
+    public static java.util.Map<String, String> getAutoRemovedAliases() {
+        return java.util.Collections.unmodifiableMap(AUTO_REMOVED_ALIASES);
+    }
+
+    public static void clearAutoRemovedAliasesForTest() {
+        AUTO_REMOVED_ALIASES.clear();
     }
 }

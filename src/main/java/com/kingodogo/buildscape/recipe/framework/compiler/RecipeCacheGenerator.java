@@ -36,7 +36,7 @@ public class RecipeCacheGenerator {
     public static final int CACHE_VERSION = 5;
     public static final int SOURCE_SCHEMA_VERSION = 1;
     // Bump whenever compilation logic changes, even if the binary layout does not.
-    public static final int GENERATOR_VERSION = 4;
+    public static final int GENERATOR_VERSION = 5;
 
     public static final String[] CATEGORIES = {
             "crafting", "stonecutting", "smelting", "blasting",
@@ -91,6 +91,11 @@ public class RecipeCacheGenerator {
     }
 
     public static byte[] generateCache(Path sourceDirectory) throws IOException {
+        return generateCache(sourceDirectory, "forge");
+    }
+
+    public static byte[] generateCache(Path sourceDirectory, String tagNamespace) throws IOException {
+        String effectiveTagNamespace = (tagNamespace == null || tagNamespace.isBlank()) ? "forge" : tagNamespace.trim();
         Map<String, byte[]> rawCategoryData = readAndValidateCategories(sourceDirectory);
 
         String contentHash = computeSourceHash(CATEGORIES, rawCategoryData);
@@ -118,7 +123,7 @@ public class RecipeCacheGenerator {
 
             try (Reader reader = new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
                 RecipeIR.CategoryPack categoryPack = StreamingRecipeParser.parseCategory(category, reader);
-                AliasResolver aliasResolver = new AliasResolver("forge");
+                AliasResolver aliasResolver = new AliasResolver(effectiveTagNamespace);
                 aliasResolver.registerAliases(categoryPack.aliases());
 
                 TemplateEngine templateEngine = new TemplateEngine();

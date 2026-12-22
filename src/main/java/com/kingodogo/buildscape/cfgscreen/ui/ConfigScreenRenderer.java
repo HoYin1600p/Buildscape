@@ -280,7 +280,7 @@ public final class ConfigScreenRenderer {
             }
         }
         if ("world".equals(tabId)) {
-            int rows = 14;
+            int rows = 15;
             return 28 + rows * (rowH + gap) + 6;
         }
         if ("rewards".equals(tabId)) {

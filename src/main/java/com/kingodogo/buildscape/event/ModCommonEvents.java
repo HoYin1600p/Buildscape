@@ -105,8 +105,18 @@ public final class ModCommonEvents {
         return SafeEventHooks.call("onRightClickBlock", () -> onRightClickBlockUnchecked(player, level, hand, pos, face), InteractionResult.PASS);
     }
 
+    private static final com.kingodogo.buildscape.util.CommonId GEYSER_IMMUNE_TAG =
+            new com.kingodogo.buildscape.util.CommonId("minecraft", "not_affected_by_geysers");
+    private static final com.kingodogo.buildscape.util.CommonId POTENT_SULFUR_BS_ID =
+            new com.kingodogo.buildscape.util.CommonId("buildscape", "potent_sulfur");
+    private static final com.kingodogo.buildscape.util.CommonId POTENT_SULFUR_MC_ID =
+            new com.kingodogo.buildscape.util.CommonId("minecraft", "potent_sulfur");
+    private static volatile Block cachedPotentSulfurBs;
+    private static volatile Block cachedPotentSulfurMc;
+    private static volatile boolean potentSulfurLookupDone;
+
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
-        if (player == null || level == null || pos == null) return InteractionResult.PASS;
+        if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
         // A held locked reward must not block using chests, doors, buttons etc.; onBlockPlaced removes
         // the block if a locked reward actually gets placed. DEV-only items are still taken away here.
         if (!level.isClientSide()) {
@@ -120,6 +130,9 @@ public final class ModCommonEvents {
                 }
                 return InteractionResult.FAIL;
             }
+        }
+        if (!player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
         }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
@@ -202,7 +215,10 @@ public final class ModCommonEvents {
     }
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
-        if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
+        if (player == null || level == null || pos == null || player.isSpectator()
+                || !player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
+        }
         if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
             return InteractionResult.SUCCESS;
         }
@@ -260,15 +276,25 @@ public final class ModCommonEvents {
             entity.setDeltaMovement(boostExperienceSwimming(entity.getDeltaMovement()));
         }
 
-        if (entity.isPassenger() || Services.PLATFORM.isEntityTypeInTag(entity,
-                new com.kingodogo.buildscape.util.CommonId("minecraft", "not_affected_by_geysers"))
+        if (entity.isPassenger() || Services.PLATFORM.isEntityTypeInTag(entity, GEYSER_IMMUNE_TAG)
                 || entity instanceof Player player && player.getAbilities().flying) return;
+        if (!potentSulfurLookupDone) {
+            cachedPotentSulfurBs = Services.PLATFORM.getBlock(POTENT_SULFUR_BS_ID);
+            cachedPotentSulfurMc = Services.PLATFORM.getBlock(POTENT_SULFUR_MC_ID);
+            potentSulfurLookupDone = true;
+        }
+        Block sulfurBs = cachedPotentSulfurBs;
+        Block sulfurMc = cachedPotentSulfurMc;
+        if ((sulfurBs == null || sulfurBs == net.minecraft.world.level.block.Blocks.AIR)
+                && (sulfurMc == null || sulfurMc == net.minecraft.world.level.block.Blocks.AIR)) {
+            return;
+        }
         BlockPos.MutableBlockPos testPos = entity.blockPosition().mutable();
         for (int i = 0; i < 24; i++) {
             BlockState state = level.getBlockState(testPos);
-            com.kingodogo.buildscape.util.CommonId blockId = Services.PLATFORM.getBlockId(state.getBlock());
-            if (blockId != null && blockId.getPath().equals("potent_sulfur")
-                    && (blockId.getNamespace().equals("buildscape") || blockId.getNamespace().equals("minecraft"))) {
+            Block block = state.getBlock();
+            if ((block == sulfurBs && sulfurBs != null && sulfurBs != net.minecraft.world.level.block.Blocks.AIR)
+                    || (block == sulfurMc && sulfurMc != null && sulfurMc != net.minecraft.world.level.block.Blocks.AIR)) {
                 net.minecraft.world.level.block.state.properties.Property<?> geyserState =
                         state.getBlock().getStateDefinition().getProperty("state");
                 boolean erupting = geyserState != null && state.hasProperty(geyserState)
@@ -428,6 +454,11 @@ public final class ModCommonEvents {
 
     private static void stripUnauthorizedDevItems(ServerPlayer player) {
         if (player == null) return;
+        // Hold DEV-only items without deleting them until the API has returned a verified answer.
+        var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
+        if (serverState == null || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY) {
+            return;
+        }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
         ItemStack strippedDev = ItemStack.EMPTY;
         net.minecraft.world.entity.player.Inventory inv = player.getInventory();

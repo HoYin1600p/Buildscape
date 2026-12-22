@@ -658,7 +658,7 @@ public class PillarParticleConfig {
                     this.particle_density = jsonMap.containsKey("particle_density")
                             ? Math.max(0, loaded.particle_density) : this.particle_density;
                     this.use_pattern = loaded.use_pattern;
-                    this.pattern = loaded.pattern != null ? loaded.pattern : "ring";
+                    this.pattern = (loaded.pattern != null && !loaded.pattern.isBlank()) ? loaded.pattern.trim() : "ring";
                     this.pattern_speed = loaded.pattern_speed > 0 ? loaded.pattern_speed : this.pattern_speed;
                     this.pattern_spread = loaded.pattern_spread > 0 ? loaded.pattern_spread : this.pattern_spread;
                     this.pattern_intensity = loaded.pattern_intensity > 0 ? loaded.pattern_intensity : this.pattern_intensity;

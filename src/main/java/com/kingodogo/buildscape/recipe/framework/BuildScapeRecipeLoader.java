@@ -196,9 +196,10 @@ public class BuildScapeRecipeLoader {
             BuildscapeCommon.LOGGER.warn("BDRE Loader: Exception reading bundled binary cache resource", e);
         }
 
-        if (BinaryRecipeCache.isCacheValid(localCacheHash)) {
+        String localCacheKey = localCacheHash + "|" + Services.PLATFORM.getPlatformName();
+        if (BinaryRecipeCache.isCacheValid(localCacheKey)) {
             BuildscapeCommon.LOGGER.debug("BDRE Loader: Cache HIT! Fast-loading recipes from local binary cache...");
-            List<RecipeIR.CompiledRecipe> cached = BinaryRecipeCache.loadCache(localCacheHash);
+            List<RecipeIR.CompiledRecipe> cached = BinaryRecipeCache.loadCache(localCacheKey);
             if (!cached.isEmpty()) {
                 List<RecipeIR.CompiledRecipe> recipes = appendRuntimeRecipes(rawCategoryData, runtimeCategories, cached, false);
                 BuildscapeCommon.LOGGER.info("BDRE Loader: Loaded {} recipes from binary cache in {} ms.", recipes.size(), System.currentTimeMillis() - startTime);
@@ -236,7 +237,7 @@ public class BuildScapeRecipeLoader {
         List<RecipeIR.CompiledRecipe> recipes = mergeRuntimeRecipes(List.of(), orderedRecipes, true);
         List<RecipeIR.CompiledRecipe> cacheableSourceRecipes = recipes.stream().filter(cacheableCandidates::contains).toList();
         if (!cacheableSourceRecipes.isEmpty()) {
-            BinaryRecipeCache.saveCache(localCacheHash, cacheableSourceRecipes);
+            BinaryRecipeCache.saveCache(localCacheKey, cacheableSourceRecipes);
         }
 
         long elapsed = System.currentTimeMillis() - startTime;

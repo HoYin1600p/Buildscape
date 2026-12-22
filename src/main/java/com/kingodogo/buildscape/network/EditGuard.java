@@ -13,6 +13,10 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.UUID;
 
 public final class EditGuard {
+    private static final long MIN_EDIT_INTERVAL_MS = 100L;
+    private static final java.util.Map<java.util.UUID, Long> LAST_EDIT_TIME_MS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private EditGuard() {}
 
     /**
@@ -20,6 +24,13 @@ public final class EditGuard {
      * of 30 edits and then 6 per second (a bulk reset or removal arrives as a handful of batch packets).
      */
     private static final RateLimiter<UUID> EDIT_RATE = new RateLimiter<>(30, 170L);
+
+    public static boolean withinEditRate(ServerPlayer player) {
+        if (player == null) return false;
+        long now = System.currentTimeMillis();
+        Long previous = LAST_EDIT_TIME_MS.put(player.getUUID(), now);
+        return previous == null || now - previous >= MIN_EDIT_INTERVAL_MS;
+    }
 
     public static boolean requirePillarEdit(ServerPlayer player) {
         return require(player, ConfigSetting.PILLAR_EDIT) && withinEditRate(player);

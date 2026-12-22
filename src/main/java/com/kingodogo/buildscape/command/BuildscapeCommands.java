@@ -54,15 +54,17 @@ public class BuildscapeCommands {
                         .then(Commands.literal("UNLOCK")
                                 .requires(source -> Services.PLATFORM.hasCommandPermission(source, 2))
                                 .executes(context -> {
-                                    Services.PLATFORM.sendCommandSuccess(context.getSource(), "All cosmetics unlocked for development!", true);
-                                    return 1;
+                                    Services.PLATFORM.sendCommandFailure(context.getSource(),
+                                            "Cosmetic unlocks are managed via Insider Rewards and cannot be forced with this command.");
+                                    return 0;
                                 })))
                 .then(Commands.literal("cosmetics")
                         .then(Commands.literal("UNLOCK")
                                 .requires(source -> Services.PLATFORM.hasCommandPermission(source, 2))
                                 .executes(context -> {
-                                    Services.PLATFORM.sendCommandSuccess(context.getSource(), "All cosmetics unlocked for development!", true);
-                                    return 1;
+                                    Services.PLATFORM.sendCommandFailure(context.getSource(),
+                                            "Cosmetic unlocks are managed via Insider Rewards and cannot be forced with this command.");
+                                    return 0;
                                 })))
                 .then(Commands.literal("code")
                         .then(Commands.argument("code", StringArgumentType.greedyString())

@@ -149,8 +149,14 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
             updateGradientResults();
         }
     }
+    private long lastColorSolveTick = Long.MIN_VALUE;
+    private long lastGradientSolveTick = Long.MIN_VALUE;
+
     public void updateColorPickerResults() {
         if (this.level == null || this.level.isClientSide()) return;
+        long now = this.level.getGameTime();
+        if (now == lastColorSolveTick) return;
+        lastColorSolveTick = now;
 
         ItemStack target = this.getItem(SLOT_COLOR_PICKER);
         if (target.isEmpty()) {
@@ -171,6 +177,9 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     }
     public void updateGradientResults() {
         if (this.level == null || this.level.isClientSide()) return;
+        long now = this.level.getGameTime();
+        if (now == lastGradientSolveTick) return;
+        lastGradientSolveTick = now;
 
         List<ItemStack> anchors = new ArrayList<>(9);
         for (int i = 0; i < 9; i++) {

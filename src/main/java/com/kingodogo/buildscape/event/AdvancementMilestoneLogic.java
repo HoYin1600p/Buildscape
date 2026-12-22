@@ -42,15 +42,19 @@ public final class AdvancementMilestoneLogic {
             case "BS_Stat_BoltsPlaced" -> "bolts_placed";
             default -> throw new IllegalArgumentException("Unknown milestone counter: " + counterKey);
         };
-        return checkRelativeMilestone(player, advId, targetCount, AdvancementEvents.incrementStat(player, stat, amount));
+        return checkRelativeMilestone(player, advId, targetCount, AdvancementEvents.incrementStat(player, stat, amount), amount);
     }
 
     private static boolean checkRelativeMilestone(ServerPlayer player, String advId, int targetCount, int currentCount) {
+        return checkRelativeMilestone(player, advId, targetCount, currentCount, 1);
+    }
+
+    private static boolean checkRelativeMilestone(ServerPlayer player, String advId, int targetCount, int currentCount, int amount) {
         if (AdvancementEvents.isDone(player, advId)) return false;
         CompoundTag tag = Services.PLATFORM.getEntityData(player);
         String key = "BS_Base_" + advId;
         Integer previous = tag.contains(key) ? Services.PLATFORM.getTagInt(tag, key, 0) : null;
-        int baseline = MilestoneCounter.baseline(currentCount, previous);
+        int baseline = MilestoneCounter.baseline(currentCount, previous, amount);
         tag.putInt(key, baseline);
         if (MilestoneCounter.reached(currentCount, baseline, targetCount) && AdvancementEvents.grant(player, advId)) {
             tag.remove(key);

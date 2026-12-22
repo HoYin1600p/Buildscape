@@ -131,7 +131,10 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
         if (item instanceof MobBucketItem) {
             return false;
         }
-        if (item instanceof BucketItem || stack.is(Items.MILK_BUCKET)) {
+        if (item instanceof BucketItem) {
+            return Services.PLATFORM.getBucketFluid(item) != net.minecraft.world.level.material.Fluids.EMPTY;
+        }
+        if (stack.is(Items.MILK_BUCKET)) {
             return true;
         }
         if (item instanceof SplashPotionItem || item instanceof LingeringPotionItem) {
@@ -384,7 +387,13 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
                 this.storedItem.setCount(storedItemData.get().getIntOr("RealCount", this.storedItem.getCount()));
             }
             this.storedLiquidItem = data.getItemOrEmpty("StoredLiquidItem");
-            this.liquidLevel = Math.max(0, Math.min(getLiquidCap(this.storedLiquidItem), data.getIntOr("LiquidLevel", 0)));
+            if (this.storedLiquidItem.getItem() instanceof BucketItem
+                    && Services.PLATFORM.getBucketFluid(this.storedLiquidItem.getItem()) == net.minecraft.world.level.material.Fluids.EMPTY) {
+                this.storedLiquidItem = ItemStack.EMPTY;
+                this.liquidLevel = 0;
+            } else {
+                this.liquidLevel = Math.max(0, Math.min(getLiquidCap(this.storedLiquidItem), data.getIntOr("LiquidLevel", 0)));
+            }
         }
         this.wobbleStartedAtTick = data.getLongOr("WobbleStartTick", 0L);
         scheduleGlowingUpdate();

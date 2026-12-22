@@ -110,9 +110,8 @@ public class PillarBlockEntityRenderer {
         try {
             boolean isSpawnEgg = info.isSpawnEgg;
 
-            boolean isAshenKing = cachedIsAshenKing.computeIfAbsent(
-                    pos, k -> blockEntity.getBlockState().getBlock()
-                            instanceof com.kingodogo.buildscape.block.AshenKingPillarBlock);
+            boolean isAshenKing = blockEntity.getBlockState().getBlock()
+                    instanceof com.kingodogo.buildscape.block.AshenKingPillarBlock;
             float hoverHeight = hoverHeight(isAshenKing, isSpawnEgg);
             poseStack.translate(0.5, hoverHeight, 0.5);
 

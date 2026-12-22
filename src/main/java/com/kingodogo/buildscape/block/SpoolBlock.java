@@ -26,15 +26,15 @@ public class SpoolBlock extends RotatedPillarBlock {
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         super.stepOn(level, pos, state, entity);
 
-        if (!entity.isSteppingCarefully() && level instanceof ServerLevel serverLevel) {
+        if (!entity.isSteppingCarefully() && level instanceof ServerLevel serverLevel
+                && entity.tickCount % 4 == 0
+                && entity.getDeltaMovement().horizontalDistanceSqr() > 1.0E-4D) {
             int color = getDyeColor();
             java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
-            for (int i = 0; i < 4; i++) {
-                double px = pos.getX() + 0.1D + random.nextDouble() * 0.8D;
-                double py = pos.getY() + 1.0D + random.nextDouble() * 0.1D;
-                double pz = pos.getZ() + 0.1D + random.nextDouble() * 0.8D;
-                Services.PLATFORM.spawnDustParticles(serverLevel, px, py, pz, color, 0.5F);
-            }
+            double px = pos.getX() + 0.1D + random.nextDouble() * 0.8D;
+            double py = pos.getY() + 1.0D + random.nextDouble() * 0.1D;
+            double pz = pos.getZ() + 0.1D + random.nextDouble() * 0.8D;
+            Services.PLATFORM.spawnDustParticles(serverLevel, px, py, pz, color, 0.5F);
         }
     }
 

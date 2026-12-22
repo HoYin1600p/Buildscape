@@ -28,7 +28,8 @@ public final class ParticlesTabHelper {
                 "Use Particle Pattern", "Enable animated particle patterns", cfg.use_pattern, mouseX, mouseY, alpha);
         curY += h + gap;
 
-        String patternDisplay = cfg.pattern.substring(0, 1).toUpperCase() + cfg.pattern.substring(1);
+        String rawPattern = (cfg.pattern == null || cfg.pattern.isBlank()) ? "ring" : cfg.pattern;
+        String patternDisplay = rawPattern.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + rawPattern.substring(1);
         ConfigScreenRowWidgets.renderConfigRowCycle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH,
                 "Particle Pattern", "Select particle movement animation", patternDisplay, mouseX, mouseY, alpha);
         curY += h + gap;

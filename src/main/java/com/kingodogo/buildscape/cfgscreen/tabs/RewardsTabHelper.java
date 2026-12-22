@@ -193,7 +193,7 @@ public final class RewardsTabHelper {
 
                 ItemStack iconStack = getCachedStack(def);
                 if (!iconStack.isEmpty()) {
-                    Services.PLATFORM.renderGuiItem(graphics, iconStack, x + 6, curY + 6);
+                    Services.PLATFORM.renderScaledGuiItem(graphics, iconStack, x + 6, curY + 6, screen.getGuiUiScale());
                 }
 
                 String badgeText;

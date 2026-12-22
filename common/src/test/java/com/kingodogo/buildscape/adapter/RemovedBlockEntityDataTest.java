@@ -147,6 +147,31 @@ class RemovedBlockEntityDataTest {
         assertTrue(stack.contains("Count"), "Conversion must not mutate the chunk's original tag");
     }
 
+    @Test
+    void oversizedLegacyStacksDistributeOverflowAndPreserveExtraRootFields() {
+        CompoundTag saved = saved("buildscape:copper_chest");
+        ListTag items = new ListTag();
+        CompoundTag oversized = legacyStack();
+        oversized.putByte("Slot", (byte) 0);
+        oversized.putInt("RealCount", 150);
+        CompoundTag caps = new CompoundTag();
+        caps.putInt("energy", 5000);
+        oversized.put("ForgeCaps", caps);
+        items.add(oversized);
+        saved.put("Items", items);
+
+        ListTag converted = RemovedBlockEntityData.convertChest(saved, "minecraft:chest").getListOrEmpty("Items");
+        assertEquals(2, converted.size());
+        CompoundTag primary = converted.getCompoundOrEmpty(0);
+        CompoundTag overflow = converted.getCompoundOrEmpty(1);
+        assertEquals(99, primary.getIntOr("count", 0));
+        assertEquals((byte) 0, primary.getByteOr("Slot", (byte) -1));
+        assertEquals(caps, primary.get("ForgeCaps"));
+        assertEquals(51, overflow.getIntOr("count", 0));
+        assertEquals((byte) 1, overflow.getByteOr("Slot", (byte) -1));
+        assertEquals(caps, overflow.get("ForgeCaps"));
+    }
+
     private static CompoundTag legacyStack() {
         CompoundTag display = new CompoundTag();
         display.putString("Name", "{\"text\":\"Relic\"}");

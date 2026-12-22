@@ -45,10 +45,19 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
         return net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) >= 0;
     }
 
+    /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
+    public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
-        boolean canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
-                net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        boolean canceled;
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
+                    net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            ROTATION_PROBE.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
         return !canceled;
     }

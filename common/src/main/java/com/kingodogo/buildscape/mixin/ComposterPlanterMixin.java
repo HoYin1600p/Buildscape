@@ -32,6 +32,25 @@ public abstract class ComposterPlanterMixin {
         pBuilder.add(PlanterHelper.PLANTER);
     }
 
+    // Hoppers and farmers bypass useItemOn, so planters refuse them here.
+    @Inject(method = "getContainer", at = @At("HEAD"), cancellable = true)
+    private void buildscape$planterContainer(BlockState state, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
+            CallbackInfoReturnable<net.minecraft.world.WorldlyContainer> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            // A full, plain composter yields vanilla's empty container.
+            cir.setReturnValue(((ComposterBlock) (Object) this).getContainer(Blocks.COMPOSTER.defaultBlockState()
+                    .setValue(PlanterHelper.PLANTER, PlanterType.NONE).setValue(ComposterBlock.LEVEL, 7), level, pos));
+        }
+    }
+
+    @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true)
+    private static void buildscape$planterInsert(net.minecraft.world.entity.Entity entity, BlockState state,
+            net.minecraft.server.level.ServerLevel level, ItemStack stack, BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(state);
+        }
+    }
+
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void buildscape$use(ItemStack heldItem, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<ItemInteractionResult> cir) {
         if (state.hasProperty(PlanterHelper.PLANTER)) {

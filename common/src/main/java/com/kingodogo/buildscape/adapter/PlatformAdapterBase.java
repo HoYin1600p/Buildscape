@@ -1096,7 +1096,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of()
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -1883,7 +1883,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
+        net.minecraft.world.item.component.Tool pickaxe = tier.getHarvestToolItem().components()
+                .get(net.minecraft.core.component.DataComponents.TOOL);
+        // No durability cost per mined block, matching hammers on the older versions.
+        properties.component(net.minecraft.core.component.DataComponents.TOOL,
+                new net.minecraft.world.item.component.Tool(pickaxe.rules(), pickaxe.defaultMiningSpeed(), 0));
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
+            @Override
+            public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+                return new ItemStack(tier.getHarvestToolItem()).isCorrectToolForDrops(state);
+            }
+
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
@@ -3103,6 +3113,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return ClientAccess.sampleBlockColor(spriteCache, this::getSpriteImage, state);
     }
 
+    @Override
+    public void clearSpriteCache() {
+        spriteCache.clear();
+    }
+
 public static class ColoredItemFrameEntityImpl extends HangingEntity implements ColoredItemFrameEntity {
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
@@ -3639,6 +3654,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
             if (!this.level().isClientSide() && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -3940,7 +3956,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(toTake);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -3955,7 +3971,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(canAdd);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }

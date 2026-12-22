@@ -1,12 +1,20 @@
 {
   "values": [
-    "buildscape:calcite_stairs",
-    "buildscape:calcite_slab",
-    "buildscape:calcite_wall",
+    {
+      "id": "buildscape:calcite_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:calcite_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:calcite_wall",
+      "required": false
+    },
     "buildscape:mossy_calcite",
     "buildscape:mossy_calcite_stairs",
     "buildscape:mossy_calcite_slab",
     "buildscape:mossy_calcite_wall"
   ]
 }
-

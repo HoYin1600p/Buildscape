@@ -72,7 +72,10 @@
     "buildscape:burnt_pressed_cardboard_stairs",
     "buildscape:burnt_smooth_cardboard_stairs",
     "buildscape:burnt_thick_cardboard_stairs",
-    "buildscape:calcite_stairs",
+    {
+      "id": "buildscape:calcite_stairs",
+      "required": false
+    },
     "buildscape:cardboard_stairs",
     "buildscape:crimson_hyphae_stairs",
     "buildscape:crying_obsidian_stairs",
@@ -210,7 +213,10 @@
     },
     "buildscape:smooth_basalt_stairs",
     "buildscape:smooth_cardboard_stairs",
-    "buildscape:snow_bricks_stairs",
+    {
+      "id": "buildscape:snow_bricks_stairs",
+      "required": false
+    },
     "buildscape:snow_stairs",
     "buildscape:snowy_grass_block_stairs",
     "buildscape:spruce_wood_stairs",
@@ -294,7 +300,10 @@
     "buildscape:peppermint_cola_stairs",
     "buildscape:polished_packed_ice_stairs",
     "buildscape:polished_packed_ice_vertical_stairs",
-    "buildscape:packed_ice_bricks_stairs",
+    {
+      "id": "buildscape:packed_ice_bricks_stairs",
+      "required": false
+    },
     "buildscape:packed_ice_bricks_vertical_stairs",
     "buildscape:packed_ice_tiles_stairs",
     "buildscape:packed_ice_tiles_vertical_stairs",

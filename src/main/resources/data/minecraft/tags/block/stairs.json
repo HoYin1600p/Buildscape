@@ -136,7 +136,10 @@
     "buildscape:peppermint_cola_stairs",
     "buildscape:polished_packed_ice_stairs",
     "buildscape:polished_packed_ice_vertical_stairs",
-    "buildscape:packed_ice_bricks_stairs",
+    {
+      "id": "buildscape:packed_ice_bricks_stairs",
+      "required": false
+    },
     "buildscape:packed_ice_bricks_vertical_stairs",
     "buildscape:packed_ice_tiles_stairs",
     "buildscape:packed_ice_tiles_vertical_stairs",

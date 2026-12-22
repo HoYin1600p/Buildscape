@@ -84,8 +84,14 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:mangrove_wall_hanging_sign", "block", "minecraft:mangrove_wall_hanging_sign"),
             new Removal("buildscape:mangrove_wall_sign", "block", "minecraft:mangrove_wall_sign"),
             new Removal("buildscape:mangrove_wood", "block+item", "minecraft:mangrove_wood"),
+            new Removal("buildscape:mud", "block+item", "minecraft:mud"),
+            new Removal("buildscape:mud_brick_slab", "block+item", "minecraft:mud_brick_slab"),
+            new Removal("buildscape:mud_brick_stairs", "block+item", "minecraft:mud_brick_stairs"),
+            new Removal("buildscape:mud_brick_wall", "block+item", "minecraft:mud_brick_wall"),
+            new Removal("buildscape:mud_bricks", "block+item", "minecraft:mud_bricks"),
             new Removal("buildscape:muddy_mangrove_roots", "block+item", "minecraft:muddy_mangrove_roots"),
             new Removal("buildscape:ochre_froglight", "block+item", "minecraft:ochre_froglight"),
+            new Removal("buildscape:packed_mud", "block+item", "minecraft:packed_mud"),
             new Removal("buildscape:oxidized_chiseled_copper", "block+item", "minecraft:oxidized_chiseled_copper"),
             new Removal("buildscape:oxidized_copper_bulb", "block+item", "minecraft:oxidized_copper_bulb"),
             new Removal("buildscape:oxidized_copper_door", "block+item", "minecraft:oxidized_copper_door"),
@@ -171,6 +177,27 @@ public final class ContentRemovalPolicy {
     public static final List<Removal> MINECRAFT_1201 = MINECRAFT_1211.stream()
             .filter(removal -> !MINECRAFT_121_RELEASE_TWINS.contains(removal.id()))
             .toList();
+
+    /** 1.21.4 adds vanilla twins for the Pale Garden, resin and eyeblossom content. */
+    public static final List<Removal> MINECRAFT_1214;
+
+    static {
+        var list1214 = new java.util.ArrayList<>(MINECRAFT_1211);
+        String[] paleGardenRemovals = {
+                "chiseled_resin_bricks", "closed_eyeblossom", "creaking_heart", "open_eyeblossom",
+                "pale_hanging_moss", "pale_moss_block", "pale_moss_carpet", "pale_oak_button", "pale_oak_door",
+                "pale_oak_fence", "pale_oak_fence_gate", "pale_oak_leaves", "pale_oak_log", "pale_oak_planks",
+                "pale_oak_pressure_plate", "pale_oak_sapling", "pale_oak_slab", "pale_oak_stairs",
+                "pale_oak_trapdoor", "pale_oak_wood", "potted_closed_eyeblossom", "potted_open_eyeblossom",
+                "potted_pale_oak_sapling", "resin_block", "resin_brick_slab", "resin_brick_stairs",
+                "resin_brick_wall", "resin_bricks", "resin_clump", "stripped_pale_oak_log", "stripped_pale_oak_wood"
+        };
+        for (String id : paleGardenRemovals) {
+            String kind = id.startsWith("potted_") ? "block" : "block+item";
+            list1214.add(new Removal("buildscape:" + id, kind, "minecraft:" + id));
+        }
+        MINECRAFT_1214 = List.copyOf(list1214);
+    }
 
     public static final List<Removal> MINECRAFT_262 = List.of(
             new Removal("buildscape:copper_trapdoor", "block+item", "minecraft:copper_trapdoor"),
@@ -442,9 +469,26 @@ public final class ContentRemovalPolicy {
         MINECRAFT_263 = List.copyOf(list263);
     }
 
+    public static final List<Removal> MINECRAFT_264;
+
+    static {
+        var list264 = new java.util.ArrayList<>(MINECRAFT_263);
+        // Vanilla 26.4 names the brick shapes in the singular.
+        for (String family : new String[]{"snow_brick", "packed_ice_brick"}) {
+            for (String shape : new String[]{"_slab", "_stairs", "_wall"}) {
+                list264.add(new Removal("buildscape:" + family + "s" + shape, "block+item", "minecraft:" + family + shape));
+            }
+        }
+        for (String id : new String[]{"calcite_slab", "calcite_stairs", "calcite_wall", "chiseled_packed_ice",
+                "ice_crystal", "packed_ice_bricks", "snow_bricks"}) {
+            list264.add(new Removal("buildscape:" + id, "block+item", "minecraft:" + id));
+        }
+        MINECRAFT_264 = List.copyOf(list264);
+    }
+
     /**
-     * Implemented by a version's block factory when that version applies a narrower removal table than its
-     * version cluster (1.20.x shares minecraft1211 and uses minecraft1201).
+     * Implemented by a version's block factory when that version applies a different removal table than its
+     * version cluster (for example, 1.20.x shares minecraft1211 and uses minecraft1201).
      */
     public interface ScopedRemovals {
         String removalScope();
@@ -452,9 +496,10 @@ public final class ContentRemovalPolicy {
 
     /** The removal table that applies to a version cluster on the running Minecraft version. */
     public static String removalScope(String cluster) {
-        if (!"minecraft1211".equals(cluster)) return cluster;
         try {
-            return com.kingodogo.buildscape.platform.Services.BLOCK_FACTORY instanceof ScopedRemovals scoped
+            var factory = com.kingodogo.buildscape.platform.Services.BLOCK_FACTORY;
+            // Only the running version's own cluster is rescoped; asking about another cluster returns its table.
+            return factory instanceof ScopedRemovals scoped && factory.versionCluster().equals(cluster)
                     ? scoped.removalScope() : cluster;
         } catch (Throwable ignored) {
             return cluster;
@@ -474,8 +519,10 @@ public final class ContentRemovalPolicy {
             case "minecraft1182" -> MINECRAFT_1182;
             case "minecraft1201" -> MINECRAFT_1201;
             case "minecraft1211" -> MINECRAFT_1211;
+            case "minecraft1214" -> MINECRAFT_1214;
             case "minecraft262" -> MINECRAFT_262;
             case "minecraft263" -> MINECRAFT_263;
+            case "minecraft264" -> MINECRAFT_264;
             default -> throw new IllegalArgumentException("Unknown VersionCluster: " + cluster);
         };
     }

@@ -68,8 +68,12 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             boolean chest = BuildscapeCommon.MOD_ID.equals(id.getNamespace()) && id.getPath().endsWith("copper_chest");
             if (chest || item instanceof com.kingodogo.buildscape.item.GlassJarItem) {
                 // Resolve dispatchers only after Minecraft has finished constructing them.
-                BuiltinItemRendererRegistry.INSTANCE.register(item, (stack, mode, pose, buffers, light, overlay) ->
-                        new BlockEntityItemRenderer(chest).renderByItem(stack, mode, pose, buffers, light, overlay));
+                final BlockEntityItemRenderer[] holder = new BlockEntityItemRenderer[1];
+                BuiltinItemRendererRegistry.INSTANCE.register(item, (stack, mode, pose, buffers, light, overlay) -> {
+                    BlockEntityItemRenderer renderer = holder[0];
+                    if (renderer == null) holder[0] = renderer = new BlockEntityItemRenderer(chest);
+                    renderer.renderByItem(stack, mode, pose, buffers, light, overlay);
+                });
             }
         }
         TooltipComponentCallback.EVENT.register(data -> data instanceof

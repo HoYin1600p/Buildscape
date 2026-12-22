@@ -29,7 +29,7 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
         net.minecraft.world.item.ItemStack tool = new net.minecraft.world.item.ItemStack(tier.getHarvestToolItem());
         net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(
                 net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(hammer), tool);
-        net.minecraft.world.level.block.Block.dropResources(oldState, level, pos, level.getBlockEntity(pos), player, tool);
+        oldState.spawnAfterBreak(level, pos, tool, true);
     }
 
     @Override public boolean canPlayerBreakBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {

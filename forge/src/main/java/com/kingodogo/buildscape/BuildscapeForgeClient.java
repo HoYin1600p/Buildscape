@@ -96,14 +96,16 @@ public final class BuildscapeForgeClient {
                     selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                 } catch (Throwable ignored) {
                     try {
-                        var f = net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class.getDeclaredField("f_97335_");
+                        var f = net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class.getDeclaredField("f_97336_");
                         f.setAccessible(true);
                         selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                     } catch (Throwable ignored2) {}
                 }
-                com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
-                        event.getScrollDelta(), event.getScrollDelta());
-                event.setCanceled(true);
+                if (selectedTab != null) {
+                    com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
+                            0.0D, event.getScrollDelta());
+                    event.setCanceled(true);
+                }
             }
         });
         gameBus.addListener((net.minecraftforge.client.event.ViewportEvent.ComputeFogColor event) -> {

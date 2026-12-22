@@ -31,7 +31,7 @@ public abstract class GlazedGlassBlock extends HalfTransparentBlock implements n
     }
 
     public int getBeaconColor(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-        return state.getMapColor(level, pos).col;
+        return 0xFF000000 | (state.getMapColor(level, pos).col & 0x00FFFFFF);
     }
 
     @Override

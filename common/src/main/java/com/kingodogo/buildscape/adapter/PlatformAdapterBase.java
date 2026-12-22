@@ -316,14 +316,32 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         editBox.setFilter(filter);
     }
 
+    private final java.util.Deque<int[]> scissorStack = new java.util.ArrayDeque<>();
+
     @Override
     public void enableScissor(Object graphics, int x, int y, int width, int height) {
+        int[] parent = scissorStack.peek();
+        if (parent != null) {
+            int right = Math.min(x + width, parent[0] + parent[2]);
+            int top = Math.min(y + height, parent[1] + parent[3]);
+            x = Math.max(x, parent[0]);
+            y = Math.max(y, parent[1]);
+            width = Math.max(0, right - x);
+            height = Math.max(0, top - y);
+        }
+        scissorStack.push(new int[] {x, y, width, height});
         com.mojang.blaze3d.systems.RenderSystem.enableScissor(x, y, width, height);
     }
 
     @Override
     public void disableScissor(Object graphics) {
-        com.mojang.blaze3d.systems.RenderSystem.disableScissor();
+        scissorStack.poll();
+        int[] parent = scissorStack.peek();
+        if (parent != null) {
+            com.mojang.blaze3d.systems.RenderSystem.enableScissor(parent[0], parent[1], parent[2], parent[3]);
+        } else {
+            com.mojang.blaze3d.systems.RenderSystem.disableScissor();
+        }
     }
 
     @Override
@@ -3859,7 +3877,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
 
         public FallingIcicleEntityImpl(Level level, double x, double y, double z, BlockState state) {
-            this(EntityType.FALLING_BLOCK, level);
+            this(Services.PLATFORM.getFallingIcicleEntityType(), level);
             this.blockState = state;
             this.setPos(x, y, z);
             this.setDeltaMovement(Vec3.ZERO);
@@ -4464,7 +4482,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public void tick() {
             super.tick();
             if (!this.level.isClientSide()) {
-                if (this.getPassengers().isEmpty()) {
+                if (this.getPassengers().isEmpty()
+                        || !com.kingodogo.buildscape.entity.SeatEntity.isSeatSupported(this.level, this)) {
+                    this.ejectPassengers();
                     this.discard();
                 }
             }

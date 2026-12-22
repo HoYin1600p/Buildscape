@@ -41,11 +41,12 @@ public class BuildscapeFabricClient implements ClientModInitializer {
             }
             return net.minecraft.world.InteractionResult.PASS;
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
-            com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
-            com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
-        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(() -> {
+                    com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
+                    com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
+                    com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
+                }));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
@@ -66,6 +67,7 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.fluid.ExperienceFluids.flowing(),
                 com.kingodogo.buildscape.adapter.client.ExperienceFluidModel.create());
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerFabric();
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.registerToIdMapper();
         GuiProvider.registerMenuScreens(new GuiProvider.Registrar() {
             public void registerWorkbench() {
                 MenuScreens.register(ModMenuTypes.BUILDERS_WORKBENCH_MENU, GuiProvider::createWorkbenchScreen);

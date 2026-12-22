@@ -131,6 +131,9 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
             if (currentlyLit) {
                 level.setBlock(pos, state.setValue(LIT, false), 3);
                 Services.PLATFORM.playCandleExtinguishSound(level, pos);
+                if (heldItem.is(Items.WATER_BUCKET) && !isWaterlogged) {
+                    return InteractionResult.PASS;
+                }
                 return InteractionResult.SUCCESS;
             }
         }

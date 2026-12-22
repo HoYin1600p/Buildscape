@@ -2690,7 +2690,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public float getWalkDistO(Player player) {
-        return (float) (player.moveDist - player.getDeltaMovement().horizontalDistance());
+        return (float) Math.max(0.0D, player.moveDist - Math.hypot(player.getX() - player.xo, player.getZ() - player.zo));
     }
 
     @Override

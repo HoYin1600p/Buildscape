@@ -81,10 +81,13 @@ class Round4CoreFixesTest {
             Path sharedLootDir = resolveSharedLootDir(versionsDir);
             int checkedVersions = 0;
             for (String version : List.of("26.3", "26.4")) {
-                Path versionDataDir = versionsDir.resolve(version).resolve("common/src/main/resources/data");
-                if (!Files.isDirectory(versionDataDir)) {
+                Path versionRoot = versionsDir.resolve(version);
+                if (!Files.isDirectory(versionRoot) || !Files.exists(versionRoot.resolve(".git"))) {
                     continue;
                 }
+                Path versionDataDir = versionRoot.resolve("common/src/main/resources/data");
+                assertTrue(Files.isDirectory(versionDataDir),
+                        "Initialized module " + version + " is missing expected data directory: " + versionDataDir);
                 checkedVersions++;
                 Map<String, Path> merged = new java.util.LinkedHashMap<>();
                 if (sharedLootDir != null && Files.isDirectory(sharedLootDir)) {

@@ -76,7 +76,7 @@ public class DryFoliageColor {
         if (tintLevel == null) return getDefaultColor();
         try {
             return tintLevel.getBlockTint(pos, DRY_FOLIAGE_RESOLVER);
-        } catch (UnsupportedOperationException e) {
+        } catch (UnsupportedOperationException | ClassCastException | IllegalArgumentException | NullPointerException e) {
             return getDefaultColor();
         }
     }

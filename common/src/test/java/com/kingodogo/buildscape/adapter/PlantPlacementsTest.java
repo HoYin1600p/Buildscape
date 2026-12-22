@@ -53,9 +53,11 @@ class PlantPlacementsTest {
         assertTrue(hook.contains("BiomePlacements.ENTRIES"));
         assertTrue(hook.contains("PlantPlacements.biomes(entry)"));
         assertTrue(hook.contains("PlantPlacements.create(feature)"));
+        assertTrue(hook.contains("if (feature.startsWith(\"mangrove_propagule_patch_\")) continue;"));
         assertTrue(hook.contains("VEGETAL_DECORATION"));
         // Forge 1.19 removed BiomeLoadingEvent. Like 1.20.1 Forge, 1.19.2 Forge places the plants with the
-        // forge:add_features biome modifiers; they must use the same biomes, features and rarities as 1.18.2.
+        // forge:add_features biome modifiers; they must use the same biomes, features and rarities as 1.18.2,
+        // except for the legacy swamp propagule patches, dropped because 1.19+ adds mangrove swamps natively.
         assertFalse(Files.exists(repo.resolve("versions/1.19.2/forge/src/main/java/com/kingodogo/buildscape/worldgen/ModBiomeModifications.java")),
                 "Forge 1.19.2 has no biome loading event to hook");
         for (var entry : BiomePlacements.ENTRIES) {
@@ -64,7 +66,8 @@ class PlantPlacementsTest {
             assertEquals("forge:add_features", modifier.get("type").getAsString(), group);
             assertEquals("vegetal_decoration", modifier.get("step").getAsString(), group);
             assertEquals("#" + entry.biomeTag(), modifier.get("biomes").getAsString(), group);
-            assertEquals(entry.features().stream().map(feature -> "buildscape:" + feature).toList(),
+            assertEquals(entry.features().stream().filter(feature -> !feature.startsWith("mangrove_propagule_patch_"))
+                            .map(feature -> "buildscape:" + feature).toList(),
                     java.util.stream.StreamSupport.stream(modifier.getAsJsonArray("features").spliterator(), false)
                             .map(value -> value.getAsString()).toList(), group);
             String tagPath = entry.biomeTag().substring(entry.biomeTag().indexOf(':') + 1);

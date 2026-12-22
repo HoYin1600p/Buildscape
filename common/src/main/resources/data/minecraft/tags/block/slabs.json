@@ -1492,6 +1492,10 @@
     {
       "id": "buildscape:yellow_wallpaper_slab",
       "required": false
+    },
+    {
+      "id": "#buildscape:vertical_slabs",
+      "required": false
     }
   ]
 }

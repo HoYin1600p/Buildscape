@@ -25,7 +25,7 @@ public final class FireworkRocketShapeCarryover {
         boolean hasCustomShape = false;
         for (int i = 0; i < input.size(); i++) {
             ItemStack slot = input.getItem(i);
-            if (slot.isEmpty()) {
+            if (slot.isEmpty() || !slot.is(net.minecraft.world.item.Items.FIREWORK_STAR)) {
                 continue;
             }
             FireworkExplosion nativeExplosion = slot.get(DataComponents.FIREWORK_EXPLOSION);

@@ -15,6 +15,8 @@ public final class ModBiomeModifications {
         for (BiomePlacements.Entry entry : BiomePlacements.ENTRIES) {
             var biomes = BiomeSelectors.tag(TagKey.create(Registries.BIOME, new ResourceLocation(entry.biomeTag())));
             for (String feature : entry.features()) {
+                // Vanilla 1.19+ adds mangrove swamps natively, so the legacy swamp propagule patches are dropped.
+                if (feature.startsWith("mangrove_propagule_patch_")) continue;
                 BiomeModifications.addFeature(biomes, GenerationStep.Decoration.VEGETAL_DECORATION,
                         ResourceKey.create(Registries.PLACED_FEATURE,
                                 new ResourceLocation("buildscape", feature)));

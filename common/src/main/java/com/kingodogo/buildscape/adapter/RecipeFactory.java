@@ -606,6 +606,9 @@ public final class RecipeFactory {
 
         @Override
         public boolean isBound() {
+            for (var tagSet : tagSets) {
+                if (!tagSet.isBound()) return false;
+            }
             return true;
         }
 

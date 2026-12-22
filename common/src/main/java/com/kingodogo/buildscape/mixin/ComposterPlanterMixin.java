@@ -36,9 +36,7 @@ public abstract class ComposterPlanterMixin {
     private void buildscape$planterContainer(BlockState state, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
             CallbackInfoReturnable<net.minecraft.world.WorldlyContainer> cir) {
         if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
-            // A full, plain composter yields vanilla's empty container.
-            cir.setReturnValue(((ComposterBlock) (Object) this).getContainer(Blocks.COMPOSTER.defaultBlockState()
-                    .setValue(PlanterHelper.PLANTER, PlanterType.NONE).setValue(ComposterBlock.LEVEL, 7), level, pos));
+            cir.setReturnValue(PlanterHelper.emptyContainer());
         }
     }
 

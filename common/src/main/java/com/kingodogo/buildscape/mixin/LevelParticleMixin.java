@@ -29,6 +29,17 @@ public abstract class LevelParticleMixin {
         }
     }
 
+    @Inject(method = "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V", at = @At("HEAD"), cancellable = true)
+    private void onAddParticle(ParticleOptions options, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, CallbackInfo ci) {
+        if (isWaterParticle(options)) {
+            Level self = (Level) (Object) this;
+            BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+            if (isExperienceFluid(self, pos)) {
+                ci.cancel();
+            }
+        }
+    }
+
     private static boolean isWaterParticle(ParticleOptions options) {
         if (options == null) return false;
         return options.getType() == ParticleTypes.SPLASH ||

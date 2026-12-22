@@ -99,6 +99,7 @@ public final class ForgeGameplayEvents {
         bus.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 ModCommonEvents.onLevelUnload(level);
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
             }
         });
         bus.addListener((ServerStartedEvent event) -> ModCommonEvents.onServerStarted(event.getServer()));

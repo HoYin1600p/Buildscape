@@ -166,6 +166,17 @@ public final class ClientMixins {
         addWidgetToScreen(screen, button);
     }
 
+    public static void renderFilterPlaceholder(net.minecraft.world.inventory.AbstractContainerMenu menu,
+            net.minecraft.world.inventory.Slot slot, Object graphicsObject) {
+        if (!(graphicsObject instanceof net.minecraft.client.gui.GuiGraphics graphics)
+                || slot.hasItem() || !slot.isActive()
+                || !(menu instanceof com.kingodogo.buildscape.util.GhostFilterMenu filters)) return;
+        net.minecraft.world.item.Item filter = filters.buildscape$getFilterItem(slot.index);
+        if (filter == null) return;
+        graphics.renderFakeItem(new net.minecraft.world.item.ItemStack(filter), slot.x, slot.y);
+        graphics.fill(RenderType.guiGhostRecipeOverlay(), slot.x, slot.y, slot.x + 16, slot.y + 16, 0x80C6C6C6);
+    }
+
     public static void renderAnvilZeroCostLabel(Object anvilScreen, Object graphicsObject) {
         if (!(anvilScreen instanceof net.minecraft.client.gui.screens.inventory.AnvilScreen screen)
                 || !(graphicsObject instanceof net.minecraft.client.gui.GuiGraphics graphics)) return;

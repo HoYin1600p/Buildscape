@@ -3772,31 +3772,36 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         public void dropItem(@Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            if (!this.level().isClientSide()) {
-                ItemStack storedItem = this.getItem();
-                boolean hasSilkTouch = false;
+            this.dropItem(entity, true);
+        }
 
-                if (entity instanceof Player player) {
-                    ItemStack tool = player.getMainHandItem();
-                    if (Services.PLATFORM.hasSilkTouch(tool)) {
-                        hasSilkTouch = true;
-                    }
-                }
+        private void dropItem(@Nullable Entity entity, boolean dropSelf) {
+            if (this.level().isClientSide()) {
+                return;
+            }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
 
+            if (!this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                return;
+            }
+            if (entity instanceof Player player && player.getAbilities().instabuild) {
+                return;
+            }
+
+            if (dropSelf) {
                 ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
-
-                if (hasSilkTouch && !storedItem.isEmpty()) {
-                    Services.PLATFORM.updateCustomData(stockingItem, tag -> {
-                        CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
-                        tag.put("StoredItem", storedTag);
-                    });
+                if (!storedItem.isEmpty() && entity instanceof Player player
+                        && Services.PLATFORM.hasSilkTouch(player.getMainHandItem())) {
+                    CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
+                    Services.PLATFORM.updateCustomData(stockingItem, tag -> tag.put("StoredItem", storedTag));
+                    storedItem = ItemStack.EMPTY;
                 }
-
                 this.spawnAtLocation(stockingItem);
+            }
 
-                if (!hasSilkTouch && !storedItem.isEmpty()) {
-                    this.spawnAtLocation(storedItem);
-                }
+            if (!storedItem.isEmpty()) {
+                this.spawnAtLocation(storedItem);
             }
         }
 
@@ -3959,9 +3964,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 return false;
             } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
                 if (!this.level().isClientSide()) {
-                    this.dropItem(source.getEntity());
+                    this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                    this.setItem(ItemStack.EMPTY);
                 }
                 return true;
             } else {

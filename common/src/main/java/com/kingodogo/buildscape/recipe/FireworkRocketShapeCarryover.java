@@ -45,6 +45,8 @@ public final class FireworkRocketShapeCarryover {
         ListTag explosions = new ListTag();
         boolean custom = false;
         for (ItemStack input : inputs) {
+            // Vanilla only takes explosions from firework stars.
+            if (!input.is(net.minecraft.world.item.Items.FIREWORK_STAR)) continue;
             if (input.get(DataComponents.FIREWORK_EXPLOSION) == null) continue;
             CompoundTag explosion = customStarExplosion(input);
             if (explosion == null) {
@@ -81,7 +83,7 @@ public final class FireworkRocketShapeCarryover {
         }
         for (int i = 0; i < fireworks.explosions().size(); i++) {
             FireworkExplosion explosion = fireworks.explosions().get(i);
-            CompoundTag shape = stored.getCompound(i).copy();
+            CompoundTag shape = i < stored.size() ? stored.getCompound(i).copy() : new CompoundTag();
             syncEffects(shape, explosion);
             List<Component> lines = new ArrayList<>();
             if (!MixinFactory.appendFireworkCustomHoverText(shape, lines)) {

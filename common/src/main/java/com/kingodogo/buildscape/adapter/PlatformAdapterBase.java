@@ -375,7 +375,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     private static synchronized Item removedItemReplacement(CommonId id) {
         if (itemReplacements == null) {
             var map = new java.util.HashMap<String, String>();
-            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft263")) {
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft264")) {
                 if (alias.item()) map.put(alias.source(), alias.target());
             }
             itemReplacements = map;

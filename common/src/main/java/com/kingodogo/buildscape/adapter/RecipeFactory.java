@@ -480,8 +480,50 @@ public final class RecipeFactory {
                 Item item = Registry.ITEM.get(id);
                 if (item == null || item == net.minecraft.world.item.Items.AIR) return false;
             }
+            for (String nestedKey : java.util.List.of("children", "values", "ingredient", "ingredients", "base", "subtracted", "first", "second")) {
+                com.google.gson.JsonElement nested = object.get(nestedKey);
+                if (nested != null && (nested.isJsonArray() || nested.isJsonObject())
+                        && !pruneIngredientItems(nested)) {
+                    return false;
+                }
+            }
         }
         return true;
+    }
+
+    private static boolean isAirPlaceholder(String raw) {
+        return raw == null || raw.isBlank() || "{}".equals(raw)
+                || "air".equalsIgnoreCase(raw) || "minecraft:air".equalsIgnoreCase(raw);
+    }
+
+    private static Ingredient requiredIngredient(String raw) {
+        Ingredient ingredient = parseIngredient(raw);
+        return ingredient.isEmpty() ? null : ingredient;
+    }
+
+    /** Keeps empty pattern slots; null when a filled slot is unresolved or every slot is empty. */
+    private static NonNullList<Ingredient> shapedIngredients(java.util.List<String> raw) {
+        NonNullList<Ingredient> ingredients = NonNullList.withSize(raw.size(), Ingredient.EMPTY);
+        boolean hasAny = false;
+        for (int i = 0; i < raw.size(); i++) {
+            if (isAirPlaceholder(raw.get(i))) continue;
+            Ingredient ingredient = requiredIngredient(raw.get(i));
+            if (ingredient == null) return null;
+            ingredients.set(i, ingredient);
+            hasAny = true;
+        }
+        return hasAny ? ingredients : null;
+    }
+
+    private static NonNullList<Ingredient> shapelessIngredients(java.util.List<String> raw) {
+        NonNullList<Ingredient> ingredients = NonNullList.create();
+        for (String value : raw) {
+            if (isAirPlaceholder(value)) continue;
+            Ingredient ingredient = requiredIngredient(value);
+            if (ingredient == null) return null;
+            ingredients.add(ingredient);
+        }
+        return ingredients.isEmpty() ? null : ingredients;
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {
@@ -516,78 +558,62 @@ public final class RecipeFactory {
 
         switch (type) {
             case "shaped" -> {
-                NonNullList<Ingredient> ings = NonNullList.withSize(cr.ingredients().size(), Ingredient.EMPTY);
-                for (int i = 0; i < cr.ingredients().size(); i++) {
-                    ings.set(i, parseIngredient(cr.ingredients().get(i)));
-                }
-                return new ShapedRecipe(id, group, cr.width(), cr.height(), ings, result);
+                NonNullList<Ingredient> ings = shapedIngredients(cr.ingredients());
+                return ings == null ? null : new ShapedRecipe(id, group, cr.width(), cr.height(), ings, result);
             }
             case "haze_bush_dye" -> {
-                NonNullList<Ingredient> ings = NonNullList.create();
-                for (String s : cr.ingredients()) {
-                    Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
-                }
-                return new HazeBushDyeRecipe(id, group, result, ings);
+                NonNullList<Ingredient> ings = shapelessIngredients(cr.ingredients());
+                return ings == null ? null : new HazeBushDyeRecipe(id, group, result, ings);
             }
             case "jar_contents_copy" -> {
-                NonNullList<Ingredient> ings = NonNullList.create();
-                for (String s : cr.ingredients()) {
-                    Ingredient ing = parseIngredient(s);
-                    if (ing.isEmpty()) return null;
-                    ings.add(ing);
-                }
-                return new JarContentsCopyRecipe(id, group, result, ings);
+                NonNullList<Ingredient> ings = shapelessIngredients(cr.ingredients());
+                return ings == null ? null : new JarContentsCopyRecipe(id, group, result, ings);
             }
             case "shapeless" -> {
-                NonNullList<Ingredient> ings = NonNullList.create();
-                for (String s : cr.ingredients()) {
-                    Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
-                }
-                return new ShapelessRecipe(id, group, result, ings);
+                NonNullList<Ingredient> ings = shapelessIngredients(cr.ingredients());
+                return ings == null ? null : new ShapelessRecipe(id, group, result, ings);
             }
             case "shaped_durability" -> {
-                NonNullList<Ingredient> ings = NonNullList.withSize(cr.ingredients().size(), Ingredient.EMPTY);
-                for (int i = 0; i < cr.ingredients().size(); i++) {
-                    ings.set(i, parseIngredient(cr.ingredients().get(i)));
-                }
+                NonNullList<Ingredient> ings = shapedIngredients(cr.ingredients());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
-                return new ShapedDurabilityRecipe(id, group, cr.width(), cr.height(), ings, result, dmg);
+                return ings == null ? null
+                        : new ShapedDurabilityRecipe(id, group, cr.width(), cr.height(), ings, result, dmg);
             }
             case "shapeless_durability" -> {
-                NonNullList<Ingredient> ings = NonNullList.create();
-                for (String s : cr.ingredients()) {
-                    Ingredient ing = parseIngredient(s);
-                    if (!ing.isEmpty()) ings.add(ing);
-                }
+                NonNullList<Ingredient> ings = shapelessIngredients(cr.ingredients());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
-                return new ShapelessDurabilityRecipe(id, group, result, ings, dmg);
+                return ings == null ? null : new ShapelessDurabilityRecipe(id, group, result, ings, dmg);
             }
             case "stonecutting" -> {
-                Ingredient input = parseIngredient(cr.input());
-                return new net.minecraft.world.item.crafting.StonecutterRecipe(id, group, input, result);
+                Ingredient input = requiredIngredient(cr.input());
+                return input == null ? null
+                        : new net.minecraft.world.item.crafting.StonecutterRecipe(id, group, input, result);
             }
             case "smelting" -> {
-                Ingredient input = parseIngredient(cr.input());
-                return new net.minecraft.world.item.crafting.SmeltingRecipe(id, group, input, result, cr.experience(), cr.cookingTime());
+                Ingredient input = requiredIngredient(cr.input());
+                return input == null ? null : new net.minecraft.world.item.crafting.SmeltingRecipe(
+                        id, group, input, result, cr.experience(), cr.cookingTime());
             }
             case "blasting" -> {
-                Ingredient input = parseIngredient(cr.input());
-                return new net.minecraft.world.item.crafting.BlastingRecipe(id, group, input, result, cr.experience(), cr.cookingTime());
+                Ingredient input = requiredIngredient(cr.input());
+                return input == null ? null : new net.minecraft.world.item.crafting.BlastingRecipe(
+                        id, group, input, result, cr.experience(), cr.cookingTime());
             }
             case "smoking" -> {
-                Ingredient input = parseIngredient(cr.input());
-                return new net.minecraft.world.item.crafting.SmokingRecipe(id, group, input, result, cr.experience(), cr.cookingTime());
+                Ingredient input = requiredIngredient(cr.input());
+                return input == null ? null : new net.minecraft.world.item.crafting.SmokingRecipe(
+                        id, group, input, result, cr.experience(), cr.cookingTime());
             }
             case "campfire", "campfire_cooking" -> {
-                Ingredient input = parseIngredient(cr.input());
-                return new net.minecraft.world.item.crafting.CampfireCookingRecipe(id, group, input, result, cr.experience(), cr.cookingTime());
+                Ingredient input = requiredIngredient(cr.input());
+                return input == null ? null : new net.minecraft.world.item.crafting.CampfireCookingRecipe(
+                        id, group, input, result, cr.experience(), cr.cookingTime());
             }
             case "smithing" -> {
-                Ingredient base = parseIngredient(cr.input());
-                Ingredient addition = parseIngredient(cr.addition());
-                return new net.minecraft.world.item.crafting.UpgradeRecipe(id, base, addition, result);
+                Ingredient base = requiredIngredient(cr.input());
+                Ingredient addition = requiredIngredient(cr.addition());
+                return base == null || addition == null ? null
+                        : new net.minecraft.world.item.crafting.UpgradeRecipe(id, base, addition, result);
             }
             default -> {
                 return null;

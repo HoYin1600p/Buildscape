@@ -521,4 +521,245 @@ class LegacyItemStackUpgradeTest {
         assertEquals(Items.EMERALD, offers.get(0).getResult().getItem());
         assertEquals(32, offers.get(0).getResult().getCount());
     }
+
+    @Test
+    void preservesNestedCustomModelDataForShulkerAndBundle() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag swordComponents = new CompoundTag();
+        swordComponents.putInt("minecraft:custom_model_data", 42);
+        CompoundTag sword = new CompoundTag();
+        sword.putString("id", "minecraft:diamond_sword");
+        sword.putInt("count", 1);
+        sword.put("components", swordComponents);
+
+        CompoundTag containerEntry = new CompoundTag();
+        containerEntry.putInt("slot", 0);
+        containerEntry.put("item", sword);
+        ListTag container = new ListTag();
+        container.add(containerEntry);
+
+        CompoundTag shulkerComponents = new CompoundTag();
+        shulkerComponents.putInt("minecraft:custom_model_data", 7);
+        shulkerComponents.put("minecraft:container", container);
+        CompoundTag shulker = new CompoundTag();
+        shulker.putString("id", "minecraft:shulker_box");
+        shulker.putInt("count", 1);
+        shulker.put("components", shulkerComponents);
+
+        assertEquals(3955, ValueInputData.detectLegacyStackVersion(shulker));
+        CompoundTag upgradedShulker = ValueInputData.upgradeStackTag(shulker, current);
+        CompoundTag shulkerCmd = upgradedShulker.getCompound("components").orElseThrow()
+                .getCompound("minecraft:custom_model_data").orElseThrow();
+        assertEquals(7.0f, shulkerCmd.getListOrEmpty("floats").getFloatOr(0, -1.0f));
+        CompoundTag upgradedSwordCmd = ((CompoundTag) upgradedShulker.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:container").get(0))
+                .getCompound("item").orElseThrow()
+                .getCompound("components").orElseThrow()
+                .getCompound("minecraft:custom_model_data").orElseThrow();
+        assertEquals(42.0f, upgradedSwordCmd.getListOrEmpty("floats").getFloatOr(0, -1.0f),
+                "Inner shulker item custom_model_data must not be double-upgraded/zeroed");
+
+        var lookup = VanillaRegistries.createLookup();
+        ItemStack loadedShulker = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, shulker));
+        assertEquals(7.0f, loadedShulker.get(DataComponents.CUSTOM_MODEL_DATA).getFloat(0));
+        var containerItems = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        loadedShulker.get(DataComponents.CONTAINER).copyInto(containerItems);
+        assertEquals(42.0f, containerItems.get(0).get(DataComponents.CUSTOM_MODEL_DATA).getFloat(0));
+
+        CompoundTag stickComponents = new CompoundTag();
+        stickComponents.putInt("minecraft:custom_model_data", 99);
+        CompoundTag stick = new CompoundTag();
+        stick.putString("id", "minecraft:stick");
+        stick.putInt("count", 1);
+        stick.put("components", stickComponents);
+        ListTag bundleContents = new ListTag();
+        bundleContents.add(stick);
+
+        CompoundTag bundleComponents = new CompoundTag();
+        bundleComponents.putInt("minecraft:custom_model_data", 11);
+        bundleComponents.put("minecraft:bundle_contents", bundleContents);
+        CompoundTag bundle = new CompoundTag();
+        bundle.putString("id", "minecraft:bundle");
+        bundle.putInt("count", 1);
+        bundle.put("components", bundleComponents);
+
+        assertEquals(3955, ValueInputData.detectLegacyStackVersion(bundle));
+        CompoundTag upgradedBundle = ValueInputData.upgradeStackTag(bundle, current);
+        CompoundTag bundleCmd = upgradedBundle.getCompound("components").orElseThrow()
+                .getCompound("minecraft:custom_model_data").orElseThrow();
+        assertEquals(11.0f, bundleCmd.getListOrEmpty("floats").getFloatOr(0, -1.0f));
+        CompoundTag upgradedStickCmd = upgradedBundle.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:bundle_contents").getCompound(0).orElseThrow()
+                .getCompound("components").orElseThrow()
+                .getCompound("minecraft:custom_model_data").orElseThrow();
+        assertEquals(99.0f, upgradedStickCmd.getListOrEmpty("floats").getFloatOr(0, -1.0f),
+                "Inner bundle item custom_model_data must not be double-upgraded/zeroed");
+    }
+
+    @Test
+    void upgradesAllLegacyAttributePrefixesAnd1206UuidModifiers() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag playerRange = new CompoundTag();
+        playerRange.putString("type", "minecraft:player.block_interaction_range");
+        playerRange.putString("id", "minecraft:reach_bonus");
+        playerRange.putDouble("amount", 1.5);
+        playerRange.putString("operation", "add_value");
+        playerRange.putString("slot", "mainhand");
+
+        CompoundTag unprefixedZombie = new CompoundTag();
+        unprefixedZombie.putString("type", "zombie.spawn_reinforcements");
+        unprefixedZombie.putString("id", "minecraft:reinforce_bonus");
+        unprefixedZombie.putDouble("amount", 0.25);
+        unprefixedZombie.putString("operation", "add_value");
+        unprefixedZombie.putString("slot", "mainhand");
+
+        ListTag prefixedModifiers = new ListTag();
+        prefixedModifiers.add(playerRange);
+        prefixedModifiers.add(unprefixedZombie);
+        CompoundTag prefixedAttr = new CompoundTag();
+        prefixedAttr.put("modifiers", prefixedModifiers);
+
+        CompoundTag prefixedStack = new CompoundTag();
+        prefixedStack.putString("id", "minecraft:diamond_pickaxe");
+        prefixedStack.putInt("count", 1);
+        CompoundTag prefixedComp = new CompoundTag();
+        prefixedComp.put("minecraft:attribute_modifiers", prefixedAttr);
+        prefixedStack.put("components", prefixedComp);
+
+        assertEquals(3955, ValueInputData.detectLegacyStackVersion(prefixedStack));
+        CompoundTag upgradedPrefixed = ValueInputData.upgradeStackTag(prefixedStack, current);
+        ListTag upgradedPrefixedList = upgradedPrefixed.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:attribute_modifiers");
+        assertEquals("minecraft:block_interaction_range",
+                upgradedPrefixedList.getCompound(0).orElseThrow().getStringOr("type", ""));
+        assertEquals("minecraft:spawn_reinforcements",
+                upgradedPrefixedList.getCompound(1).orElseThrow().getStringOr("type", ""));
+
+        // 1.20.6 uuid-style modifier combined with numeric custom_model_data must pick version 3837.
+        java.util.UUID baseDamageUuid = java.util.UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
+        CompoundTag uuidModifier = new CompoundTag();
+        uuidModifier.putString("type", "minecraft:generic.attack_damage");
+        uuidModifier.putIntArray("uuid", net.minecraft.core.UUIDUtil.uuidToIntArray(baseDamageUuid));
+        uuidModifier.putString("name", "Weapon modifier");
+        uuidModifier.putDouble("amount", 8.0);
+        uuidModifier.putString("operation", "add_value");
+        uuidModifier.putString("slot", "mainhand");
+
+        ListTag uuidModifiers = new ListTag();
+        uuidModifiers.add(uuidModifier);
+        CompoundTag uuidAttr = new CompoundTag();
+        uuidAttr.put("modifiers", uuidModifiers);
+
+        CompoundTag uuidStack = new CompoundTag();
+        uuidStack.putString("id", "minecraft:diamond_sword");
+        uuidStack.putInt("count", 1);
+        CompoundTag uuidComp = new CompoundTag();
+        uuidComp.put("minecraft:attribute_modifiers", uuidAttr);
+        uuidComp.putInt("minecraft:custom_model_data", 5);
+        uuidStack.put("components", uuidComp);
+
+        assertEquals(3837, ValueInputData.detectLegacyStackVersion(uuidStack));
+        CompoundTag upgradedUuid = ValueInputData.upgradeStackTag(uuidStack, current);
+        CompoundTag upgradedUuidComp = upgradedUuid.getCompound("components").orElseThrow();
+        CompoundTag upgradedUuidMod = upgradedUuidComp.getListOrEmpty("minecraft:attribute_modifiers")
+                .getCompound(0).orElseThrow();
+        assertEquals("minecraft:attack_damage", upgradedUuidMod.getStringOr("type", ""));
+        assertEquals("minecraft:base_attack_damage", upgradedUuidMod.getStringOr("id", ""));
+        assertFalse(upgradedUuidMod.contains("uuid"));
+        assertEquals(5.0f, upgradedUuidComp.getCompound("minecraft:custom_model_data").orElseThrow()
+                .getListOrEmpty("floats").getFloatOr(0, -1.0f));
+    }
+
+    @Test
+    void preservesUnstampedBracketedRareNameAndRejectsLenientJson() {
+        var lookup = VanillaRegistries.createLookup();
+
+        CompoundTag rareStack = new CompoundTag();
+        rareStack.putString("id", "minecraft:diamond_sword");
+        rareStack.putInt("count", 1);
+        CompoundTag rareComp = new CompoundTag();
+        rareComp.putString("minecraft:custom_name", "[Rare]");
+        rareStack.put("components", rareComp);
+
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(rareStack, ValueInputData.PRE_26_2_ITEM_VERSION));
+        assertFalse(ValueInputData.looksLikeJsonTextComponent("[Rare]"));
+
+        CompoundTag container = new CompoundTag();
+        container.put("DisplayItem", rareStack);
+        ValueInputData reader = new ValueInputData(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, container),
+                ValueInputData.PRE_26_2_ITEM_VERSION);
+        ItemStack loaded = reader.getItemOrEmpty("DisplayItem");
+        assertEquals("[Rare]", loaded.get(DataComponents.CUSTOM_NAME).getString());
+
+        CompoundTag stamped4189 = rareStack.copy();
+        stamped4189.putInt("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(stamped4189));
+
+        CompoundTag numericArrayName = rareStack.copy();
+        numericArrayName.putInt("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
+        numericArrayName.getCompound("components").orElseThrow().putString("minecraft:custom_name", "[1]");
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(numericArrayName));
+
+        CompoundTag unquotedObjectName = rareStack.copy();
+        unquotedObjectName.putInt("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
+        unquotedObjectName.getCompound("components").orElseThrow().putString("minecraft:custom_name", "{text:hi}");
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(unquotedObjectName));
+
+        CompoundTag validQuotedArray = rareStack.copy();
+        validQuotedArray.putInt("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
+        validQuotedArray.getCompound("components").orElseThrow().putString("minecraft:custom_name", "[\"Rare\"]");
+        assertEquals(ValueInputData.PRE_26_2_ITEM_VERSION, ValueInputData.detectLegacyStackVersion(validQuotedArray));
+    }
+
+    @Test
+    void dropsEmptyBuyBCompoundInHomemakerOffers() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+
+        CompoundTag buy = new CompoundTag();
+        buy.putString("id", "minecraft:emerald");
+        buy.putInt("count", 1);
+        CompoundTag sell = new CompoundTag();
+        sell.putString("id", "minecraft:apple");
+        sell.putInt("count", 2);
+
+        CompoundTag recipe = new CompoundTag();
+        recipe.put("buy", buy);
+        recipe.put("buyB", new CompoundTag());
+        recipe.put("sell", sell);
+        recipe.putInt("uses", 0);
+        recipe.putInt("maxUses", 5);
+        recipe.putBoolean("rewardExp", false);
+        recipe.putInt("specialPrice", 0);
+        recipe.putInt("demand", 0);
+        recipe.putFloat("priceMultiplier", 0.05f);
+        recipe.putInt("xp", 1);
+
+        ListTag recipes = new ListTag();
+        recipes.add(recipe);
+        CompoundTag offersTag = new CompoundTag();
+        offersTag.put("Recipes", recipes);
+
+        CompoundTag upgraded = ValueInputData.upgradeLegacyOffersTag(
+                offersTag, current, ValueInputData.PRE_26_2_ITEM_VERSION);
+        assertNotNull(upgraded);
+        CompoundTag upgradedRecipe = upgraded.getListOrEmpty("Recipes").getCompound(0).orElseThrow();
+        assertFalse(upgradedRecipe.contains("buyB"), "empty {} buyB should be dropped");
+
+        CompoundTag entityTag = new CompoundTag();
+        entityTag.put("Offers", offersTag);
+        var lookup = VanillaRegistries.createLookup();
+        var offers = ValueInputData.readUpgradedLegacyOffers(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, entityTag),
+                ValueInputData.PRE_26_2_ITEM_VERSION);
+        assertNotNull(offers);
+        assertEquals(1, offers.size());
+        assertEquals(Items.EMERALD, offers.get(0).getBaseCostA().getItem());
+        assertTrue(offers.get(0).getItemCostB().isEmpty());
+        assertEquals(Items.APPLE, offers.get(0).getResult().getItem());
+        assertEquals(2, offers.get(0).getResult().getCount());
+    }
 }

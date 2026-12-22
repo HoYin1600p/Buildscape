@@ -3697,6 +3697,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 this.getOffers();
             }
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             output.putInt("DespawnDelay", this.despawnDelay);
             output.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
@@ -3994,6 +3995,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 this.getOffers();
             }
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             output.putInt("DespawnDelay", this.despawnDelay);
             output.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }

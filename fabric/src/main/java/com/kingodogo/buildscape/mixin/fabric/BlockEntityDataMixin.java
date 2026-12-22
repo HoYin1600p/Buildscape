@@ -29,7 +29,7 @@ public abstract class BlockEntityDataMixin implements FabricPersistentData {
     private void buildscape$load(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
         if (tag.contains("ForgeData", Tag.TAG_COMPOUND)) {
             buildscape$data = tag.getCompound("ForgeData").copy();
-            buildscape$dataTracked = !buildscape$data.isEmpty();
+            buildscape$dataTracked = true;
         }
     }
 }

@@ -604,15 +604,25 @@ public final class ClientAccess {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer)) return;
         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         net.minecraft.client.resources.model.BakedModel model = dispatcher.getBlockModel(blockState);
-        net.minecraft.client.renderer.RenderType renderType = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(blockState);
+        net.minecraft.client.renderer.RenderType renderType = blockSheet(blockState);
         dispatcher.getModelRenderer().renderModel(poseStack.last(), buffer.getBuffer(renderType), blockState, model, 1.0F, 1.0F, 1.0F, light, overlay);
+    }
+
+    // Forge and NeoForge keep mod render layers where ItemBlockRenderTypes.getRenderType does not look.
+    private static net.minecraft.client.renderer.RenderType blockSheet(net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if ("buildscape".equals(id.getNamespace())
+                && BuildscapeRenderLayers.getRenderType(id.getPath()) == net.minecraft.client.renderer.RenderType.translucent()) {
+            return net.minecraft.client.renderer.Sheets.translucentItemSheet();
+        }
+        return net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state);
     }
 
     public static void renderBlockModelWithTint(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, net.minecraft.world.level.Level level, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int light, int overlay) {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer)) return;
         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         net.minecraft.client.resources.model.BakedModel model = dispatcher.getBlockModel(state);
-        net.minecraft.client.renderer.RenderType renderType = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state);
+        net.minecraft.client.renderer.RenderType renderType = blockSheet(state);
         float r = 1.0F, g = 1.0F, b = 1.0F;
         int color = (level != null && pos != null)
                 ? net.minecraft.client.Minecraft.getInstance().getBlockColors().getColor(state, level, pos, 0)

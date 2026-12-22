@@ -105,7 +105,8 @@ public final class FoliageColors {
             block("green_string_light"),
             block("red_string_light"),
             block("black_string_light"),
-            block("multicolor_string_light"));
+            block("multicolor_string_light"),
+            block("glow_string_light"));
 
     blockColors.register(
             (state, reader, pos, tintIndex) -> {
@@ -136,7 +137,8 @@ public final class FoliageColors {
                 }
                 return 0x48B518;
             },
-            block("bush"));
+            block("bush"),
+            block("potted_bush"));
 
     blockColors.register(
             (state, reader, pos, tintIndex) -> {
@@ -146,7 +148,8 @@ public final class FoliageColors {
                 }
                 return DryFoliageColor.getDefaultColor();
             },
-            block("leaf_litter"));
+            block("leaf_litter"),
+            block("potted_leaf_litter"));
 
     blockColors.register(
             (state, reader, pos, tintIndex) -> {

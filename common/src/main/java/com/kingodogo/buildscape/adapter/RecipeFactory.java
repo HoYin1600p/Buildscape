@@ -422,7 +422,8 @@ public final class RecipeFactory {
                 }
                 tag.put("Items", items);
             }
-            stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+            if (tag.isEmpty() || (tag.size() == 1 && tag.contains("id"))) stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+            else stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
         }
     }
 

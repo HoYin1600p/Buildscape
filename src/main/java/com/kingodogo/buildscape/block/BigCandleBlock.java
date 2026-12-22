@@ -106,16 +106,13 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
-
         ItemStack heldItem = player.getItemInHand(hand);
         boolean currentlyLit = state.getValue(LIT);
         boolean isWaterlogged = state.getValue(WATERLOGGED);
 
         if (heldItem.is(Items.FLINT_AND_STEEL) || heldItem.is(Items.FIRE_CHARGE)) {
-            if (!currentlyLit && !isWaterlogged) {
+            if (currentlyLit || isWaterlogged) return InteractionResult.PASS;
+            if (!level.isClientSide()) {
                 if (!level.setBlock(pos, state.setValue(LIT, true), 3)) return InteractionResult.PASS;
                 if (!player.getAbilities().instabuild) {
                     if (heldItem.is(Items.FLINT_AND_STEEL)) {
@@ -125,20 +122,27 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
                     }
                 }
                 Services.PLATFORM.playFlintAndSteelSound(level, pos);
-                return InteractionResult.SUCCESS;
             }
-        } else if (heldItem.isEmpty() || heldItem.is(Items.WATER_BUCKET)) {
-            if (currentlyLit) {
-                level.setBlock(pos, state.setValue(LIT, false), 3);
-                Services.PLATFORM.playCandleExtinguishSound(level, pos);
-                if (heldItem.is(Items.WATER_BUCKET) && !isWaterlogged) {
-                    return InteractionResult.PASS;
-                }
-                return InteractionResult.SUCCESS;
-            }
+            return Services.PLATFORM.sidedSuccess(level.isClientSide());
+        }
+
+        if (heldItem.is(Items.WATER_BUCKET) && !isWaterlogged) {
+            if (currentlyLit && !level.isClientSide()) extinguish(level, pos, state);
+            // PASS lets the bucket waterlog the candle in the same click.
+            return InteractionResult.PASS;
+        }
+
+        if (currentlyLit && heldItem.isEmpty()) {
+            if (!level.isClientSide()) extinguish(level, pos, state);
+            return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
         return InteractionResult.PASS;
+    }
+
+    private static void extinguish(Level level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, state.setValue(LIT, false), 3);
+        Services.PLATFORM.playCandleExtinguishSound(level, pos);
     }
 
     public void onAnimateTick(BlockState state, Level level, BlockPos pos, DoubleSupplier nextDouble, Supplier<Float> nextFloat, IntFunction<Integer> nextInt) {

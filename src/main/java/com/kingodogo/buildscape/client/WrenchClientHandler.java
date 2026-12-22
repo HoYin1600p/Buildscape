@@ -54,15 +54,17 @@ public class WrenchClientHandler {
         if (mc.level == null) return;
 
         poseStack.pushPose();
-        poseStack.translate(pos.getX() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZ() - cameraPos.z);
+        try {
+            poseStack.translate(pos.getX() - cameraPos.x, pos.getY() - cameraPos.y, pos.getZ() - cameraPos.z);
 
-        VoxelShape shape = state.getShape(mc.level, pos, CollisionContext.of(player));
-        if (!shape.isEmpty()) {
-            AABB bounds = shape.bounds();
-            renderGlowingOutline(poseStack, bufferSource, bounds);
+            VoxelShape shape = state.getShape(mc.level, pos, CollisionContext.of(player));
+            if (!shape.isEmpty()) {
+                AABB bounds = shape.bounds();
+                renderGlowingOutline(poseStack, bufferSource, bounds);
+            }
+        } finally {
+            poseStack.popPose();
         }
-
-        poseStack.popPose();
     }
 
     public static void renderGlowingOutline(PoseStack poseStack, Object bufferSource, AABB box) {

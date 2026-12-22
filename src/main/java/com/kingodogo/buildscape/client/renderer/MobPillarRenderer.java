@@ -44,13 +44,13 @@ public class MobPillarRenderer {
     public static void renderMob(
             net.minecraft.world.item.Item spawnEgg,
             ItemStack spawnEggStack,
+            MobState state,
             BlockPos pos,
             Level level,
             float partialTicks,
             PoseStack poseStack,
             Object bufferSource,
             int combinedLight,
-
             float rotation,
             float gameTime,
             float facingYaw
@@ -59,7 +59,6 @@ public class MobPillarRenderer {
             return;
         }
 
-        MobState state = MobStateParser.parseStates(spawnEggStack);
         CommonId itemId = Services.PLATFORM.getItemId(spawnEggStack.getItem());
         BlockPos cacheKey = pos.immutable();
 

@@ -213,17 +213,21 @@ public class UpdatePillarDataPacket implements CommonPacket {
             }
             manager.markFrameEdit(data);
             manager.requestSave();
-            SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
+            manager.broadcastPillarData();
         }
     }
 
-    private static boolean isKnownPattern(String pattern) {
-        return pattern.isEmpty() || "__not_set__".equals(pattern)
-                || java.util.Arrays.asList(PillarBlockEntity.PATTERNS).contains(pattern);
+    static boolean isKnownPattern(String pattern) {
+        return pattern.isEmpty() || "__not_set__".equals(pattern) || isGlobalPattern(pattern);
+    }
+
+    // The global config has no "unset" state, so the per-pillar sentinels are not valid there.
+    static boolean isGlobalPattern(String pattern) {
+        return pattern != null && java.util.Arrays.asList(PillarBlockEntity.PATTERNS).contains(pattern);
     }
 
     // Values already stored are accepted as they are, so an older record stays editable.
-    private static boolean areValidColors(List<String> colors, List<String> stored) {
+    static boolean areValidColors(List<String> colors, List<String> stored) {
         for (String color : colors) {
             if (color == null) return false;
             if (!HEX_COLOR.matcher(color).matches() && (stored == null || !stored.contains(color))) return false;

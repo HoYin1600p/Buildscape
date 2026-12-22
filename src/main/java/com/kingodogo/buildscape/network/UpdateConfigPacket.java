@@ -165,6 +165,16 @@ public class UpdateConfigPacket implements CommonPacket {
                 }
             }
         }
+        if (accepted.contains(ConfigSetting.PARTICLES) && data.pattern != null
+                && !data.pattern.equals(serverConfig.pattern) && !UpdatePillarDataPacket.isGlobalPattern(data.pattern)) {
+            refusal = "BuildScape: Invalid particle pattern refused.";
+            accepted.remove(ConfigSetting.PARTICLES);
+        }
+        if (accepted.contains(ConfigSetting.COLORS) && data.particle_color != null
+                && !UpdatePillarDataPacket.areValidColors(data.particle_color, serverConfig.particle_color)) {
+            refusal = "BuildScape: Invalid particle color refused.";
+            accepted.remove(ConfigSetting.COLORS);
+        }
         if (!accepted.isEmpty()) {
             boolean applied = serverConfig.applyUpload(data, accepted);
             if (!applied && refusal == null) {
@@ -303,7 +313,7 @@ public class UpdateConfigPacket implements CommonPacket {
                     }
                 }
                 manager.requestSave();
-                SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
+                manager.broadcastPillarData();
             }
 
             if (server != null) {

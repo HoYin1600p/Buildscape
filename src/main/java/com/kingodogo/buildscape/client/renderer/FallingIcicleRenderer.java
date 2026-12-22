@@ -25,23 +25,25 @@ public class FallingIcicleRenderer {
             Level level = Services.PLATFORM.getEntityLevel(entity);
             if (blockState.getRenderShape() != RenderShape.INVISIBLE) {
                 poseStack.pushPose();
-                BlockPos blockPos = new BlockPos(
-                        Mth.floor(entity.getX()),
-                        Mth.floor(entity.getBoundingBox().maxY),
-                        Mth.floor(entity.getZ())
-                );
-                poseStack.translate(-0.5D, 0.0D, -0.5D);
+                try {
+                    BlockPos blockPos = new BlockPos(
+                            Mth.floor(entity.getX()),
+                            Mth.floor(entity.getBoundingBox().maxY),
+                            Mth.floor(entity.getZ())
+                    );
+                    poseStack.translate(-0.5D, 0.0D, -0.5D);
 
-                Services.PLATFORM.renderFallingIcicleBlock(
-                        level,
-                        blockState,
-                        blockPos,
-                        entity.getStartPos(),
-                        poseStack,
-                        bufferSource
-                );
-
-                poseStack.popPose();
+                    Services.PLATFORM.renderFallingIcicleBlock(
+                            level,
+                            blockState,
+                            blockPos,
+                            entity.getStartPos(),
+                            poseStack,
+                            bufferSource
+                    );
+                } finally {
+                    poseStack.popPose();
+                }
             }
         }
     }

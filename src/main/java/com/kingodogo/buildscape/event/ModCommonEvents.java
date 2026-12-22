@@ -152,12 +152,14 @@ public final class ModCommonEvents {
         if (bonemeal != InteractionResult.PASS) return bonemeal;
         BlockState state = level.getBlockState(pos);
         ItemStack held = player.getItemInHand(hand);
+        // Sneaking with an item skips the block's own interaction, so dyeing and clearing are handled here.
+        boolean dyes = Services.PLATFORM.getDyeColor(held) != null;
         if (state.getBlock() instanceof com.kingodogo.buildscape.block.SmokeVentBlock vent
-                && Services.PLATFORM.getDyeColor(held) != null) {
+                && (dyes || held.is(net.minecraft.world.item.Items.WATER_BUCKET) && player.isShiftKeyDown())) {
             InteractionResult result = vent.onInteract(level, pos, state, player, hand,
                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
                             face == null ? net.minecraft.core.Direction.UP : face, pos, false));
-            if (result == InteractionResult.SUCCESS && player instanceof ServerPlayer serverPlayer) {
+            if (dyes && result == InteractionResult.SUCCESS && player instanceof ServerPlayer serverPlayer) {
                 AdvancementEvents.incrementStat(serverPlayer, "smoke_vents_dyed", 1);
                 AdvancementEvents.grant(serverPlayer, "colorful_smoke");
             }
@@ -242,7 +244,7 @@ public final class ModCommonEvents {
         }
         if (held.getItem() instanceof com.kingodogo.buildscape.item.BiomeBrushItem brush) {
             if (!level.isClientSide()) {
-                if (held.getDamageValue() >= held.getMaxDamage()) {
+                if (held.getDamageValue() >= held.getMaxDamage() && !player.getAbilities().instabuild) {
                     level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1.0f, 0.8f);
                     return InteractionResult.SUCCESS;
                 }
@@ -702,7 +704,24 @@ public final class ModCommonEvents {
         return SafeEventHooks.call("onEntityInteract", () -> onEntityInteractUnchecked(player, level, hand, target), InteractionResult.PASS);
     }
 
+    // Any click on an armor stand may swap one of its items into the player's hand, so all slots are checked.
+    private static boolean holdsLockedRewardFor(Player player, Level level, net.minecraft.world.entity.decoration.ArmorStand stand) {
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            ItemStack stored = stand.getItemBySlot(slot);
+            if (stored.isEmpty() || com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stored) == null) continue;
+            if (level.isClientSide()) {
+                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
+            }
+            if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, stored)) return true;
+        }
+        return false;
+    }
+
     private static InteractionResult onEntityInteractUnchecked(Player player, Level level, InteractionHand hand, Entity target) {
+        if (target instanceof net.minecraft.world.entity.decoration.ArmorStand stand
+                && holdsLockedRewardFor(player, level, stand)) {
+            return InteractionResult.FAIL;
+        }
         if (target instanceof net.minecraft.world.entity.decoration.ItemFrame
                 || target instanceof com.kingodogo.buildscape.entity.ColoredItemFrameEntity
                 || target instanceof net.minecraft.world.entity.decoration.ArmorStand) {

@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:blue_ice_bricks_vertical_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

@@ -375,12 +375,16 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isWeatheringButton()) {
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(BlockSoundSets.COPPER);
             return new ButtonBlock(BlockSetType.STONE, 20, props.randomTicks().sound(BlockSoundSets.COPPER)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isWeatheringPressurePlate()) {
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(BlockSoundSets.COPPER);
             return new net.minecraft.world.level.block.WeightedPressurePlateBlock(WeatheringBlockLogic.PRESSURE_PLATE_MAX_WEIGHT, BlockSetType.DEFAULT_WOOD, props.randomTicks().sound(BlockSoundSets.COPPER)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
                     WeatheringBlockLogic.randomTick(state, level, pos);
@@ -408,16 +412,38 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isStair()) {
-            return new ModStairBlock(getBaseState(def), props);
+            Block base = getBaseBlock(def);
+            if (isTintedGlassBase(def, base)) {
+                return new ModStairBlock(base.defaultBlockState(), props) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new ModStairBlock(base.defaultBlockState(), props);
         } else if (def.isVerticalSlab()) {
-            return new VerticalSlabBlock(getBaseBlock(def), props);
+            Block base = getBaseBlock(def);
+            if (isTintedGlassBase(def, base)) {
+                return new VerticalSlabBlock(base, props) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new VerticalSlabBlock(base, props);
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isVerticalStair()) {
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
+            Block base = getBaseBlock(def);
+            BlockBehaviour.Properties stairProps = def.getId().contains("glass") ? props.noOcclusion() : props;
+            if (isTintedGlassBase(def, base)) {
+                return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps);
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");
@@ -594,28 +620,55 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(state, level, pos); }
             };
         } else if (def.isCopperDoor()) {
-            return new DoorBlock(BlockSetType.COPPER, props.sound(def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            ResourceKey<BlockSoundSet> sound = def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER;
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new DoorBlock(BlockSetType.COPPER, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isDoor()) {
-            return new DoorBlock(BlockSetType.DEFAULT_WOOD, props) {};
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new DoorBlock(BlockSetType.DEFAULT_WOOD, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isCopperTrapdoor()) {
-            return new TrapDoorBlock(BlockSetType.COPPER, props.sound(def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            ResourceKey<BlockSoundSet> sound = def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER;
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new TrapDoorBlock(BlockSetType.COPPER, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isTrapdoor()) {
-            return new TrapDoorBlock(BlockSetType.DEFAULT_WOOD, props) {};
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new TrapDoorBlock(BlockSetType.DEFAULT_WOOD, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isButton()) {
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
             if (def.getBlockType().equals("ModButtonBlock")) {
-                return new ButtonBlock(BlockSetType.STONE, 20, props) {};
+                return new ButtonBlock(BlockSetType.STONE, 20, props) {
+                    @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+                };
             }
-            return new ButtonBlock(BlockSetType.DEFAULT_WOOD, 30, props) {};
+            return new ButtonBlock(BlockSetType.DEFAULT_WOOD, 30, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isWeightedPressurePlate()) {
             // 1.18.2 ModPressurePlateBlock: a weighted plate (max weight 150) with the 'power' property.
-            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.DEFAULT_WOOD, props.sound(def.getId().contains("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            ResourceKey<BlockSoundSet> sound = def.getId().contains("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER;
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.DEFAULT_WOOD, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isRedstoneLamp()) {
             return new net.minecraft.world.level.block.RedstoneLampBlock(props.lightLevel(
                     state -> state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 15 : 0));
         } else if (def.isLightningRod()) {
             return new net.minecraft.world.level.block.LightningRodBlock(props);
         } else if (def.isPressurePlate()) {
-            return new PressurePlateBlock(BlockSetType.DEFAULT_WOOD, props.sound(referenceControlSound(def)));
+            ResourceKey<BlockSoundSet> sound = referenceControlSound(def);
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new PressurePlateBlock(BlockSetType.DEFAULT_WOOD, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isMushroomShelves()) {
             return new MushroomShelvesBlock(props) {
                 @Override
@@ -773,7 +826,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
             };
         } else if (def.isFenceGate()) {
-            return new FenceGateBlock(WoodType.OAK, props);
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new FenceGateBlock(WoodType.OAK, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isFence()) {
             return new FenceBlock(props);
         } else if (def.isIronBars()) {
@@ -2535,6 +2591,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         }
         return (FlowingFluid) Fluids.WATER;
     }
+    private static boolean isTintedGlassBase(BlockDefinition def, Block baseBlock) {
+        return baseBlock == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass");
+    }
+
     private BlockState getBaseState(BlockDefinition def) {
         return getBaseBlock(def).defaultBlockState();
     }

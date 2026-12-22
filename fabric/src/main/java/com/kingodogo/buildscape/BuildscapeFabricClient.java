@@ -44,12 +44,15 @@ public class BuildscapeFabricClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(() -> {
                     com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
+                    com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+                    com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
                     com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
                     com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
                 }));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
             com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+            com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         });

@@ -146,8 +146,7 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
                 int toTake = shift ? Math.min(heldItem.getCount(), maxStack) : 1;
                 toStore.setCount(toTake);
                 be.setStoredItem(toStore, !shift);
-                heldItem.shrink(toTake);
-                if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+                consumeHeldItem(player, hand, heldItem, toTake);
                 level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_ITEM.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
                 spawnInsertParticles(level, pos);
                 be.triggerWobble(DecoratedPotBlockEntity.WobbleStyle.POSITIVE);
@@ -160,8 +159,7 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
                 int toAdd = shift ? Math.min(heldItem.getCount(), space) : 1;
                 stored.grow(toAdd);
                 be.setStoredItem(stored, true);
-                heldItem.shrink(toAdd);
-                if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+                consumeHeldItem(player, hand, heldItem, toAdd);
                 level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_ITEM.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
                 spawnInsertParticles(level, pos);
                 be.triggerWobble(DecoratedPotBlockEntity.WobbleStyle.POSITIVE);
@@ -176,6 +174,13 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return InteractionResult.PASS;
+    }
+
+    private static void consumeHeldItem(Player player, InteractionHand hand, ItemStack heldItem, int count) {
+        if (!player.getAbilities().instabuild) {
+            heldItem.shrink(count);
+            if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+        }
     }
 
     public void dropStoredContents(Level level, BlockPos pos) {

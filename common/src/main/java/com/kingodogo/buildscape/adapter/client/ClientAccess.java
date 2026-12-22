@@ -357,6 +357,10 @@ public final class ClientAccess {
         }
     }
 
+    public static int getWaterColor(Level level, BlockPos pos) {
+        return net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos);
+    }
+
     public static int getRenderDistanceChunks() {
         return net.minecraft.client.Minecraft.getInstance().options.renderDistance().get();
     }

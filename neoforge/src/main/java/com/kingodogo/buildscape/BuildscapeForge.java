@@ -17,21 +17,53 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(BuildscapeCommon.MOD_ID)
 public final class BuildscapeForge {
+    private static final net.minecraftforge.registries.DeferredRegister<net.minecraftforge.fluids.FluidType> FLUID_TYPES =
+            net.minecraftforge.registries.DeferredRegister.create(
+                    net.minecraftforge.registries.ForgeRegistries.Keys.FLUID_TYPES, BuildscapeCommon.MOD_ID);
+    private static final net.minecraftforge.registries.RegistryObject<net.minecraftforge.fluids.FluidType> EXPERIENCE_FLUID_TYPE =
+            FLUID_TYPES.register("experience", () -> new net.minecraftforge.fluids.FluidType(
+                    net.minecraftforge.fluids.FluidType.Properties.create()
+                            .descriptionId("block.buildscape.experience_liquid")
+                            .lightLevel(15)
+                            .density(1000)
+                            .viscosity(1000)
+                            .canSwim(true)
+                            .canExtinguish(true)
+                            .supportsBoating(true)
+                            .fallDistanceModifier(0.0F)
+                            .canHydrate(true)
+                            .sound(net.minecraftforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                            .sound(net.minecraftforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)
+                            .sound(net.minecraftforge.common.SoundActions.FLUID_VAPORIZE, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH)) {
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
+                        @Override public net.minecraft.resources.ResourceLocation getStillTexture() {
+                            return new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still");
+                        }
+                        @Override public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                            return new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow");
+                        }
+                    });
+                }
+            });
+
     public BuildscapeForge() {
         var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        FLUID_TYPES.register(modBus);
         com.kingodogo.buildscape.adapter.ExperienceFluids.installFactories(
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Source() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
                             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { return false; }
                     @Override public net.minecraftforge.fluids.FluidType getFluidType() {
-                        return net.minecraftforge.common.ForgeMod.WATER_TYPE.get();
+                        return EXPERIENCE_FLUID_TYPE.get();
                     }
                 },
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Flowing() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
                             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { return false; }
                     @Override public net.minecraftforge.fluids.FluidType getFluidType() {
-                        return net.minecraftforge.common.ForgeMod.WATER_TYPE.get();
+                        return EXPERIENCE_FLUID_TYPE.get();
                     }
                 });
         Services.PLATFORM.wrapRegistryAction(BuildscapeCommon::prepareRegistration);

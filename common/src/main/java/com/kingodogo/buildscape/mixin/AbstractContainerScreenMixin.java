@@ -1,8 +1,10 @@
 package com.kingodogo.buildscape.mixin;
 
 import com.kingodogo.buildscape.mixinsupport.MixinFactory;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
+import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,5 +25,11 @@ public abstract class AbstractContainerScreenMixin {
         if ((Object) this instanceof StonecutterScreen screen) {
             MixinFactory.addStonecutterCutAllButton(screen, this.leftPos + 142, this.topPos + 10, screen.getMenu());
         }
+    }
+
+    @Inject(method = "renderSlot(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V",
+            at = @At("TAIL"))
+    private void buildscape$renderFilterPlaceholder(GuiGraphics graphics, Slot slot, CallbackInfo ci) {
+        MixinFactory.renderFilterPlaceholder(((AbstractContainerScreen<?>) (Object) this).getMenu(), slot, graphics);
     }
 }

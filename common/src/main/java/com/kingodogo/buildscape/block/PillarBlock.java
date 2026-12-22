@@ -562,22 +562,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
-            BlockPos targetPos = findTopBlock(level, pos);
-            BlockEntity targetEntity = level.getBlockEntity(targetPos);
-            PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
-                    ? topBE
-                    : pillarBE;
-            ItemStack displayed = targetBE.getDisplayedItem();
-            if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) {
-                targetBE.rotateFacing();
-                float facingYaw = targetBE.getFacingYaw();
-                String direction = getDirectionName(facingYaw);
-                Services.PLATFORM.sendActionBarMessage(
-                        player,
-                        ComponentHelper.literal("Mob facing: " + direction).withStyle(ChatFormatting.GREEN)
-                );
-                Services.PLATFORM.playButtonClick(level, pos);
-                return InteractionResult.SUCCESS;
+            InteractionResult wrenchResult = handleWrenchInteract(level, pos, pillarBE, player);
+            if (wrenchResult != null) {
+                return wrenchResult;
             }
         }
 
@@ -598,39 +585,90 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         BlockPos topBlockPos = findTopBlock(level, pos);
         if (!topBlockPos.equals(pos)) {
-            BlockEntity topEntity = level.getBlockEntity(topBlockPos);
-            if (topEntity instanceof PillarBlockEntity topPillarBE) {
-                if (heldItem.isEmpty() && topPillarBE.hasDisplayItem()) {
-                    ItemStack displayedItem = topPillarBE.getDisplayedItem();
-                    if (!displayedItem.isEmpty()) {
-                        topPillarBE.setDisplayedItem(ItemStack.EMPTY);
-                        level.sendBlockUpdated(topBlockPos, level.getBlockState(topBlockPos), level.getBlockState(topBlockPos), 3);
-                        ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());
-                        itemEntity.setDefaultPickUpDelay();
-                        level.addFreshEntity(itemEntity);
-                        Services.PLATFORM.playItemFrameRemove(level, pos);
-                        return InteractionResult.SUCCESS;
-                    }
-                }
-                return handleItemInteraction(topPillarBE, level, topBlockPos, player, hand);
-            }
-            return InteractionResult.PASS;
+            return handleTopBlockInteract(level, pos, topBlockPos, player, hand, heldItem);
         }
 
-        if (heldItem.isEmpty() && pillarBE.hasDisplayItem()) {
-            ItemStack displayedItem = pillarBE.getDisplayedItem();
-            if (!displayedItem.isEmpty()) {
-                pillarBE.setDisplayedItem(ItemStack.EMPTY);
-                level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
-                ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());
-                itemEntity.setDefaultPickUpDelay();
-                level.addFreshEntity(itemEntity);
-                Services.PLATFORM.playItemFrameRemove(level, pos);
-                return InteractionResult.SUCCESS;
+        if (heldItem.isEmpty()) {
+            InteractionResult retrieved = tryRetrieveOrDropItem(pillarBE, level, pos, pos, player);
+            if (retrieved != null) {
+                return retrieved;
             }
         }
 
         return handleItemInteraction(pillarBE, level, pos, player, hand);
+    }
+
+    private boolean canModifyTargetBlock(Level level, BlockPos targetPos, BlockPos originPos, Player player) {
+        return level.isLoaded(targetPos)
+                && level.mayInteract(player, targetPos)
+                && (targetPos.equals(originPos)
+                        || !(player instanceof ServerPlayer serverPlayer)
+                        || com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, targetPos));
+    }
+
+    private InteractionResult handleWrenchInteract(Level level, BlockPos pos, PillarBlockEntity pillarBE, Player player) {
+        BlockPos targetPos = findTopBlock(level, pos);
+        if (!canModifyTargetBlock(level, targetPos, pos, player)) {
+            return InteractionResult.CONSUME;
+        }
+        BlockEntity targetEntity = level.getBlockEntity(targetPos);
+        PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
+                ? topBE
+                : pillarBE;
+        ItemStack displayed = targetBE.getDisplayedItem();
+        if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) {
+            targetBE.rotateFacing();
+            float facingYaw = targetBE.getFacingYaw();
+            String direction = getDirectionName(facingYaw);
+            Services.PLATFORM.sendActionBarMessage(
+                    player,
+                    ComponentHelper.literal("Mob facing: " + direction).withStyle(ChatFormatting.GREEN)
+            );
+            Services.PLATFORM.playButtonClick(level, pos);
+            return InteractionResult.SUCCESS;
+        }
+        return null;
+    }
+
+    private InteractionResult handleTopBlockInteract(Level level, BlockPos pos, BlockPos topBlockPos,
+            Player player, InteractionHand hand, ItemStack heldItem) {
+        if (!canModifyTargetBlock(level, topBlockPos, pos, player)) {
+            return InteractionResult.CONSUME;
+        }
+        BlockEntity topEntity = level.getBlockEntity(topBlockPos);
+        if (topEntity instanceof PillarBlockEntity topPillarBE) {
+            if (heldItem.isEmpty()) {
+                InteractionResult retrieved = tryRetrieveOrDropItem(topPillarBE, level, topBlockPos, pos, player);
+                if (retrieved != null) {
+                    return retrieved;
+                }
+            }
+            return handleItemInteraction(topPillarBE, level, topBlockPos, player, hand);
+        }
+        return InteractionResult.PASS;
+    }
+
+    private InteractionResult tryRetrieveOrDropItem(PillarBlockEntity targetBE, Level level,
+            BlockPos targetPos, BlockPos dropPos, Player player) {
+        if (!targetBE.hasDisplayItem()) {
+            return null;
+        }
+        ItemStack displayedItem = targetBE.getDisplayedItem();
+        if (displayedItem.isEmpty()) {
+            return null;
+        }
+        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, displayedItem)) {
+            return InteractionResult.CONSUME;
+        }
+        targetBE.setDisplayedItem(ItemStack.EMPTY);
+        BlockState targetState = level.getBlockState(targetPos);
+        level.sendBlockUpdated(targetPos, targetState, targetState, 3);
+        ItemEntity itemEntity = new ItemEntity(level, dropPos.getX() + 0.5D, dropPos.getY() + 1.0D,
+                dropPos.getZ() + 0.5D, displayedItem.copy());
+        itemEntity.setDefaultPickUpDelay();
+        level.addFreshEntity(itemEntity);
+        Services.PLATFORM.playItemFrameRemove(level, dropPos);
+        return InteractionResult.SUCCESS;
     }
 
     /** Client mirror of the server branches in onInteract: true when the server would act on the click. */

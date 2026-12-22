@@ -94,6 +94,7 @@ public final class RemovedBlockEntityData {
         // CopperChestBlockEntity extends vanilla ChestBlockEntity without overriding persistence.
         // Copy all fields, including Items, CustomName, lock, LootTable and LootTableSeed.
         CompoundTag converted = withType(saved, vanillaType);
+        int parentDataVersion = converted.getIntOr("DataVersion", 0);
         saved.getList("Items").ifPresent(entries -> {
             ListTag items = new ListTag();
             Set<Integer> usedSlots = new HashSet<>();
@@ -102,7 +103,7 @@ public final class RemovedBlockEntityData {
                 if (entry instanceof CompoundTag stack) {
                     int slot = stack.getIntOr("Slot", -1);
                     if (slot >= 0 && slot < CHEST_SLOTS) usedSlots.add(slot);
-                    UpgradedStack upgraded = upgradeItemStack(stack);
+                    UpgradedStack upgraded = upgradeItemStack(stack, parentDataVersion);
                     items.add(upgraded.tag());
                     if (upgraded.overflowCount() > 0) {
                         overflows.add(new OverflowStack(upgraded.tag(), upgraded.overflowCount()));
@@ -114,19 +115,41 @@ public final class RemovedBlockEntityData {
             distributeOverflows(items, usedSlots, overflows, CHEST_SLOTS);
             converted.put("Items", items);
         });
+        int textFromVersion = textMigrationFromVersion(converted);
+        if (textFromVersion > 0
+                && converted.get("CustomName") instanceof net.minecraft.nbt.StringTag customName
+                && looksLikeJson(customName.value())) {
+            CompoundTag nameOnly = new CompoundTag();
+            nameOnly.putString("id", vanillaType);
+            nameOnly.putString("CustomName", customName.value());
+            CompoundTag fixedName = upgradeBlockEntity(nameOnly, textFromVersion);
+            Tag upgradedName = fixedName.get("CustomName");
+            if (upgradedName != null) converted.put("CustomName", upgradedName);
+        }
         return converted;
     }
 
     public static CompoundTag convertSign(CompoundTag saved, String vanillaType) {
         // Both deleted sign subclasses inherit front_text, back_text and is_waxed unchanged.
-        return withType(saved, vanillaType);
+        CompoundTag converted = withType(saved, vanillaType);
+        if (!converted.contains("front_text") && hasLegacyFlatSignKeys(converted)) {
+            int dv = converted.getIntOr("DataVersion", 0);
+            int fromVersion = (dv > 0 && dv <= PRE_DOUBLE_SIDED_SIGN_VERSION) ? dv : PRE_DOUBLE_SIDED_SIGN_VERSION;
+            return upgradeBlockEntity(converted, fromVersion);
+        }
+        int textFromVersion = textMigrationFromVersion(converted);
+        if (textFromVersion > 0 && hasJsonSignMessages(converted)) {
+            return upgradeBlockEntity(converted, textFromVersion);
+        }
+        return converted;
     }
 
     public static CompoundTag convertDecoratedPot(CompoundTag saved, String vanillaType) {
         CompoundTag converted = withType(saved, vanillaType);
+        int parentDataVersion = converted.getIntOr("DataVersion", 0);
         if (converted.contains("StoredItem") && !converted.contains("item")) {
             converted.getCompound("StoredItem").ifPresent(stack -> {
-                UpgradedStack upgraded = upgradeItemStack(stack);
+                UpgradedStack upgraded = upgradeItemStack(stack, parentDataVersion);
                 converted.put("item", upgraded.tag());
                 if (upgraded.overflowCount() > 0) {
                     LOGGER.warn("Decorated pot stack {} overflowed vanilla 99-item limit by {} items",
@@ -136,7 +159,7 @@ public final class RemovedBlockEntityData {
             converted.remove("StoredItem");
         } else {
             converted.getCompound("item").ifPresent(stack -> {
-                UpgradedStack upgraded = upgradeItemStack(stack);
+                UpgradedStack upgraded = upgradeItemStack(stack, parentDataVersion);
                 converted.put("item", upgraded.tag());
                 if (upgraded.overflowCount() > 0) {
                     LOGGER.warn("Decorated pot stack {} overflowed vanilla 99-item limit by {} items",
@@ -149,6 +172,7 @@ public final class RemovedBlockEntityData {
 
     public static CompoundTag convertShelf(CompoundTag saved, String vanillaType) {
         CompoundTag converted = withType(saved, vanillaType);
+        int parentDataVersion = converted.getIntOr("DataVersion", 0);
         ListTag items = new ListTag();
         Set<Integer> usedSlots = new HashSet<>();
         List<OverflowStack> overflows = new ArrayList<>();
@@ -159,7 +183,7 @@ public final class RemovedBlockEntityData {
             usedSlots.add(slot);
             // ValueOutputData.putItemList stores {Slot: int, Item: ItemStack.CODEC}.
             // ContainerHelper expects ItemStack.MAP_CODEC flattened beside an unsigned-byte Slot.
-            UpgradedStack upgraded = upgradeItemStack(child.getCompound("Item").orElse(child));
+            UpgradedStack upgraded = upgradeItemStack(child.getCompound("Item").orElse(child), parentDataVersion);
             CompoundTag stack = upgraded.tag();
             stack.remove("Item");
             stack.putByte("Slot", (byte) slot);
@@ -172,6 +196,87 @@ public final class RemovedBlockEntityData {
         converted.put("Items", items);
         // align_items_to_bottom has the same key and meaning in the vanilla shelf.
         return converted;
+    }
+
+    private static final int PRE_DOUBLE_SIDED_SIGN_VERSION = 3120;
+    private static final int PRE_COMPONENT_TEXT_VERSION = 4189;
+
+    private static int currentDataVersion() {
+        return SharedConstants.getCurrentVersion().dataVersion().version();
+    }
+
+    private static int textMigrationFromVersion(CompoundTag tag) {
+        int dv = tag.getIntOr("DataVersion", 0);
+        if (dv >= currentDataVersion() || dv > PRE_COMPONENT_TEXT_VERSION) {
+            return 0;
+        }
+        return dv > 0 ? dv : PRE_COMPONENT_TEXT_VERSION;
+    }
+
+    private static boolean hasLegacyFlatSignKeys(CompoundTag tag) {
+        return tag.contains("Text1") || tag.contains("Text2") || tag.contains("Text3") || tag.contains("Text4")
+                || tag.contains("FilteredText1") || tag.contains("FilteredText2")
+                || tag.contains("FilteredText3") || tag.contains("FilteredText4")
+                || tag.contains("Color") || tag.contains("GlowingText");
+    }
+
+    private static boolean hasJsonSignMessages(CompoundTag tag) {
+        return hasJsonSideMessages(tag, "front_text") || hasJsonSideMessages(tag, "back_text");
+    }
+
+    private static boolean hasJsonSideMessages(CompoundTag tag, String side) {
+        CompoundTag text = tag.getCompound(side).orElse(null);
+        if (text == null) return false;
+        return hasJsonStringEntry(text, "messages") || hasJsonStringEntry(text, "filtered_messages");
+    }
+
+    private static boolean hasJsonStringEntry(CompoundTag tag, String listKey) {
+        for (Tag entry : tag.getListOrEmpty(listKey)) {
+            if (entry instanceof net.minecraft.nbt.StringTag str && looksLikeJson(str.value())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean looksLikeJson(String value) {
+        if (value == null) return false;
+        String trimmed = value.trim();
+        return trimmed.length() >= 2
+                && ((trimmed.charAt(0) == '{' && trimmed.charAt(trimmed.length() - 1) == '}')
+                || (trimmed.charAt(0) == '[' && trimmed.charAt(trimmed.length() - 1) == ']')
+                || (trimmed.charAt(0) == '"' && trimmed.charAt(trimmed.length() - 1) == '"'));
+    }
+
+    private static CompoundTag upgradeBlockEntity(CompoundTag tag, int fromVersion) {
+        int currentVersion = currentDataVersion();
+        if (fromVersion >= currentVersion) return tag;
+        // Convert plain non-JSON legacy sign lines to literal JSON text before DFU parses them.
+        if (fromVersion <= PRE_DOUBLE_SIDED_SIGN_VERSION) {
+            for (String key : new String[] {
+                    "Text1", "Text2", "Text3", "Text4",
+                    "FilteredText1", "FilteredText2", "FilteredText3", "FilteredText4"}) {
+                if (tag.get(key) instanceof net.minecraft.nbt.StringTag str && !looksLikeJson(str.value())) {
+                    com.google.gson.JsonObject obj = new com.google.gson.JsonObject();
+                    obj.addProperty("text", str.value());
+                    tag.putString(key, obj.toString());
+                }
+            }
+        }
+        var fixed = DataFixers.getDataFixer().update(
+                References.BLOCK_ENTITY,
+                new Dynamic<>(NbtOps.INSTANCE, tag),
+                fromVersion, currentVersion);
+        if (!(fixed.getValue() instanceof CompoundTag upgraded)) return tag;
+        if (fromVersion <= PRE_DOUBLE_SIDED_SIGN_VERSION && upgraded.contains("front_text")) {
+            for (String key : new String[] {
+                    "Text1", "Text2", "Text3", "Text4",
+                    "FilteredText1", "FilteredText2", "FilteredText3", "FilteredText4",
+                    "Color", "GlowingText"}) {
+                upgraded.remove(key);
+            }
+        }
+        return upgraded;
     }
 
     private record UpgradedStack(CompoundTag tag, int overflowCount) {}
@@ -202,18 +307,20 @@ public final class RemovedBlockEntityData {
         }
     }
 
-    /** Pre-1.20.5 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
-    private static UpgradedStack upgradeItemStack(CompoundTag stackTag) {
+    /** Pre-26.2 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
+    private static UpgradedStack upgradeItemStack(CompoundTag stackTag, int parentDataVersion) {
         CompoundTag copy = stackTag.copy();
-        if (!copy.contains("Count") || copy.contains("count")) return new UpgradedStack(copy, 0);
+        int fromVersion = ValueInputData.detectLegacyStackVersion(copy, parentDataVersion);
+        if (fromVersion <= 0) return new UpgradedStack(copy, 0);
         CompoundTag legacy = copy.copy();
-        legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
-        legacy.putByte("Count", copy.getByteOr("Count", (byte) 0));
+        if (copy.contains("Count") && !copy.contains("count")) {
+            legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
+            legacy.putByte("Count", copy.getByteOr("Count", (byte) 0));
+        }
         legacy.remove("RealCount");
         legacy.remove("Slot");
-        Tag fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, legacy),
-                3465, SharedConstants.getCurrentVersion().dataVersion().version()).getValue();
-        if (!(fixed instanceof CompoundTag upgraded)) return new UpgradedStack(copy, 0);
+        CompoundTag upgraded = ValueInputData.upgradeStackTag(legacy, currentDataVersion(), parentDataVersion);
+        if (upgraded == legacy) return new UpgradedStack(copy, 0);
         for (String key : copy.keySet()) {
             if (!STANDARD_STACK_KEYS.contains(key) && !upgraded.contains(key)) {
                 Tag extra = copy.get(key);

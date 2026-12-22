@@ -347,7 +347,7 @@ public final class ClientPlatformHooks {
     public static void collectBlockHighlight(com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.SubmitNodeCollector collector,
             net.minecraft.client.renderer.state.level.LevelRenderState state) {
-        var outlines = HIGHLIGHTS.get(state);
+        var outlines = HIGHLIGHTS.remove(state);
         if (outlines != null) outlines.submit(pose, collector);
     }
 
@@ -849,21 +849,24 @@ public final class ClientPlatformHooks {
 
     public static void renderWobblyBlock(net.minecraft.world.level.block.state.BlockState state, long currentTick, long wobbleStartTick, boolean hasWobble, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int light, int overlay) {
         poseStack.pushPose();
-        if (hasWobble && wobbleStartTick > 0) {
-            float ticksSinceWobble = (float) (currentTick - wobbleStartTick) + partialTicks;
-            if (ticksSinceWobble < 10.0F) {
-                float wobbleProgress = ticksSinceWobble / 10.0F;
-                float dampening = 1.0F - wobbleProgress;
-                float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
-                float rotationAngle = 8.0F * dampening * oscillation;
+        try {
+            if (hasWobble && wobbleStartTick > 0) {
+                float ticksSinceWobble = (float) (currentTick - wobbleStartTick) + partialTicks;
+                if (ticksSinceWobble < 10.0F) {
+                    float wobbleProgress = ticksSinceWobble / 10.0F;
+                    float dampening = 1.0F - wobbleProgress;
+                    float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
+                    float rotationAngle = 8.0F * dampening * oscillation;
 
-                poseStack.translate(0.5D, 0.0D, 0.5D);
-                poseStack.rotate(com.mojang.math.Axis.YP.rotationDegrees(rotationAngle));
-                poseStack.translate(-0.5D, 0.0D, -0.5D);
+                    poseStack.translate(0.5D, 0.0D, 0.5D);
+                    poseStack.rotate(com.mojang.math.Axis.YP.rotationDegrees(rotationAngle));
+                    poseStack.translate(-0.5D, 0.0D, -0.5D);
+                }
             }
+            renderBlockModel(state, poseStack, bufferSource, light, overlay);
+        } finally {
+            poseStack.popPose();
         }
-        renderBlockModel(state, poseStack, bufferSource, light, overlay);
-        poseStack.popPose();
     }
 
 
@@ -928,6 +931,12 @@ public final class ClientPlatformHooks {
                 .getSprite(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath()));
     }
 
+    private static final net.minecraft.core.Direction[] MODEL_QUAD_SIDES = {
+            net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP,
+            net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
+            net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST, null
+    };
+
     public static boolean isTranslucent(net.minecraft.world.level.block.state.BlockState state) {
         if (state == null) return false;
         try {
@@ -937,7 +946,7 @@ public final class ClientPlatformHooks {
             model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
             for (net.minecraft.client.renderer.block.dispatch.BlockStateModelPart part : parts) {
                 if (part.particleMaterial().forceTranslucent()) return true;
-                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                for (net.minecraft.core.Direction side : MODEL_QUAD_SIDES) {
                     for (net.minecraft.client.resources.model.geometry.BakedQuad quad : part.getQuads(side)) {
                         if (quad.materialInfo().layer().translucent()) return true;
                     }
@@ -961,7 +970,7 @@ public final class ClientPlatformHooks {
             boolean transparent = false;
             java.util.Set<String> textures = new java.util.HashSet<>();
             for (net.minecraft.client.renderer.block.dispatch.BlockStateModelPart part : parts) {
-                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                for (net.minecraft.core.Direction side : MODEL_QUAD_SIDES) {
                     for (net.minecraft.client.resources.model.geometry.BakedQuad quad : part.getQuads(side)) {
                         net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = quad.materialInfo().sprite();
                         String spriteName = sprite.contents().name().toString();

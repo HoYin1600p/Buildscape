@@ -100,6 +100,7 @@ public final class ForgeClientEvents {
         ClientEvents.renderOverlay(event.getMatrixStack(), event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight());
         PillarOverlayHandler.renderOverlay(event.getMatrixStack());
         com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(event.getMatrixStack());
+        com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(event.getMatrixStack());
         Minecraft mc = Minecraft.getInstance();
         String text = TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
         if (text != null && !text.isEmpty()) {

@@ -32,6 +32,7 @@
     "ItemCombinerMenuAccessor",
     "LeavesBlockMixin",
     "LivingEntityMixin",
+    "LiquidExperienceFallMixin",
     "LivingEntityExperienceAccessor",
     "HollowLogPlayerPoseMixin",
     "StonecutterMenuLegacyAccessor",

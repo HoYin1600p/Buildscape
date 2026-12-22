@@ -40,6 +40,8 @@
     "buildscape:hollow_ashpen_log",
     "buildscape:stripped_hollow_ashpen_log",
     "buildscape:hollow_poplar_log",
-    "buildscape:stripped_hollow_poplar_log"
+    "buildscape:stripped_hollow_poplar_log",
+    "buildscape:stripped_ashpen_log",
+    "buildscape:stripped_ashpen_wood"
   ]
 }

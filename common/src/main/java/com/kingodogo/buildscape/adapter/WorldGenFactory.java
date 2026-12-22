@@ -188,7 +188,7 @@ public final class WorldGenFactory {
         com.kingodogo.buildscape.worldgen.MangrovePropaguleLogic.place(logs, leaves, requiredEmptyBlocks,
                 pos -> level.isStateAtPosition(pos, state -> state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock),
                 pos -> level.isStateAtPosition(pos, state -> state.isAir() || state.is(Blocks.WATER)),
-                pos -> level.isStateAtPosition(pos, state -> state.is(Blocks.WATER)), setter,
+                pos -> level.isStateAtPosition(pos, state -> state.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)), setter,
                 Blocks.AIR.defaultBlockState(), random::nextInt,
                 age -> com.kingodogo.buildscape.block.BlockDefinition.vanilla("buildscape:mangrove_propagule").defaultBlockState()
                         .setValue(com.kingodogo.buildscape.block.MangrovePropaguleBlock.AGE, age)
@@ -230,12 +230,19 @@ public final class WorldGenFactory {
                     }),
                     pos -> level.isStateAtPosition(pos, state -> !state.is(net.minecraft.tags.BlockTags.LOGS)
                             && (state.is(com.kingodogo.buildscape.block.ModBlocks.MANGROVE_ROOTS.get().getBlock())
-                            || state.is(com.kingodogo.buildscape.block.ModBlocks.MUDDY_MANGROVE_ROOTS.get().getBlock())
-                            || state.isAir() || state.is(Blocks.WATER))), setter,
+                            || state.isAir() || state.is(Blocks.WATER))), keepWaterSource(level, setter),
                     () -> com.kingodogo.buildscape.block.ModBlocks.MANGROVE_ROOTS.get().defaultBlockState()
                             .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Y),
                     random::nextInt, random::nextFloat);
         }
+    }
+
+    private static java.util.function.BiConsumer<BlockPos, BlockState> keepWaterSource(
+            net.minecraft.world.level.LevelSimulatedReader level, java.util.function.BiConsumer<BlockPos, BlockState> setter) {
+        var waterlogged = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+        return (pos, state) -> setter.accept(pos, state.hasProperty(waterlogged)
+                && level.isStateAtPosition(pos, old -> old.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER))
+                ? state.setValue(waterlogged, true) : state);
     }
 
     public static final class RandomStateProvider extends BlockStateProvider {

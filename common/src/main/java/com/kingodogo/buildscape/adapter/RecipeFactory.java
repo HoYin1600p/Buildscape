@@ -662,6 +662,10 @@ public final class RecipeFactory {
         return stack;
     }
 
+    private static boolean hasNoFixedResult(String type) {
+        return type.equals("confetti_configure") || type.equals("saw_template_attach") || type.equals("clear_shulker_filters");
+    }
+
     public static net.minecraft.world.item.crafting.RecipeHolder<?> createRecipe(com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr) {
         if (cr == null) return null;
         ResourceLocation id = ResourceLocation.tryParse(cr.id());
@@ -671,6 +675,7 @@ public final class RecipeFactory {
         String type = cr.type().toLowerCase(java.util.Locale.ROOT);
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
         if (type.equals("vanilla_json")) return vanillaRecipe(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), cr.input());
+        if (result.isEmpty() && !hasNoFixedResult(type)) return null;
 
         switch (type) {
             case "confetti_configure" -> {
@@ -791,6 +796,8 @@ public final class RecipeFactory {
                         : java.util.Optional.empty();
                 Ingredient base = parseIngredient(cr.input());
                 Ingredient addition = parseIngredient(cr.addition());
+                if (base == null || addition == null) return null;
+                if (template.isEmpty() && cr.addition().contains("minecraft:netherite_ingot")) return null;
                 return new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), new net.minecraft.world.item.crafting.SmithingTransformRecipe(template, java.util.Optional.ofNullable(base), java.util.Optional.ofNullable(addition), result));
             }
             default -> {

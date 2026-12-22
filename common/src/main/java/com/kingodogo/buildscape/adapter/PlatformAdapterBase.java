@@ -366,6 +366,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
     @Override
     public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
+        ClientAccess.renderPillarMarkers(poseStack, camera);
+    }
+    @Override
+    public net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(CommonId id) {
+        return ClientAccess.getBlockAtlasSprite(id);
+    }
+    @Override
+    public int getWaterColor(Level level, BlockPos pos) {
+        return (level != null && pos != null && level.isClientSide()) ? ClientAccess.getWaterColor(level, pos) : 0x3F76E4;
     }
     @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) {
         return player == null ? 0.0F : (isClient() ? ClientAccess.getWalkDist(player) : player.moveDist);
@@ -1070,7 +1079,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                     for (Map.Entry<String, Item> entry : items.entrySet()) {
-                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey()) && added.add(entry.getKey())) {
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(entry.getKey())
+                                && !com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey())
+                                && added.add(entry.getKey())) {
                             output.accept(new ItemStack(entry.getValue()));
                         }
                     }
@@ -1099,6 +1110,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         };
         return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties.enchantable(14).repairable(repairMaterial)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+                return supportsBiomeBrushEnchantment(stack, enchantment);
+            }
+
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsBiomeBrushEnchantment(stack, enchantment);
             }
 
@@ -1786,7 +1801,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             EntityType<?> entityType = spawnEgg.getType(level.registryAccess(), eggStack);
             if (entityType != null) {
                 Vec3 spawnPos = Vec3.atCenterOf(pos).add(0, 0.5, 0);
-                spawnMob(level, entityType, eggStack, new BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+                spawnMob(level, entityType, eggStack, pos.above());
                 level.sendParticles(ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
             }
         }
@@ -1877,6 +1892,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 return supportsSawEnchantment(stack, enchantment);
             }
 
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+                return supportsSawEnchantment(stack, enchantment);
+            }
+
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
                 appendSawTooltip(stack, tooltip::add);
@@ -1917,6 +1936,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         };
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repairMaterial)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+                return supportsHammerEnchantment(stack, enchantment);
+            }
+
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
 
@@ -3834,6 +3857,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         private void dropItem(ServerLevel serverLevel, @Nullable Entity entity, boolean dropSelf) {
             if (!serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
+                }
                 return;
             }
             ItemStack storedItem = this.getItem().copy();
@@ -4015,7 +4041,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
             if (this.isInvulnerableToBase(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()
+                    && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)
+                    && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 this.dropItem(serverLevel, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
                 return true;
@@ -4055,6 +4083,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
     public static class FestiveWanderingHomemakerEntityImpl extends WanderingTrader implements FestiveWanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public FestiveWanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -4070,6 +4099,14 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4081,6 +4118,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4089,6 +4127,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4309,6 +4348,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     public static class WanderingHomemakerEntityImpl extends WanderingTrader implements WanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public WanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
@@ -4324,6 +4364,14 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4335,6 +4383,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4343,6 +4392,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override

@@ -383,6 +383,50 @@ public final class ClientAccess {
         return net.minecraft.client.Minecraft.getInstance().options.renderDistance().get();
     }
 
+    public static int getWaterColor(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos);
+    }
+
+    public static net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(com.kingodogo.buildscape.util.CommonId id) {
+        return net.minecraft.client.Minecraft.getInstance()
+                .getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                .apply(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath()));
+    }
+
+    public static void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        Object buffer = com.kingodogo.buildscape.client.PillarMarkerRenderer.currentBuffer();
+        if (level == null || buffer == null || camera == null) return;
+        var cameraPos = camera.getPosition();
+        var marks = com.kingodogo.buildscape.client.PillarMarkerManager.get()
+                .getMarkedPillars(com.kingodogo.buildscape.platform.Services.PLATFORM.getDimensionId(level).toString());
+        for (var mark : marks.values()) {
+            net.minecraft.core.BlockPos pos = mark.pos;
+            if (pos == null || !level.isLoaded(pos) || !isPillar(level, pos)
+                    || pos.distToCenterSqr(cameraPos.x, cameraPos.y, cameraPos.z) > 64 * 64) continue;
+            net.minecraft.core.BlockPos bottom = pos, top = pos;
+            for (int i = 0; i < 256; i++) {
+                net.minecraft.core.BlockPos next = bottom.below();
+                if (!level.isLoaded(next) || !isPillar(level, next)) break;
+                bottom = next;
+            }
+            for (int i = 0; i < 256; i++) {
+                net.minecraft.core.BlockPos next = top.above();
+                if (!level.isLoaded(next) || !isPillar(level, next)) break;
+                top = next;
+            }
+            float alpha = mark.getBlinkAlpha();
+            renderLineBox(poseStack, buffer,
+                    bottom.getX() - cameraPos.x, bottom.getY() - cameraPos.y, bottom.getZ() - cameraPos.z,
+                    top.getX() + 1 - cameraPos.x, top.getY() + 1 - cameraPos.y, top.getZ() + 1 - cameraPos.z,
+                    alpha, (1 - mark.getGradientProgress()) * alpha, 0, 1);
+        }
+    }
+
+    private static boolean isPillar(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock;
+    }
+
     public static void renderLineBox(com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, float r, float g, float b, float a) {
         if (bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource mbs) {
             com.mojang.blaze3d.vertex.VertexConsumer consumer = mbs.getBuffer(net.minecraft.client.renderer.RenderType.lines());

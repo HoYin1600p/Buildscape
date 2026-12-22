@@ -67,6 +67,7 @@ public final class BuildscapeNeoForgeClient {
                             }
                         }, Services.PLATFORM::registerRenderers)));
         bus.addListener(BuildscapeNeoForgeClient::registerPoplarBoatRenderer);
+        bus.addListener(BuildscapeNeoForgeClient::registerFluidExtensions);
         bus.addListener((net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) ->
                 event.addListener(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "client_colours"),
                         (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
@@ -119,9 +120,11 @@ public final class BuildscapeNeoForgeClient {
                     f.setAccessible(true);
                     selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                 } catch (Throwable ignored) {}
-                com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
-                        event.getScrollDeltaX(), event.getScrollDeltaY());
-                event.setCanceled(true);
+                if (selectedTab != null) {
+                    com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
+                            event.getScrollDeltaX(), event.getScrollDeltaY());
+                    event.setCanceled(true);
+                }
             }
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event) -> {
@@ -160,6 +163,7 @@ public final class BuildscapeNeoForgeClient {
                 com.kingodogo.buildscape.client.ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
                 com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
+                com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(graphics);
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
                 if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,
@@ -236,6 +240,17 @@ public final class BuildscapeNeoForgeClient {
         Services.PLATFORM.wrapRegistryAction(() -> event.registerEntityRenderer(
                 (net.minecraft.world.entity.EntityType<net.minecraft.world.entity.vehicle.Boat>) Services.PLATFORM.getPoplarBoatEntityType(),
                 context -> new net.minecraft.client.renderer.entity.BoatRenderer(context, com.kingodogo.buildscape.adapter.client.RenderFactory.POPLAR_BOAT_LAYER)));
+    }
+
+    private static void registerFluidExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+            @Override public net.minecraft.resources.ResourceLocation getStillTexture() {
+                return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "fluid/experience_still");
+            }
+            @Override public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "fluid/experience_flow");
+            }
+        }, BuildscapeNeoForge.EXPERIENCE_FLUID_TYPE.get());
     }
 
     public static void registerMenuScreens() {

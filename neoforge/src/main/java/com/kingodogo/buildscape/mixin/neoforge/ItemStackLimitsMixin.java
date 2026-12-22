@@ -16,10 +16,11 @@ public abstract class ItemStackLimitsMixin {
     private void buildscape$stackLimits(CallbackInfoReturnable<Integer> cir) {
         ItemStack self = (ItemStack) (Object) this;
         if (self.is(Items.POTION)) {
-            cir.setReturnValue(Services.PLATFORM.isWaterPotion(self)
-                    && ModGameRules.isWaterBottleStackingEnabled() ? 16 : 1);
-        } else if (self.is(Items.CAKE)) {
-            cir.setReturnValue(ModGameRules.isCakeStackingEnabled() ? 64 : 1);
+            if (Services.PLATFORM.isWaterPotion(self) && ModGameRules.isWaterBottleStackingEnabled()) {
+                cir.setReturnValue(16);
+            }
+        } else if (self.is(Items.CAKE) && ModGameRules.isCakeStackingEnabled()) {
+            cir.setReturnValue(64);
         }
     }
 }

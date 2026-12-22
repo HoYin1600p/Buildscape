@@ -160,6 +160,9 @@ public class FestiveStockingBlockEntity extends DataBlockEntity implements World
     public void dropContents(BlockPos pos) {
         if (this.level != null && !this.level.isClientSide() && !this.isEmpty() && !this.contentsHandled) {
             Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.getStoredItem().copy());
+            // Emptied so a later removal hook or container drop cannot hand the item out again.
+            this.items.set(0, ItemStack.EMPTY);
+            this.setChanged();
         }
     }
 }

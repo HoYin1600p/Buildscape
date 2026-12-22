@@ -113,4 +113,29 @@ public abstract class ComposterBlockMixin {
         }
     }
 
+    @Inject(method = "getContainer", at = @At("HEAD"), cancellable = true, require = 0)
+    private void buildscape$preventPlanterHopperContainer(BlockState state, LevelAccessor level, BlockPos pos,
+            CallbackInfoReturnable<net.minecraft.world.WorldlyContainer> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(PlanterHelper.emptyContainer());
+        }
+    }
+
+    @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void buildscape$preventPlanterInsert(net.minecraft.world.entity.Entity entity, BlockState state,
+            net.minecraft.server.level.ServerLevel level, ItemStack stack, BlockPos pos,
+            CallbackInfoReturnable<BlockState> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(state);
+        }
+    }
+
+    @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void buildscape$preventPlanterInsertLegacy(BlockState state, net.minecraft.server.level.ServerLevel level,
+            ItemStack stack, BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(state);
+        }
+    }
+
 }

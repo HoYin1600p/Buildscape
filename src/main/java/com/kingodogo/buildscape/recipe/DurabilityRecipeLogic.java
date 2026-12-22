@@ -16,6 +16,8 @@ public final class DurabilityRecipeLogic {
         if ((stack.isDamageableItem() || stack.getMaxDamage() > 0)
                 && !Services.PLATFORM.isArmorItem(stack)) {
             ItemStack damagedStack = stack.copy();
+            // A tool with durability that reports itself undamageable carries the Unbreakable flag.
+            if (!damagedStack.isDamageableItem()) return damagedStack;
             int unbreakingLevel = Services.PLATFORM.getUnbreakingLevel(damagedStack);
             if (unbreakingLevel > 0
                     && RANDOM.nextFloat() >= 1.0f / (unbreakingLevel + 1.0f)) {

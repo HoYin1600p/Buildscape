@@ -45,6 +45,8 @@ public final class ConfigScreenDataManager {
     public static final List<String> STATIC_ALL_REGISTERED_TAGS = new ArrayList<>();
     public static final Map<String, Integer> STATIC_TAG_ITEM_COUNTS = new HashMap<>();
     public static volatile boolean tagsCached = false;
+    // Tags are unbound on the title screen; remembering that avoids rescanning every item each frame.
+    private static volatile boolean emptyTagScan;
     private static java.lang.ref.WeakReference<net.minecraft.world.level.Level> cachedTagLevel = new java.lang.ref.WeakReference<>(null);
 
     public static long lastPillarsSyncTime = 0L;
@@ -134,7 +136,7 @@ public final class ConfigScreenDataManager {
 
     public static synchronized void populateStaticTagCache() {
         if (!itemsCached) populateStaticItemCache();
-        if (tagsCached) return;
+        if (tagsCached || emptyTagScan) return;
         Map<String, Integer> counts = new HashMap<>();
         List<String> holderTags = new ArrayList<>();
         synchronized (STATIC_AVAILABLE_ITEMS) {
@@ -155,6 +157,7 @@ public final class ConfigScreenDataManager {
             STATIC_TAG_ITEM_COUNTS.clear();
             STATIC_TAG_ITEM_COUNTS.putAll(counts);
             tagsCached = shouldCacheTagDiscovery(tags);
+            emptyTagScan = !tagsCached;
         }
     }
 
@@ -198,6 +201,7 @@ public final class ConfigScreenDataManager {
             cachedTagLevel = new java.lang.ref.WeakReference<>(level);
             synchronized (STATIC_ALL_REGISTERED_TAGS) {
                 tagsCached = false;
+                emptyTagScan = false;
                 STATIC_ALL_REGISTERED_TAGS.clear();
                 STATIC_TAG_ITEM_COUNTS.clear();
             }

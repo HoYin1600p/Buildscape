@@ -119,6 +119,11 @@
     "buildscape:sculk_wall",
     "buildscape:sculk_vertical_slab",
     "buildscape:sculk_vertical_stairs",
-    "buildscape:snowy_flowering_azalea_leaves"
+    "buildscape:snowy_flowering_azalea_leaves",
+    "buildscape:moss_overlay_shaped",
+    "buildscape:orange_moss_overlay_shaped",
+    "buildscape:pale_moss_overlay_shaped",
+    "buildscape:red_moss_overlay_shaped",
+    "buildscape:yellow_moss_overlay_shaped"
   ]
 }

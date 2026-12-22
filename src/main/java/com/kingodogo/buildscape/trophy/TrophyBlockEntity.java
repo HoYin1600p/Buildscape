@@ -26,7 +26,7 @@ public class TrophyBlockEntity extends DataBlockEntity implements IDataSerializa
 
     public void setObtainedBy(String obtainedBy) {
         this.obtainedBy = obtainedBy != null ? obtainedBy : "";
-        setChanged();
+        setChangedAndSync();
     }
 
     public String getObtainedOn() {
@@ -35,7 +35,14 @@ public class TrophyBlockEntity extends DataBlockEntity implements IDataSerializa
 
     public void setObtainedOn(String obtainedOn) {
         this.obtainedOn = obtainedOn != null ? obtainedOn : "";
+        setChangedAndSync();
+    }
+
+    private void setChangedAndSync() {
         setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
     }
 
     @Override

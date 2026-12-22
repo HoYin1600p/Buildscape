@@ -46,7 +46,7 @@ public class RecipeValidator {
 
     private String invalidReason(RecipeIR.CompiledRecipe recipe) {
         if (parseId(recipe.id()) == null) return "invalid recipe id";
-        String type = recipe.type().toLowerCase(Locale.ROOT).replaceFirst("^buildscape:", "");
+        String type = normalizeType(recipe.type());
         if (type.equals("confetti_configure") || type.equals("clear_shulker_filters") || type.equals("saw_template_attach")) return null;
         if (type.equals("vanilla_json")) {
             try {
@@ -80,6 +80,10 @@ public class RecipeValidator {
         if (!validCompiledIngredient(recipe.input())) return "invalid input: " + recipe.input();
         if (type.equals("smithing") && !validCompiledIngredient(recipe.addition())) return "invalid smithing addition";
         return null;
+    }
+
+    private static String normalizeType(String type) {
+        return type == null ? "" : type.toLowerCase(Locale.ROOT).replaceFirst("^(buildscape|minecraft):", "");
     }
 
     private boolean validCompiledIngredient(String value) {
@@ -157,9 +161,10 @@ public class RecipeValidator {
         if (resultLoc == null || !hasItem(resultLoc)) {
             return false;
         }
+        String type = normalizeType(spec.type());
         if (isRetiredResult(resultLoc)) {
-            String soleInput = "stonecutting".equalsIgnoreCase(spec.type()) ? spec.input()
-                    : "shapeless".equalsIgnoreCase(spec.type()) && spec.ingredients() != null
+            String soleInput = "stonecutting".equals(type) ? spec.input()
+                    : "shapeless".equals(type) && spec.ingredients() != null
                     && spec.ingredients().size() == 1 ? spec.ingredients().get(0) : null;
             if (soleInput == null || !isAllowedRetiredConversion(resultLoc,
                     aliasResolver.resolveString(soleInput), spec.result().count())) {
@@ -167,7 +172,7 @@ public class RecipeValidator {
             }
         }
 
-        if ("shapeless".equalsIgnoreCase(spec.type())) {
+        if ("shapeless".equals(type)) {
             if (spec.ingredients() == null || spec.ingredients().isEmpty()) {
                 return false;
             }
@@ -176,7 +181,7 @@ public class RecipeValidator {
                     return false;
                 }
             }
-        } else if ("shaped".equalsIgnoreCase(spec.type())) {
+        } else if ("shaped".equals(type)) {
             if (spec.pattern() == null || spec.pattern().isEmpty() || spec.keys() == null || spec.keys().isEmpty()) {
                 return false;
             }

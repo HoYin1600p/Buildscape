@@ -34,6 +34,8 @@
     "ItemCombinerMenuAccessor",
     "ItemDefaultsMixin",
     "FireworkStarItemMixin",
+    "FireworkRocketItemMixin",
+    "FireworkRocketRecipeMixin",
     "ItemStackRulesMixin",
     "LavaFluidMixin",
     "LeavesBlockMixin",

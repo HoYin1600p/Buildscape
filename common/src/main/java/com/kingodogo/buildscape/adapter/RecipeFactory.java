@@ -556,7 +556,7 @@ public final class RecipeFactory {
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {
-        ResourceLocation itemId = ResourceLocation.tryParse(itemStr);
+        ResourceLocation itemId = itemStr == null ? null : ResourceLocation.tryParse(itemStr);
         if (itemId == null) return null;
         Item item = Registry.ITEM.get(itemId);
         if (item == null || item == net.minecraft.world.item.Items.AIR) return null;

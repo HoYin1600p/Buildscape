@@ -1556,6 +1556,11 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, hand, hit);
                 }
                 @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+                @Override
                 public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
                     return getAnalogOutput(state, level, pos);
                 }

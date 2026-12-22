@@ -2,29 +2,96 @@
   "block_sculk_catalyst_bloom": {
     "subtitle": "subtitles.buildscape.block.sculk_catalyst.bloom",
     "sounds": [
-      { "name": "minecraft:enchant/soulspeed/soulspeed1", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed2", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed3", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed4", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed5", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed6", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed7", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed8", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed9", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed10", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed11", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed12", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed13", "volume": 0.25, "attenuation_distance": 12 }
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      }
     ]
   },
   "block_sculk_spread": {
     "subtitle": "subtitles.buildscape.block.sculk.spread",
     "sounds": [
-      { "name": "buildscape:block/sculk/spread1", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread2", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread3", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread4", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread5", "pitch": 0.9 }
+      {
+        "name": "buildscape:block/sculk/spread1",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread2",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread3",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread4",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread5",
+        "pitch": 0.9
+      }
     ]
   },
   "block_sculk_charge": {
@@ -1086,70 +1153,6 @@
       }
     ],
     "subtitle": "subtitles.block.generic.fall"
-  },
-  "block_string_light_place": {
-    "sounds": [
-      {
-        "name": "minecraft:entity/leashknot/place1",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place2",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place3",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_connect": {
-    "sounds": [
-      {
-        "name": "minecraft:entity/leashknot/place1",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place2",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place3",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_disconnect": {
-    "sounds": [
-      {
-        "name": "minecraft:entity/leashknot/break1",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/break2",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/break3",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_turnon": {
-    "sounds": [
-      {
-        "name": "minecraft:random/click",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_turnoff": {
-    "sounds": [
-      {
-        "name": "minecraft:random/click",
-        "type": "event"
-      }
-    ]
   },
   "block_geyser_continuous_start": {
     "subtitle": "subtitles.buildscape.block_geyser_continuous_start",

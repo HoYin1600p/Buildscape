@@ -35,6 +35,7 @@
     "buildscape:mycelium_vertical_stairs",
     "buildscape:podzol_vertical_stairs",
     "buildscape:snow_bricks_vertical_stairs",
-    "buildscape:snow_vertical_stairs"
+    "buildscape:snow_vertical_stairs",
+    "buildscape:snow_overlay_shaped"
   ]
 }

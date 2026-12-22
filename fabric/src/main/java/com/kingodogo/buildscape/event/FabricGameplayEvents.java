@@ -49,7 +49,8 @@ public final class FabricGameplayEvents {
             return new InteractionResultHolder<>(result, player.getItemInHand(hand));
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModCommonEvents.onPlayerJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ModCommonEvents.onPlayerLeave(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                server.execute(() -> ModCommonEvents.onPlayerLeave(handler.player)));
         EntitySleepEvents.ALLOW_SETTING_SPAWN.register((player, pos) -> !StrawBedHandler.shouldCancelSpawn(player, pos));
         EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
             if (entity instanceof Player player) StrawBedHandler.onPlayerWakeUp(player, pos);

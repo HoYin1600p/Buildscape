@@ -141,7 +141,8 @@ public class MixinFactory implements IMixinFactory {
         int totalInputCount = inputStack.getCount();
         List<Integer> playerInvSlots = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        // Main inventory only; armour and offhand slots are never consumed.
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && Services.PLATFORM.isSameItemSameComponents(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();

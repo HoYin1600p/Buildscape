@@ -139,6 +139,8 @@ public final class ConfigScreenLifecycleHelper {
 
     public static void openSidePanel(BuildScapeConfigScreen s, SidePanelType type) {
         if (type == SidePanelType.PRESETS) {
+            // Tab selection and search land here too, so the read-only guard is not left to the callers.
+            if (!s.hasEditAccess(com.kingodogo.buildscape.config.PillarParticleConfig.EditScope.LIMITED)) return;
             try {
                 BuildscapeClientConfig.get().setSidePanelExpanded(true);
             } catch (Exception ignored) {}

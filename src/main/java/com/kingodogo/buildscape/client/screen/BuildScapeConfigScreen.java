@@ -533,7 +533,8 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
                 this.selectedTabIndex = savedTab;
             }
             this.rewardCodeFocused = (this.selectedTabIndex == 5);
-            if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()) {
+            if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()
+                    && hasEditAccess(PillarParticleConfig.EditScope.LIMITED)) {
                 this.sidePanelType = SidePanelType.PRESETS;
                 this.sidePanelProgress = 1.0f;
                 this.isSidePanelOpening = false;

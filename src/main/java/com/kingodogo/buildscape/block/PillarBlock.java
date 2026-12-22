@@ -394,13 +394,14 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide()) {
-            PillarIdManager.get(level).getOrCreatePillarData(level, pos);
+            adoptPlacedColumnRecord(level, pos);
 
             CompoundTag customTag = Services.PLATFORM.getCustomData(stack, false);
             if (customTag != null && level.getBlockEntity(pos) instanceof PillarBlockEntity pillarBE) {
                 String itemName = Services.PLATFORM.getTagString(customTag, "ITEM", null);
                 if (itemName != null && !itemName.isEmpty()) {
-                    Item item = Services.PLATFORM.getItem(CommonId.parse(itemName));
+                    CommonId itemId = CommonId.tryParse(itemName);
+                    Item item = itemId == null ? null : Services.PLATFORM.getItem(itemId);
                     if (item != null && item != Items.AIR) {
                         pillarBE.setDisplayedItem(new ItemStack(item));
                     }
@@ -413,6 +414,33 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 level.sendBlockUpdated(pos, state, state, 3);
             }
         }
+    }
+
+    /**
+     * A Ctrl+picked stack restores its source pillar's ID and colors after onPlace has already joined the column.
+     * The column's record owns the block; a record with nothing of its own takes the stack's appearance.
+     */
+    private static void adoptPlacedColumnRecord(Level level, BlockPos pos) {
+        PillarIdManager manager = PillarIdManager.get(level);
+        PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, pos);
+        if (!(level.getBlockEntity(pos) instanceof PillarBlockEntity placed) || data.id.equals(placed.getPillarId())) {
+            return;
+        }
+        if (!com.kingodogo.buildscape.network.UpdateConfigPacket.hasOverrides(data)) {
+            String savedType = data.pillarType;
+            Float savedYaw = data.itemYaw;
+            boolean isRootPos = pos.equals(data.getBlockPos());
+            manager.syncPatternSettingsFromNBT(placed, data);
+            if (!isRootPos) {
+                data.pillarType = savedType;
+                data.itemYaw = savedYaw;
+            }
+            if (placed.hasCustomColors()) {
+                for (String color : placed.getParticleColors()) data.addColor(color);
+            }
+            manager.requestSave();
+        }
+        placed.applyManagerDataToStack(data);
     }
 
     private static void ejectNeighborDisplayItem(Level level, BlockPos pos, BlockState state) {
@@ -485,13 +513,14 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
-
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof PillarBlockEntity pillarBE)) {
             return InteractionResult.PASS;
+        }
+
+        if (level.isClientSide()) {
+            return wouldInteract(level, pos, pillarBE, player, heldItem)
+                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         if (!heldItem.isEmpty()) {
@@ -607,6 +636,22 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         return handleItemInteraction(pillarBE, level, pos, player, hand);
+    }
+
+    /** Client mirror of the server branches in onInteract: true when the server would act on the click. */
+    private boolean wouldInteract(Level level, BlockPos pos, PillarBlockEntity pillarBE, Player player, ItemStack heldItem) {
+        if (player.isShiftKeyDown()) return true;
+        if (!heldItem.isEmpty()) {
+            if (getDyeColorAndName(heldItem) != null && stackHasAnyItem(level, pos) && pillarBE.canAddMoreColors()) return true;
+            if (heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
+                PillarBlockEntity target = level.getBlockEntity(findTopBlock(level, pos)) instanceof PillarBlockEntity top
+                        && top.hasDisplayItem() ? top : pillarBE;
+                ItemStack displayed = target.getDisplayedItem();
+                if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) return true;
+            }
+        }
+        if (!(level.getBlockEntity(findTopBlock(level, pos)) instanceof PillarBlockEntity topBE)) return false;
+        return heldItem.isEmpty() ? topBE.hasDisplayItem() : !stackHasAnyItem(level, pos);
     }
 
     private InteractionResult handleItemInteraction(PillarBlockEntity be, Level level, BlockPos pos, Player player, InteractionHand hand) {

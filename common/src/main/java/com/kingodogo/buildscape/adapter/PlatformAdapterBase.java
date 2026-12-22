@@ -764,16 +764,20 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void blitTinted(Object graphics, CommonId texture, int x, int y, int width, int height,
                            int textureWidth, int textureHeight, int color) {
         if (!(graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) || texture == null) return;
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((color >> 16) & 255) / 255f,
-                ((color >> 8) & 255) / 255f, (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
+        boolean wasBlendEnabled = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         try {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+            com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((color >> 16) & 255) / 255f,
+                    ((color >> 8) & 255) / 255f, (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
             bindTexture(texture);
             net.minecraft.client.gui.GuiComponent.blit(pose, x, y, width, height, 0, 0,
                     textureWidth, textureHeight, textureWidth, textureHeight);
-        } finally { resetShaderColor(); }
+        } finally {
+            resetShaderColor();
+            if (!wasBlendEnabled) com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        }
     }
 
     @Override
@@ -934,23 +938,28 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
             double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
             java.util.Random rand = new java.util.Random(42L);
-            for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[]{null, net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
-                java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads = m.getQuads(null, dir, rand);
-                for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
-                    int[] vertices = quad.getVertices();
-                    int step = vertices.length / 4;
-                    for (int i = 0; i < 4; i++) {
-                        float x = Float.intBitsToFloat(vertices[i * step]);
-                        float y = Float.intBitsToFloat(vertices[i * step + 1]);
-                        float z = Float.intBitsToFloat(vertices[i * step + 2]);
-                        if (x < minX) minX = x;
-                        if (y < minY) minY = y;
-                        if (z < minZ) minZ = z;
-                        if (x > maxX) maxX = x;
-                        if (y > maxY) maxY = y;
-                        if (z > maxZ) maxZ = z;
+            try {
+                for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[]{null, net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
+                    java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads = m.getQuads(null, dir, rand);
+                    for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
+                        if (quad == null || quad.getVertices().length < 12) continue;
+                        int[] vertices = quad.getVertices();
+                        int step = vertices.length / 4;
+                        for (int i = 0; i < 4; i++) {
+                            float x = Float.intBitsToFloat(vertices[i * step]);
+                            float y = Float.intBitsToFloat(vertices[i * step + 1]);
+                            float z = Float.intBitsToFloat(vertices[i * step + 2]);
+                            if (x < minX) minX = x;
+                            if (y < minY) minY = y;
+                            if (z < minZ) minZ = z;
+                            if (x > maxX) maxX = x;
+                            if (y > maxY) maxY = y;
+                            if (z > maxZ) maxZ = z;
+                        }
                     }
                 }
+            } catch (RuntimeException ignored) {
+                return new net.minecraft.world.phys.AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
             }
             if (minX == Double.MAX_VALUE) return new net.minecraft.world.phys.AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
             // Item rendering offsets the 0..1 model by -0.5, so report bounds in that space.
@@ -962,7 +971,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void renderItemFixed(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int combinedLight, int combinedOverlay, Object model) {
         if (bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource mbs && model instanceof net.minecraft.client.resources.model.BakedModel bm) {
             net.minecraft.client.Minecraft.getInstance().getItemRenderer().render(
-                    stack, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, stack.hasFoil(), poseStack, mbs, combinedLight, combinedOverlay, bm);
+                    stack, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, combinedLight, combinedOverlay, bm);
         }
     }
 
@@ -2929,10 +2938,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void renderColoredFrame(com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int packedLight, Object backTexture, boolean hasMap) {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer && backTexture instanceof net.minecraft.resources.ResourceLocation resLoc)) return;
         poseStack.pushPose();
-        poseStack.translate(-0.5D, -0.5D, -0.5D);
+        try {
+            poseStack.translate(-0.5D, -0.5D, -0.5D);
+            emitColoredFrame(poseStack.last(), buffer, packedLight, resLoc, hasMap);
+        } finally {
+            poseStack.popPose();
+        }
+    }
 
-        com.mojang.math.Matrix4f pose = poseStack.last().pose();
-        com.mojang.math.Matrix3f normal = poseStack.last().normal();
+    private void emitColoredFrame(com.mojang.blaze3d.vertex.PoseStack.Pose lastPose, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, net.minecraft.resources.ResourceLocation resLoc, boolean hasMap) {
+        com.mojang.math.Matrix4f pose = lastPose.pose();
+        com.mojang.math.Matrix3f normal = lastPose.normal();
 
         float backZ1 = hasMap ? 15.001F / 16F : 15.5F / 16F;
         float backZ2 = 1.0F;
@@ -2961,7 +2977,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             renderBoxFaces118(frameConsumer, pose, normal, packedLight, 2F / 16F, 2F / 16F, frameZ1, 3F / 16F, 14F / 16F, frameZ2);
             renderBoxFaces118(frameConsumer, pose, normal, packedLight, 13F / 16F, 2F / 16F, frameZ1, 14F / 16F, 14F / 16F, frameZ2);
         }
-        poseStack.popPose();
     }
 
     @Override
@@ -3190,69 +3205,73 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
 
         poseStack.pushPose();
+        try {
+            if (wobbleProgress > 0.0F && wobbleProgress < 1.0F) {
+                float dampening = 1.0F - wobbleProgress;
+                float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
+                float rotationAngle = 8.0F * dampening * oscillation;
 
-        if (wobbleProgress > 0.0F && wobbleProgress < 1.0F) {
-            float dampening = 1.0F - wobbleProgress;
-            float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
-            float rotationAngle = 8.0F * dampening * oscillation;
+                poseStack.translate(0.5D, 0.0D, 0.5D);
+                poseStack.mulPose(com.mojang.math.Vector3f.ZP.rotationDegrees(rotationAngle));
+                poseStack.translate(-0.5D, 0.0D, -0.5D);
+            }
 
-            poseStack.translate(0.5D, 0.0D, 0.5D);
-            poseStack.mulPose(com.mojang.math.Vector3f.ZP.rotationDegrees(rotationAngle));
-            poseStack.translate(-0.5D, 0.0D, -0.5D);
-        }
+            if (blockEntity.hasLiquid()) {
+                renderJarFluid(blockEntity, poseStack, mbs, light, combinedOverlay);
+            } else if (!blockEntity.isEmpty()) {
+                ItemStack storedItem = blockEntity.getStoredItem();
+                if (storedItem != null && !storedItem.isEmpty()
+                        && !(storedItem.getItem() instanceof com.kingodogo.buildscape.item.GlassJarItem)) {
+                    int count = storedItem.getCount();
+                    int renderCount = Math.min(32, count);
 
-        if (blockEntity.hasLiquid()) {
-            renderJarFluid(blockEntity, poseStack, mbs, light, combinedOverlay);
-        } else if (!blockEntity.isEmpty()) {
-            ItemStack storedItem = blockEntity.getStoredItem();
-            if (storedItem != null && !storedItem.isEmpty()
-                    && !(storedItem.getItem() instanceof com.kingodogo.buildscape.item.GlassJarItem)) {
-                int count = storedItem.getCount();
-                int renderCount = Math.min(32, count);
+                    boolean isCreeperJar = blockState.getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
+                    float startY = isCreeperJar ? 0.06F : 0.07F;
+                    float yStep = isCreeperJar ? 0.024F : 0.019F;
+                    net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
+                    net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
 
-                boolean isCreeperJar = blockState.getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
-                float startY = isCreeperJar ? 0.06F : 0.07F;
-                float yStep = isCreeperJar ? 0.024F : 0.019F;
-                net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
-                net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
+                    for (int i = 0; i < renderCount; i++) {
+                        poseStack.pushPose();
+                        try {
+                            long seed = (pos.getX() * 3129871L) ^ (pos.getZ() * 116129781L) ^ (pos.getY() * 9999991L) + i * 10007L;
+                            long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
+                            h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
+                            h1 = h1 ^ (h1 >>> 16);
+                            float randomAngle = (float) Math.floorMod(h1, 360L);
 
-                for (int i = 0; i < renderCount; i++) {
-                    poseStack.pushPose();
+                            long seedX = seed + 17L;
+                            long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
+                            hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
+                            hx = hx ^ (hx >>> 16);
+                            float offsetX = ((Math.floorMod(hx, 100L) - 50) / 50.0F) * 0.025F;
 
-                    long seed = (pos.getX() * 3129871L) ^ (pos.getZ() * 116129781L) ^ (pos.getY() * 9999991L) + i * 10007L;
-                    long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
-                    h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
-                    h1 = h1 ^ (h1 >>> 16);
-                    float randomAngle = (float) (Math.abs(h1 % 360));
+                            long seedZ = seed + 34L;
+                            long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
+                            hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
+                            hz = hz ^ (hz >>> 16);
+                            float offsetZ = ((Math.floorMod(hz, 100L) - 50) / 50.0F) * 0.025F;
 
-                    long seedX = seed + 17L;
-                    long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
-                    hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
-                    hx = hx ^ (hx >>> 16);
-                    float offsetX = (((hx % 100) - 50) / 50.0F) * 0.025F;
+                            float currentY = startY + (i * yStep);
 
-                    long seedZ = seed + 34L;
-                    long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
-                    hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
-                    hz = hz ^ (hz >>> 16);
-                    float offsetZ = (((hz % 100) - 50) / 50.0F) * 0.025F;
+                            poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
+                            poseStack.mulPose(com.mojang.math.Vector3f.YP.rotationDegrees(randomAngle));
+                            poseStack.mulPose(com.mojang.math.Vector3f.XP.rotationDegrees(90.0F));
+                            float itemScale = isCreeperJar ? (currentY < 0.502F ? 0.26F : 0.32F) : 0.42F;
+                            poseStack.scale(itemScale, itemScale, itemScale);
 
-                    float currentY = startY + (i * yStep);
-
-                    poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
-                    poseStack.mulPose(com.mojang.math.Vector3f.YP.rotationDegrees(randomAngle));
-                    poseStack.mulPose(com.mojang.math.Vector3f.XP.rotationDegrees(90.0F));
-                    float itemScale = isCreeperJar ? (currentY < 0.502F ? 0.26F : 0.32F) : 0.42F;
-                    poseStack.scale(itemScale, itemScale, itemScale);
-
-                    itemRenderer.render(storedItem, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
-                    poseStack.popPose();
+                            itemRenderer.render(storedItem, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
+                        } finally {
+                            poseStack.popPose();
+                        }
+                    }
                 }
             }
-        }
 
-        renderBlockModel(blockState, poseStack, mbs, light, combinedOverlay);
-        poseStack.popPose();
+            renderBlockModel(blockState, poseStack, mbs, light, combinedOverlay);
+        } finally {
+            poseStack.popPose();
+        }
     }
 
     @Override

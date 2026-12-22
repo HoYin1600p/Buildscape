@@ -183,8 +183,9 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import javax.annotation.Nullable;
 import java.util.function.Supplier;
-public class BlockFactory implements IBlockFactory {
+public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft1211"; }
+    @Override public String removalScope() { return "minecraft1214"; }
 
     private static InteractionResult toInteractionResult(InteractionResult result) {
         if (result == InteractionResult.SUCCESS) return InteractionResult.SUCCESS;

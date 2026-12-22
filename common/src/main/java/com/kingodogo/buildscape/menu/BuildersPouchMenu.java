@@ -48,7 +48,8 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
         ItemStack pouch = playerInventory.player.getItemInHand(hand);
         this.originalStack = pouch;
         this.originalHotbarSlot = Services.PLATFORM.getSelectedSlot(playerInventory);
-        this.pouchInventory = new BuildersPouchInventory(pouch);
+        this.pouchInventory = new BuildersPouchInventory(pouch,
+                !Services.PLATFORM.getEntityLevel(playerInventory.player).isClientSide());
         List<String> filters = BuildersPouchItem.getFilters(pouch);
 
         if (Services.PLATFORM.getEntityLevel(playerInventory.player).isClientSide()) {

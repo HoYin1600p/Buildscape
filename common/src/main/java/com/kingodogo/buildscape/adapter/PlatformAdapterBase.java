@@ -4711,12 +4711,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
+        if (Math.abs(scale - 1.0f) < 0.001f && !(graphics instanceof com.mojang.blaze3d.vertex.PoseStack)) {
             renderGuiItem(graphics, stack, x, y);
             return;
         }
         com.mojang.blaze3d.vertex.PoseStack modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
         modelView.pushPose();
+        if (graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) {
+            modelView.mulPoseMatrix(pose.last().pose());
+        }
         modelView.translate(x, y, 0);
         modelView.scale(scale, scale, 1.0f);
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();

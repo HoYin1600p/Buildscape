@@ -45,6 +45,9 @@ public final class ClientMixins {
         net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(modelLoc.getNamespace(), modelLoc.getPath());
         net.minecraft.client.resources.model.ModelResourceLocation mrl = new net.minecraft.client.resources.model.ModelResourceLocation(rl, "standalone");
         BakedModel frameModel = modelManager.getModel(mrl);
+        if (frameModel == null || frameModel == modelManager.getMissingModel()) {
+            frameModel = modelManager.getModel(new net.minecraft.client.resources.model.ModelResourceLocation(rl, "fabric_resource"));
+        }
         if (frameModel == null || frameModel == modelManager.getMissingModel()) return;
 
         BlockState state = blockEntity.getBlockState();

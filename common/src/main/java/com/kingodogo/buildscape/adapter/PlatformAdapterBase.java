@@ -2071,26 +2071,56 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return entity != null && entity.removeTag(tag);
     }
 
+    private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
+        var server = PacketFactory.getServer();
+        if (server != null) return server.registryAccess();
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                if (mc != null && mc.level != null) return mc.level.registryAccess();
+            } catch (Throwable ignored) {}
+        }
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+    }
+
+    private static ItemStack parseStoredItemNormalized(CompoundTag tag, net.minecraft.core.RegistryAccess access) {
+        if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
+        CompoundTag normalized = tag;
+        if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count")) {
+            normalized = tag.copy();
+            normalized.putInt("count", Math.max(1, tag.getByte("Count") & 255));
+        }
+        return ItemStack.parseOptional(access, normalized);
+    }
+
     @Override
     public void loadAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
-        net.minecraft.world.ContainerHelper.loadAllItems(tag, items, net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        if (tag == null || !tag.contains("Items", net.minecraft.nbt.Tag.TAG_LIST)) return;
+        var access = currentRegistryAccess();
+        var list = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            int slot = entry.getByte("Slot") & 255;
+            if (slot < items.size()) {
+                items.set(slot, parseStoredItemNormalized(entry, access));
+            }
+        }
     }
 
     @Override
     public void saveAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
-        net.minecraft.world.ContainerHelper.saveAllItems(tag, items, net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        net.minecraft.world.ContainerHelper.saveAllItems(tag, items, currentRegistryAccess());
     }
 
     @Override
     public ItemStack loadSingleItemStack(CompoundTag tag) {
-        if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
-        return ItemStack.parseOptional(net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY), tag);
+        return parseStoredItemNormalized(tag, currentRegistryAccess());
     }
 
     @Override
     public CompoundTag saveSingleItemStack(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new CompoundTag();
-        return (CompoundTag) stack.saveOptional(net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        return (CompoundTag) stack.saveOptional(currentRegistryAccess());
     }
 
     @Override

@@ -635,7 +635,10 @@ public final class RecipeFactory {
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {
-        net.minecraft.world.item.Item item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(itemStr != null && !itemStr.isBlank() ? itemStr : "minecraft:air"));
+        ResourceLocation itemId = itemStr == null ? null : ResourceLocation.tryParse(itemStr);
+        if (itemId == null) return ItemStack.EMPTY;
+        net.minecraft.world.item.Item item = Services.PLATFORM.getItem(
+                new com.kingodogo.buildscape.util.CommonId(itemId.getNamespace(), itemId.getPath()));
         if (item == null) item = net.minecraft.world.item.Items.AIR;
         ItemStack stack = new ItemStack(item, count > 0 ? count : 1);
         if (nbt != null && !nbt.isBlank()) {

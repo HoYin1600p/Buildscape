@@ -1237,7 +1237,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         if (stack != null && !stack.isEmpty()) {
             net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
             if (tool != null) {
-                return tool.defaultMiningSpeed();
+                return tool.getMiningSpeed(Blocks.HAY_BLOCK.defaultBlockState());
             }
         }
         return 2.0F;
@@ -1847,7 +1847,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public int getMaxBuildHeight(net.minecraft.world.level.Level level) {
-        return level != null ? level.getMaxY() : 320;
+        return level != null ? level.getMaxY() + 1 : 320;
     }
 
     @Override

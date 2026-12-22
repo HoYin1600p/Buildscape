@@ -764,18 +764,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void blitTinted(Object graphics, CommonId texture, int x, int y, int width, int height,
                            int textureWidth, int textureHeight, int color) {
         if (!(graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) || texture == null) return;
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((color >> 16) & 255) / 255f,
-                ((color >> 8) & 255) / 255f, (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
+        boolean wasBlendEnabled = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         try {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+            com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((color >> 16) & 255) / 255f,
+                    ((color >> 8) & 255) / 255f, (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
             bindTexture(texture);
             net.minecraft.client.gui.GuiComponent.blit(pose, x, y, width, height, 0, 0,
                     textureWidth, textureHeight, textureWidth, textureHeight);
         } finally {
             resetShaderColor();
-            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+            if (!wasBlendEnabled) com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         }
     }
 

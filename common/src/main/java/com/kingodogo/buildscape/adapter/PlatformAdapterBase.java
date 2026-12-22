@@ -2193,7 +2193,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
     }
 
-    private static ItemStack parseStoredItemNormalized(CompoundTag tag, net.minecraft.core.RegistryAccess access) {
+    static ItemStack parseStoredItemNormalized(CompoundTag tag, net.minecraft.core.RegistryAccess access) {
         if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
         if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
             int count = tag.getByte("Count") & 255;

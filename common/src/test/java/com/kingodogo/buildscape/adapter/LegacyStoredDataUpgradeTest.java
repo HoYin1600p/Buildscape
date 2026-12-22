@@ -66,4 +66,21 @@ class LegacyStoredDataUpgradeTest {
         assertEquals(2, stack.getCount());
         assertEquals(java.util.List.of(3.0F), stack.get(DataComponents.CUSTOM_MODEL_DATA).floats());
     }
+
+    @Test
+    void adapterStoredItemsUpgradeNumericCustomModelData() {
+        CompoundTag components = new CompoundTag();
+        components.putInt("minecraft:custom_model_data", 3);
+        CompoundTag item = new CompoundTag();
+        item.putByte("Slot", (byte) 0);
+        item.putString("id", "minecraft:stick");
+        item.putInt("count", 2);
+        item.put("components", components);
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+
+        ItemStack stack = PlatformAdapterBase.parseStoredItemNormalized(item, registries);
+
+        assertEquals(2, stack.getCount());
+        assertEquals(java.util.List.of(3.0F), stack.get(DataComponents.CUSTOM_MODEL_DATA).floats());
+    }
 }

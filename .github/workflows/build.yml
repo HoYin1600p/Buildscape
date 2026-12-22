@@ -83,11 +83,10 @@ jobs:
           - minecraft: '26.3'
             tasks: ':fabric:26.3:assemble :forge:26.3:assemble :neoforge:26.3:assemble'
             java: 25
-          # 26.4 is marked upcoming in targets.json; NeoForge 26.4 artifacts are not published yet.
+          # 26.4 Fabric is verified; 26.4 NeoForge stays upcoming until ported to a published NeoForge 26.4 build.
           - minecraft: '26.4'
             tasks: ':fabric:26.4:assemble'
             java: 25
-            upcoming: true
 
     steps:
       - name: Checkout Repository

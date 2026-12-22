@@ -5,7 +5,7 @@
 ## What's Changed
 
 ### Multi-Version Rewrite & Loader Support
-- Rewrote Buildscape from a single-version `1.18.2` codebase into a unified multi-version release supporting **10 Minecraft versions (`1.18.2` through `26.4`)** across **Fabric, Forge, and NeoForge** (`1.18.2` and `1.19.2` on Fabric/Forge; `1.20.1`, `1.20.4`, `1.20.6`, `1.21.1`, `1.21.4`, `26.2`, and `26.3` on Fabric/Forge/NeoForge; `26.4` on Fabric/NeoForge) by @KyroXova & @HoYin1600p
+- Rewrote Buildscape from a single-version `1.18.2` codebase into a unified multi-version release supporting **10 Minecraft versions (`1.18.2` through `26.4`)** across **Fabric, Forge, and NeoForge** (`1.18.2` and `1.19.2` on Fabric/Forge; `1.20.1`, `1.20.4`, `1.20.6`, `1.21.1`, `1.21.4`, `26.2`, and `26.3` on Fabric/Forge/NeoForge; `26.4` on Fabric) by @KyroXova & @HoYin1600p
 - Standardized block, item, recipe, loot, creative-tab, and config behavior across all supported versions and loaders while keeping version-specific vanilla parity and backports aligned to each Minecraft release by @KyroXova & @HoYin1600p
 - Added real copper doors, trapdoors, and grates as full interactive blocks on `1.20.1`, `1.20.4`, and `1.20.6` by @HoYin1600p
 - Added `26.3` and `26.4` SDL3 key and clipboard controls across the Config Screen and in-game controls by @KyroXova

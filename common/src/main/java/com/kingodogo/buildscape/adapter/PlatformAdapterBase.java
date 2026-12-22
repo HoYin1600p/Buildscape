@@ -3426,35 +3426,55 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
         }
 
-        // Vanilla only syncs maps held by real ItemFrames, so push them to nearby viewers here.
+        private final java.util.Map<java.util.UUID, Integer> syncedMapViewers = new java.util.HashMap<>();
+
+        @Override
+        public void remove(RemovalReason reason) {
+            this.syncedMapViewers.clear();
+            super.remove(reason);
+        }
+
+        // Vanilla only syncs maps held by real ItemFrames, so track frame viewers separately here.
         @Override
         public void tick() {
             super.tick();
             if (!(this.level() instanceof ServerLevel serverLevel) || this.tickCount % 10 != 0) return;
             ItemStack stack = this.getItem();
-            if (!stack.is(Items.FILLED_MAP)) return;
+            if (!stack.is(Items.FILLED_MAP)) {
+                this.syncedMapViewers.clear();
+                return;
+            }
             net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
-            MapItemSavedData mapData = MapItem.getSavedData(stack, serverLevel);
-            if (mapId == null || mapData == null) return;
-            // Prune first: a respawned player reuses the entity id, so would match the stale entry.
-            if (mapData instanceof com.kingodogo.buildscape.mixin.MapItemSavedDataAccessor accessor) {
-                var it = accessor.buildscape$getCarriedBy().iterator();
-                while (it.hasNext()) {
-                    var holder = it.next();
-                    if (holder.player.isRemoved()) {
-                        it.remove();
-                        accessor.buildscape$getCarriedByPlayers().remove(holder.player);
+            MapItemSavedData savedData = MapItem.getSavedData(stack, serverLevel);
+            if (mapId == null || savedData == null) {
+                this.syncedMapViewers.clear();
+                return;
+            }
+            java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
+            for (var decoration : savedData.getDecorations()) {
+                decorations.add(decoration);
+            }
+            int stateHash = java.util.Arrays.hashCode(savedData.colors);
+            stateHash = 31 * stateHash + decorations.hashCode();
+            stateHash = 31 * stateHash + java.util.Objects.hashCode(mapId);
+            stateHash = 31 * stateHash + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet = null;
+            for (ServerPlayer player : serverLevel.players()) {
+                if (player.isRemoved() || this.distanceToSqr(player) > 160.0D * 160.0D) continue;
+                java.util.UUID playerId = player.getUUID();
+                nearbyIds.add(playerId);
+                if (!Integer.valueOf(stateHash).equals(this.syncedMapViewers.get(playerId))) {
+                    if (packet == null) {
+                        packet = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                mapId, savedData.scale, savedData.locked, decorations,
+                                new MapItemSavedData.MapPatch(0, 0, 128, 128, savedData.colors.clone()));
                     }
+                    player.connection.send(packet);
+                    this.syncedMapViewers.put(playerId, stateHash);
                 }
             }
-            for (ServerPlayer player : serverLevel.players()) {
-                // Item frames are tracked for 10 chunks.
-                if (this.distanceToSqr(player) > 160.0D * 160.0D) continue;
-                // Not tickCarriedBy: it drops viewers who do not hold a map that is outside a real ItemFrame.
-                mapData.getHoldingPlayer(player);
-                Packet<?> packet = mapData.getUpdatePacket(mapId, player);
-                if (packet != null) player.connection.send(packet);
-            }
+            this.syncedMapViewers.keySet().retainAll(nearbyIds);
         }
 
         private void removeFramedMap(ItemStack stack) {

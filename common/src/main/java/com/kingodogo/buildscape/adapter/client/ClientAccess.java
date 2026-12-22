@@ -118,8 +118,11 @@ public final class ClientAccess {
     }
 
     public static void enableScissor(Object graphics, int x, int y, int width, int height) {
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gg) gg.enableScissor(x, y, x + width, y + height);
-        else com.mojang.blaze3d.systems.RenderSystem.enableScissor(x, y, width, height);
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gg) {
+            com.mojang.blaze3d.platform.Window w = net.minecraft.client.Minecraft.getInstance().getWindow();
+            com.kingodogo.buildscape.client.FramebufferScissor s = com.kingodogo.buildscape.client.FramebufferScissor.toGui(x, y, width, height, w.getHeight(), w.getGuiScale());
+            gg.enableScissor(s.left(), s.top(), s.right(), s.bottom());
+        } else com.mojang.blaze3d.systems.RenderSystem.enableScissor(x, y, width, height);
     }
 
     public static void disableScissor(Object graphics) {

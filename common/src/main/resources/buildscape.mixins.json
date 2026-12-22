@@ -15,6 +15,7 @@
     "BaseCoralPlantTypeBlockMixin",
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",
+    "BlockEntityMigrationMixin",
     "MappedRegistryAccessor",
     "BlockMixin",
     "BlockStatePlanterMixin",
@@ -65,6 +66,7 @@
   ],
   "client": [
     "BiomeColorsMixin",
+    "EmbeddiumBiomeColorMixin",
     "BiomeTintPacketMixin",
     "BiomeTintChunkUnloadMixin",
     "LevelParticleMixin",

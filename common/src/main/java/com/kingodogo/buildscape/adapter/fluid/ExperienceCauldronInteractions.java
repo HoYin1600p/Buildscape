@@ -61,6 +61,8 @@ public final class ExperienceCauldronInteractions {
             return InteractionResult.PASS;
         }
         int next = nextLevel(state.getValue(LayeredCauldronBlock.LEVEL), transfer);
+        // A full cauldron still consumes the click, so the bottle is not thrown away instead.
+        if (next < 0 && transfer == Transfer.ADD_BOTTLE) return InteractionResult.CONSUME;
         if (next < 0) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             boolean filling = transfer == Transfer.ADD_BUCKET || transfer == Transfer.ADD_BOTTLE;

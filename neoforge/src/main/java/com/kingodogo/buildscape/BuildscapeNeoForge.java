@@ -4,7 +4,7 @@ import net.neoforged.fml.common.Mod;
 
 @Mod("buildscape")
 public class BuildscapeNeoForge {
-    public BuildscapeNeoForge(net.neoforged.bus.api.IEventBus modEventBus) {
+    public BuildscapeNeoForge(net.neoforged.bus.api.IEventBus modEventBus, net.neoforged.fml.ModContainer modContainer) {
         com.kingodogo.buildscape.adapter.ExperienceFluids.installFactories(
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Source() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
@@ -35,7 +35,7 @@ public class BuildscapeNeoForge {
             BuildscapeCommon.setServerFullyInitialized(true);
         });
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeNeoForgeClient.register(modEventBus);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeNeoForgeClient.register(modEventBus, modContainer);
     }
     private void registerServerRecipeReloading() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.AddReloadListenerEvent event) -> {

@@ -34,6 +34,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         DryFoliageColor.installHumidityAccess(biome ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.BiomeClimateAccess) (Object) biome)
                         .buildscape$climateSettings().downfall());
+        ColorResolverRegistry.register(DryFoliageColor.DRY_FOLIAGE_RESOLVER);
         FoliageColors.registerBlocks(new net.minecraft.client.color.block.BlockColors() {
             @Override public void register(net.minecraft.client.color.block.BlockColor provider,
                     net.minecraft.world.level.block.Block... blocks) {

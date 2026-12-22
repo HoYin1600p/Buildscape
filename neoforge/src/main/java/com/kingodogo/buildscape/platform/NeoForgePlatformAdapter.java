@@ -34,7 +34,11 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
         if (!(hammer.getItem() instanceof com.kingodogo.buildscape.item.HammerItem item)) return 0;
         net.minecraft.world.item.ItemStack tool = new net.minecraft.world.item.ItemStack(item.getHammerTier().getHarvestToolItem());
         tool.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, hammer.getEnchantments());
-        return oldState.getExpDrop(level, level.random, pos, 0, 0);
+        return oldState.getExpDrop(level, level.random, pos,
+                net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        net.minecraft.world.item.enchantment.Enchantments.FORTUNE, tool),
+                net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, tool));
     }
 
     @Override public void awardHammerExperience(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos, int experience) {

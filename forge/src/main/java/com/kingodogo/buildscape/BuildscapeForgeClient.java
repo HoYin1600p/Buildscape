@@ -33,6 +33,8 @@ public final class BuildscapeForgeClient {
                         return new com.kingodogo.buildscape.client.TintedLeafHedgeModel(model);
                     return model;
                 }));
+        bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.ColorResolvers event) ->
+                event.register(com.kingodogo.buildscape.adapter.client.DryFoliageColor.DRY_FOLIAGE_RESOLVER));
         bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) ->
                 com.kingodogo.buildscape.adapter.client.FoliageColors.registerBlocks(event.getBlockColors()));
         bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) ->

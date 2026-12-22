@@ -419,7 +419,7 @@ public final class ClientAccess {
             renderLineBox(poseStack, buffer,
                     bottom.getX() - cameraPos.x, bottom.getY() - cameraPos.y, bottom.getZ() - cameraPos.z,
                     top.getX() + 1 - cameraPos.x, top.getY() + 1 - cameraPos.y, top.getZ() + 1 - cameraPos.z,
-                    alpha, (1 - mark.getGradientProgress()) * alpha, 0, 1);
+                    1.0f, 1.0f - mark.getGradientProgress(), 0.0f, alpha);
         }
     }
 

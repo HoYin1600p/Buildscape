@@ -28,18 +28,17 @@ public final class HollowLogDisplayClient {
         if (level == null || pos == null || data == null || !data.isPresent()) return null;
         BlockPos key = pos.immutable();
         ArmorStand stand = ARMOR_STAND_CACHE.get(key);
-        if (stand == null || !stand.isAlive() || Services.PLATFORM.getEntityLevel(stand) != level) {
+        int hash = data.stateHash();
+        Integer prev = ARMOR_STAND_HASHES.get(key);
+        // A changed state rebuilds the stand, so nothing from the old contents lingers on it.
+        if (stand == null || !stand.isAlive() || Services.PLATFORM.getEntityLevel(stand) != level
+                || prev == null || prev != hash) {
             if (stand != null) stand.discard();
             Entity created = Services.PLATFORM.createArmorStandEntity(level, key.getX() + 0.5, key.getY() + 0.125, key.getZ() + 0.5);
             if (!(created instanceof ArmorStand newStand)) return null;
             Services.PLATFORM.setupArmorStand(newStand);
             ARMOR_STAND_CACHE.put(key, newStand);
-            ARMOR_STAND_HASHES.remove(key);
             stand = newStand;
-        }
-        int hash = data.stateHash();
-        Integer prev = ARMOR_STAND_HASHES.get(key);
-        if (prev == null || prev != hash) {
             Services.PLATFORM.configureHollowArmorStand(
                     stand, data.isShowArms(), data.isNoBasePlate(), data.getPosePreset(), data.getAllSlots());
             ARMOR_STAND_HASHES.put(key, hash);
@@ -67,11 +66,19 @@ public final class HollowLogDisplayClient {
     }
 
     public static void remove(BlockPos pos) {
+        removeArmorStand(pos);
+        removeDisplayEntity(pos);
+    }
+
+    public static void removeArmorStand(BlockPos pos) {
         ArmorStand stand = ARMOR_STAND_CACHE.remove(pos);
         if (stand != null) stand.discard();
+        ARMOR_STAND_HASHES.remove(pos);
+    }
+
+    public static void removeDisplayEntity(BlockPos pos) {
         Entity entity = DISPLAY_ENTITY_CACHE.remove(pos);
         if (entity != null) entity.discard();
-        ARMOR_STAND_HASHES.remove(pos);
         DISPLAY_ITEM_CACHE.remove(pos);
     }
 

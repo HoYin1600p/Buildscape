@@ -50,13 +50,15 @@ public class PillarIdManager {
 
     private final Map<String, PillarData> pillarData = new ConcurrentHashMap<>();
     private final Map<String, PillarData> removedFrames = new ConcurrentHashMap<>();
+    // Pillars removed while unloaded; their saved block data is reset when they next register.
+    private final Map<String, PillarData> removedPillars = new ConcurrentHashMap<>();
 
     public static final String VALID_ID_PATTERN = "^[A-Z][A-Za-z0-9-]{1,31}$";
     private final Map<String, String> positionIndex = new ConcurrentHashMap<>();
     private volatile List<PillarData> syncSnapshot = Collections.emptyList();
 
-    private long lastLoadedTime = 0L;
-    private long lastFileSize = 0L;
+    private volatile long lastLoadedTime = 0L;
+    private volatile long lastFileSize = 0L;
 
     private volatile boolean hasLoaded = false;
     private volatile boolean loadInProgress = false;
@@ -117,6 +119,7 @@ public class PillarIdManager {
         isServerSynced = serverSynced;
         pillarData.clear();
         removedFrames.clear();
+        removedPillars.clear();
         positionIndex.clear();
         hasLoaded = false;
         loadInProgress = false;
@@ -455,16 +458,11 @@ public class PillarIdManager {
         String existingId = positionIndex.get(posKey);
         if (existingId != null) {
             PillarData existing = pillarData.get(existingId);
+            // Stacks may mix variants, so a bottom block with another prefix keeps the stack's record.
             if (existing != null) {
-                if (existing.id != null && existing.id.startsWith(expectedPrefix)) {
-                    return existing;
-                } else {
-                    pillarData.remove(existingId);
-                    positionIndex.remove(posKey);
-                }
-            } else {
-                positionIndex.remove(posKey);
+                return existing;
             }
+            positionIndex.remove(posKey);
         }
 
         String id = generatePillarId(expectedPrefix);
@@ -520,7 +518,7 @@ public class PillarIdManager {
                 facing != null ? facing.getSerializedName() : null, storedId);
     }
 
-    static boolean isFrameData(PillarData data) {
+    public static boolean isFrameData(PillarData data) {
         return data != null && data.id != null && (data.id.startsWith(PREFIX_ITEM_FRAME) || data.id.startsWith("F-")
                 || (data.pillarType != null && data.pillarType.endsWith("item_frame")));
     }
@@ -548,11 +546,23 @@ public class PillarIdManager {
     }
 
     private void pruneRemovedFrames() {
-        int excess = removedFrames.size() - 4096;
+        pruneTombstones(removedFrames);
+        pruneTombstones(removedPillars);
+    }
+
+    private static void pruneTombstones(Map<String, PillarData> tombstones) {
+        int excess = tombstones.size() - 4096;
         if (excess <= 0) return;
-        List<PillarData> oldest = new ArrayList<>(removedFrames.values());
+        List<PillarData> oldest = new ArrayList<>(tombstones.values());
         oldest.sort(Comparator.comparingLong((PillarData data) -> data.modifiedTime).thenComparing(data -> data.id));
-        for (int i = 0; i < excess; i++) removedFrames.remove(oldest.get(i).id, oldest.get(i));
+        for (int i = 0; i < excess; i++) tombstones.remove(oldest.get(i).id, oldest.get(i));
+    }
+
+    private Map<String, PillarData> persistedSnapshot() {
+        Map<String, PillarData> snapshot = new HashMap<>(removedFrames);
+        snapshot.putAll(removedPillars);
+        snapshot.putAll(pillarData);
+        return snapshot;
     }
 
     private void clearRemovedFrame(net.minecraft.world.entity.Entity entity) {
@@ -747,7 +757,8 @@ public class PillarIdManager {
     }
 
     public boolean isIdTaken(String id) {
-        return id != null && (pillarData.containsKey(id) || removedFrames.containsKey(id));
+        return id != null && (pillarData.containsKey(id) || removedFrames.containsKey(id)
+                || removedPillars.containsKey(id));
     }
 
     private volatile boolean saveRequested = false;
@@ -778,9 +789,7 @@ public class PillarIdManager {
         }
         final String json;
         try {
-            final Map<String, PillarData> snapshot = new HashMap<>(removedFrames);
-            snapshot.putAll(pillarData);
-            json = GSON.toJson(snapshot);
+            json = GSON.toJson(persistedSnapshot());
         } catch (Exception e) {
             dirty = true;
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
@@ -1005,6 +1014,11 @@ public class PillarIdManager {
                     removedFrames.put(pillarId, data);
                     clearLoadedRemovedFrame(data);
                 } else {
+                    if (!isRecordLoaded(data)) {
+                        data.removed = true;
+                        data.modifiedTime = System.currentTimeMillis();
+                        removedPillars.put(pillarId, data);
+                    }
                     PillarResetHandler.resetPillarFromData(data);
                 }
             }
@@ -1020,6 +1034,15 @@ public class PillarIdManager {
             requestSave();
         }
         return changed;
+    }
+
+    private boolean isRecordLoaded(PillarData data) {
+        MinecraftServer server = getCurrentServer();
+        if (server == null) return false;
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            if (Objects.equals(getDimensionKey(level), data.dimension)) return level.hasChunkAt(data.getBlockPos());
+        }
+        return false;
     }
 
     /** Removes a pillar record without invoking PillarResetHandler on connected blocks. */
@@ -1336,6 +1359,7 @@ public class PillarIdManager {
 
                 pillarData.clear();
             removedFrames.clear();
+            removedPillars.clear();
             positionIndex.clear();
 
                 if (loaded != null && !loaded.isEmpty()) {
@@ -1399,8 +1423,8 @@ public class PillarIdManager {
                                 }
                             }
 
-                            if (Boolean.TRUE.equals(data.removed) && isFrameData(data)) {
-                                removedFrames.put(id, data);
+                            if (Boolean.TRUE.equals(data.removed)) {
+                                (isFrameData(data) ? removedFrames : removedPillars).put(id, data);
                                 continue;
                             }
                             pillarData.put(id, data);
@@ -1437,7 +1461,8 @@ public class PillarIdManager {
                 }
 
             for (Map.Entry<String, PillarData> entry : existingData.entrySet()) {
-                if (!pillarData.containsKey(entry.getKey()) && !removedFrames.containsKey(entry.getKey())) {
+                if (!pillarData.containsKey(entry.getKey()) && !removedFrames.containsKey(entry.getKey())
+                        && !removedPillars.containsKey(entry.getKey())) {
                     PillarData earlyData = entry.getValue();
                     net.minecraft.core.Direction earlyFacing = earlyData.facing == null ? null : net.minecraft.core.Direction.byName(earlyData.facing);
                     if (isFrameData(earlyData) && isRemovedFrame(earlyData.id, earlyData.dimension, earlyData.getBlockPos(), earlyFacing)) continue;
@@ -1547,6 +1572,7 @@ public class PillarIdManager {
             if (loadedData != null && loadedData.isEmpty()) {
                 pillarData.clear();
                 removedFrames.clear();
+                removedPillars.clear();
                 positionIndex.clear();
                 fileWasDeleted = false;
                 hadColorsOnLoad = false;
@@ -2115,9 +2141,7 @@ public class PillarIdManager {
         final long gen;
         try {
             synchronized (this) {
-                Map<String, PillarData> persisted = new HashMap<>(removedFrames);
-                persisted.putAll(pillarData);
-                json = GSON.toJson(persisted);
+                json = GSON.toJson(persistedSnapshot());
                 gen = saveGeneration.incrementAndGet();
             }
         } catch (Exception e) {
@@ -2526,6 +2550,7 @@ public class PillarIdManager {
                 copy.id = original.id;
                 copy.frameEditPending = original.frameEditPending;
                 copy.pillarResetPending = original.pillarResetPending;
+                copy.pillarEditPending = original.pillarEditPending;
                 copy.dimension = original.dimension;
                 copy.x = original.x;
                 copy.y = original.y;
@@ -2656,20 +2681,35 @@ public class PillarIdManager {
         BlockPos pos = pillar.getBlockPos();
         String posKey = positionKey(dimension, pos);
 
+        PillarData removed = removedPillars.get(id);
+        if (removed != null) {
+            BlockPos bottom = pillar.findStackBottom();
+            if (Objects.equals(removed.dimension, dimension) && removed.x == pos.getX() && removed.z == pos.getZ()
+                    && removed.y >= bottom.getY() && removed.y <= pillar.findStackTop().getY()) {
+                PillarResetHandler.resetStack(pillar);
+                removedPillars.remove(id);
+                requestSave();
+                return;
+            }
+            // A copy elsewhere must not take over the removed ID, or the original would look like the copy.
+            id = assignCopyId(pillar, id);
+        }
+
         PillarData existing = pillarData.get(id);
         if (existing != null && !isFrameData(existing)) {
             BlockPos stackBottom = pillar.findStackBottom();
             if (!isRecordedInColumn(pillar.getLevel(), id, pos, stackBottom.getY(), pillar.findStackTop().getY())) {
                 Boolean occupied = recordedPositionHoldsPillar(pillar.getLevel(), existing);
-                if (Boolean.TRUE.equals(occupied)) {
-                    // A cloned or copied pillar carries the original's ID; it gets its own instead of aliasing it.
-                    id = assignCopyId(pillar, id);
-                    existing = null;
-                } else if (Boolean.FALSE.equals(occupied)) {
+                if (Boolean.FALSE.equals(occupied)) {
                     // The stack was moved: follow it so that breaking it still removes its record.
                     positionIndex.remove(positionKey(existing.dimension, existing.getBlockPos()), id);
                     existing.dimension = dimension;
                     movePillarPosition(pillar.getLevel(), existing, null, stackBottom);
+                } else {
+                    // A cloned or copied pillar carries the original's ID; it gets its own instead of aliasing it.
+                    // An unloaded original cannot be checked, so it is assumed to still be there.
+                    id = assignCopyId(pillar, id);
+                    existing = null;
                 }
             }
         }

@@ -1,6 +1,5 @@
 package com.kingodogo.buildscape.client.renderer;
 
-import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.block.FestiveStockingBlock;
 import com.kingodogo.buildscape.block.FestiveStockingBlockEntity;
 import com.kingodogo.buildscape.platform.Services;
@@ -10,19 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class FestiveStockingBlockEntityRenderer {
-
-    private static final CommonId STOCKING_TEXTURE = CommonId.of(
-            BuildscapeCommon.MOD_ID, "textures/entity/festive_stocking.png"
-    );
-
-    private static CommonId getTextureForColor(String color) {
-        if (color == null || color.equals("festive")) {
-            return STOCKING_TEXTURE;
-        }
-        return CommonId.of(
-                BuildscapeCommon.MOD_ID, "textures/entity/" + color + "_festive_stocking.png"
-        );
-    }
 
     public static void render(
             FestiveStockingBlockEntity blockEntity,
@@ -44,8 +30,6 @@ public class FestiveStockingBlockEntityRenderer {
 
         Direction facing = state.getValue(FestiveStockingBlock.FACING);
         boolean flipped = state.getValue(FestiveStockingBlock.FLIPPED);
-
-        poseStack.pushPose();
 
         float rotationY = 0.0F;
         float rotationX = 0.0F;
@@ -95,13 +79,16 @@ public class FestiveStockingBlockEntityRenderer {
                 break;
         }
 
-        poseStack.translate(posX, posY, posZ);
-        Services.PLATFORM.rotateY(poseStack, rotationY);
-        Services.PLATFORM.rotateX(poseStack, rotationX);
-        CommonId texture = getTextureForColor(block.getColorVariant());
-        Services.PLATFORM.renderStockingQuad(poseStack, buffer, packedLight, texture, flipped);
-
-        poseStack.popPose();
+        poseStack.pushPose();
+        try {
+            poseStack.translate(posX, posY, posZ);
+            Services.PLATFORM.rotateY(poseStack, rotationY);
+            Services.PLATFORM.rotateX(poseStack, rotationX);
+            CommonId texture = FestiveStockingRenderer.getTextureForColor(block.getColorVariant());
+            Services.PLATFORM.renderStockingQuad(poseStack, buffer, packedLight, texture, flipped);
+        } finally {
+            poseStack.popPose();
+        }
     }
 }
 

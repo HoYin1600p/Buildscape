@@ -9,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -174,8 +175,29 @@ public final class WanderingHomemakerSpawningLogic {
         data.remove("WanderingHomemakerSquareDim");
     }
 
+    /** A loaded spot near the square with two blocks of headroom, or null when none was found. */
+    private static net.minecraft.world.phys.Vec3 findSpawnSpot(ServerLevel level, BlockPos pos) {
+        for (int attempt = 0; attempt < 16; attempt++) {
+            double angle = level.getRandom().nextDouble() * 2.0D * Math.PI;
+            double distance = 2.0D + level.getRandom().nextDouble() * 1.0D;
+            double x = pos.getX() + 0.5D + Math.cos(angle) * distance;
+            double z = pos.getZ() + 0.5D + Math.sin(angle) * distance;
+            BlockPos feet = new BlockPos(Mth.floor(x), pos.getY(), Mth.floor(z));
+            if (level.hasChunkAt(feet)
+                    && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                return new net.minecraft.world.phys.Vec3(x, pos.getY(), z);
+            }
+        }
+        return null;
+    }
+
     private static void spawnHomemakerAt(ServerLevel serverLevel, BlockPos pos, Player player,
                                          CompoundTag data, long currentTime) {
+        // Found first, so a failed attempt leaves the current homemaker alone and is retried later.
+        net.minecraft.world.phys.Vec3 spot = findSpawnSpot(serverLevel, pos);
+        if (spot == null) return;
+
         if (Services.PLATFORM.hasTagUUID(data, "WanderingHomemakerUUID")) {
             UUID oldUuid = Services.PLATFORM.getTagUUID(data, "WanderingHomemakerUUID");
             if (oldUuid != null) {
@@ -201,11 +223,9 @@ public final class WanderingHomemakerSpawningLogic {
             }
         }
 
-        double angle = serverLevel.getRandom().nextDouble() * 2.0D * Math.PI;
-        double distance = 2.0D + serverLevel.getRandom().nextDouble() * 1.0D;
-        double spawnX = pos.getX() + 0.5D + Math.cos(angle) * distance;
-        double spawnY = pos.getY();
-        double spawnZ = pos.getZ() + 0.5D + Math.sin(angle) * distance;
+        double spawnX = spot.x;
+        double spawnY = spot.y;
+        double spawnZ = spot.z;
 
         Entity homemaker = Services.PLATFORM.createWanderingHomemakerEntity(serverLevel, spawnFestive);
         if (homemaker == null) return;
@@ -214,7 +234,7 @@ public final class WanderingHomemakerSpawningLogic {
         if (!serverLevel.addFreshEntity(homemaker)) return;
         Services.PLATFORM.putTagUUID(data, "WanderingHomemakerUUID", homemaker.getUUID());
 
-        BlockPos spawnPos = new BlockPos((int) spawnX, (int) spawnY, (int) spawnZ);
+        BlockPos spawnPos = new BlockPos(Mth.floor(spawnX), Mth.floor(spawnY), Mth.floor(spawnZ));
         Services.PLATFORM.playEvokerPrepareSummon(serverLevel, spawnPos);
 
         for (int i = 0; i < 20; i++) {

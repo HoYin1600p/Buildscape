@@ -103,6 +103,8 @@ public class PillarBlockEntityRenderer {
         long currentRenderTime = System.currentTimeMillis();
         DisplayInfo info = displayInfo.get(pos);
         if (info == null || !ItemStack.matches(info.stack, displayedItem)) {
+            // A swapped item must not reuse the mob or armor cached for the previous one.
+            if (info != null) clearEntityCache(pos);
             info = createDisplayInfo(displayedItem, currentRenderTime);
             displayInfo.put(pos, info);
         }

@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.client;
 
 import com.kingodogo.buildscape.block.PillarBlock;
 import com.kingodogo.buildscape.block.PillarBlockEntity;
+import com.kingodogo.buildscape.entity.ColoredItemFrameEntity;
 import com.kingodogo.buildscape.event.ItemFrameParticleHandler;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.client.Minecraft;
@@ -48,6 +49,9 @@ public class PillarOverlayHandler {
                 if (ItemFrameParticleHandler.hasCustomColors(itemFrame)) {
                     renderItemFrameOverlay(poseStackOrGraphics, mc, itemFrame);
                 }
+            } else if (entityHit.getEntity() instanceof ColoredItemFrameEntity coloredFrame
+                    && ItemFrameParticleHandler.hasCustomColorsColored(coloredFrame)) {
+                renderColoredItemFrameOverlay(poseStackOrGraphics, mc, coloredFrame);
             }
             return;
         }
@@ -108,6 +112,23 @@ public class PillarOverlayHandler {
                 screenHeight,
                 frameId != null ? frameId : "Unknown",
                 colors,
+                ItemFrameParticleHandler.MAX_DYE_COLORS
+        );
+    }
+
+    private static void renderColoredItemFrameOverlay(
+            Object poseStackOrGraphics,
+            Minecraft mc,
+            ColoredItemFrameEntity frame
+    ) {
+        String frameId = ItemFrameParticleHandler.getFrameIdColored(frame);
+        renderOverlayContent(
+                poseStackOrGraphics,
+                mc.font,
+                mc.getWindow().getGuiScaledWidth(),
+                mc.getWindow().getGuiScaledHeight(),
+                frameId != null ? frameId : "Unknown",
+                ItemFrameParticleHandler.getParticleColorsColored(frame),
                 ItemFrameParticleHandler.MAX_DYE_COLORS
         );
     }

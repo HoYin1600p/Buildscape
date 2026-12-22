@@ -213,7 +213,10 @@ public final class ConfigScreenInputHandler {
         s.isDraggingScrollbar = false;
         s.draggingGradient = false;
         s.draggingHue = false;
-        s.draggingPreviewOpacity = false;
+        if (s.draggingPreviewOpacity) {
+            s.draggingPreviewOpacity = false;
+            BuildscapeClientConfig.get().save();
+        }
         if (s.activeTab != null && s.activeTab.mouseReleased(mouseX, mouseY, button)) {
             return true;
         }

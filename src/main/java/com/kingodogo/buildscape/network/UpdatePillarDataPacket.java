@@ -17,6 +17,7 @@ import java.util.List;
 public class UpdatePillarDataPacket implements CommonPacket {
 
     public static final CommonId ID = new CommonId("buildscape", "update_pillar_data");
+    private static final java.util.regex.Pattern HEX_COLOR = java.util.regex.Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
     private final String pillarId;
     private final String pattern;
@@ -164,7 +165,7 @@ public class UpdatePillarDataPacket implements CommonPacket {
 
         boolean changed = false;
 
-        if (pattern != null && !pattern.equals(data.pattern)) {
+        if (pattern != null && !pattern.equals(data.pattern) && isKnownPattern(pattern)) {
             data.pattern = pattern;
             changed = true;
         }
@@ -199,7 +200,7 @@ public class UpdatePillarDataPacket implements CommonPacket {
             changed = true;
         }
 
-        if (dyeColors != null && !dyeColors.equals(data.dyeColors)) {
+        if (dyeColors != null && !dyeColors.equals(data.dyeColors) && areValidColors(dyeColors, data.dyeColors)) {
             data.dyeColors = new ArrayList<>(dyeColors);
             changed = true;
         }
@@ -214,6 +215,20 @@ public class UpdatePillarDataPacket implements CommonPacket {
             manager.requestSave();
             SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
         }
+    }
+
+    private static boolean isKnownPattern(String pattern) {
+        return pattern.isEmpty() || "__not_set__".equals(pattern)
+                || java.util.Arrays.asList(PillarBlockEntity.PATTERNS).contains(pattern);
+    }
+
+    // Values already stored are accepted as they are, so an older record stays editable.
+    private static boolean areValidColors(List<String> colors, List<String> stored) {
+        for (String color : colors) {
+            if (color == null) return false;
+            if (!HEX_COLOR.matcher(color).matches() && (stored == null || !stored.contains(color))) return false;
+        }
+        return true;
     }
 
     private boolean updateBlockEntity(MinecraftServer server, PillarIdManager.PillarData data) {

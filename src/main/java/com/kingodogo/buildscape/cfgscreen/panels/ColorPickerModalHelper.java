@@ -200,9 +200,7 @@ public final class ColorPickerModalHelper {
             if (s.isEditingPillarColor && s.editingPillarId != null) {
                 PillarIdManager.PillarData data = PillarIdManager.getClient().getPillarData(s.editingPillarId);
                 if (data != null) {
-                    if (data.dyeColors == null) {
-                        data.dyeColors = new ArrayList<>(PillarParticleConfig.get().particle_color);
-                    }
+                    SidePanelHelper.seedDyeColors(data);
                     s.setPaletteColor(data.dyeColors, s.editingColorIndex, hexString);
                     PillarIdManager.getClient().updatePillarData(data);
                     PacketFactory.sendToServer(new UpdatePillarDataPacket(data));

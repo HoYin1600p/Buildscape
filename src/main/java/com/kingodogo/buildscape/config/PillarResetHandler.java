@@ -20,30 +20,35 @@ public class PillarResetHandler {
 
                     BlockEntity blockEntity = level.getBlockEntity(pos);
                     if (blockEntity instanceof PillarBlockEntity bottomBE) {
-                        if (!PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock())) {
-                            bottomBE.resetToDefaultAppearance();
-                        } else {
-                            BlockPos bottomPos = bottomBE.findStackBottom();
-                            BlockPos current = bottomPos;
-                            int resetCount = 0;
-
-                            while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
-                                BlockEntity be = level.getBlockEntity(current);
-                                if (be instanceof PillarBlockEntity pillarBE) {
-                                    pillarBE.resetToDefaultAppearance();
-                                    resetCount++;
-                                }
-                                current = current.above();
-                                if (resetCount > 256) {
-                                    break;
-                                }
-                            }
-                        }
+                        resetStack(bottomBE);
                     }
                     break;
                 }
             }
         });
+    }
+
+    /** Resets this pillar and every part stacked with it. */
+    static void resetStack(PillarBlockEntity pillar) {
+        net.minecraft.world.level.Level level = pillar.getLevel();
+        if (level == null || !PillarBlockEntity.isStackablePillar(pillar.getBlockState().getBlock())) {
+            pillar.resetToDefaultAppearance();
+            return;
+        }
+        BlockPos current = pillar.findStackBottom();
+        int resetCount = 0;
+
+        while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
+            BlockEntity be = level.getBlockEntity(current);
+            if (be instanceof PillarBlockEntity pillarBE) {
+                pillarBE.resetToDefaultAppearance();
+                resetCount++;
+            }
+            current = current.above();
+            if (resetCount > 256) {
+                break;
+            }
+        }
     }
     public static void resetPillarFromData(MinecraftServer server, PillarIdManager.PillarData data) {
         if (data != null) {

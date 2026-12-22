@@ -46,8 +46,13 @@ public class TreeChopHandler {
             cachedLevel = mc.level;
         }
 
-        if (Services.PLATFORM.isScreenOpen() || mcPlayerNotEligible(player) || mc.options.keyAttack == null || !mc.options.keyAttack.isDown()) {
+        if (Services.PLATFORM.isScreenOpen() || mcPlayerNotEligible(player) || mc.options.keyAttack == null) {
             resetTarget(mc, player);
+            return;
+        }
+        // The highlight stays while just looking, so only the breaking progress is dropped.
+        if (!mc.options.keyAttack.isDown()) {
+            stopBreaking(mc, player);
             return;
         }
 
@@ -186,12 +191,16 @@ public class TreeChopHandler {
                 MAX_LOGS);
     }
 
-    public static void resetTarget(Minecraft mc, Player player) {
+    private static void stopBreaking(Minecraft mc, Player player) {
         if (mc.level != null && player != null && targetBlockPos != null) {
             mc.level.destroyBlockProgress(player.getId(), targetBlockPos, -1);
         }
         targetBlockPos = null;
         breakingStartTime = 0;
+    }
+
+    public static void resetTarget(Minecraft mc, Player player) {
+        stopBreaking(mc, player);
         connectedLogsCache.clear();
         lastLookedAtPos = null;
         lastCacheUpdate = 0;

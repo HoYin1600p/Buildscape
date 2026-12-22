@@ -40,7 +40,7 @@ public final class MangrovePlacerLogic {
             radius = Math.max(0, Math.min(radius, foliageRadius + 1));
 
             int x = (int) (centerPos.getX() + radius * Math.sin(angle2) * Math.cos(angle1));
-            int y = (int) (centerPos.getY() + radius * Math.cos(angle2) * (actualFoliageHeight / (double) foliageRadius));
+            int y = (int) (centerPos.getY() + radius * Math.cos(angle2) * (actualFoliageHeight / (double) Math.max(1, foliageRadius)));
             int z = (int) (centerPos.getZ() + radius * Math.sin(angle2) * Math.sin(angle1));
 
             y = Math.max(centerPos.getY(), Math.min(centerPos.getY() + actualFoliageHeight - 1, y));
@@ -234,7 +234,7 @@ public final class MangrovePlacerLogic {
                 Direction.EAST,
                 Direction.WEST
         };
-        Direction branchDirection = horizontalDirections[Math.abs(branchDirectionIndex) % horizontalDirections.length];
+        Direction branchDirection = horizontalDirections[Math.floorMod(branchDirectionIndex, horizontalDirections.length)];
 
         BlockPos.MutableBlockPos currentPos = branchStart.mutable();
         BlockPos.MutableBlockPos branchEnd = branchStart.mutable();

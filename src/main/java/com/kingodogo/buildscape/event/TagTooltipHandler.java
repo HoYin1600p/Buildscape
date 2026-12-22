@@ -97,11 +97,11 @@ public class TagTooltipHandler {
                 CompoundTag tag = Services.PLATFORM.getCustomData(stack, false);
                 CompoundTag blockEntityTag = tag != null ? Services.PLATFORM.getTagCompound(tag, "BlockEntityTag") : null;
                 if (blockEntityTag != null && (blockEntityTag.contains("GhostFilters") || blockEntityTag.contains("Items"))) {
-                    if (tooltips.size() > 1) {
-                        tooltips.removeIf(comp -> {
-                            String str = comp.getString();
-                            return str.contains(" x") || str.matches(".*x\\d+.*") || str.startsWith("and ") || str.contains("more...");
-                        });
+                    if (blockEntityTag.get("Items") instanceof net.minecraft.nbt.ListTag contents && !contents.isEmpty()) {
+                        // Index 0 is the box's own name, which may look like a content line.
+                        for (int i = tooltips.size() - 1; i > 0; i--) {
+                            if (isShulkerContentLine(tooltips.get(i).getString())) tooltips.remove(i);
+                        }
                     }
                     if (!Services.PLATFORM.hasShiftDown()) {
                         addOnce(tooltips, Services.PLATFORM.translatable("tooltip.buildscape.hold_shift_contents"));
@@ -115,6 +115,19 @@ public class TagTooltipHandler {
         } catch (Throwable t) {
             BuildscapeCommon.logError("TagTooltipHandler: Suppressed tooltip error", t);
         }
+    }
+
+    private static boolean isShulkerContentLine(String line) {
+        return line.matches(".+ x\\d+")
+                || matchesCountTranslation(line, "container.shulkerBox.more")
+                || matchesCountTranslation(line, "item.container.more_items");
+    }
+
+    private static boolean matchesCountTranslation(String line, String key) {
+        String template = Services.PLATFORM.translatable(key, "\u0000").getString();
+        int at = template.indexOf('\u0000');
+        return at >= 0 && line.length() >= template.length()
+                && line.startsWith(template.substring(0, at)) && line.endsWith(template.substring(at + 1));
     }
 
     /**

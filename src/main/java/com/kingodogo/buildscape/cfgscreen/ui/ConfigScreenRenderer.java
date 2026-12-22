@@ -55,99 +55,101 @@ public final class ConfigScreenRenderer {
             Services.PLATFORM.scaleGuiPose(poseStackOrGraphics, uiScale, uiScale);
         }
 
-        int effMouseX = scaled ? (int) Math.round(mouseX / uiScale) : mouseX;
-        int effMouseY = scaled ? (int) Math.round(mouseY / uiScale) : mouseY;
+        try {
+            int effMouseX = scaled ? (int) Math.round(mouseX / uiScale) : mouseX;
+            int effMouseY = scaled ? (int) Math.round(mouseY / uiScale) : mouseY;
 
-        s.updateSidePanelAnimation();
-        SidePanelLayout layout = s.calculateLayout();
+            s.updateSidePanelAnimation();
+            SidePanelLayout layout = s.calculateLayout();
 
-        int offsetY = Math.round((1.0f - alpha) * 8.0f);
-        int panelX = layout.panelX;
-        int panelY = layout.panelY + offsetY;
-        int panelW = layout.panelW;
-        int panelH = layout.panelH;
+            int offsetY = Math.round((1.0f - alpha) * 8.0f);
+            int panelX = layout.panelX;
+            int panelY = layout.panelY + offsetY;
+            int panelW = layout.panelW;
+            int panelH = layout.panelH;
 
-        int frameX = layout.frameX;
-        int frameY = layout.frameY + offsetY;
-        int frameW = layout.frameW;
-        int frameH = layout.frameH;
-        int frameRight = layout.frameRight;
+            int frameX = layout.frameX;
+            int frameY = layout.frameY + offsetY;
+            int frameW = layout.frameW;
+            int frameH = layout.frameH;
+            int frameRight = layout.frameRight;
 
-        int sidePanelX = layout.sidePanelX;
-        int sidePanelY = layout.sidePanelY + offsetY;
-        int sidePanelW = layout.sidePanelW;
-        int sidePanelH = layout.sidePanelH;
+            int sidePanelX = layout.sidePanelX;
+            int sidePanelY = layout.sidePanelY + offsetY;
+            int sidePanelW = layout.sidePanelW;
+            int sidePanelH = layout.sidePanelH;
 
-        if (s.sidePanelProgress > 0.001f && s.sidePanelType != SidePanelType.NONE) {
-            int visibleStartX = Math.max(sidePanelX, frameRight - 2);
-            int visibleW = (sidePanelX + sidePanelW) - visibleStartX;
-            if (visibleW > 0 && enableGuiScissor(poseStackOrGraphics, visibleStartX, sidePanelY, visibleW, sidePanelH)) {
-                try {
-                    SidePanelHelper.render(s, poseStackOrGraphics, font, sidePanelX, sidePanelY, sidePanelW, sidePanelH, effMouseX, effMouseY, alpha);
-                } finally {
-                    disableGuiScissor(poseStackOrGraphics);
+            if (s.sidePanelProgress > 0.001f && s.sidePanelType != SidePanelType.NONE) {
+                int visibleStartX = Math.max(sidePanelX, frameRight - 2);
+                int visibleW = (sidePanelX + sidePanelW) - visibleStartX;
+                if (visibleW > 0 && enableGuiScissor(poseStackOrGraphics, visibleStartX, sidePanelY, visibleW, sidePanelH)) {
+                    try {
+                        SidePanelHelper.render(s, poseStackOrGraphics, font, sidePanelX, sidePanelY, sidePanelW, sidePanelH, effMouseX, effMouseY, alpha);
+                    } finally {
+                        disableGuiScissor(poseStackOrGraphics);
+                    }
                 }
             }
-        }
 
-        int headerH = 24;
-        int headerX = panelX + 7;
-        int headerY = panelY + 7;
-        int headerW = panelW - 14;
+            int headerH = 24;
+            int headerX = panelX + 7;
+            int headerY = panelY + 7;
+            int headerW = panelW - 14;
 
-        s.updateNavAnimation();
-        int navW = (int) Math.round(30 + 76 * s.navAnimProgress);
-        int navX = panelX + 7;
-        int navY = headerY + headerH + 5;
-        int navH = panelH - headerH - 19;
+            s.updateNavAnimation();
+            int navW = (int) Math.round(30 + 76 * s.navAnimProgress);
+            int navX = panelX + 7;
+            int navY = headerY + headerH + 5;
+            int navH = panelH - headerH - 19;
 
-        int contentX = navX + navW + 5;
-        int contentY = navY;
-        int contentW = (panelX + panelW - 7) - contentX;
-        int contentH = navH;
+            int contentX = navX + navW + 5;
+            int contentY = navY;
+            int contentW = (panelX + panelW - 7) - contentX;
+            int contentH = navH;
 
-        ChassisAndNavHelper.drawMasterChassisFrame(poseStackOrGraphics, frameX, frameY, frameW, frameH,
-                headerX, headerY, headerW, headerH,
-                navX, navY, navW, navH,
-                contentX, contentY, contentW, contentH, alpha);
+            ChassisAndNavHelper.drawMasterChassisFrame(poseStackOrGraphics, frameX, frameY, frameW, frameH,
+                    headerX, headerY, headerW, headerH,
+                    navX, navY, navW, navH,
+                    contentX, contentY, contentW, contentH, alpha);
 
-        int themeToggleX = themeToggleX(font, headerX, headerW);
-        int searchBarLeft = UniversalSearchHelper.searchBarLeft(font, headerX, headerY, headerW);
-        drawText(poseStackOrGraphics, font, trimTextToWidth(font, Services.PLATFORM.getPlatformName(),
-                Math.max(0, searchBarLeft - headerX - 14), false), headerX + 8, headerY + 7, applyAlpha(COLOR_TEXT_WHITE, alpha));
-        String versionTag = modVersionTag();
-        drawText(poseStackOrGraphics, font, versionTag, headerX + headerW - font.width(versionTag) - 28,
-                headerY + 7, applyAlpha(COLOR_TEXT_MUTED, alpha));
-        UniversalSearchHelper.renderHeaderBar(s, poseStackOrGraphics, font, headerX, headerY, headerW, effMouseX, effMouseY, alpha);
-        ConfigScreenRowWidgets.renderHeaderThemeToggle(s, poseStackOrGraphics, themeToggleX, headerY + 4, effMouseX, effMouseY, alpha);
+            int themeToggleX = themeToggleX(font, headerX, headerW);
+            int searchBarLeft = UniversalSearchHelper.searchBarLeft(font, headerX, headerY, headerW);
+            drawText(poseStackOrGraphics, font, trimTextToWidth(font, Services.PLATFORM.getPlatformName(),
+                    Math.max(0, searchBarLeft - headerX - 14), false), headerX + 8, headerY + 7, applyAlpha(COLOR_TEXT_WHITE, alpha));
+            String versionTag = modVersionTag();
+            drawText(poseStackOrGraphics, font, versionTag, headerX + headerW - font.width(versionTag) - 28,
+                    headerY + 7, applyAlpha(COLOR_TEXT_MUTED, alpha));
+            UniversalSearchHelper.renderHeaderBar(s, poseStackOrGraphics, font, headerX, headerY, headerW, effMouseX, effMouseY, alpha);
+            ConfigScreenRowWidgets.renderHeaderThemeToggle(s, poseStackOrGraphics, themeToggleX, headerY + 4, effMouseX, effMouseY, alpha);
 
-        ChassisAndNavHelper.drawTopCrestBadge(poseStackOrGraphics, font, frameX, frameY, frameW, alpha);
+            ChassisAndNavHelper.drawTopCrestBadge(poseStackOrGraphics, font, frameX, frameY, frameW, alpha);
 
-        int closeBtnSize = 14;
-        int closeBtnX = headerX + headerW - closeBtnSize - 5;
-        int closeBtnY = headerY + 5;
-        boolean hoverClose = effMouseX >= closeBtnX && effMouseX <= closeBtnX + closeBtnSize && effMouseY >= closeBtnY && effMouseY <= closeBtnY + closeBtnSize;
-        drawBeveledButton(poseStackOrGraphics, closeBtnX, closeBtnY, closeBtnSize, closeBtnSize, hoverClose ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverClose, false, alpha);
-        drawCenteredText(poseStackOrGraphics, font, "✕", closeBtnX + closeBtnSize / 2, closeBtnY + 3, applyAlpha(hoverClose ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
+            int closeBtnSize = 14;
+            int closeBtnX = headerX + headerW - closeBtnSize - 5;
+            int closeBtnY = headerY + 5;
+            boolean hoverClose = effMouseX >= closeBtnX && effMouseX <= closeBtnX + closeBtnSize && effMouseY >= closeBtnY && effMouseY <= closeBtnY + closeBtnSize;
+            drawBeveledButton(poseStackOrGraphics, closeBtnX, closeBtnY, closeBtnSize, closeBtnSize, hoverClose ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverClose, false, alpha);
+            drawCenteredText(poseStackOrGraphics, font, "✕", closeBtnX + closeBtnSize / 2, closeBtnY + 3, applyAlpha(hoverClose ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
 
-        ChassisAndNavHelper.renderSidenav(s, poseStackOrGraphics, font, navX, navY, navW, navH, effMouseX, effMouseY, alpha);
-        renderContentArea(s, poseStackOrGraphics, font, contentX, contentY, contentW, contentH, effMouseX, effMouseY, alpha);
+            ChassisAndNavHelper.renderSidenav(s, poseStackOrGraphics, font, navX, navY, navW, navH, effMouseX, effMouseY, alpha);
+            renderContentArea(s, poseStackOrGraphics, font, contentX, contentY, contentW, contentH, effMouseX, effMouseY, alpha);
 
-        if (s.showColorModal) {
-            ColorPickerModalHelper.render(s, poseStackOrGraphics, font, effMouseX, effMouseY, alpha);
-        }
+            if (s.showColorModal) {
+                ColorPickerModalHelper.render(s, poseStackOrGraphics, font, effMouseX, effMouseY, alpha);
+            }
 
-        if (s.universalSearchOpen) {
-            UniversalSearchHelper.renderDropdown(s, poseStackOrGraphics, font, headerX, headerY, headerW, panelX, effMouseX, effMouseY, alpha);
-        }
+            if (s.universalSearchOpen) {
+                UniversalSearchHelper.renderDropdown(s, poseStackOrGraphics, font, headerX, headerY, headerW, panelX, effMouseX, effMouseY, alpha);
+            }
 
-        if (s.activeTab != null) {
-            s.activeTab.render(poseStackOrGraphics, effMouseX, effMouseY, partialTick);
-            s.activeTab.renderTooltips(poseStackOrGraphics, effMouseX, effMouseY, partialTick);
-        }
-
-        if (scaled) {
-            Services.PLATFORM.popGuiPose(poseStackOrGraphics);
+            if (s.activeTab != null) {
+                s.activeTab.render(poseStackOrGraphics, effMouseX, effMouseY, partialTick);
+                s.activeTab.renderTooltips(poseStackOrGraphics, effMouseX, effMouseY, partialTick);
+            }
+        } finally {
+            if (scaled) {
+                Services.PLATFORM.popGuiPose(poseStackOrGraphics);
+            }
         }
 
         float deniedAlpha = readOnlyFeedbackAlpha(System.currentTimeMillis(), s.readOnlyDeniedAt) * alpha;

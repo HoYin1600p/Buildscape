@@ -33,6 +33,7 @@ public final class ConfigScreenPersistence {
         screen.uploadBatch.refuse(setting, PillarParticleConfig.get());
         screen.rebuildActiveItemsCache();
         screen.itemsListDirty = true;
+        screen.tagsListDirty = true;
         screen.readOnlyDeniedAt = System.currentTimeMillis();
         screen.readOnlyDeniedX = screen.rawMouseX;
         screen.readOnlyDeniedY = screen.rawMouseY;

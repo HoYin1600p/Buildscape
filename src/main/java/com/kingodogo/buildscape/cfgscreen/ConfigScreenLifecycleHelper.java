@@ -168,6 +168,11 @@ public final class ConfigScreenLifecycleHelper {
     }
 
     public static void closeSidePanel(BuildScapeConfigScreen s) {
+        // Inputs inside the panel must not keep capturing keys once it is gone.
+        s.hexColorFocused = false;
+        s.hexColorSelected = false;
+        s.presetNameFocused = false;
+        s.presetNameSelected = false;
         if (s.sidePanelType == SidePanelType.NONE && s.sidePanelProgress <= 0.0f) {
             return;
         }

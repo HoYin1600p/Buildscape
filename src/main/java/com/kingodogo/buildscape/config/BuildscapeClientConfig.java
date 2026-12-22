@@ -375,11 +375,11 @@ public class BuildscapeClientConfig {
         return val;
     }
 
+    /** Changes the value in memory only; call {@link #save()} when the adjustment ends. */
     public void setPlacementPreviewOpacity(int opacity) {
         int clamped = Math.max(0, Math.min(100, opacity));
         cachedPlacementPreviewOpacity = clamped;
         values.put(KEY_PLACEMENT_PREVIEW_OPACITY, String.valueOf(clamped));
-        save();
     }
 
     public int getLastActiveTab() {

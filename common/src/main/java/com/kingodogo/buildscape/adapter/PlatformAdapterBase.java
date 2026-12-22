@@ -4099,20 +4099,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
+        if (!isClient()) {
             return;
         }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor && stack != null && !stack.isEmpty()) {
-            extractor.pose().pushMatrix();
-            extractor.pose().translate(x, y);
-            extractor.pose().scale(scale, scale);
-            try {
-                extractor.item(stack, 0, 0);
-            } finally {
-                extractor.pose().popMatrix();
-            }
-        }
+        com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.renderHudScaledItem(graphics, stack, x, y, scale);
     }
 
 }

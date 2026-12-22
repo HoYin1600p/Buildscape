@@ -44,6 +44,12 @@ public abstract class SulfurCubeMixin extends AbstractCubeMob {
     @Shadow
     private native SoundEvent getEjectSound();
 
+    @Shadow
+    public abstract boolean isPrimed();
+
+    @Shadow
+    public abstract boolean canExplode();
+
     @Unique
     private static final TagKey<Item> BUILDCAPE$SITABLE_TAG = TagKey.create(
             Registries.ITEM,
@@ -85,11 +91,14 @@ public abstract class SulfurCubeMixin extends AbstractCubeMob {
 
     @Inject(method = "mobInteract", at = @At("HEAD"), cancellable = true)
     private void buildscape$handleCushionInteraction(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        if (this.isPrimed()) {
+            return;
+        }
         ItemStack held = player.getItemInHand(hand);
         ItemStack headItem = this.getItemBySlot(EquipmentSlot.HEAD);
 
         // 1. Shears remove and drop cushion first
-        if (held.is(Items.SHEARS) && !headItem.isEmpty()) {
+        if (held.is(Items.SHEARS) && buildscape$isCushion(headItem)) {
             if (this.level() instanceof ServerLevel serverLevel) {
                 Vec3 dropPos = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
                 this.spawnAtLocation(serverLevel, headItem, dropPos);
@@ -116,8 +125,9 @@ public abstract class SulfurCubeMixin extends AbstractCubeMob {
             }
         }
 
-        // 3. Mount and sit on cushion if cushion present
-        if (!headItem.isEmpty() && !player.isShiftKeyDown()) {
+        // 3. Mount and sit on cushion if cushion present (never intercept Flint & Steel / Fire Charge ignition)
+        boolean canIgnite = this.canExplode() && (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE));
+        if (buildscape$isCushion(headItem) && !player.isShiftKeyDown() && !canIgnite) {
             // If player is holding a solid swallowable block and body is empty, let vanilla equip it inside
             boolean canFeedBody = isSwallowableItem(held) && this.getItemBySlot(EquipmentSlot.BODY).isEmpty();
             if (!canFeedBody && this.getPassengers().isEmpty()) {
@@ -159,7 +169,7 @@ public abstract class SulfurCubeMixin extends AbstractCubeMob {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-        if (!this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+        if (buildscape$isCushion(this.getItemBySlot(EquipmentSlot.HEAD))) {
             return new Vec3(0.0, (double) dimensions.height() + 0.15, 0.0);
         }
         return super.getPassengerAttachmentPoint(passenger, dimensions, scale);

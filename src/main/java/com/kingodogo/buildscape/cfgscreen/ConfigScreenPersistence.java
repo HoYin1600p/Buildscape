@@ -84,6 +84,8 @@ public final class ConfigScreenPersistence {
                 s.readOnlyDeniedY = s.rawMouseY;
                 s.showFeedback("This setting is locked or its config file is read-only.", 4000L);
                 s.rebuildActiveItemsCache();
+                s.itemsListDirty = true;
+                s.tagsListDirty = true;
             }
         }
         if (!s.uploadBatch.hasPending()) return;
@@ -148,6 +150,8 @@ public final class ConfigScreenPersistence {
                 return null;
             }
             case COMMIT -> {
+                s.readOnlyDeniedX = s.rawMouseX;
+                s.readOnlyDeniedY = s.rawMouseY;
                 s.showFeedback(range.migrated(value), 2000L);
                 return range.nearestInRange(value);
             }

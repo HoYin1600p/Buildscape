@@ -89,6 +89,11 @@ public class RotateBlockPacket implements CommonPacket {
 
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
+        if (HammerReplacePacket.isGameMasterBlock(state.getBlock())) {
+            if (!serverPlayer.canUseGameMasterBlocks()) return;
+        } else if (state.getDestroySpeed(level, pos) < 0.0F) {
+            return;
+        }
 
         if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
                 && (direction == ArrowDirection.UP || direction == ArrowDirection.DOWN)

@@ -150,6 +150,10 @@ public class HollowLogArmorStandData {
                 int idx = indexFor(slot);
                 if (!slots[idx].isEmpty()) {
                     if (!level.isClientSide()) {
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
+                                player, slots[idx])) {
+                            return InteractionResult.CONSUME;
+                        }
                         ItemStack removed = slots[idx].copy();
                         slots[idx] = ItemStack.EMPTY;
                         player.setItemInHand(hand, removed);
@@ -169,6 +173,11 @@ public class HollowLogArmorStandData {
             idx = 0;
         }
         if (!level.isClientSide()) {
+            // A survival swap hands the previous item back, so it is a retrieval too.
+            if (!player.getAbilities().instabuild
+                    && com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, slots[idx])) {
+                return InteractionResult.CONSUME;
+            }
             ItemStack previous = slots[idx].copy();
             ItemStack equipped = held.copy();
             equipped.setCount(1);

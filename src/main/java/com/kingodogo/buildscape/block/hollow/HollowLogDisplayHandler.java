@@ -9,7 +9,6 @@ import com.kingodogo.buildscape.block.PottedHazeBushBlock;
 import com.kingodogo.buildscape.item.WrenchItem;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -196,19 +195,10 @@ public final class HollowLogDisplayHandler {
                 && decoration.hasProperty(BlockStateProperties.FACING);
     }
 
-    public static void applyAmethystTransform(PoseStack poseStack, Direction facing, float scale) {
-        float min = HollowLogRenderConfig.INTERIOR_MIN;
-        float max = HollowLogRenderConfig.INTERIOR_MAX;
-        float half = scale * 0.5F;
-        switch (facing) {
-            case UP -> poseStack.translate(0.5D - half, min, 0.5D - half);
-            case DOWN -> poseStack.translate(0.5D - half, max - scale, 0.5D - half);
-            case SOUTH -> poseStack.translate(0.5D - half, 0.5D - half, min);
-            case NORTH -> poseStack.translate(0.5D - half, 0.5D - half, max - scale);
-            case EAST -> poseStack.translate(min, 0.5D - half, 0.5D - half);
-            case WEST -> poseStack.translate(max - scale, 0.5D - half, 0.5D - half);
-        }
-        poseStack.scale(scale, scale, scale);
+    /** Takes Object so that this server-loaded class exposes no client class in its signatures. */
+    public static void applyAmethystTransform(Object poseStack, Direction facing, float scale) {
+        com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.applyAmethystTransform(
+                (com.mojang.blaze3d.vertex.PoseStack) poseStack, facing, scale);
     }
 
     public static InteractionResult tryCustomizeDecoration(Level level, BlockPos pos, Player player,

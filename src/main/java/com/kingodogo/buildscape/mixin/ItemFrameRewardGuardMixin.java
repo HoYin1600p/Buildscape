@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.mixin;
 
+import com.kingodogo.buildscape.entity.ColoredItemFrameEntity;
 import com.kingodogo.buildscape.event.ModCommonEvents;
 import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
 import com.kingodogo.buildscape.rewards.RewardRegistry;
@@ -18,10 +19,15 @@ public abstract class ItemFrameRewardGuardMixin {
 
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void buildscape$guardLockedRewardItemFrame(Entity target, CallbackInfo ci) {
-        if (!(target instanceof ItemFrame frame)) {
+        // Colored frames are not ItemFrame subclasses on every version.
+        ItemStack framed;
+        if (target instanceof ColoredItemFrameEntity coloredFrame) {
+            framed = coloredFrame.getItem();
+        } else if (target instanceof ItemFrame frame) {
+            framed = frame.getItem();
+        } else {
             return;
         }
-        ItemStack framed = frame.getItem();
         if (framed.isEmpty() || RewardRegistry.getByItemStack(framed) == null) {
             return;
         }

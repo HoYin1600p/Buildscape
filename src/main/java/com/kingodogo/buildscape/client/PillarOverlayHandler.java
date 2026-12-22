@@ -45,13 +45,14 @@ public class PillarOverlayHandler {
 
         if (hitResult.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) hitResult;
-            if (entityHit.getEntity() instanceof ItemFrame itemFrame) {
-                if (ItemFrameParticleHandler.hasCustomColors(itemFrame)) {
-                    renderItemFrameOverlay(poseStackOrGraphics, mc, itemFrame);
+            // Colored frames extend ItemFrame on some versions, so they are matched first.
+            if (entityHit.getEntity() instanceof ColoredItemFrameEntity coloredFrame) {
+                if (ItemFrameParticleHandler.hasCustomColorsColored(coloredFrame)) {
+                    renderColoredItemFrameOverlay(poseStackOrGraphics, mc, coloredFrame);
                 }
-            } else if (entityHit.getEntity() instanceof ColoredItemFrameEntity coloredFrame
-                    && ItemFrameParticleHandler.hasCustomColorsColored(coloredFrame)) {
-                renderColoredItemFrameOverlay(poseStackOrGraphics, mc, coloredFrame);
+            } else if (entityHit.getEntity() instanceof ItemFrame itemFrame
+                    && ItemFrameParticleHandler.hasCustomColors(itemFrame)) {
+                renderItemFrameOverlay(poseStackOrGraphics, mc, itemFrame);
             }
             return;
         }

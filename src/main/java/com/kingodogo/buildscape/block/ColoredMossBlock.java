@@ -80,7 +80,8 @@ public class ColoredMossBlock extends ModBlock {
                 BlockPos abovePos = targetPos.above();
                 BlockState aboveState = level.getBlockState(abovePos);
 
-                if (aboveState.isAir() || Services.PLATFORM.isReplaceable(aboveState)) {
+                if ((aboveState.isAir() || Services.PLATFORM.isReplaceable(aboveState))
+                        && aboveState.getFluidState().isEmpty()) {
                     int rand = nextInt.applyAsInt(100);
                     if (rand < 25) {
                         Block b = carpet != null ? carpet.get() : null;

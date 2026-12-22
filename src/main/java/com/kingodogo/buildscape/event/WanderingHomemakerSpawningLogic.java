@@ -5,6 +5,7 @@ import com.kingodogo.buildscape.entity.ModEntities;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -184,8 +185,11 @@ public final class WanderingHomemakerSpawningLogic {
             double z = pos.getZ() + 0.5D + Math.sin(angle) * distance;
             BlockPos feet = new BlockPos(Mth.floor(x), pos.getY(), Mth.floor(z));
             if (level.hasChunkAt(feet)
+                    && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
                     && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                    && level.getBlockState(feet).getFluidState().isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                    && level.getBlockState(feet.above()).getFluidState().isEmpty()) {
                 return new net.minecraft.world.phys.Vec3(x, pos.getY(), z);
             }
         }

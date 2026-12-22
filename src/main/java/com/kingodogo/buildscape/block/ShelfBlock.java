@@ -174,7 +174,8 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
             }
 
             if (!state.getValue(POWERED)) {
-                if (refuseLockedRetrieval(player, shelfBlockEntity.getItem(hitSlot.getAsInt()))) {
+                if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
+                        player, shelfBlockEntity.getItem(hitSlot.getAsInt()))) {
                     return InteractionResult.CONSUME;
                 }
                 boolean itemRemoved = swapSingleItem(itemStack, player, shelfBlockEntity, hitSlot.getAsInt(), inventory);
@@ -209,17 +210,6 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
         shelfBlockEntity.setChanged();
         return !removedItem.isEmpty();
     }
-    // Shelves are not menu slots, so the pickup guard for locked rewards has to be applied here.
-    private static boolean refuseLockedRetrieval(final Player player, final ItemStack shelved) {
-        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.canCraftItem(player, shelved)) {
-            return false;
-        }
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            com.kingodogo.buildscape.event.ModCommonEvents.sendLockedRewardActionBar(serverPlayer, shelved);
-        }
-        return true;
-    }
-
     private boolean swapHotbar(final Level level, final BlockPos pos, final Player player, final Inventory inventory) {
         List<BlockPos> connectedBlocks = this.getAllBlocksConnectedTo(level, pos);
         if (connectedBlocks.isEmpty()) {
@@ -233,7 +223,8 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
                     for (int slot = 0; slot < shelfPart.getContainerSize(); ++slot) {
                         int inventorySlot = 9 - (connectedBlocks.size() - shelfPartIndex) * shelfPart.getContainerSize() + slot;
                         if (inventorySlot >= 0 && inventorySlot < 9
-                                && !refuseLockedRetrieval(player, shelfPart.getItem(slot))) {
+                                && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
+                                        player, shelfPart.getItem(slot))) {
                             ItemStack placedInventoryItem = inventory.removeItemNoUpdate(inventorySlot);
                             ItemStack removedShelfItem = shelfPart.swapItemNoUpdate(slot, placedInventoryItem);
                             if (!placedInventoryItem.isEmpty() || !removedShelfItem.isEmpty()) {

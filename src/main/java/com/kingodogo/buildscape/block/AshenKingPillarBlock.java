@@ -103,6 +103,8 @@ public class AshenKingPillarBlock extends PillarBlock {
         BlockPos pos = context.getClickedPos();
         Direction facing = context.getHorizontalDirection().getOpposite();
         FluidState fluidState = level.getFluidState(pos);
+        // Only for its yaw bookkeeping: inherited onPlace must not read a yaw left by a cancelled placement.
+        super.getStateForPlacement(context);
 
         return this.defaultBlockState()
                 .setValue(FACING, facing)

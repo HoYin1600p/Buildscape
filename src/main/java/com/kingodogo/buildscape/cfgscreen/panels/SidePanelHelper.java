@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.cfgscreen.panels;
 
+import com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper;
 import com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenRowWidgets;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.client.screen.ParticleRange;
@@ -454,7 +455,7 @@ public final class SidePanelHelper {
         while (colors.size() < 5) {
             colors.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(colors.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
         }
-        int maxColors = data.max_particle_color != null ? data.max_particle_color : (globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : Math.min(5, Math.max(1, colors.size())));
+        int maxColors = shownColorCount(data, globalCfg);
         renderSideRowPalette(poseStackOrGraphics, font, rowX, curY, rowW, 34, colors, maxColors, mouseX, mouseY, contentAlpha);
         curY += 34 + rowGap;
 
@@ -671,17 +672,51 @@ public final class SidePanelHelper {
         }
     }
 
-    /** Before one swatch is edited, a pillar without its own colors takes the five currently shown. */
+    /** The pillar's color count, else its dye count, else the global limit (five when unset), within 1..5. */
+    static int shownColorCount(PillarIdManager.PillarData data, PillarParticleConfig globalCfg) {
+        int count;
+        if (data.max_particle_color != null) {
+            count = data.max_particle_color;
+        } else if (data.dyeColors != null && !data.dyeColors.isEmpty()) {
+            count = data.dyeColors.size();
+        } else {
+            count = globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : 5;
+        }
+        return Math.max(1, Math.min(5, count));
+    }
+
     static void seedDyeColors(PillarIdManager.PillarData data) {
-        if (data.dyeColors != null && !data.dyeColors.isEmpty()) return;
-        List<String> shown = new ArrayList<>(PillarParticleConfig.get().particle_color);
-        while (shown.size() < 5) {
-            shown.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(shown.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+        seedDyeColors(data, shownColorCount(data, PillarParticleConfig.get()));
+    }
+
+    /** Seeds/pads a pillar's dye list only up to the needed swatch count so untouched slots stay free. */
+    static void seedDyeColors(PillarIdManager.PillarData data, int requiredCount) {
+        PillarParticleConfig globalCfg = PillarParticleConfig.get();
+        int targetCount = Math.max(1, Math.min(5, requiredCount));
+        if (data.dyeColors == null || data.dyeColors.isEmpty()) {
+            int initialCount = Math.max(targetCount, shownColorCount(data, globalCfg));
+            List<String> shown = new ArrayList<>(globalCfg.particle_color);
+            while (shown.size() < initialCount) {
+                shown.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(shown.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+            }
+            data.dyeColors = new ArrayList<>(shown.subList(0, Math.min(5, initialCount)));
+            if (data.max_particle_color == null) {
+                data.max_particle_color = Math.max(1, Math.min(5, initialCount));
+            }
+            return;
         }
-        data.dyeColors = new ArrayList<>(shown.subList(0, 5));
         if (data.max_particle_color == null) {
-            data.max_particle_color = Math.max(1, Math.min(5, PillarParticleConfig.get().max_particle_color));
+            data.max_particle_color = Math.max(shownColorCount(data, globalCfg), targetCount);
         }
+        List<String> list = new ArrayList<>(data.dyeColors);
+        while (list.size() < targetCount) {
+            int idx = list.size();
+            String nextColor = (globalCfg.particle_color != null && idx < globalCfg.particle_color.size())
+                    ? globalCfg.particle_color.get(idx)
+                    : PillarParticleConfig.DEFAULT_COLORS[Math.min(idx, PillarParticleConfig.DEFAULT_COLORS.length - 1)];
+            list.add(nextColor);
+        }
+        data.dyeColors = list;
     }
 
     public static boolean handleClick(BuildScapeConfigScreen s, double mouseX, double mouseY, int button,
@@ -821,6 +856,7 @@ public final class SidePanelHelper {
         curY += manageCardH + sectionGap;
         int nameY = curY + 19;
         if (mouseX >= selectorX && mouseX <= selectorX + selectorW && mouseY >= nameY && mouseY <= nameY + btnH) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.presetNameFocused = true;
             if (button == 1) {
                 s.presetNameInput = "";
@@ -977,7 +1013,7 @@ public final class SidePanelHelper {
         while (colors.size() < 5) {
             colors.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(colors.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
         }
-        int maxColors = data.max_particle_color != null ? data.max_particle_color : (globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : Math.min(5, Math.max(1, colors.size())));
+        int maxColors = shownColorCount(data, globalCfg);
 
         int counterW = 60;
         int counterH = 14;
@@ -988,14 +1024,14 @@ public final class SidePanelHelper {
             if (mouseX >= counterX && mouseX <= counterX + stepW) {
                 if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                 data.max_particle_color = Math.max(1, maxColors - 1);
-                seedDyeColors(data);
+                seedDyeColors(data, data.max_particle_color);
                 PillarIdManager.getClient().updatePillarData(data);
                 PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
                 return true;
             } else if (mouseX >= counterX + counterW - stepW && mouseX <= counterX + counterW) {
                 if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                 data.max_particle_color = Math.min(5, maxColors + 1);
-                seedDyeColors(data);
+                seedDyeColors(data, data.max_particle_color);
                 PillarIdManager.getClient().updatePillarData(data);
                 PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
                 return true;
@@ -1059,6 +1095,7 @@ public final class SidePanelHelper {
         int hueH = gradH;
 
         if (mouseX >= gradX && mouseX <= gradX + gradW && mouseY >= gradY && mouseY <= gradY + gradH) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.draggingGradient = true;
             s.pickerSat = Math.max(0.0f, Math.min(1.0f, (float) (mouseX - gradX) / gradW));
             s.pickerBri = Math.max(0.0f, Math.min(1.0f, 1.0f - ((float) (mouseY - gradY) / gradH)));
@@ -1066,6 +1103,7 @@ public final class SidePanelHelper {
         }
 
         if (mouseX >= hueX && mouseX <= hueX + hueW && mouseY >= hueY && mouseY <= hueY + hueH) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.draggingHue = true;
             s.pickerHue = Math.max(0.0f, Math.min(360.0f, ((float) (mouseY - hueY) / hueH) * 360.0f));
             return true;
@@ -1076,6 +1114,7 @@ public final class SidePanelHelper {
         int hexX = gradX + prevSize + 6;
         int hexW = gradW + hueW + pad - prevSize - 6;
         if (mouseX >= hexX && mouseX <= hexX + hexW && mouseY >= curY && mouseY <= curY + prevSize) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.hexColorFocused = true;
             if (button == 1) {
                 s.hexColorInput = "";
@@ -1125,7 +1164,7 @@ public final class SidePanelHelper {
             if (s.isEditingPillarColor && s.editingPillarId != null) {
                 PillarIdManager.PillarData data = PillarIdManager.getClient().getPillarData(s.editingPillarId);
                 if (data != null) {
-                    seedDyeColors(data);
+                    seedDyeColors(data, Math.max(shownColorCount(data, PillarParticleConfig.get()), s.editingColorIndex + 1));
                     s.setPaletteColor(data.dyeColors, s.editingColorIndex, hexString);
                     PillarIdManager.getClient().updatePillarData(data);
                     PacketFactory.sendToServer(new UpdatePillarDataPacket(data));

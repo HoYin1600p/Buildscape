@@ -759,6 +759,18 @@ public final class PlayerUnlockManager {
     }
 
     /**
+     * Items stored in blocks are not menu slots, so the block applies the locked-reward pickup guard before handing
+     * one back. Returns true, after telling the player, when the item must stay where it is.
+     */
+    public static boolean refuseLockedRetrieval(Player player, ItemStack stored) {
+        if (canCraftItem(player, stored)) return false;
+        if (player instanceof ServerPlayer serverPlayer) {
+            com.kingodogo.buildscape.event.ModCommonEvents.sendLockedRewardActionBar(serverPlayer, stored);
+        }
+        return true;
+    }
+
+    /**
      * DEV rewards need DEV access. A normal reward is refused only when the rewards API has positively answered for
      * this player without it: on the server, while the API is down, unreachable or has not answered yet, a live
      * connected player is not blocked; on the client, the shown state already includes this account's own cached

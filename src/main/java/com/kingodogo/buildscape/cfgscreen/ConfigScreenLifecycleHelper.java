@@ -130,6 +130,20 @@ public final class ConfigScreenLifecycleHelper {
         state.isDirty = false;
     }
 
+    /** Call before focusing a text field, so that two fields never take the same keys. */
+    public static void clearTextFocus(BuildScapeConfigScreen s) {
+        s.focusedSearchField = 0;
+        s.searchTextSelected = false;
+        s.presetNameFocused = false;
+        s.presetNameSelected = false;
+        s.hexColorFocused = false;
+        s.hexColorSelected = false;
+        s.rewardCodeFocused = false;
+        s.rewardCodeSelected = false;
+        s.universalSearchFocused = false;
+        s.universalSearchSelected = false;
+    }
+
     public static void openSidePanel(BuildScapeConfigScreen s, SidePanelType type) {
         if (type == SidePanelType.PRESETS) {
             try {
@@ -138,6 +152,9 @@ public final class ConfigScreenLifecycleHelper {
         }
         if (s.sidePanelType == type && (s.isSidePanelOpening || s.sidePanelProgress >= 1.0f)) {
             return;
+        }
+        if (s.sidePanelType != type) {
+            clearTextFocus(s);
         }
         s.sidePanelType = type;
         s.isSidePanelOpening = true;

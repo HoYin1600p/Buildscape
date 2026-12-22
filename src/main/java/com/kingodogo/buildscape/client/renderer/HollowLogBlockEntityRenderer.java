@@ -29,6 +29,8 @@ import java.util.Set;
 
 public class HollowLogBlockEntityRenderer {
 
+    private static final CommonId MISSINGNO_ID = new CommonId("minecraft", "missingno");
+
     public static int getViewDistance() {
         return 48;
     }
@@ -87,7 +89,7 @@ public class HollowLogBlockEntityRenderer {
             try {
                 if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
                     float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-                    HollowLogDisplayHandler.applyAmethystTransform(poseStack,
+                    HollowLogDisplayClient.applyAmethystTransform(poseStack,
                             decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
                 } else {
                     float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
@@ -213,7 +215,8 @@ public class HollowLogBlockEntityRenderer {
                 : xp ? new CommonId("buildscape", flowing ? "fluid/experience_flow" : "fluid/experience_still")
                 : new CommonId("minecraft", fluid == Fluids.WATER && flowing ? "block/water_flow" : "block/water_still");
         TextureAtlasSprite sprite = Services.PLATFORM.getBlockAtlasSprite(texture);
-        if (sprite == null) {
+        // The atlas returns its missing sprite, not null, for an unknown name.
+        if (sprite == null || sprite == Services.PLATFORM.getBlockAtlasSprite(MISSINGNO_ID)) {
             if (MISSING_SPRITES.add(texture)) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Missing hollow-log fluid sprite {}", texture);
             }
@@ -313,9 +316,9 @@ public class HollowLogBlockEntityRenderer {
                     x1, yFloor, z2,
                     r, g, b, a,
                     uZ1, vX1,
-                    uZ2, vX1,
-                    uZ2, vX2,
                     uZ1, vX2,
+                    uZ2, vX2,
+                    uZ2, vX1,
                     light, overlay, 0, -1, 0);
 
             if (!connWest && openWest && !data.hasNeighborFluid(Direction.WEST)) {
@@ -891,9 +894,9 @@ public class HollowLogBlockEntityRenderer {
                     x1, y1, z2,
                     r, g, b, a,
                     uZ1, vX1,
-                    uZ2, vX1,
-                    uZ2, vX2,
                     uZ1, vX2,
+                    uZ2, vX2,
+                    uZ2, vX1,
                     light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.WEST)) {

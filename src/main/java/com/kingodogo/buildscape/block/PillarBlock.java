@@ -299,6 +299,8 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 }
             }
             manager.removePillarPositionOnly(level, pos);
+            recordSegmentDisplay(level, manager, lower);
+            recordSegmentDisplay(level, manager, upper);
         } else {
             if (ownsRecord) {
                 manager.removePillar(pillarIdToPreserve);
@@ -320,6 +322,17 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
         if (belowState.getBlock() instanceof PillarBlock) {
             level.sendBlockUpdated(below, belowState, belowState, 3);
+        }
+    }
+
+    /** The record of a remaining segment (bottom first) shows what that segment's top block still holds. */
+    private static void recordSegmentDisplay(Level level, PillarIdManager manager, List<BlockPos> segment) {
+        if (segment.isEmpty()) return;
+        PillarIdManager.PillarData data = manager.getPillarDataByPosition(level, segment.get(0));
+        if (data != null && level.getBlockEntity(segment.get(segment.size() - 1)) instanceof PillarBlockEntity top) {
+            ItemStack displayed = top.getDisplayedItem();
+            manager.updateDisplayedItem(data.id,
+                    displayed.isEmpty() ? null : Services.PLATFORM.getItemId(displayed.getItem()).toString());
         }
     }
 

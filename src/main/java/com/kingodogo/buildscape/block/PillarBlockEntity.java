@@ -29,6 +29,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 public class PillarBlockEntity extends DataBlockEntity {
 
@@ -514,6 +515,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particlePattern = pattern;
+                if (this.pillarId != null) pillarBE.pillarId = this.pillarId;
                 pillarBE.setChanged();
                 level.sendBlockUpdated(current, level.getBlockState(current), level.getBlockState(current), 3);
             }
@@ -525,6 +527,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE) {
                 pillarBE.particlePattern = pattern;
+                if (this.pillarId != null) pillarBE.pillarId = this.pillarId;
                 pillarBE.setChanged();
                 level.sendBlockUpdated(current, level.getBlockState(current), level.getBlockState(current), 3);
             }
@@ -617,131 +620,21 @@ public class PillarBlockEntity extends DataBlockEntity {
             return;
         }
 
-        PillarIdManager.PillarData data = manager.getPillarData(idToSync);
-        boolean changed = false;
-
-        if (data != null && data.hasColors()) {
-            List<String> managerColors = data.getColors();
-            boolean colorsDiffer = this.particleColors == null || this.particleColors.isEmpty()
-                    || !idToSync.equals(this.pillarId) || managerColors.size() != this.particleColors.size();
-            if (!colorsDiffer) {
-                for (int i = 0; i < managerColors.size(); i++) {
-                    String mc = managerColors.get(i);
-                    if (mc == null || !mc.equals(this.particleColors.get(i))) {
-                        colorsDiffer = true;
-                        break;
-                    }
-                }
-            }
-            if (colorsDiffer) {
-                this.pillarId = idToSync;
-                this.particleColors = new ArrayList<>(managerColors);
-                this.colorsInitialized = true;
-                this.particleColorCounter = 0;
-                this.lastParticleTick = 0;
-                this.colorsVersion++;
-                changed = true;
-            }
+        if (manager.applyRemovedPillar(this)) {
+            return;
         }
-
-        if (data != null) {
-            String managerPattern = data.pattern;
-            if (managerPattern != null && !managerPattern.isEmpty()) {
-                boolean validPattern = java.util.Arrays.asList(PATTERNS).contains(managerPattern);
-                if (validPattern && !managerPattern.equals(this.particlePattern)) {
-                    this.particlePattern = managerPattern;
-                    changed = true;
-                }
-            } else if (this.particlePattern != null) {
-                this.particlePattern = null;
-                changed = true;
-            }
-
-            if (data.pattern_speed != null && !data.pattern_speed.equals(this.patternSpeed)) {
-                this.patternSpeed = data.pattern_speed;
-                changed = true;
-            } else if (data.pattern_speed == null && this.patternSpeed != null) {
-                this.patternSpeed = null;
-                changed = true;
-            }
-
-            if (data.pattern_spread != null && !data.pattern_spread.equals(this.patternSpread)) {
-                this.patternSpread = data.pattern_spread;
-                changed = true;
-            } else if (data.pattern_spread == null && this.patternSpread != null) {
-                this.patternSpread = null;
-                changed = true;
-            }
-
-            if (data.pattern_intensity != null
-                    && (this.patternIntensity == null || !this.patternIntensity.equals(data.pattern_intensity))) {
-                this.patternIntensity = data.pattern_intensity;
-                changed = true;
-            } else if (data.pattern_intensity == null && this.patternIntensity != null) {
-                this.patternIntensity = null;
-                changed = true;
-            }
-        }
-
-        if (changed) {
-            this.setChanged();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-        }
+        syncFromData(manager.getPillarData(idToSync));
     }
 
     public void syncFromData(PillarIdManager.PillarData data) {
         if (data == null) {
             return;
         }
-
-        boolean changed = false;
-
-        if (data.hasColors()) {
-            this.particleColors = new ArrayList<>(data.getColors());
-            this.pillarId = data.id;
-            this.colorsInitialized = true;
-            this.particleColorCounter = 0;
-            this.lastParticleTick = 0;
-            this.colorsVersion++;
-            changed = true;
+        if (level != null && !level.isClientSide() && PillarIdManager.get(level).applyRemovedPillar(this)) {
+            return;
         }
-
-        if (data.pattern != null && !data.pattern.isEmpty()) {
-            this.particlePattern = data.pattern;
-            changed = true;
-        }
-
-        if (data.patternSpeed != null) {
-            this.patternSpeed = data.patternSpeed;
-            changed = true;
-        }
-
-        if (data.patternSpread != null) {
-            this.patternSpread = data.patternSpread;
-            changed = true;
-        }
-
-        if (data.patternIntensity != null) {
-            this.patternIntensity = data.patternIntensity;
-            changed = true;
-        }
-
-        if (data.usePattern != null) {
-            this.usePattern = data.usePattern;
-            changed = true;
-        }
-
-        if (data.maxParticleColor != null) {
-            this.maxParticleColor = data.maxParticleColor;
-            changed = true;
-        }
-
-        if (changed) {
-            this.setChanged();
-            if (level != null && !level.isClientSide()) {
-                BlockState currentState = getBlockState();
-                level.sendBlockUpdated(worldPosition, currentState, currentState, 3);
-            }
+        if (!Boolean.TRUE.equals(data.removed) && copyManagerData(data)) {
+            publishManagerData();
         }
     }
 
@@ -767,36 +660,52 @@ public class PillarBlockEntity extends DataBlockEntity {
         if (data == null) {
             return;
         }
+        copyManagerData(data);
+        publishManagerData();
+    }
 
-        this.pillarId = data.id;
-        if (data.dyeColors == null || data.dyeColors.isEmpty()) {
-            this.particleColors = null;
-            this.colorsInitialized = false;
-        } else {
-            this.particleColors = new ArrayList<>(data.dyeColors);
-            this.colorsInitialized = true;
-        }
-        this.particleColorCounter = 0;
-        this.lastParticleTick = 0;
-        this.colorsVersion++;
-
-        if (data.pattern == null || data.pattern.isEmpty()) {
-            this.particlePattern = null;
-        } else if (java.util.Arrays.asList(PATTERNS).contains(data.pattern)) {
-            this.particlePattern = data.pattern;
-        }
-
-        this.usePattern = data.use_pattern != null ? data.use_pattern : data.usePattern;
-        this.patternSpeed = boundedRate(data.pattern_speed != null ? data.pattern_speed : data.patternSpeed,
+    /** Copies every value of the record, cleared ones included; returns whether anything differed. */
+    private boolean copyManagerData(PillarIdManager.PillarData data) {
+        List<String> colors = data.dyeColors == null || data.dyeColors.isEmpty()
+                ? null : new ArrayList<>(data.dyeColors);
+        String pattern = data.pattern == null || data.pattern.isEmpty() ? null
+                : java.util.Arrays.asList(PATTERNS).contains(data.pattern) ? data.pattern : particlePattern;
+        Boolean use = data.use_pattern != null ? data.use_pattern : data.usePattern;
+        Double speed = boundedRate(data.pattern_speed != null ? data.pattern_speed : data.patternSpeed,
                 NetworkPacketLimits.MAX_PARTICLE_SPEED);
-        this.patternSpread = boundedRate(data.pattern_spread != null ? data.pattern_spread : data.patternSpread,
+        Double spread = boundedRate(data.pattern_spread != null ? data.pattern_spread : data.patternSpread,
                 NetworkPacketLimits.MAX_PARTICLE_SPREAD);
-        this.patternIntensity = boundedRate(data.pattern_intensity != null ? data.pattern_intensity : data.patternIntensity,
+        Double intensity = boundedRate(data.pattern_intensity != null ? data.pattern_intensity : data.patternIntensity,
                 NetworkPacketLimits.MAX_PARTICLE_INTENSITY);
         Integer maxColors = data.max_particle_color != null ? data.max_particle_color : data.maxParticleColor;
-        this.maxParticleColor = maxColors == null ? null
-                : Math.max(0, Math.min(NetworkPacketLimits.MAX_DYE_COLORS, maxColors));
+        if (maxColors != null) {
+            maxColors = Math.max(0, Math.min(NetworkPacketLimits.MAX_DYE_COLORS, maxColors));
+        }
 
+        boolean colorsChanged = !Objects.equals(data.id, pillarId) || !Objects.equals(colors, particleColors);
+        boolean changed = colorsChanged || !Objects.equals(pattern, particlePattern)
+                || !Objects.equals(use, usePattern) || !Objects.equals(speed, patternSpeed)
+                || !Objects.equals(spread, patternSpread) || !Objects.equals(intensity, patternIntensity)
+                || !Objects.equals(maxColors, maxParticleColor);
+
+        if (colorsChanged) {
+            this.pillarId = data.id;
+            this.particleColors = colors;
+            this.colorsInitialized = colors != null;
+            this.particleColorCounter = 0;
+            this.lastParticleTick = 0;
+            this.colorsVersion++;
+        }
+        this.particlePattern = pattern;
+        this.usePattern = use;
+        this.patternSpeed = speed;
+        this.patternSpread = spread;
+        this.patternIntensity = intensity;
+        this.maxParticleColor = maxColors;
+        return changed;
+    }
+
+    private void publishManagerData() {
         this.setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -822,8 +731,9 @@ public class PillarBlockEntity extends DataBlockEntity {
         this.particlePattern = pattern;
         this.setChanged();
         if (level != null && !level.isClientSide()) {
-            propagatePatternToStack(pattern);
+            // The record comes first so that a newly assigned ID reaches the whole stack.
             updatePatternInConfig(pattern);
+            propagatePatternToStack(pattern);
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -835,6 +745,7 @@ public class PillarBlockEntity extends DataBlockEntity {
         PillarIdManager manager = PillarIdManager.get(level);
         PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, findStackBottom());
         if (data != null) {
+            this.pillarId = data.id;
             manager.syncPatternSettingsFromNBT(this, data);
             data.pattern = pattern;
             data.modifiedTime = System.currentTimeMillis();

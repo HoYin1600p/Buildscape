@@ -91,16 +91,27 @@ public final class ClientMixinHooks {
 
         int targetX = width / 2 + 104;
         int targetY = height / 4 + 48;
+        boolean isFullPauseMenu = false;
+        AbstractWidget statsButton = null;
 
         for (GuiEventListener listener : children) {
             if (listener instanceof AbstractWidget widget) {
-                String text = widget.getMessage().getString();
-                if (text.contains("Stats") || text.contains("Statistics")) {
-                    targetX = widget.getX() + widget.getWidth() + 4;
-                    targetY = widget.getY();
-                    break;
+                Component msg = widget.getMessage();
+                String text = msg.getString();
+                if ("menu.returnToGame".equals(text) || msg.toString().contains("menu.returnToGame")) {
+                    isFullPauseMenu = true;
+                } else if (statsButton == null && (text.contains("Stats") || text.contains("Statistics")
+                        || msg.toString().contains("menu.statistics") || msg.toString().contains("gui.stats"))) {
+                    statsButton = widget;
                 }
             }
+        }
+
+        if (!isFullPauseMenu) return;
+
+        if (statsButton != null) {
+            targetX = statsButton.getX() + statsButton.getWidth() + 4;
+            targetY = statsButton.getY();
         }
 
         Button button = Button.builder(Component.literal("B"), b -> {
@@ -110,14 +121,20 @@ public final class ClientMixinHooks {
     }
 
     public static void addStonecutterCutAllButton(StonecutterScreen screen, int x, int y, StonecutterMenu menu) {
-        Button button = new Button(x, y, 18, 10, Component.empty(), b -> {
+        Component initialLabel = Component.translatable(
+                ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                        ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off");
+        Button button = new Button(x, y, 18, 10, initialLabel, b -> {
             boolean active = !((StonecutterMenuExtension) menu).buildscape$isCutAll();
             ((StonecutterMenuExtension) menu).buildscape$setCutAll(active);
+            b.setMessage(Component.translatable(active ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off"));
             Minecraft mc = Minecraft.getInstance();
             if (mc.gameMode != null) {
                 mc.gameMode.handleInventoryButtonClick(menu.containerId, -123);
             }
-        }, supplier -> supplier.get()) {
+        }, supplier -> Component.translatable(
+                ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                        ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off")) {
             @Override
             protected void extractContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
                 boolean active = ((StonecutterMenuExtension) menu).buildscape$isCutAll();
@@ -336,6 +353,16 @@ public final class ClientMixinHooks {
         }
     }
 
+    private static ItemStack hoveredSlotStack = ItemStack.EMPTY;
+
+    public static void setHoveredSlotStack(ItemStack stack) {
+        hoveredSlotStack = stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    public static ItemStack peekHoveredSlotStack() {
+        return hoveredSlotStack;
+    }
+
     private static boolean shiftDown() {
         var window = Minecraft.getInstance().getWindow();
         return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, 340)
@@ -390,6 +417,28 @@ public final class ClientMixinHooks {
             return new com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent(pouch.getFilterStacks(), pouch.getRealStacks(),
                     com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.COLOR_POUCH_BLUE, outside, textHeight, ClientMixinHooks::extractPreviewImage);
         return null;
+    }
+
+    public static List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> attachCustomScreenTooltip(
+            Object context, List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> components,
+            ItemStack stack, Font font) {
+        if (!(context instanceof net.minecraft.client.gui.GuiGraphicsExtractor) || !shiftDown()
+                || !com.kingodogo.buildscape.event.TagTooltipHandler.isShulkerPreviewEnabled()
+                || components == null) return components;
+        try {
+            for (Object component : components) if (component instanceof com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent) return components;
+            int textHeight = 0;
+            for (var tooltip : components) textHeight += tooltip.getHeight(font);
+            var preview = previewComponent(previewData(stack), false, textHeight);
+            if (preview != null) {
+                List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> copy = new ArrayList<>(components);
+                copy.add(copy.isEmpty() ? 0 : 1, preview);
+                return copy;
+            }
+        } catch (RuntimeException exception) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to attach custom tooltip preview", exception);
+        }
+        return components;
     }
 
     @SuppressWarnings("unchecked")

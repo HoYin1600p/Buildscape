@@ -24,6 +24,7 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         final ItemStackRenderState item = new ItemStackRenderState();
         final Matrix4f transform = new Matrix4f();
         EntityRenderState display;
+        String failureKey;
         int overlay = OverlayTexture.NO_OVERLAY;
 
         public void extractItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, int light, int overlay, int seed) {
@@ -44,6 +45,36 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
             display.shadowPieces.clear();
             transform.set(pose.last().pose());
         }
+    }
+
+    private static final java.util.Set<String> FAILED_DISPLAY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static void clearFailedRenderCache() {
+        FAILED_DISPLAY_RENDERS.clear();
+    }
+
+    private static void logDisplayRenderFailure(String key, Throwable e) {
+        if (FAILED_DISPLAY_RENDERS.add(key)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} on a pillar", key, e);
+        }
+    }
+
+    private static String displayFailureKey(PillarBlockEntity entity) {
+        ItemStack stack = entity.getDisplayedItem();
+        long posLong = entity.getBlockPos().asLong();
+        if (stack == null || stack.isEmpty()) {
+            return posLong + ":empty";
+        }
+        return posLong + ":" + com.kingodogo.buildscape.platform.Services.PLATFORM.getItemId(stack.getItem())
+                + ":" + stack.getComponents().hashCode();
+    }
+
+    private static void pruneFailedKeysForPos(long posLong, String activeKey) {
+        if (FAILED_DISPLAY_RENDERS.isEmpty()) {
+            return;
+        }
+        String prefix = posLong + ":";
+        FAILED_DISPLAY_RENDERS.removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
     }
 
     private final PillarBlockEntityRenderer placement = new PillarBlockEntityRenderer() {
@@ -67,17 +98,41 @@ public final class PillarRenderer implements BlockEntityRenderer<PillarBlockEnti
         BlockEntityRenderState.extractBase(entity, state, breaking);
         state.item.clear();
         state.display = null;
+        state.failureKey = null;
         state.transform.identity();
-        placement.render(entity, partialTick, new PoseStack(), state, state.lightCoords, OverlayTexture.NO_OVERLAY);
+        long posLong = entity.getBlockPos().asLong();
+        if (!entity.hasDisplayItem()) {
+            pruneFailedKeysForPos(posLong, null);
+            return;
+        }
+        String key = displayFailureKey(entity);
+        pruneFailedKeysForPos(posLong, key);
+        if (FAILED_DISPLAY_RENDERS.contains(key)) {
+            return;
+        }
+        try {
+            placement.render(entity, partialTick, new PoseStack(), state, state.lightCoords, OverlayTexture.NO_OVERLAY);
+            state.failureKey = key;
+        } catch (Exception | LinkageError e) {
+            state.item.clear();
+            state.display = null;
+            state.failureKey = null;
+            logDisplayRenderFailure(key, e);
+        }
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.failureKey != null && FAILED_DISPLAY_RENDERS.contains(state.failureKey)) {
+            return;
+        }
         pose.pushPose();
         try {
             pose.mulPose(state.transform);
             if (state.display != null) Minecraft.getInstance().getEntityRenderDispatcher()
                     .submit(state.display, camera, 0, 0, 0, pose, collector);
             else state.item.submit(pose, collector, state.lightCoords, state.overlay, 0);
+        } catch (Exception | LinkageError e) {
+            logDisplayRenderFailure(state.failureKey != null ? state.failureKey : "pillar_display", e);
         } finally { pose.popPose(); }
     }
 }

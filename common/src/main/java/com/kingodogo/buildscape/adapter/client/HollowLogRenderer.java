@@ -55,6 +55,21 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         }
     }
 
+    private static int armorStandFingerprint(HollowLogArmorStandData standData) {
+        int h = standData.stateHash();
+        for (ItemStack stack : standData.getAllSlots()) {
+            h = 31 * h + (stack.isEmpty() ? 0 : stack.getComponents().hashCode());
+        }
+        return h;
+    }
+
+    private static void pruneFailedKeysForPrefix(String prefix, String activeKey) {
+        if (FAILED_ENTITY_RENDERS.isEmpty()) {
+            return;
+        }
+        FAILED_ENTITY_RENDERS.removeIf(key -> key.startsWith(prefix) && !key.equals(activeKey));
+    }
+
     private final BlockModelResolver models = new BlockModelResolver(Minecraft.getInstance().getModelManager());
 
     @Override public State createRenderState() { return new State(); }
@@ -94,18 +109,30 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             boolean hasArmorStand = standData != null && standData.isPresent();
             boolean hasDisplayItem = displayItem != null && !displayItem.isEmpty();
             // Contents can change in place, so drop cached entities that are no longer shown.
-            if (!hasArmorStand) HollowLogDisplayClient.removeArmorStand(entity.getBlockPos());
-            if (!hasDisplayItem || !Services.PLATFORM.isSpawnEgg(displayItem)) HollowLogDisplayClient.removeDisplayEntity(entity.getBlockPos());
+            long posLong = entity.getBlockPos().asLong();
+            String standPrefix = "armor_stand@" + posLong + ":";
+            String itemPrefix = posLong + ":";
+            if (!hasArmorStand) {
+                HollowLogDisplayClient.removeArmorStand(entity.getBlockPos());
+                pruneFailedKeysForPrefix(standPrefix, null);
+            }
+            if (!hasDisplayItem || !Services.PLATFORM.isSpawnEgg(displayItem)) {
+                HollowLogDisplayClient.removeDisplayEntity(entity.getBlockPos());
+                pruneFailedKeysForPrefix(itemPrefix, null);
+            }
             if (hasArmorStand) {
-                extractDisplayEntity(state, partialTick, "armor_stand@" + entity.getBlockPos().asLong() + ":" + java.lang.System.identityHashCode(standData),
+                String standKey = standPrefix + armorStandFingerprint(standData);
+                pruneFailedKeysForPrefix(standPrefix, standKey);
+                extractDisplayEntity(state, partialTick, standKey,
                         () -> HollowLogDisplayClient.getOrCreateArmorStand(entity.getLevel(), entity.getBlockPos(), standData),
                         (stand, ePose) -> {
                             HollowLogDisplayClient.applyTransform(cfg, ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
                             Services.PLATFORM.rotateY(ePose, -standData.getYaw());
                         });
             } else if (hasDisplayItem && Services.PLATFORM.isSpawnEgg(displayItem)) {
-                extractDisplayEntity(state, partialTick,
-                        entity.getBlockPos().asLong() + ":" + Services.PLATFORM.getItemId(displayItem.getItem()) + ":" + displayItem.getComponents().hashCode(),
+                String itemKey = itemPrefix + Services.PLATFORM.getItemId(displayItem.getItem()) + ":" + displayItem.getComponents().hashCode();
+                pruneFailedKeysForPrefix(itemPrefix, itemKey);
+                extractDisplayEntity(state, partialTick, itemKey,
                         () -> HollowLogDisplayClient.getOrCreateDisplayEntity(entity.getLevel(), entity.getBlockPos(), displayItem),
                         (mob, ePose) -> HollowLogDisplayClient.applyTransformWithScale(cfg, ePose, state.axis,
                                 HollowLogDisplayHandler.resolveEntityScale(mob, cfg.getScale()),

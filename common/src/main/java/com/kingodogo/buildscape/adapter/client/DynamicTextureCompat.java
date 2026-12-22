@@ -10,6 +10,7 @@ public final class DynamicTextureCompat implements AutoCloseable {
     private final String name;
     private final NativeImage image;
     private Identifier registeredId;
+    private boolean registeredInManager;
     private TextureResources resources;
 
     public DynamicTextureCompat(String name, int width, int height, boolean clear) {
@@ -30,25 +31,61 @@ public final class DynamicTextureCompat implements AutoCloseable {
         this.registeredId = id;
     }
 
+    public boolean isRegisteredInManager() {
+        return registeredInManager;
+    }
+
+    public void detachId() {
+        this.registeredId = null;
+        this.registeredInManager = false;
+    }
+
+    /** True only when this wrapper still owns a manager entry that must be released on close. */
+    public static boolean shouldReleaseOnClose(boolean hasRegisteredId, boolean registeredInManager) {
+        return hasRegisteredId && registeredInManager;
+    }
+
+    /** True when a failed upload already registered itself and there is no previous texture to keep. */
+    public static boolean shouldReleaseIdOnFailedUpload(boolean textureRegisteredInManager, boolean hasPrevious) {
+        return textureRegisteredInManager && !hasPrevious;
+    }
+
     public void upload() {
         if (registeredId == null) {
             registeredId = Identifier.fromNamespaceAndPath("buildscape", name);
         }
         var tm = Minecraft.getInstance().getTextureManager();
-        if (resources != null) {
-            tm.release(registeredId);
-            resources.close();
-            resources = null;
+        TextureResources next = TextureResources.from2dImage(() -> name, image);
+        try {
+            tm.registerProvider(registeredId, new ExternalTextureProvider(next));
+        } catch (Throwable error) {
+            next.close();
+            throw error;
         }
-        resources = TextureResources.from2dImage(() -> name, image);
-        tm.registerProvider(registeredId, new ExternalTextureProvider(resources));
+        TextureResources old = this.resources;
+        this.resources = next;
+        this.registeredInManager = true;
+        if (old != null) {
+            old.close();
+        }
     }
 
     @Override
     public void close() {
-        if (registeredId != null) {
+        if (shouldReleaseOnClose(registeredId != null, registeredInManager)) {
             Minecraft.getInstance().getTextureManager().release(registeredId);
         }
+        registeredInManager = false;
+        closeResourcesAndImage();
+    }
+
+    /** Closes local image/resource handles without releasing a texture ID owned by a replacement. */
+    public void closeWithoutReleasingId() {
+        registeredInManager = false;
+        closeResourcesAndImage();
+    }
+
+    private void closeResourcesAndImage() {
         if (resources != null) {
             resources.close();
             resources = null;

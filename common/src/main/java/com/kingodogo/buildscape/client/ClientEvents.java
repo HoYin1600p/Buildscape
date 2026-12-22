@@ -313,6 +313,11 @@ public class ClientEvents {
     }
 
     public static void onClientDisconnect() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isSameThread()) {
+            mc.execute(ClientEvents::onClientDisconnect);
+            return;
+        }
         onClientWorldUnload();
         overlayMessage = null;
         overlayMessageTime = 0;

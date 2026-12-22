@@ -293,6 +293,8 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 }
             }
             manager.removePillarPositionOnly(level, pos);
+            recordSegmentDisplay(level, manager, lower);
+            recordSegmentDisplay(level, manager, upper);
         } else {
             if (ownsRecord) {
                 manager.removePillar(pillarIdToPreserve);
@@ -314,6 +316,17 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
         if (belowState.getBlock() instanceof PillarBlock) {
             level.sendBlockUpdated(below, belowState, belowState, 3);
+        }
+    }
+
+    /** The record of a remaining segment (bottom first) shows what that segment's top block still holds. */
+    private static void recordSegmentDisplay(Level level, PillarIdManager manager, List<BlockPos> segment) {
+        if (segment.isEmpty()) return;
+        PillarIdManager.PillarData data = manager.getPillarDataByPosition(level, segment.get(0));
+        if (data != null && level.getBlockEntity(segment.get(segment.size() - 1)) instanceof PillarBlockEntity top) {
+            ItemStack displayed = top.getDisplayedItem();
+            manager.updateDisplayedItem(data.id,
+                    displayed.isEmpty() ? null : Services.PLATFORM.getItemId(displayed.getItem()).toString());
         }
     }
 
@@ -395,6 +408,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     }
 
     private static void ejectNeighborDisplayItem(Level level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof AshenKingPillarBlock) return;
         PillarPart part = state.getValue(PART);
         BlockPos neighborPos;
         if (part == PillarPart.TOP) {
@@ -673,6 +687,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private BlockPos findBottomBlock(Level level, BlockPos pos) {
         BlockPos current = pos;
+        if (level.getBlockState(pos).getBlock() instanceof AshenKingPillarBlock) return pos;
         while (level.getBlockState(current.below()).getBlock() instanceof PillarBlock &&
                 !(level.getBlockState(current.below()).getBlock() instanceof AshenKingPillarBlock)) {
             current = current.below();
@@ -682,6 +697,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private BlockPos findTopBlock(Level level, BlockPos pos) {
         BlockPos current = pos;
+        if (level.getBlockState(pos).getBlock() instanceof AshenKingPillarBlock) return pos;
         while (level.getBlockState(current.above()).getBlock() instanceof PillarBlock &&
                 !(level.getBlockState(current.above()).getBlock() instanceof AshenKingPillarBlock)) {
             current = current.above();

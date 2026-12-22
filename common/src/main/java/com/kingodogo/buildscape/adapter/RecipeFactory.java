@@ -163,6 +163,7 @@ public final class RecipeFactory {
 
         @Override public ItemStack assemble(CraftingInput input) {
             ItemStack result = super.assemble(input);
+            if (recipeIngredients.isEmpty()) return result;
             for (int i = 0; i < input.size(); i++) {
                 ItemStack bush = input.getItem(i);
                 if (recipeIngredients.get(0).test(bush)) {
@@ -605,8 +606,26 @@ public final class RecipeFactory {
         return resolveItemTagOptional(net.minecraft.tags.TagKey.create(Registries.ITEM, Identifier.withDefaultNamespace("planks"))).isPresent();
     }
 
-    private static boolean isEmptySlot(String s) {
-        return s == null || s.isEmpty() || "{}".equals(s);
+    static boolean isEmptySlot(String s) {
+        if (s == null) return true;
+        String trimmed = s.trim();
+        return trimmed.isEmpty() || "{}".equals(trimmed)
+                || trimmed.equalsIgnoreCase("air") || trimmed.equalsIgnoreCase("minecraft:air");
+    }
+
+    static String resolveAlias(String raw) {
+        return raw == null ? "" : ALIASES.resolveString(raw.trim());
+    }
+
+    static String resolveJsonTagValue(String rawTag) {
+        if (rawTag == null) return null;
+        String trimmed = rawTag.trim();
+        String resolved = ALIASES.resolveString(trimmed.startsWith("#") ? trimmed : "#" + trimmed);
+        return resolved.startsWith("#") ? resolved.substring(1) : resolved;
+    }
+
+    static String resolveJsonItemValue(String rawItem) {
+        return rawItem == null ? null : ALIASES.resolveString(rawItem.trim());
     }
 
     private static void bindItemLookup(net.minecraft.world.item.crafting.RecipeManager recipeManager) {
@@ -716,13 +735,17 @@ public final class RecipeFactory {
         if (json.isJsonObject()) {
             var obj = json.getAsJsonObject();
             if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) {
-                return Identifier.tryParse(obj.get("tag").getAsString());
+                String resolved = resolveJsonTagValue(obj.get("tag").getAsString());
+                return resolved == null ? null : Identifier.tryParse(resolved);
             }
             return null;
         }
         if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
-            String val = json.getAsString();
-            if (val.startsWith("#")) return Identifier.tryParse(val.substring(1));
+            String val = json.getAsString().trim();
+            if (val.startsWith("#")) {
+                String resolved = resolveJsonTagValue(val);
+                return resolved == null ? null : Identifier.tryParse(resolved);
+            }
         }
         return null;
     }
@@ -736,12 +759,13 @@ public final class RecipeFactory {
         String value;
         if (json.isJsonObject()) {
             var object = json.getAsJsonObject();
-            if (object.has("item")) value = object.get("item").getAsString();
-            else if (object.has("tag")) value = "#" + object.get("tag").getAsString();
+            if (object.has("item")) value = resolveJsonItemValue(object.get("item").getAsString());
+            else if (object.has("tag")) value = "#" + resolveJsonTagValue(object.get("tag").getAsString());
             else return;
         } else if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
-            value = json.getAsString();
+            value = resolveAlias(json.getAsString());
         } else return;
+        if (value == null || value.isEmpty()) return;
         boolean tag = value.startsWith("#");
         Identifier id = Identifier.tryParse(tag ? value.substring(1) : value);
         if (id == null) return;
@@ -810,6 +834,7 @@ public final class RecipeFactory {
             }
             case "shaped" -> {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
+                boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
                     if (isEmptySlot(raw)) {
@@ -818,8 +843,10 @@ public final class RecipeFactory {
                         Ingredient ing = parseIngredient(raw);
                         if (ing == null) return null;
                         ings.add(Optional.of(ing));
+                        hasAny = true;
                     }
                 }
+                if (!hasAny) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 return new RecipeHolder<>(key, new ShapedRecipe(common, book, pattern, result));
             }
@@ -830,6 +857,7 @@ public final class RecipeFactory {
                     if (ing == null) return null;
                     ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new RecipeHolder<>(key, new HazeBushDyeRecipe(common, book, result, ings));
             }
             case "jar_contents_copy" -> {
@@ -839,6 +867,7 @@ public final class RecipeFactory {
                     if (ing == null) return null;
                     ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new RecipeHolder<>(key, new JarContentsCopyRecipe(common, book, result, ings));
             }
             case "shapeless" -> {
@@ -848,10 +877,12 @@ public final class RecipeFactory {
                     if (ing == null) return null;
                     ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 return new RecipeHolder<>(key, new ShapelessRecipe(common, book, result, ings));
             }
             case "shaped_durability" -> {
                 List<Optional<Ingredient>> ings = new ArrayList<>(cr.ingredients().size());
+                boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
                     if (isEmptySlot(raw)) {
@@ -860,8 +891,10 @@ public final class RecipeFactory {
                         Ingredient ing = parseIngredient(raw);
                         if (ing == null) return null;
                         ings.add(Optional.of(ing));
+                        hasAny = true;
                     }
                 }
+                if (!hasAny) return null;
                 ShapedRecipePattern pattern = new ShapedRecipePattern(cr.width(), cr.height(), ings, Optional.empty());
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new RecipeHolder<>(key, new ShapedDurabilityRecipe(common, book, pattern, result, dmg));
@@ -873,6 +906,7 @@ public final class RecipeFactory {
                     if (ing == null) return null;
                     ings.add(ing);
                 }
+                if (ings.isEmpty()) return null;
                 int dmg = cr.damageAmount() > 0 ? cr.damageAmount() : 1;
                 return new RecipeHolder<>(key, new ShapelessDurabilityRecipe(common, book, result, ings, dmg));
             }
@@ -906,14 +940,15 @@ public final class RecipeFactory {
                 return new RecipeHolder<>(key, new net.minecraft.world.item.crafting.CampfireCookingRecipe(common, cookBook, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smithing" -> {
-                boolean hasAddition = cr.addition() != null && !cr.addition().isBlank();
-                boolean needsTemplate = hasAddition && cr.addition().contains("minecraft:netherite_ingot");
+                boolean hasAddition = !isEmptySlot(cr.addition());
+                String resolvedAddition = hasAddition ? resolveAlias(cr.addition()) : "";
+                boolean needsTemplate = hasAddition && resolvedAddition.contains("minecraft:netherite_ingot");
                 Ingredient templateIng = needsTemplate ? parseIngredient("minecraft:netherite_upgrade_smithing_template") : null;
                 if (needsTemplate && templateIng == null) return null;
                 Optional<Ingredient> template = Optional.ofNullable(templateIng);
                 Ingredient base = parseIngredient(cr.input());
                 if (base == null) return null;
-                Ingredient addition = hasAddition ? parseIngredient(cr.addition()) : null;
+                Ingredient addition = hasAddition ? parseIngredient(resolvedAddition) : null;
                 if (hasAddition && addition == null) return null;
                 return new RecipeHolder<>(key, new net.minecraft.world.item.crafting.SmithingTransformRecipe(common, template, base, Optional.ofNullable(addition), result));
             }

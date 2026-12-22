@@ -185,16 +185,7 @@ public final class ClientPlatformHooks {
     }
 
     public static void setEditBoxFilter(net.minecraft.client.gui.components.EditBox editBox, java.util.function.Predicate<String> filter) {
-        editBox.setResponder(value -> {
-            if (!filter.test(value)) {
-                StringBuilder accepted = new StringBuilder(value.length());
-                for (int i = 0; i < value.length(); i++) {
-                    String candidate = accepted.toString() + value.charAt(i);
-                    if (filter.test(candidate)) accepted.append(value.charAt(i));
-                }
-                if (!accepted.toString().equals(value)) editBox.setValue(accepted.toString());
-            }
-        });
+        ((FilteredEditBox) editBox).buildscape$setFilter(filter);
     }
 
     public static void enableScissor(Object graphics, int x, int y, int width, int height) {
@@ -224,20 +215,34 @@ public final class ClientPlatformHooks {
     public static CommonId registerDynamicTexture(String name, DynamicTextureCompat texture) {
         net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", name);
         DynamicTextureCompat previous = DYNAMIC_TEXTURES.put(id, texture);
+        boolean hasPrevious = previous != null && previous != texture;
         try {
             texture.attachId(id);
             texture.upload();
         } catch (Throwable error) {
-            if (previous != null && previous != texture) {
+            if (hasPrevious) {
                 DYNAMIC_TEXTURES.replace(id, texture, previous);
+                if (texture.isRegisteredInManager()) {
+                    previous.attachId(id);
+                    try {
+                        previous.upload();
+                    } catch (Throwable restoreError) {
+                        error.addSuppressed(restoreError);
+                    }
+                }
             } else {
                 DYNAMIC_TEXTURES.remove(id, texture);
             }
-            texture.close();
+            if (DynamicTextureCompat.shouldReleaseIdOnFailedUpload(texture.isRegisteredInManager(), hasPrevious)) {
+                texture.close();
+            } else {
+                texture.closeWithoutReleasingId();
+            }
             throw error;
         }
-        if (previous != null && previous != texture) {
-            previous.close();
+        if (hasPrevious) {
+            previous.detachId();
+            previous.closeWithoutReleasingId();
         }
         return CommonId.of(id.getNamespace(), id.getPath());
     }

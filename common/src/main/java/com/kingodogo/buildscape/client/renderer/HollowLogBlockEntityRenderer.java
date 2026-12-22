@@ -28,7 +28,15 @@ import net.minecraft.world.level.material.Fluids;
 import java.util.Set;
 
 public class HollowLogBlockEntityRenderer {
+    private static final CommonId MISSINGNO_ID = new CommonId("minecraft", "missingno");
     private static final Set<CommonId> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> FAILED_ENTITY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void logEntityRenderFailure(String what, Exception e) {
+        if (FAILED_ENTITY_RENDERS.add(what)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
+        }
+    }
 
     public static int getViewDistance() {
         return 48;
@@ -65,6 +73,10 @@ public class HollowLogBlockEntityRenderer {
         boolean hasGlassPos = (glassPos != null && !glassPos.isAir())
                 || (blockState.hasProperty(HollowLogBlock.HAS_GLASS_POS) && blockState.getValue(HollowLogBlock.HAS_GLASS_POS));
 
+        // Contents can change in place, so drop cached entities that are no longer shown.
+        if (!hasArmorStand) HollowLogDisplayClient.removeArmorStand(pos);
+        if (!hasDisplayItem || !Services.PLATFORM.isSpawnEgg(displayItem)) HollowLogDisplayClient.removeDisplayEntity(pos);
+
         if (blockState.getBlock() instanceof HollowPipeBlock) {
             renderPipeFluid(level, pos, blockState, blockEntity, poseStack, bufferSource, light, combinedOverlay);
         } else if (blockState.getBlock() instanceof HollowLogBlock) {
@@ -81,56 +93,75 @@ public class HollowLogBlockEntityRenderer {
 
         if (hasBlockDec) {
             poseStack.pushPose();
-            if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
-                float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-                HollowLogDisplayHandler.applyAmethystTransform(poseStack,
-                        decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
-            } else {
-                float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-                float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
-                renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
+            try {
+                if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+                    float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                    HollowLogDisplayClient.applyAmethystTransform(poseStack,
+                            decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
+                } else {
+                    float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                    float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
+                    renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
+                }
+                renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
+            } finally {
+                poseStack.popPose();
             }
-            renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
-            poseStack.popPose();
         }
 
         if (hasArmorStand && level != null) {
-            ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
-            if (stand != null) {
-                poseStack.pushPose();
-                renderConfig.applyTransform(poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
-                Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
-                HollowLogDisplayClient.zeroEntityRotations(stand);
-                Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+            poseStack.pushPose();
+            try {
+                ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
+                if (stand != null) {
+                    renderConfig.applyTransform(poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                    Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
+                    HollowLogDisplayClient.zeroEntityRotations(stand);
+                    Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+                }
+            } catch (Exception e) {
+                logEntityRenderFailure("armor_stand", e);
+            } finally {
                 poseStack.popPose();
             }
         }
 
         if (hasDisplayItem && level != null && Services.PLATFORM.isSpawnEgg(displayItem)) {
-            Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
-            if (entity != null) {
-                poseStack.pushPose();
-                renderConfig.applyTransformWithScale(poseStack, axis,
-                        HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
-                        HollowLogRenderConfig.INTERIOR_MIN, false);
-                HollowLogDisplayClient.zeroEntityRotations(entity);
-                Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+            poseStack.pushPose();
+            try {
+                Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
+                if (entity != null) {
+                    renderConfig.applyTransformWithScale(poseStack, axis,
+                            HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
+                            HollowLogRenderConfig.INTERIOR_MIN, false);
+                    HollowLogDisplayClient.zeroEntityRotations(entity);
+                    Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+                }
+            } catch (Exception e) {
+                logEntityRenderFailure(String.valueOf(Services.PLATFORM.getItemId(displayItem.getItem())), e);
+            } finally {
                 poseStack.popPose();
             }
         }
 
         if (hasGlassNeg && glassNeg != null && !glassNeg.isAir()) {
             poseStack.pushPose();
-            positionGlassCover(poseStack, axis, false);
-            renderBlockState(glassNeg, pos, level, poseStack, bufferSource, light, combinedOverlay);
-            poseStack.popPose();
+            try {
+                positionGlassCover(poseStack, axis, false);
+                renderBlockState(glassNeg, pos, level, poseStack, bufferSource, light, combinedOverlay);
+            } finally {
+                poseStack.popPose();
+            }
         }
 
         if (hasGlassPos && glassPos != null && !glassPos.isAir()) {
             poseStack.pushPose();
-            positionGlassCover(poseStack, axis, true);
-            renderBlockState(glassPos, pos, level, poseStack, bufferSource, light, combinedOverlay);
-            poseStack.popPose();
+            try {
+                positionGlassCover(poseStack, axis, true);
+                renderBlockState(glassPos, pos, level, poseStack, bufferSource, light, combinedOverlay);
+            } finally {
+                poseStack.popPose();
+            }
         }
     }
 
@@ -182,7 +213,8 @@ public class HollowLogBlockEntityRenderer {
                 : xp ? new CommonId("buildscape", flowing ? "fluid/experience_flow" : "fluid/experience_still")
                 : new CommonId("minecraft", fluid == Fluids.WATER && flowing ? "block/water_flow" : "block/water_still");
         TextureAtlasSprite sprite = Services.PLATFORM.getBlockAtlasSprite(texture);
-        if (sprite == null) {
+        // The atlas returns its missing sprite, not null, for an unknown name.
+        if (sprite == null || sprite == Services.PLATFORM.getBlockAtlasSprite(MISSINGNO_ID)) {
             if (MISSING_SPRITES.add(texture)) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Missing hollow-log fluid sprite {}", texture);
             }
@@ -282,9 +314,9 @@ public class HollowLogBlockEntityRenderer {
                     x1, yFloor, z2,
                     r, g, b, a,
                     uZ1, vX1,
-                    uZ2, vX1,
-                    uZ2, vX2,
                     uZ1, vX2,
+                    uZ2, vX2,
+                    uZ2, vX1,
                     light, overlay, 0, -1, 0);
 
             if (!connWest && openWest && !data.hasNeighborFluid(Direction.WEST)) {
@@ -860,9 +892,9 @@ public class HollowLogBlockEntityRenderer {
                     x1, y1, z2,
                     r, g, b, a,
                     uZ1, vX1,
-                    uZ2, vX1,
-                    uZ2, vX2,
                     uZ1, vX2,
+                    uZ2, vX2,
+                    uZ2, vX1,
                     light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.WEST)) {

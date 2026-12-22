@@ -91,8 +91,8 @@ public final class GuiProvider {
                                 int mouseY = extractor.mouseY();
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderBg(extractor, 0.0f, mouseX, mouseY, delegateLeft(), this.topPos));
-                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                                 super.extractContents(extractor);
+                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderRerollControls(extractor, mouseX, mouseY, delegateLeft(), this.topPos));
                             }

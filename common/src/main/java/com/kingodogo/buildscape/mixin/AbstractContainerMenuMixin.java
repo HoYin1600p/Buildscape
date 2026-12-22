@@ -29,7 +29,7 @@ public abstract class AbstractContainerMenuMixin {
                     && slotId < menu.slots.size()) {
                 Slot sourceSlot = menu.getSlot(slotId);
                 ItemStack source = sourceSlot.getItem();
-                if (!source.isEmpty() && buildscape$hasFilters(filterMenu)) {
+                if (!source.isEmpty() && sourceSlot.mayPickup(player) && buildscape$hasFilters(filterMenu)) {
                     buildscape$moveToFilteredSlots(menu, filterMenu, source);
                     if (source.isEmpty()) sourceSlot.set(ItemStack.EMPTY);
                     else sourceSlot.setChanged();
@@ -50,7 +50,8 @@ public abstract class AbstractContainerMenuMixin {
 
         if ((Object) this instanceof StonecutterMenu menu
                 && slotId == 1 && ((StonecutterMenuExtension) menu).buildscape$isCutAll()
-                && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE)) {
+                && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
+                || clickType == ClickType.THROW || clickType == ClickType.SWAP)) {
             ci.cancel();
             if (!player.level().isClientSide()) {
                 MixinFactory.handleStonecutterCutAll(menu, player);

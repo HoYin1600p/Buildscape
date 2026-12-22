@@ -45,6 +45,8 @@ public final class ForgeGameplayEvents {
         bus.addListener(ForgeGameplayEvents::rightClickBlock);
         bus.addListener(ForgeGameplayEvents::rightClickItem);
         bus.addListener(ForgeGameplayEvents::entityInteract);
+        // Armor stands swap equipment through interactAt, which only fires the Specific event.
+        bus.addListener(ForgeGameplayEvents::entityInteractSpecific);
         bus.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
             InteractionResult result = ModCommonEvents.onLeftClickBlock(event.getEntity(), event.getLevel(), event.getPos());
             if (result != InteractionResult.PASS) {
@@ -52,6 +54,7 @@ public final class ForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
+            if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.ROTATION_PROBE.get()) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
                 // Cancel instead of removing the block: the loader then restores the replaced blocks and
@@ -152,6 +155,14 @@ public final class ForgeGameplayEvents {
     private static void entityInteract(PlayerInteractEvent.EntityInteract event) {
         InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result == InteractionResult.PASS) result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result != InteractionResult.PASS) {
+            event.setCancellationResult(result);
+            event.setCanceled(true);
+        }
+    }
+
+    private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

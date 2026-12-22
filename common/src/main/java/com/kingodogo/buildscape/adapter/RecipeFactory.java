@@ -509,7 +509,7 @@ public final class RecipeFactory {
             net.minecraft.core.NonNullList<ItemStack> remaining = net.minecraft.core.NonNullList.withSize(input.size(), ItemStack.EMPTY);
             for (int i = 0; i < input.size(); i++) {
                 ItemStack stack = input.getItem(i);
-                if (stack.is(com.kingodogo.buildscape.item.ModItems.INFINITE_PHOENIX_FIREWORK_STAR.get().asItem())) remaining.set(i, stack.copy());
+                if (stack.is(com.kingodogo.buildscape.item.ModItems.INFINITE_PHOENIX_FIREWORK_STAR.get().asItem())) remaining.set(i, stack.copyWithCount(1));
             }
             return remaining;
         }
@@ -567,10 +567,71 @@ public final class RecipeFactory {
         return null;
     }
 
+    private static final class DeferredCompositeHolderSet extends net.minecraft.core.HolderSet.ListBacked<net.minecraft.world.item.Item> {
+        private final java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> direct;
+        private final java.util.List<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> tagSets;
+
+        DeferredCompositeHolderSet(
+                java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> direct,
+                java.util.List<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> tagSets) {
+            this.direct = direct;
+            this.tagSets = tagSets;
+        }
+
+        @Override
+        protected java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> contents() {
+            java.util.LinkedHashSet<net.minecraft.core.Holder<net.minecraft.world.item.Item>> merged = new java.util.LinkedHashSet<>(direct);
+            for (var tagSet : tagSets) {
+                try {
+                    for (var holder : tagSet) {
+                        merged.add(holder);
+                    }
+                } catch (IllegalStateException e) {
+                    com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Deferred tag set not bound yet while resolving mixed ingredient", e);
+                }
+            }
+            return java.util.List.copyOf(merged);
+        }
+
+        @Override
+        public com.mojang.datafixers.util.Either<net.minecraft.tags.TagKey<net.minecraft.world.item.Item>, java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>>> unwrap() {
+            return com.mojang.datafixers.util.Either.right(contents());
+        }
+
+        @Override
+        public java.util.Optional<net.minecraft.tags.TagKey<net.minecraft.world.item.Item>> unwrapKey() {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public boolean isBound() {
+            return true;
+        }
+
+        @Override
+        public boolean contains(net.minecraft.core.Holder<net.minecraft.world.item.Item> holder) {
+            if (direct.contains(holder)) return true;
+            for (var tagSet : tagSets) {
+                try {
+                    if (tagSet.contains(holder)) return true;
+                } catch (IllegalStateException e) {
+                    com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Deferred tag set not bound yet during mixed ingredient match", e);
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean canSerializeIn(net.minecraft.core.HolderOwner<net.minecraft.world.item.Item> owner) {
+            return true;
+        }
+    }
+
     private static void collectIngredientHolders(com.google.gson.JsonElement json,
-            java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders) {
+            java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders,
+            java.util.List<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> tagSets) {
         if (json.isJsonArray()) {
-            for (com.google.gson.JsonElement entry : json.getAsJsonArray()) collectIngredientHolders(entry, holders);
+            for (com.google.gson.JsonElement entry : json.getAsJsonArray()) collectIngredientHolders(entry, holders, tagSets);
             return;
         }
         String value;
@@ -589,11 +650,7 @@ public final class RecipeFactory {
         if (id == null) return;
         if (tag) {
             var resolvedTag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, id));
-            if (resolvedTag.isPresent()) {
-                try {
-                    for (var holder : resolvedTag.get()) holders.add(holder);
-                } catch (IllegalStateException ignored) {}
-            }
+            resolvedTag.ifPresent(tagSets::add);
         } else {
             var item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(id.toString()));
             if (item != null && item != net.minecraft.world.item.Items.AIR) {
@@ -613,8 +670,12 @@ public final class RecipeFactory {
                     return resolved != null ? Ingredient.of(resolved) : null;
                 }
                 java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new java.util.ArrayList<>();
-                collectIngredientHolders(parsed, holders);
-                return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
+                java.util.List<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> tagSets = new java.util.ArrayList<>();
+                collectIngredientHolders(parsed, holders, tagSets);
+                if (tagSets.isEmpty()) {
+                    return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
+                }
+                return Ingredient.of(new DeferredCompositeHolderSet(holders, tagSets));
             } else if (s.startsWith("#")) {
                 ResourceLocation tagId = ResourceLocation.tryParse(s.substring(1));
                 if (tagId != null) {

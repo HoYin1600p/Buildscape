@@ -92,6 +92,12 @@ public final class GuiProvider {
                             }
                             return super.mouseClicked(mouseX, mouseY, button);
                         }
+
+                        @Override
+                        protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int button) {
+                            return !delegate.isInsideGui(mouseX, mouseY, this.leftPos, this.topPos)
+                                    && super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button);
+                        }
                     };
                 };
         registrar.register(ModMenuTypes.BUILDERS_WORKBENCH_MENU, wbConstructor);

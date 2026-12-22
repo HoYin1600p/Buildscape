@@ -46,6 +46,14 @@ public final class BuildscapeForge {
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
             BuildscapeForgeClient.register(modBus);
         }
+        com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
+            var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (!remote && server != null && server.isRunning()) {
+                server.execute(() -> com.kingodogo.buildscape.network.PacketFactory.sendToAll(
+                        new com.kingodogo.buildscape.network.SyncConfigPacket(
+                                com.kingodogo.buildscape.config.PillarParticleConfig.get())));
+            }
+        });
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

@@ -645,6 +645,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Level getEntityLevel(Entity entity) {
+        if (entity == null) return null;
         return entity.level();
     }
 
@@ -1106,7 +1107,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 .noOcclusion()) {
             @Override
             protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() {
-                return null;
+                return simpleCodec(properties -> this);
             }
 
             @Override

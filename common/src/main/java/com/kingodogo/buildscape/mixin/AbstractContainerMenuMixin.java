@@ -50,10 +50,13 @@ public abstract class AbstractContainerMenuMixin {
 
         if ((Object) this instanceof StonecutterMenu menu
                 && slotId == 1 && ((StonecutterMenuExtension) menu).buildscape$isCutAll()
-                && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE)) {
+                && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
+                || clickType == ClickType.THROW || clickType == ClickType.SWAP)) {
             ci.cancel();
             if (!player.level().isClientSide()) {
-                MixinFactory.handleStonecutterCutAll(menu, player);
+                // The shared facade takes no click arguments, so call the version adapter it loads.
+                ((com.kingodogo.buildscape.adapter.MixinFactory) MixinFactory.get())
+                        .handleStonecutterCutAll(menu, player, clickType, buttonId);
             }
         }
     }

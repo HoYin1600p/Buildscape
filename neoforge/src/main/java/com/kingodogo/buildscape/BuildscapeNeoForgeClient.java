@@ -48,7 +48,9 @@ public final class BuildscapeNeoForgeClient {
                             public <T extends net.minecraft.world.level.block.entity.BlockEntity> void registerBlockEntity(
                                     net.minecraft.world.level.block.entity.BlockEntityType<T> type,
                                     net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T> provider) {
-                                event.registerBlockEntityRenderer(type, provider);
+                                event.registerBlockEntityRenderer(type,
+                                        type == com.kingodogo.buildscape.block.ModBlockEntities.PILLAR_TYPE
+                                                ? withPillarBounds(provider) : provider);
                             }
                             public <T extends net.minecraft.world.entity.Entity> void registerEntity(
                                     net.minecraft.world.entity.EntityType<T> type,
@@ -196,6 +198,28 @@ public final class BuildscapeNeoForgeClient {
                 com.kingodogo.buildscape.client.AuroraSkyManager.onChunkUnload(chunk.getPos());
             }
         });
+    }
+
+    /** Pillar display items extend past the block, so the default bounds would frustum-cull them. */
+    private static <T extends net.minecraft.world.level.block.entity.BlockEntity>
+            net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T> withPillarBounds(
+                    net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T> provider) {
+        return context -> {
+            net.minecraft.client.renderer.blockentity.BlockEntityRenderer<T> delegate = provider.create(context);
+            return new net.minecraft.client.renderer.blockentity.BlockEntityRenderer<T>() {
+                @Override
+                public void render(T be, float partialTick, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                        net.minecraft.client.renderer.MultiBufferSource buffer, int light, int overlay) {
+                    delegate.render(be, partialTick, poseStack, buffer, light, overlay);
+                }
+
+                @Override
+                public net.minecraft.world.phys.AABB getRenderBoundingBox(T be) {
+                    return be instanceof com.kingodogo.buildscape.block.PillarBlockEntity pillar
+                            ? pillar.getRenderBoundingBox() : delegate.getRenderBoundingBox(be);
+                }
+            };
+        };
     }
 
     /** NeoForge adds the model/texture-pair hook; common compiles against vanilla. */

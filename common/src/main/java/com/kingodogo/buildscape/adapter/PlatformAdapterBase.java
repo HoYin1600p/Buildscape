@@ -189,7 +189,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         net.minecraft.world.item.component.ItemContainerContents contents = shulker.get(DataComponents.CONTAINER);
         if (contents != null) contents.copyInto(shulkerItems);
 
-        List<String> savedFilters = getTagStringList(getCustomData(shulker, true), "GhostFilters");
+        net.minecraft.world.item.component.CustomData blockEntityData = shulker.get(DataComponents.BLOCK_ENTITY_DATA);
+        CompoundTag blockEntityTag = blockEntityData != null ? blockEntityData.copyTag() : null;
+        // CUSTOM_DATA is only read to migrate shulkers that stored their filters there.
+        List<String> savedFilters = getTagStringList(blockEntityTag != null && blockEntityTag.contains("GhostFilters")
+                ? blockEntityTag : getCustomData(shulker, false), "GhostFilters");
         List<String> filters = new ArrayList<>(27);
         boolean removedGhost = false;
         for (int i = 0; i < 27; i++) {
@@ -238,14 +242,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
         if (!wroteAnyFilter) return false;
 
-        boolean hasFilterX = false;
-        for (String filter : filters) if (!filter.isEmpty()) hasFilterX = true;
-        final boolean hasFilter = hasFilterX;
         if (removedGhost) shulker.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(shulkerItems));
-        updateCustomData(shulker, root -> {
-            if (hasFilter) putTagStringList(root, "GhostFilters", filters);
-            else root.remove("GhostFilters");
+        net.minecraft.world.item.component.CustomData.update(DataComponents.BLOCK_ENTITY_DATA, shulker, tag -> {
+            if (!tag.contains("id", 8)) tag.putString("id", "minecraft:shulker_box");
+            putTagStringList(tag, "GhostFilters", filters);
         });
+        updateCustomData(shulker, root -> root.remove("GhostFilters"));
         return true;
     }
     @Override public boolean isSolidMaterial(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return state.isSolid(); }

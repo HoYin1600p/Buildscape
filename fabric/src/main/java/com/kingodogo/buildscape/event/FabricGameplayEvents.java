@@ -63,7 +63,16 @@ public final class FabricGameplayEvents {
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof net.minecraft.world.entity.item.ItemEntity item && FrostRoseDropHandler.shouldCancelItemSpawn(item)) {
-                item.discard();
+                item.setNeverPickUp();
+                item.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+                var server = level.getServer();
+                if (server != null) {
+                    server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+                        if (!item.isRemoved()) {
+                            item.discard();
+                        }
+                    }));
+                }
                 return;
             }
             ItemFrameParticleHandler.onEntityJoin(entity, level);

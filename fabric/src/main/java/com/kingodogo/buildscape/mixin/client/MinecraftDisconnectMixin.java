@@ -15,17 +15,16 @@ public abstract class MinecraftDisconnectMixin {
     private void buildscape$afterDisconnect(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
         Minecraft mc = (Minecraft) (Object) this;
         if (mc.isSameThread()) {
-            ClientEvents.onClientDisconnect();
-            HollowLogRenderer.clearFailedRenderCache();
-            com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
-            com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
+            buildscape$cleanupOnDisconnect();
         } else {
-            mc.execute(() -> {
-                ClientEvents.onClientDisconnect();
-                HollowLogRenderer.clearFailedRenderCache();
-                com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
-                com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
-            });
+            mc.execute(MinecraftDisconnectMixin::buildscape$cleanupOnDisconnect);
         }
+    }
+
+    private static void buildscape$cleanupOnDisconnect() {
+        ClientEvents.onClientDisconnect();
+        HollowLogRenderer.clearFailedRenderCache();
+        com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
+        com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
     }
 }

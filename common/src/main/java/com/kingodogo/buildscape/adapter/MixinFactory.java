@@ -1,7 +1,7 @@
 package com.kingodogo.buildscape.adapter;
 
 import com.kingodogo.buildscape.mixinsupport.IMixinFactory;
-import com.kingodogo.buildscape.mixin.StonecutterMenuAccessor;
+import com.kingodogo.buildscape.mixin.StonecutterSelectionAccessor;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.world.ModGameRules;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -143,8 +143,8 @@ public class MixinFactory implements IMixinFactory {
             remainingOutput -= toGive;
         }
 
-        player.awardRecipes(Collections.singleton(recipes.get(recipeIndex)));
-        ((StonecutterMenuAccessor) menu).buildscape$setupRecipeList(menu.getSlot(0).getItem());
+        player.awardRecipes(Collections.singleton(recipe));
+        ((StonecutterSelectionAccessor) menu).buildscape$setupRecipeList(menu.container, menu.getSlot(0).getItem());
         menu.broadcastChanges();
     }
 

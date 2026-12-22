@@ -189,7 +189,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             net.minecraft.world.ContainerHelper.loadAllItems(blockEntityTag, shulkerItems);
         }
 
-        List<String> savedFilters = getTagStringList(getCustomData(shulker, true), "GhostFilters");
+        // Root NBT is only read to migrate shulkers that stored their filters there.
+        List<String> savedFilters = getTagStringList(blockEntityTag != null && blockEntityTag.contains("GhostFilters")
+                ? blockEntityTag : getCustomData(shulker, false), "GhostFilters");
         List<String> filters = new ArrayList<>(27);
         boolean removedGhost = false;
         for (int i = 0; i < 27; i++) {
@@ -238,18 +240,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
         if (!wroteAnyFilter) return false;
 
-        boolean hasFilterX = false;
-        for (String filter : filters) if (!filter.isEmpty()) hasFilterX = true;
-        final boolean hasFilter = hasFilterX;
-        if (removedGhost) {
-            CompoundTag updatedTag = blockEntityTag != null ? blockEntityTag.copy() : new CompoundTag();
-            net.minecraft.world.ContainerHelper.saveAllItems(updatedTag, shulkerItems);
-            BlockItem.setBlockEntityData(shulker, net.minecraft.world.level.block.entity.BlockEntityType.SHULKER_BOX, updatedTag);
-        }
-        updateCustomData(shulker, root -> {
-            if (hasFilter) putTagStringList(root, "GhostFilters", filters);
-            else root.remove("GhostFilters");
-        });
+        CompoundTag updatedTag = blockEntityTag != null ? blockEntityTag.copy() : new CompoundTag();
+        if (removedGhost) net.minecraft.world.ContainerHelper.saveAllItems(updatedTag, shulkerItems);
+        if (!updatedTag.contains("id", 8)) updatedTag.putString("id", "minecraft:shulker_box");
+        putTagStringList(updatedTag, "GhostFilters", filters);
+        BlockItem.setBlockEntityData(shulker, net.minecraft.world.level.block.entity.BlockEntityType.SHULKER_BOX, updatedTag);
+        updateCustomData(shulker, root -> root.remove("GhostFilters"));
         return true;
     }
     @Override public boolean isSolidMaterial(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return state.isSolid(); }

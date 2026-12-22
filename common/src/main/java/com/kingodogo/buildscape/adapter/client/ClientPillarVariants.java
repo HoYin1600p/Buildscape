@@ -53,7 +53,7 @@ public final class ClientPillarVariants {
                 data.putBoolean("Small", state.baby || state.parsedStates.contains("small"));
                 data.putBoolean("NoBasePlate", state.parsedStates.contains("no_base") || state.parsedStates.contains("nobase"));
             }
-            case "end_crystal" -> data.putBoolean("ShowBottom", !state.parsedStates.contains("no_bottom"));
+            case "end_crystal" -> data.putBoolean("ShowBottom", !state.parsedStates.contains("no_bottom") && !state.parsedStates.contains("nobottom"));
             case "enderman" -> {
                 if (state.parsedStates.contains("block") || state.parsedStates.contains("carrying")) {
                     CompoundTag block = new CompoundTag();
@@ -109,9 +109,12 @@ public final class ClientPillarVariants {
         }
         String entityTypeDesc = entity.getType().getDescriptionId();
         if (entityTypeDesc.endsWith(".zombie_nautilus")) {
-            String variant = named(state, "temperate", "warm", "coral");
-            if (variant != null) entity.setComponent(DataComponents.ZOMBIE_NAUTILUS_VARIANT, registry.lookupOrThrow(Registries.ZOMBIE_NAUTILUS_VARIANT)
-                    .getOrThrow(ResourceKey.create(Registries.ZOMBIE_NAUTILUS_VARIANT, Identifier.withDefaultNamespace(variant))));
+            String variant = named(state, "temperate", "warm|coral");
+            if (variant != null) {
+                registry.lookupOrThrow(Registries.ZOMBIE_NAUTILUS_VARIANT)
+                        .get(ResourceKey.create(Registries.ZOMBIE_NAUTILUS_VARIANT, Identifier.withDefaultNamespace(variant)))
+                        .ifPresent(holder -> entity.setComponent(DataComponents.ZOMBIE_NAUTILUS_VARIANT, holder));
+            }
         }
         if (entity instanceof net.minecraft.world.entity.animal.frog.Frog) {
             String variant = named(state, "temperate", "warm", "cold");

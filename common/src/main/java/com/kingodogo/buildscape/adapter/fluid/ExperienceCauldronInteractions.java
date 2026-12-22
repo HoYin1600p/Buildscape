@@ -61,22 +61,14 @@ public final class ExperienceCauldronInteractions {
             return InteractionResult.PASS;
         }
         int next = nextLevel(state.getValue(LayeredCauldronBlock.LEVEL), transfer);
-        if (next < 0) return InteractionResult.PASS;
+        if (next < 0) return transfer == Transfer.ADD_BOTTLE ? InteractionResult.CONSUME : InteractionResult.PASS;
         if (!level.isClientSide()) {
             boolean filling = transfer == Transfer.ADD_BUCKET || transfer == Transfer.ADD_BOTTLE;
             player.awardStat(filling ? Stats.FILL_CAULDRON : Stats.USE_CAULDRON);
             level.setBlockAndUpdate(pos, next == 0 ? Blocks.CAULDRON.defaultBlockState()
                     : state.setValue(LayeredCauldronBlock.LEVEL, next));
             level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
-                ItemStack returned = new ItemStack(result);
-                if (stack.isEmpty()) {
-                    player.setItemInHand(hand, returned);
-                } else if (!player.getInventory().add(returned)) {
-                    player.drop(returned, false);
-                }
-            }
+            player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, new ItemStack(result)));
         }
         return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }

@@ -249,10 +249,18 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
             }
         }
         if (!state.negativeGlass.isEmpty()) {
-            state.negativeGlass.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            pose.pushPose();
+            try {
+                HollowLogBlockEntityRenderer.positionGlassCover(pose, state.axis, false);
+                state.negativeGlass.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            } finally { pose.popPose(); }
         }
         if (!state.positiveGlass.isEmpty()) {
-            state.positiveGlass.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            pose.pushPose();
+            try {
+                HollowLogBlockEntityRenderer.positionGlassCover(pose, state.axis, true);
+                state.positiveGlass.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            } finally { pose.popPose(); }
         }
     }
 }

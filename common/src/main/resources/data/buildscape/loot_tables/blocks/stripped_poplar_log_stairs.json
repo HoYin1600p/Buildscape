@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:stripped_poplar_log_stairs"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

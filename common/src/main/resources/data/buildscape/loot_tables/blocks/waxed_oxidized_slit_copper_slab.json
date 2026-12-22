@@ -15,15 +15,17 @@
                 {
                   "condition": "minecraft:block_state_property",
                   "block": "buildscape:waxed_oxidized_slit_copper_slab",
-                  "properties": { "type": "double" }
+                  "properties": {
+                    "type": "double"
+                  }
                 }
               ]
+            },
+            {
+              "function": "minecraft:explosion_decay"
             }
           ]
         }
-      ],
-      "conditions": [
-        { "condition": "minecraft:survives_explosion" }
       ]
     }
   ]

@@ -571,8 +571,9 @@ public final class RecipeFactory {
                 }
             }
             for (var entry : object.entrySet()) {
-                if (entry.getValue().isJsonArray() || entry.getValue().isJsonObject()) {
-                    resolveIngredientItems(entry.getValue());
+                if ((entry.getValue().isJsonArray() || entry.getValue().isJsonObject())
+                        && !resolveIngredientItems(entry.getValue())) {
+                    return false;
                 }
             }
         }

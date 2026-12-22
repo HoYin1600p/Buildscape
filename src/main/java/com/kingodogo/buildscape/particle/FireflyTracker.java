@@ -25,12 +25,12 @@ public final class FireflyTracker {
             if (now - entry.updated > STALE_NANOS) {
                 DROPPED.put(tracked.getKey(), entry);
                 entries.remove();
-            } else if (entry.level == level) {
+            } else if (entry.level == level && count < MAX_IN_RANGE) {
                 double dx = entry.x - x, dy = entry.y - y, dz = entry.z - z;
-                if (dx * dx + dy * dy + dz * dz <= RANGE_SQUARED && ++count >= MAX_IN_RANGE) return false;
+                if (dx * dx + dy * dy + dz * dz <= RANGE_SQUARED) count++;
             }
         }
-        return true;
+        return count < MAX_IN_RANGE;
     }
 
     public static void register(Object token, Object level, double x, double y, double z) {

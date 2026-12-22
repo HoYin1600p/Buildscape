@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.mixin.fabric;
+package com.kingodogo.buildscape.mixin;
 
 import com.kingodogo.buildscape.event.ModCommonEvents;
 import net.minecraft.world.entity.player.Player;
@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Tags the result before any take path, including shift-click, on every loader. */
 @Mixin(CraftingMenu.class)
 public abstract class CraftingResultPreparationMixin {
     @Inject(method = "slotChangedCraftingGrid", at = @At(value = "INVOKE", target =

@@ -1348,6 +1348,11 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isBoneDice()) {
             return new BoneDiceBlock(props) {
                 @Override
+                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+                @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
@@ -1723,7 +1728,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 @SuppressWarnings("unchecked")
                 public MapCodec<VineBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             };
         } else if (def.isGlowLights()) {
@@ -1739,7 +1744,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 @SuppressWarnings("unchecked")
                 public MapCodec<VineBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             };
         } else if (def.isFrostRose()) {
@@ -2056,7 +2061,7 @@ public class BlockFactory implements IBlockFactory {
 
                 @Override
                 public MapCodec<SporeBlossomBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             }
             return new NativeColoredSporeBlossomBlock(props);
@@ -2086,7 +2091,7 @@ public class BlockFactory implements IBlockFactory {
 
                 @Override
                 public MapCodec<RotatedPillarBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             }
             return new NativeCreakingHeartBlock(props);
@@ -2114,7 +2119,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public com.mojang.serialization.MapCodec<? extends BushBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             }
             return new NativeMonetFlowerBlock(props);
@@ -2218,7 +2223,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public MapCodec<? extends net.minecraft.world.level.block.DoublePlantBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             };
         } else if (def.isSnowyTallGrass()) {
@@ -2236,7 +2241,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public MapCodec<? extends net.minecraft.world.level.block.DoublePlantBlock> codec() {
-                    return null;
+                    return simpleCodec(properties -> this);
                 }
             };
         } else if (def.isSnowyGrass()) {

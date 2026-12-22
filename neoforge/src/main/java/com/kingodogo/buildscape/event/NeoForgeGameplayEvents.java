@@ -84,8 +84,25 @@ public final class NeoForgeGameplayEvents {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);
         });
         bus.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity == null) return;
+            if (ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setCanGrief(false);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled()) return;
+            if (event.getLevel().getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    && event.getLevel().isEmptyBlock(event.getPos().above())) {
+                if (!event.getLevel().isClientSide()) {
+                    event.getLevel().setBlock(event.getPos().above(),
+                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
+                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
+                    // A cancelled event skips the vanilla consumption, dispensers included.
+                    var player = event.getPlayer();
+                    if (player == null || !player.getAbilities().instabuild) event.getStack().shrink(1);
+                }
+                event.setSuccessful(true);
             }
         });
         bus.addListener(NeoForgeGameplayEvents::anvilUpdate);

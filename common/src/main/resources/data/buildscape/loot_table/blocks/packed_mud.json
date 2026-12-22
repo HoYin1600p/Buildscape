@@ -8,7 +8,8 @@
           "type": "minecraft:item",
           "name": "minecraft:packed_mud"
         }
-      ]
+      ],
+      "conditions": [{"condition": "minecraft:survives_explosion"}]
     }
   ]
 }

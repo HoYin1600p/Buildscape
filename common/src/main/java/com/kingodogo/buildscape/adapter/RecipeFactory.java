@@ -633,23 +633,6 @@ public final class RecipeFactory {
         return null;
     }
 
-    private static void resolveIngredientItems(com.google.gson.JsonElement json) {
-        if (json.isJsonArray()) {
-            for (com.google.gson.JsonElement entry : json.getAsJsonArray()) resolveIngredientItems(entry);
-        } else if (json.isJsonObject()) {
-            com.google.gson.JsonObject object = json.getAsJsonObject();
-            if (object.has("item") && object.get("item").isJsonPrimitive()
-                    && object.get("item").getAsJsonPrimitive().isString()) {
-                net.minecraft.world.item.Item item = Services.PLATFORM.getItem(
-                        com.kingodogo.buildscape.util.CommonId.parse(object.get("item").getAsString()));
-                if (item != null && item != net.minecraft.world.item.Items.AIR) {
-                    object.addProperty("item", Services.PLATFORM.getItemId(item).toString());
-                }
-            }
-            for (var entry : object.entrySet()) resolveIngredientItems(entry.getValue());
-        }
-    }
-
     private static ItemStack parseResult(String itemStr, int count, String nbt) {
         net.minecraft.world.item.Item item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(itemStr != null && !itemStr.isBlank() ? itemStr : "minecraft:air"));
         if (item == null) item = net.minecraft.world.item.Items.AIR;
@@ -692,7 +675,7 @@ public final class RecipeFactory {
                 boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
-                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                    if (raw == null || raw.isBlank() || "{}".equals(raw) || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
                         ings.add(java.util.Optional.empty());
                     } else {
                         Ingredient ing = parseIngredient(raw);
@@ -740,7 +723,7 @@ public final class RecipeFactory {
                 boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
-                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                    if (raw == null || raw.isBlank() || "{}".equals(raw) || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
                         ings.add(java.util.Optional.empty());
                     } else {
                         Ingredient ing = parseIngredient(raw);

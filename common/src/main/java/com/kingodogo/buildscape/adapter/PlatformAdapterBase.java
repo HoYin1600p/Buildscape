@@ -3426,6 +3426,37 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
         }
 
+        // Vanilla only syncs maps held by real ItemFrames, so push them to nearby viewers here.
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(this.level() instanceof ServerLevel serverLevel) || this.tickCount % 10 != 0) return;
+            ItemStack stack = this.getItem();
+            if (!stack.is(Items.FILLED_MAP)) return;
+            net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
+            MapItemSavedData mapData = MapItem.getSavedData(stack, serverLevel);
+            if (mapId == null || mapData == null) return;
+            // Prune first: a respawned player reuses the entity id, so would match the stale entry.
+            if (mapData instanceof com.kingodogo.buildscape.mixin.MapItemSavedDataAccessor accessor) {
+                var it = accessor.buildscape$getCarriedBy().iterator();
+                while (it.hasNext()) {
+                    var holder = it.next();
+                    if (holder.player.isRemoved()) {
+                        it.remove();
+                        accessor.buildscape$getCarriedByPlayers().remove(holder.player);
+                    }
+                }
+            }
+            for (ServerPlayer player : serverLevel.players()) {
+                // Item frames are tracked for 10 chunks.
+                if (this.distanceToSqr(player) > 160.0D * 160.0D) continue;
+                // Not tickCarriedBy: it drops viewers who do not hold a map that is outside a real ItemFrame.
+                mapData.getHoldingPlayer(player);
+                Packet<?> packet = mapData.getUpdatePacket(mapId, player);
+                if (packet != null) player.connection.send(packet);
+            }
+        }
+
         private void removeFramedMap(ItemStack stack) {
             if (stack.is(Items.FILLED_MAP)) {
                 MapItemSavedData mapData = MapItem.getSavedData(stack, this.level());
@@ -4303,8 +4334,13 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+            if (this.isInvulnerableToBase(source)) return false;
             if (!this.isRemoved()) {
-                this.dropAndDiscard(serverLevel);
+                if (source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
+                    this.discard();
+                } else {
+                    this.dropAndDiscard(serverLevel);
+                }
             }
             return true;
         }
@@ -4312,7 +4348,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         private void dropAndDiscard(ServerLevel serverLevel) {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null) {
+            if (item != null && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                 this.spawnAtLocation(serverLevel, new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();

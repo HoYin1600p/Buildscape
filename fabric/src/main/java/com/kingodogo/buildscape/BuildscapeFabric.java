@@ -40,6 +40,12 @@ public class BuildscapeFabric implements ModInitializer {
             BuildscapeCommon.init();
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server ->
                     com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(server.overworld()));
+            com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
+                var server = com.kingodogo.buildscape.adapter.PacketFactory.getServer();
+                if (!remote && server != null && server.isRunning()) server.execute(() ->
+                        com.kingodogo.buildscape.network.PacketFactory.sendToAll(new com.kingodogo.buildscape.network.SyncConfigPacket(
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
+            });
             com.kingodogo.buildscape.event.LoaderDispenserSetup.register();
             com.kingodogo.buildscape.worldgen.ModBiomeModifications.register();
             Services.PLATFORM.registerEntityAttributes(FabricDefaultAttributeRegistry::register);

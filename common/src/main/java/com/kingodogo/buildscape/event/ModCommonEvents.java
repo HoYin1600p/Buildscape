@@ -457,7 +457,8 @@ public final class ModCommonEvents {
         var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
         if (serverState == null
                 || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY
-                || serverState.isClientReported()) {
+                || serverState.isClientReported()
+                || !serverState.isApiVerified()) {
             return;
         }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".

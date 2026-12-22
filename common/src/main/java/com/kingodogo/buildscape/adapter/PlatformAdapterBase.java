@@ -1092,6 +1092,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
         return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -2997,16 +2999,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return ClientAccess.isTranslucent(state);
     }
 
+    @Override
     public void clearSpriteCache() {
         spriteCache.clear();
     }
 
-@Override
+    @Override
     public BlockColorSample sampleBlockColor(net.minecraft.world.level.block.state.BlockState state) {
         return ClientAccess.sampleBlockColor(spriteCache, this::getSpriteImage, state);
     }
 
-public static class ColoredItemFrameEntityImpl extends HangingEntity implements ColoredItemFrameEntity {
+    public static class ColoredItemFrameEntityImpl extends HangingEntity implements ColoredItemFrameEntity {
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(ColoredItemFrameEntityImpl.class, EntityDataSerializers.ITEM_STACK);

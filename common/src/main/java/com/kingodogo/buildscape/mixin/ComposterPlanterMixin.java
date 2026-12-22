@@ -40,6 +40,15 @@ public abstract class ComposterPlanterMixin {
         }
     }
 
+    // Farmer villagers compost without using the block, so planters refuse them here.
+    @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true)
+    private static void buildscape$planterInsert(net.minecraft.world.entity.Entity entity, BlockState state,
+            net.minecraft.server.level.ServerLevel level, ItemStack stack, BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(state);
+        }
+    }
+
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
     private void buildscape$use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
         ItemStack heldItem = player.getItemInHand(hand);

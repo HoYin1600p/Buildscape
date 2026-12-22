@@ -37,6 +37,9 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
     public static final double SMOKE_SPAWN_BASE = 9.0 / 16.0;
 
+    /** Set while a stack's POWERED values are being written, so the resulting neighbour updates are ignored. */
+    private static final ThreadLocal<Boolean> SYNCING_POWER = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     private static final VoxelShape SHAPE_SINGLE = Shapes.or(
             Block.box(4, 0, 4, 12, 7, 12),
             Block.box(3, 7, 3, 13, 9, 13)
@@ -137,18 +140,15 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
     @Override
     public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block neighborBlock, BlockPos fromPos, boolean isMoving) {
+        // fromPos is not read: some versions pass null or the block's own position.
+        if (SYNCING_POWER.get()) return;
+
         BlockState updated = calculatePart(state, level, pos);
-        boolean partChanged = updated != state;
-        if (partChanged) {
+        if (updated != state) {
             level.setBlock(pos, updated, 2);
             state = updated;
         }
         if (!level.isClientSide()) {
-            // A removed vent still arrives as the neighbour block, and the stack's power has to be read again then.
-            // Newer versions report no source position (fromPos == pos), so a changed part marks a changed stack.
-            if (neighborBlock instanceof SmokeVentBlock && (fromPos.equals(pos) ? !partChanged
-                    : level.getBlockState(fromPos).getBlock() instanceof SmokeVentBlock)) return;
-
             boolean powered = hasRedstonePowerInStack(level, pos);
             boolean wasPowered = state.getValue(POWERED);
             if (powered == wasPowered) return;
@@ -177,12 +177,17 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     }
     private void setPoweredAndSync(Level level, BlockPos pos, boolean powered) {
         BlockPos current = findBottomBlock(level, pos);
-        while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
-            BlockState bs = level.getBlockState(current);
-            if (bs.getValue(POWERED) != powered) {
-                level.setBlock(current, bs.setValue(POWERED, powered), 3);
+        SYNCING_POWER.set(Boolean.TRUE);
+        try {
+            while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
+                BlockState bs = level.getBlockState(current);
+                if (bs.getValue(POWERED) != powered) {
+                    level.setBlock(current, bs.setValue(POWERED, powered), 3);
+                }
+                current = current.above();
             }
-            current = current.above();
+        } finally {
+            SYNCING_POWER.set(Boolean.FALSE);
         }
     }
     private boolean hasRedstonePowerInStack(Level level, BlockPos pos) {

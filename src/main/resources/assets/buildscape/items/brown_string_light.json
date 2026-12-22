@@ -174,8 +174,25 @@
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "buildscape:item/brown_string_light"
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:custom_model_data",
+      "index": 0,
+      "entries": [
+        {"threshold": 1, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 2, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_cube", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 3, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_tiny_cube", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 4, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_pointed", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 5, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_medium_pointed", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 6, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_tiny_pointed", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 7, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_on", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 8, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_cube_on", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 9, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_tiny_cube_on", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 10, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_pointed_on", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 11, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_medium_pointed_on", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 12, "model": {"type": "minecraft:model", "model": "buildscape:block/brown_string_light_tiny_pointed_on", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 459020}]}},
+        {"threshold": 13, "model": {"type": "minecraft:model", "model": "buildscape:item/brown_string_light"}}
+      ],
+      "fallback": {"type": "minecraft:model", "model": "buildscape:item/brown_string_light"}
     }
   }
 }

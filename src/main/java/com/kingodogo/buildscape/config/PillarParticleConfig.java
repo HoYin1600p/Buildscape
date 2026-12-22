@@ -409,6 +409,11 @@ public class PillarParticleConfig {
     private static void clearMatchCache() {
         MATCH_CACHE.clear();
     }
+
+    /** For loaders to call when item tags change (client tag update or data reload). */
+    public static void clearClientMatchCache() {
+        clearMatchCache();
+    }
     public static PillarParticleConfig get() {
         PillarParticleConfig server = SERVER_CONFIG;
         return server != null ? server : getLocalConfig();
@@ -725,6 +730,10 @@ public class PillarParticleConfig {
         if (!file.exists()) {
             writeDefaultItems(file, vaultLoaded);
         }
+        // An edit made while a failing read is in progress must still look newer afterwards.
+        long modifiedBeforeRead = file.lastModified();
+        long sizeBeforeRead = file.length();
+        boolean loaded = false;
         try {
             String source = ConfigLayoutIO.readText(file.toPath());
             Set<String> parsed = parseItems(source, file.toString());
@@ -770,14 +779,16 @@ public class PillarParticleConfig {
             items = new HashSet<>(parsed);
             clearMatchCache();
             corruptedItems = false;
+            loaded = true;
         } catch (Exception e) {
             // the items file may be malformed in any way; keep the last good item list
             corruptedItems = true;
             try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
             BuildscapeCommon.LOGGER.error("Unable to load items config {}; keeping the last good item list", file, e);
         } finally {
-            lastLoadedItems = file.lastModified();
-            lastFileSizeItems = file.length();
+            // A successful load may have rewritten the file, so only then is the current stamp the right one.
+            lastLoadedItems = loaded ? file.lastModified() : modifiedBeforeRead;
+            lastFileSizeItems = loaded ? file.length() : sizeBeforeRead;
         }
     }
 

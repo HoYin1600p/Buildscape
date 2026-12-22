@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.rewards;
 
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.platform.Services;
+import com.kingodogo.buildscape.util.PlayerProfileNames;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
@@ -112,26 +113,7 @@ public final class ClientSessionBridge {
     }
 
     public static String getPlayerProfileName(Player player) {
-        if (player == null) return null;
-        try {
-            GameProfile profile = player.getGameProfile();
-            if (profile != null) {
-                try {
-                    Method getName = profile.getClass().getMethod("getName");
-                    Object res = getName.invoke(profile);
-                    if (res instanceof String s && !s.isBlank()) return s;
-                } catch (NoSuchMethodException ignored) {
-                }
-                try {
-                    Method name = profile.getClass().getMethod("name");
-                    Object res = name.invoke(profile);
-                    if (res instanceof String s && !s.isBlank()) return s;
-                } catch (NoSuchMethodException ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return player.getName().getString();
+        return PlayerProfileNames.get(player);
     }
 
     private static Object resolveSessionService(Minecraft mc) {

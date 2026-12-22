@@ -86,6 +86,7 @@ public class CascadeBlock extends Block implements EntityBlock, SimpleWaterlogge
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
         if (heldItem.is(Items.GLASS_BOTTLE)) {
+            if (player != null && !player.mayBuild()) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 Block noMistBlock = resolveNoMistBlock();
                 if (noMistBlock != null) {

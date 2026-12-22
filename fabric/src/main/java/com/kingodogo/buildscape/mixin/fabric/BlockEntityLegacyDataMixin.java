@@ -22,6 +22,11 @@ public abstract class BlockEntityLegacyDataMixin implements LegacyPersistentData
         return legacy;
     }
 
+    @Override
+    public CompoundTag buildscape$peekLegacyPersistentData() {
+        return buildscape$legacyData;
+    }
+
     @Inject(method = "loadWithComponents", at = @At("HEAD"))
     private void buildscape$captureLegacyData(ValueInput input, CallbackInfo ci) {
         buildscape$legacyData = input.read("ForgeData", CompoundTag.CODEC).orElse(null);

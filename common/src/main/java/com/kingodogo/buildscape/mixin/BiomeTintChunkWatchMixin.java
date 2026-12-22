@@ -3,7 +3,7 @@ package com.kingodogo.buildscape.mixin;
 import com.kingodogo.buildscape.biome.BiomeTintSync;
 import com.kingodogo.buildscape.cosmetic.sign.SignFrameAttachment;
 import com.kingodogo.buildscape.cosmetic.sign.SignFrameType;
-import com.kingodogo.buildscape.data.PersistentData;
+import com.kingodogo.buildscape.data.PersistentDataPeek;
 import com.kingodogo.buildscape.network.PacketFactory;
 import com.kingodogo.buildscape.network.SyncSignFramePacket;
 import net.minecraft.nbt.CompoundTag;
@@ -26,14 +26,16 @@ abstract class BiomeTintChunkWatchMixin {
         BiomeTintSync.sendChunk(level, connection.player, chunk.getPos().getMinBlockX() >> 4,
                 chunk.getPos().getMinBlockZ() >> 4);
         for (BlockEntity be : chunk.getBlockEntities().values()) {
-            if (be instanceof SignBlockEntity sign) {
-                CompoundTag data = PersistentData.get(sign);
-                if (data.contains(SignFrameAttachment.NBT_KEY)) {
-                    SignFrameType frame = SignFrameType.fromId(data.getStringOr(SignFrameAttachment.NBT_KEY, ""));
-                    if (frame != SignFrameType.NONE) {
-                        PacketFactory.sendToPlayer(connection.player, new SyncSignFramePacket(sign.getBlockPos(), frame.getId()));
-                    }
-                }
+            if (!(be instanceof SignBlockEntity sign) || !SignFrameAttachment.isValidSign(sign.getBlockState(), sign)) {
+                continue;
+            }
+            CompoundTag data = PersistentDataPeek.peek(sign);
+            if (data == null || !data.contains(SignFrameAttachment.NBT_KEY)) {
+                continue;
+            }
+            SignFrameType frame = SignFrameType.fromId(data.getStringOr(SignFrameAttachment.NBT_KEY, ""));
+            if (frame != SignFrameType.NONE) {
+                PacketFactory.sendToPlayer(connection.player, new SyncSignFramePacket(sign.getBlockPos(), frame.getId()));
             }
         }
     }

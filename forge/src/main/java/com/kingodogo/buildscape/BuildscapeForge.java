@@ -46,12 +46,7 @@ public final class BuildscapeForge {
         ServerStoppedEvent.BUS.addListener(BuildscapeForge::serverStopped);
         ForgeGameplayEvents.register();
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeForgeClient.register(group);
-        com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
-            var server = com.kingodogo.buildscape.adapter.PacketFactory.getServer();
-            if (!remote && server != null && server.isRunning()) server.execute(() ->
-                    com.kingodogo.buildscape.network.PacketFactory.sendToAll(new com.kingodogo.buildscape.network.SyncConfigPacket(
-                            com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
-        });
+        com.kingodogo.buildscape.adapter.PlatformAdapterBase.registerServerConfigReloadBroadcast();
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) { event.enqueueWork(BuildscapeForge::init); }

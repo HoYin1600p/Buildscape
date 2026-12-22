@@ -48,7 +48,11 @@ class MixinVisibilityTest {
             for (var element : entries) {
                 String className = basePackage + "." + element.getAsString();
                 ClassNode node = readClass(loader, className);
-                if (node == null || (node.access & Opcodes.ACC_INTERFACE) != 0) {
+                if (node == null) {
+                    violations.add("Missing configured mixin class: " + className);
+                    continue;
+                }
+                if ((node.access & Opcodes.ACC_INTERFACE) != 0) {
                     continue;
                 }
                 if (!hasAnnotation(node.visibleAnnotations, node.invisibleAnnotations, MIXIN_DESC)) {

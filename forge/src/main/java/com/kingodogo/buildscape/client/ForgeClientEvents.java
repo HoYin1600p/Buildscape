@@ -90,6 +90,7 @@ public final class ForgeClientEvents {
                 .isExperience(mc.level.getFluidState(event.getCamera().getBlockPosition()).getType())) {
             event.setFarPlaneDistance(12.0F);
             event.setNearPlaneDistance(0.5F);
+            event.setCanceled(true);
         }
     }
 

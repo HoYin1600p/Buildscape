@@ -61,7 +61,7 @@ public final class ExperienceCauldronInteractions {
             return InteractionResult.PASS;
         }
         int next = nextLevel(state.getValue(LayeredCauldronBlock.LEVEL), transfer);
-        if (next < 0) return InteractionResult.PASS;
+        if (next < 0) return transfer == Transfer.ADD_BOTTLE ? InteractionResult.CONSUME : InteractionResult.PASS;
         if (!level.isClientSide()) {
             boolean filling = transfer == Transfer.ADD_BUCKET || transfer == Transfer.ADD_BOTTLE;
             player.awardStat(filling ? Stats.FILL_CAULDRON : Stats.USE_CAULDRON);

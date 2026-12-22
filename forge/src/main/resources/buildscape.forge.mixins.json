@@ -3,7 +3,7 @@
   "minVersion": "0.8.7",
   "package": "com.kingodogo.buildscape.mixin.forge",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BlockEntityDataMixin", "CauldronDispatcherInvoker", "PlacementEventAccessor", "BeaconStopperColorMixin"],
+  "mixins": ["BlockEntityDataMixin", "EntityLegacyDataAccessor", "CauldronDispatcherInvoker", "PlacementEventAccessor", "BeaconStopperColorMixin"],
   "client": ["SpecialModelRenderersAccessor", "WorldOverlaySubmissionMixin", "MultiPartModelParticleMixin"],
   "injectors": {"defaultRequire": 1}
 }

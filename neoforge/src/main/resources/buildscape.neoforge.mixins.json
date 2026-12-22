@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "ItemStackLimitsMixin",
-    "BeaconStopperColorMixin"
+    "BeaconStopperColorMixin",
+    "BlockEntityLegacyDataAccessor",
+    "EntityLegacyDataAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

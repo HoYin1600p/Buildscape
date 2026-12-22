@@ -1204,7 +1204,7 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isRotatedPillar() || def.isLog() || def.isWood() || def.isCautionBlock() || def.isBambooBlock()) {
             return new RotatedPillarBlock(props);
         } else if (def.isTrappedDecoratedPot()) {
-            props.strength(0.0F).sound(com.kingodogo.buildscape.sound.ModSounds.DECORATED_POT_SOUNDS().soundSetKey()).noOcclusion();
+            props.strength(0.0F).sound(com.kingodogo.buildscape.block.CustomSoundType.DECORATED_POT.soundSetKey()).noOcclusion();
             return new TrappedDecoratedPotBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
@@ -1235,7 +1235,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isDecoratedPot()) {
-            props.strength(0.0F).sound(com.kingodogo.buildscape.sound.ModSounds.DECORATED_POT_SOUNDS().soundSetKey()).noOcclusion();
+            props.strength(0.0F).sound(com.kingodogo.buildscape.block.CustomSoundType.DECORATED_POT.soundSetKey()).noOcclusion();
             return new DecoratedPotBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
@@ -1886,7 +1886,7 @@ public class BlockFactory implements IBlockFactory {
             }
             return new NativeHangingMossBlock(props);
         } else if (def.isClover()) {
-            props.instabreak().sound(com.kingodogo.buildscape.sound.ModSounds.FLOWER_BED_SOUNDS().soundSetKey());
+            props.instabreak().sound(com.kingodogo.buildscape.block.CustomSoundType.PINK_PETALS.soundSetKey());
             class NativeCloverBlock extends CloverBlock implements BonemealableBlock {
                 public NativeCloverBlock(BlockBehaviour.Properties properties) {
                     super(properties);
@@ -1927,7 +1927,7 @@ public class BlockFactory implements IBlockFactory {
             }
             return new NativeCloverBlock(props);
         } else if (def.isPetal()) {
-            props.instabreak().sound(com.kingodogo.buildscape.sound.ModSounds.FLOWER_BED_SOUNDS().soundSetKey());
+            props.instabreak().sound(com.kingodogo.buildscape.block.CustomSoundType.PINK_PETALS.soundSetKey());
             class NativePetalBlock extends PetalBlock implements BonemealableBlock {
                 public NativePetalBlock(BlockBehaviour.Properties properties) {
                     super(properties);

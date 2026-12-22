@@ -59,6 +59,7 @@ public final class GuiProvider {
                                 this.inventoryLabelX = -9999;
                                 this.inventoryLabelY = -9999;
                                 this.leftPos = (this.width - com.kingodogo.buildscape.client.screen.BuildersWorkbenchScreen.COLOR_WIDTH) / 2;
+                                this.updateScreenPositions();
                                 delegate.init(delegateLeft(), this.topPos, this.width, this.height);
                             }
 
@@ -78,10 +79,10 @@ public final class GuiProvider {
                                 int mouseY = extractor.mouseY();
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderBg(extractor, 0.0f, mouseX, mouseY, delegateLeft(), this.topPos));
+                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                                 super.extractContents(extractor);
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderRerollControls(extractor, mouseX, mouseY, delegateLeft(), this.topPos));
-                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                             }
 
                             @Override
@@ -344,9 +345,19 @@ public final class GuiProvider {
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_UP) return 265;
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_HOME) return 268;
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_END) return 269;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE) return 32;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_COMMA) return 44;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_MINUS) return 45;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_PERIOD) return 46;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_SLASH) return 47;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS) return 61;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_0) return 48;
+        if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_1 && k <= com.mojang.blaze3d.platform.InputConstants.KEY_9) {
+            return 49 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_1);
+        }
         if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_A && k <= com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
             return 65 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_A);
         }
-        return k;
+        return -1;
     }
 }

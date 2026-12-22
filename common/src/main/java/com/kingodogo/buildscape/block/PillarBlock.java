@@ -187,10 +187,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                     PillarIdManager.PillarData data = manager.getPillarData(stackId);
                     if (data != null) {
                         BlockPos bottom = findBottomBlock(level, pos);
-                        data.x = bottom.getX();
-                        data.y = bottom.getY();
-                        data.z = bottom.getZ();
-                        manager.requestSave();
+                        manager.movePillarPosition(level, data, new BlockPos(data.x, data.y, data.z), bottom);
                     }
                 }
                 newPillarBE.forceSetColors(stackColors, stackId);
@@ -248,10 +245,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
                     PillarIdManager.PillarData data = manager.getPillarData(pillarIdToPreserve);
                     if (data != null) {
-                        data.x = firstRemainingPillar.getX();
-                        data.y = firstRemainingPillar.getY();
-                        data.z = firstRemainingPillar.getZ();
-                        manager.requestSave();
+                        manager.movePillarPosition(level, data, new BlockPos(data.x, data.y, data.z), firstRemainingPillar);
                     }
 
                     for (int y = bottom.getY(); y <= top.getY(); y++) {
@@ -612,6 +606,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private void enforceSingleItemPerStack(Level level, BlockPos anyPosInStack) {
         if (level.isClientSide()) return;
+        if (level.getBlockState(anyPosInStack).getBlock() instanceof AshenKingPillarBlock) return;
         BlockPos top = findTopBlock(level, anyPosInStack);
         BlockPos bottom = findBottomBlock(level, anyPosInStack);
         if (!(level.getBlockEntity(top) instanceof PillarBlockEntity topBE)) return;

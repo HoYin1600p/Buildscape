@@ -255,14 +255,14 @@ public class BlockFactory implements IBlockFactory {
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
                 @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
                 @Override protected int getLightBlock(BlockState state) { return 0; }
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return state.getFluidState().isEmpty(); }
             };
         } else if (def.isClimbableChain()) {
             return new com.kingodogo.buildscape.block.ClimbableChainBlock(props) {
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
                 @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
                 @Override protected int getLightBlock(BlockState state) { return 0; }
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return state.getFluidState().isEmpty(); }
             };
         } else if (def.isCopperBulb()) {
             return new CopperBulbBlock(props, def.copperBulbLightLevel()) {
@@ -464,7 +464,7 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isLogSlab()) {
             return new LogSlabBlock(getBaseBlock(def), referenceSlabProperties(def, props)) {
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return !isTintedBase() && (isRegularGlassLike() || super.propagatesSkylightDown(state)); }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return !isTintedBase() && (isRegularGlassLike() ? state.getFluidState().isEmpty() : super.propagatesSkylightDown(state)); }
                 @Override protected int getLightBlock(BlockState state) { return isTintedBase() ? 15 : super.getLightBlock(state); }
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -477,7 +477,7 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isSlab()) {
             return new ModSlabBlock(getBaseBlock(def), referenceSlabProperties(def, props)) {
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return !isTintedBase() && (isRegularGlassLike() || super.propagatesSkylightDown(state)); }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return !isTintedBase() && (isRegularGlassLike() ? state.getFluidState().isEmpty() : super.propagatesSkylightDown(state)); }
                 @Override protected int getLightBlock(BlockState state) { return isTintedBase() ? 15 : super.getLightBlock(state); }
             };
         } else if (def.isMudSlab()) {
@@ -543,7 +543,7 @@ public class BlockFactory implements IBlockFactory {
                     }
                     return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
                 }
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return state.getFluidState().isEmpty(); }
                 @Override protected int getLightBlock(BlockState state) { return 0; }
             };
         } else if (def.isShelf()) {
@@ -797,7 +797,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
                 @Override
                 protected int getLightBlock(BlockState state) {
@@ -822,7 +822,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
             };
         } else if (def.isColoredMossLayers()) {
@@ -890,7 +890,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public MapCodec<net.minecraft.world.level.block.SnowLayerBlock> codec() {
-                    return null;
+                    return MapCodec.unit(this);
                 }
             };
         } else if (def.isLeafLayers()) {
@@ -912,7 +912,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 public boolean propagatesSkylightDown(BlockState state) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
             };
         } else if (def.isLayer()) {
@@ -957,7 +957,7 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isPillar()) {
             return new PillarBlock(props) {
                 @Override
-                protected boolean propagatesSkylightDown(BlockState state) { return true; }
+                protected boolean propagatesSkylightDown(BlockState state) { return state.getFluidState().isEmpty(); }
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
                     if (state.getValue(PillarBlock.WATERLOGGED)) {
@@ -1523,7 +1523,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
                 @Override
                 protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {

@@ -107,9 +107,11 @@ public final class BuildscapeForgeClient {
                     f.setAccessible(true);
                     selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                 } catch (Throwable ignored) {}
-                com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
-                        event.getDeltaX(), event.getDeltaY());
-                event.setCanceled(true);
+                if (selectedTab != null) {
+                    com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
+                            event.getDeltaX(), event.getDeltaY());
+                    event.setCanceled(true);
+                }
             }
         });
         gameBus.addListener((net.minecraftforge.client.event.ViewportEvent.ComputeFogColor event) -> {
@@ -160,6 +162,7 @@ public final class BuildscapeForgeClient {
                 com.kingodogo.buildscape.client.ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
                 com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
+                com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(graphics);
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
                 if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,

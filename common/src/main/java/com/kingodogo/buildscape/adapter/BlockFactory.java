@@ -256,14 +256,14 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
                 @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
                 @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
-                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
             };
         } else if (def.isClimbableChain()) {
             return new com.kingodogo.buildscape.block.ClimbableChainBlock(props) {
                 @Override protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
                 @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
                 @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
-                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
             };
         } else if (def.isCopperBulb()) {
             return new CopperBulbBlock(props, def.copperBulbLightLevel()) {
@@ -473,7 +473,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isLogSlab()) {
             return new LogSlabBlock(getBaseBlock(def), referenceSlabProperties(def, props)) {
-                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && (isRegularGlassLike() || super.propagatesSkylightDown(state, level, pos)); }
+                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && (isRegularGlassLike() ? state.getFluidState().isEmpty() : super.propagatesSkylightDown(state, level, pos)); }
                 @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? 15 : super.getLightBlock(state, level, pos); }
                 @Override
                 protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -486,7 +486,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isSlab()) {
             return new ModSlabBlock(getBaseBlock(def), referenceSlabProperties(def, props)) {
-                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && (isRegularGlassLike() || super.propagatesSkylightDown(state, level, pos)); }
+                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && (isRegularGlassLike() ? state.getFluidState().isEmpty() : super.propagatesSkylightDown(state, level, pos)); }
                 @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? 15 : super.getLightBlock(state, level, pos); }
             };
         } else if (def.isMudSlab()) {
@@ -552,7 +552,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     }
                     return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
                 }
-                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+                @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
                 @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
             };
         } else if (def.isShelf()) {
@@ -806,7 +806,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
                 @Override
                 protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
@@ -831,7 +831,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state, BlockGetter reader, BlockPos pos) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
             };
         } else if (def.isColoredMossLayers()) {
@@ -899,7 +899,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 public MapCodec<net.minecraft.world.level.block.SnowLayerBlock> codec() {
-                    return null;
+                    return MapCodec.unit(this);
                 }
             };
         } else if (def.isLeafLayers()) {
@@ -921,7 +921,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
             };
         } else if (def.isLayer()) {
@@ -966,7 +966,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         } else if (def.isPillar()) {
             return new PillarBlock(props) {
                 @Override
-                protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+                protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
                 @Override
                 protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
                     if (state.getValue(PillarBlock.WATERLOGGED)) {
@@ -1539,7 +1539,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
                 @Override
                 protected boolean propagatesSkylightDown(BlockState state, BlockGetter reader, BlockPos pos) {
-                    return true;
+                    return state.getFluidState().isEmpty();
                 }
                 @Override
                 protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {

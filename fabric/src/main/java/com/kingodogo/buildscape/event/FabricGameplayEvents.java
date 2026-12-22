@@ -82,5 +82,11 @@ public final class FabricGameplayEvents {
             ModCommonEvents.onLevelUnload(level);
             com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
         });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler::onWorldTick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler::onChunkLoad);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) ->
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, chunk.getPos()));
     }
 }

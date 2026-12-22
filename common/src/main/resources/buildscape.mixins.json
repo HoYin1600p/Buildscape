@@ -57,7 +57,9 @@
     "CraftingMenuMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "GiveCommandGuardMixin",
+    "ExperienceFallMixin",
+    "ToolEnchantmentMixin"
   ],
   "client": [
     "BiomeColorsMixin",

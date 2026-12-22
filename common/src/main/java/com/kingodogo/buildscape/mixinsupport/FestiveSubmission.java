@@ -122,7 +122,9 @@ public final class FestiveSubmission {
                 Field field = type.getDeclaredField(name);
                 field.setAccessible(true);
                 return field.get(instance);
-            } catch (NoSuchFieldException ignored) {}
+            } catch (NoSuchFieldException notDeclaredOnType) {
+                continue;
+            }
         }
         throw new NoSuchFieldException(name + " on " + instance.getClass().getName());
     }

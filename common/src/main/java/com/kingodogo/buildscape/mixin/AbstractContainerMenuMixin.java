@@ -51,8 +51,7 @@ public abstract class AbstractContainerMenuMixin {
 
         if ((Object) this instanceof StonecutterMenu menu) {
             if (slotId == 1 && ((StonecutterMenuExtension) menu).buildscape$isCutAll()
-                    && ("PICKUP".equals(clickTypeName) || "QUICK_MOVE".equals(clickTypeName)
-                    || "THROW".equals(clickTypeName) || "SWAP".equals(clickTypeName))) {
+                    && ("PICKUP".equals(clickTypeName) || "QUICK_MOVE".equals(clickTypeName))) {
                 ci.cancel();
                 net.minecraft.world.level.Level level = com.kingodogo.buildscape.platform.Services.PLATFORM.getEntityLevel(player);
                 if (level != null && !level.isClientSide()) {

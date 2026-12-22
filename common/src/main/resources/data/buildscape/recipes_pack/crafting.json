@@ -1,10 +1,6 @@
 {
   "_comment": "BDRE Compact Recipe Pack Format: Uses compact array syntax like ['BS:result', ['pattern'], {'#':'BS:ingredient'}, count] or ['BS:result', 'BS:input', count]. Aliases: BS=buildscape:, MC=minecraft:, F=c:.",
-  "aliases": {
-    "BS": "buildscape:",
-    "MC": "minecraft:",
-    "F": "c:"
-  },
+  "aliases": {"BS":"buildscape:","MC":"minecraft:","F":"c:"},
   "wood_families": [
     "BS:ashpen_black_planks",
     "BS:ashpen_blue_planks",
@@ -2311,7 +2307,9 @@
     ["BS:blue_ice_tiles_slab",["###"],[["#","BS:blue_ice_tiles"]],6],
     ["BS:blue_ice_tiles_stairs",["#  ","## ","###"],[["#","BS:blue_ice_tiles"]],4],
     ["BS:blue_ice_tiles_wall",["###","###"],[["#","BS:blue_ice_tiles"]],6],
-    ["BS:blue_ice_pillar_block",["#","#"],[["#","BS:polished_blue_ice"]],2]
+    ["BS:blue_ice_pillar_block",["#","#"],[["#","BS:polished_blue_ice"]],2],
+    ["BS:bamboo_block_button",["#","#"],[["#","MC:bamboo_block"]],2],
+    ["BS:stripped_bamboo_block_button",["#","#"],[["#","MC:stripped_bamboo_block"]],2]
   ],
   "crafting_shapeless": [
     {"id":"black_flaming_cut_steel_slab_from_black_flaming_cut_steel_vertical_slab","ingredients":["buildscape:black_flaming_cut_steel_vertical_slab"],"result":{"item":"buildscape:black_flaming_cut_steel_slab","count":1}},
@@ -2614,7 +2612,6 @@
     ["BS:ashpen_yellow_vertical_slab","BS:ashpen_yellow_slab",1],
     ["BS:ashpen_yellow_vertical_stairs",["BS:ashpen_yellow_stairs"],1],
     ["BS:azure_froglight",["MC:shroomlight","MC:blue_dye"],1],
-    ["BS:bamboo_block_button",["#","#"],{"#":"MC:bamboo_block"},2],
     ["BS:bamboo_block_slab","BS:bamboo_block_vertical_slab",1],
     ["BS:bamboo_block_stairs",["BS:bamboo_block_vertical_stairs"],1],
     ["BS:bamboo_block_vertical_slab","BS:bamboo_block_slab",1],
@@ -4314,7 +4311,6 @@
     ["BS:stripped_ashpen_log_vertical_stairs",["BS:stripped_ashpen_log_stairs"],1],
     ["BS:stripped_ashpen_wood_stairs",["BS:stripped_ashpen_wood_vertical_stairs"],1],
     ["BS:stripped_ashpen_wood_vertical_stairs",["BS:stripped_ashpen_wood_stairs"],1],
-    ["BS:stripped_bamboo_block_button",["#","#"],{"#":"MC:stripped_bamboo_block"},2],
     ["BS:stripped_bamboo_block_slab","BS:stripped_bamboo_block_vertical_slab",1],
     ["BS:stripped_bamboo_block_stairs",["BS:stripped_bamboo_block_vertical_stairs"],1],
     ["BS:stripped_bamboo_block_vertical_slab","BS:stripped_bamboo_block_slab",1],

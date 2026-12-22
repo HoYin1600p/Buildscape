@@ -92,7 +92,7 @@ final class BuildscapeForgeClient {
         com.kingodogo.buildscape.client.ClientEvents.onKeyInput(event.getKey(), event.getAction());
     }
     private static void mouseInput(net.minecraftforge.client.event.InputEvent.MouseButton.Post event) {
-        if (event.getButton() == 1 && event.getAction() == 1) com.kingodogo.buildscape.client.ClientEvents.onRightClick();
+        if (event.getButton() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && event.getAction() == 1) com.kingodogo.buildscape.client.ClientEvents.onRightClick();
     }
     private static boolean interaction(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered.Attack event) {
         var mc = net.minecraft.client.Minecraft.getInstance();

@@ -22,6 +22,18 @@ public final class GuiProvider {
     }
     private static Registrar registrar;
     private static boolean registered;
+    private static net.minecraft.client.input.KeyEvent activeKeyEvent;
+
+    public static net.minecraft.client.input.KeyEvent activeKeyEvent() {
+        return activeKeyEvent;
+    }
+
+    private static int toLegacyMouseButton(int sdlButton) {
+        if (sdlButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return 0;
+        if (sdlButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) return 1;
+        if (sdlButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE) return 2;
+        return sdlButton;
+    }
 
     public static void registerMenuScreens(Registrar target) {
         registrar = java.util.Objects.requireNonNull(target);
@@ -92,7 +104,7 @@ public final class GuiProvider {
 
                             @Override
                             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-                                if (delegate.mouseClicked(event.x(), event.y(), event.button(), delegateLeft(), this.topPos)) {
+                                if (delegate.mouseClicked(event.x(), event.y(), toLegacyMouseButton(event.button()), delegateLeft(), this.topPos)) {
                                     return true;
                                 }
                                 return super.mouseClicked(event, doubleClick);
@@ -155,19 +167,19 @@ public final class GuiProvider {
 
             @Override
             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-                if (delegate.mouseClicked(event.x(), event.y(), event.button())) return true;
+                if (delegate.mouseClicked(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseClicked(event, doubleClick);
             }
 
             @Override
             public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-                if (delegate.mouseReleased(event.x(), event.y(), event.button())) return true;
+                if (delegate.mouseReleased(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseReleased(event);
             }
 
             @Override
             public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
-                if (delegate.mouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) return true;
+                if (delegate.mouseDragged(event.x(), event.y(), toLegacyMouseButton(event.button()), dragX, dragY)) return true;
                 return super.mouseDragged(event, dragX, dragY);
             }
 
@@ -179,7 +191,13 @@ public final class GuiProvider {
 
             @Override
             public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                if (delegate.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                net.minecraft.client.input.KeyEvent prev = activeKeyEvent;
+                activeKeyEvent = event;
+                try {
+                    if (delegate.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                } finally {
+                    activeKeyEvent = prev;
+                }
                 return super.keyPressed(event);
             }
 
@@ -222,6 +240,11 @@ public final class GuiProvider {
             @Override
             public boolean isPauseScreen() {
                 return delegate.isPauseScreen();
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component getNarrationMessage() {
+                return delegate.getNarrationMessage();
             }
         };
         delegate.setWrapperScreen(screen);
@@ -288,19 +311,19 @@ public final class GuiProvider {
 
             @Override
             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-                if (customWidget.mouseClicked(event.x(), event.y(), event.button())) return true;
+                if (customWidget.mouseClicked(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseClicked(event, doubleClick);
             }
 
             @Override
             public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-                if (customWidget.mouseReleased(event.x(), event.y(), event.button())) return true;
+                if (customWidget.mouseReleased(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseReleased(event);
             }
 
             @Override
             public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
-                if (customWidget.mouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) return true;
+                if (customWidget.mouseDragged(event.x(), event.y(), toLegacyMouseButton(event.button()), dragX, dragY)) return true;
                 return super.mouseDragged(event, dragX, dragY);
             }
 
@@ -312,7 +335,13 @@ public final class GuiProvider {
 
             @Override
             public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                if (customWidget.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                net.minecraft.client.input.KeyEvent prev = activeKeyEvent;
+                activeKeyEvent = event;
+                try {
+                    if (customWidget.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                } finally {
+                    activeKeyEvent = prev;
+                }
                 return super.keyPressed(event);
             }
 

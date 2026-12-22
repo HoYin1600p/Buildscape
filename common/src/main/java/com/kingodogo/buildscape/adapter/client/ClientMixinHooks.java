@@ -91,16 +91,27 @@ public final class ClientMixinHooks {
 
         int targetX = width / 2 + 104;
         int targetY = height / 4 + 48;
+        boolean isFullPauseMenu = false;
+        AbstractWidget statsButton = null;
 
         for (GuiEventListener listener : children) {
             if (listener instanceof AbstractWidget widget) {
-                String text = widget.getMessage().getString();
-                if (text.contains("Stats") || text.contains("Statistics")) {
-                    targetX = widget.getX() + widget.getWidth() + 4;
-                    targetY = widget.getY();
-                    break;
+                Component msg = widget.getMessage();
+                String text = msg.getString();
+                if ("menu.returnToGame".equals(text) || msg.toString().contains("menu.returnToGame")) {
+                    isFullPauseMenu = true;
+                } else if (statsButton == null && (text.contains("Stats") || text.contains("Statistics")
+                        || msg.toString().contains("menu.statistics") || msg.toString().contains("gui.stats"))) {
+                    statsButton = widget;
                 }
             }
+        }
+
+        if (!isFullPauseMenu) return;
+
+        if (statsButton != null) {
+            targetX = statsButton.getX() + statsButton.getWidth() + 4;
+            targetY = statsButton.getY();
         }
 
         Button button = Button.builder(Component.literal("B"), b -> {
@@ -342,6 +353,16 @@ public final class ClientMixinHooks {
         }
     }
 
+    private static ItemStack hoveredSlotStack = ItemStack.EMPTY;
+
+    public static void setHoveredSlotStack(ItemStack stack) {
+        hoveredSlotStack = stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    public static ItemStack peekHoveredSlotStack() {
+        return hoveredSlotStack;
+    }
+
     private static boolean shiftDown() {
         // 26.3 reads the SDL keyboard state, indexed by scancode (340/344 were the GLFW shift keys).
         return com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)
@@ -396,6 +417,28 @@ public final class ClientMixinHooks {
             return new com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent(pouch.getFilterStacks(), pouch.getRealStacks(),
                     com.kingodogo.buildscape.client.tooltip.BuildersPouchTooltipData.COLOR_POUCH_BLUE, outside, textHeight, ClientMixinHooks::extractPreviewImage);
         return null;
+    }
+
+    public static List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> attachCustomScreenTooltip(
+            Object context, List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> components,
+            ItemStack stack, Font font) {
+        if (!(context instanceof net.minecraft.client.gui.GuiGraphicsExtractor) || !shiftDown()
+                || !com.kingodogo.buildscape.event.TagTooltipHandler.isShulkerPreviewEnabled()
+                || components == null) return components;
+        try {
+            for (Object component : components) if (component instanceof com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent) return components;
+            int textHeight = 0;
+            for (var tooltip : components) textHeight += tooltip.getHeight(font);
+            var preview = previewComponent(previewData(stack), false, textHeight);
+            if (preview != null) {
+                List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> copy = new ArrayList<>(components);
+                copy.add(copy.isEmpty() ? 0 : 1, preview);
+                return copy;
+            }
+        } catch (RuntimeException exception) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to attach custom tooltip preview", exception);
+        }
+        return components;
     }
 
     @SuppressWarnings("unchecked")

@@ -20,17 +20,21 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /** Extend the 26.3 data-driven pools while retaining vanilla selection and predicates. */
+@SuppressWarnings("PMD.AvoidAccessibilityAlteration")
 public final class LoaderWandererTrades {
     private static final Set<TradeSet> EXTENDED = Collections.newSetFromMap(new WeakHashMap<>());
     private LoaderWandererTrades() {}
 
     public static void register(MinecraftServer server) {
         var registry = server.registryAccess().lookupOrThrow(Registries.TRADE_SET);
-        registry.getOptional(TradeSets.WANDERING_TRADER_COMMON).ifPresent(set -> extend(set, false));
-        registry.getOptional(TradeSets.WANDERING_TRADER_UNCOMMON).ifPresent(set -> extend(set, true));
+        extend(registry.get(TradeSets.WANDERING_TRADER_COMMON), false);
+        extend(registry.get(TradeSets.WANDERING_TRADER_UNCOMMON), true);
     }
 
-    private static void extend(TradeSet set, boolean rare) {
+    private static void extend(java.util.Optional<? extends Holder.Reference<TradeSet>> reference, boolean rare) {
+        if (reference.isEmpty()) return;
+        var holder = reference.get();
+        TradeSet set = holder.value();
         if (EXTENDED.contains(set)) return;
         try {
             var trades = new ArrayList<Holder<VillagerTrade>>();
@@ -39,8 +43,9 @@ public final class LoaderWandererTrades {
                 var scroll = Services.PLATFORM.getItem(new CommonId("buildscape", "ancient_ashen_scroll"));
                 if (scroll != null && scroll != Items.AIR) {
                     trades.add(Holder.direct(VillagerTrade.builder(new TradeCost(Items.DIAMOND, 12),
-                            new ItemStackTemplate(scroll, 1), 1, 1, 0).merchantPredicate(Holder.direct(
-                                    LootItemRandomChanceCondition.randomChance(1F / 5000F).build())).build()));
+                            new ItemStackTemplate(scroll, 1), 1, 1, 0F)
+                            .merchantPredicate(Holder.direct(LootItemRandomChanceCondition.randomChance(1F / 5000F).build()))
+                            .build()));
                 }
             } else {
                 for (var entry : WandererTradeTable.genericUnique()) {
@@ -51,11 +56,14 @@ public final class LoaderWandererTrades {
                     }
                 }
             }
-            // Forge exposes no pool-extension event or setter.
-            // Only the holder list changes; count, duplicate policy, and random sequence remain intact.
-            ((com.kingodogo.buildscape.mixin.forge.TradeSetAccessor) (Object) set).buildscape$setTrades(HolderSet.direct(trades));
-            EXTENDED.add(set);
-        } catch (RuntimeException exception) {
+            // 26.3 exposes no pool-extension event or setter on either loader, and TradeSet is a
+            // record whose fields cannot be reassigned. Replace the value held by the registry reference.
+            var extended = new TradeSet(HolderSet.direct(trades), set.amount(), set.allowDuplicates(), set.randomSequence());
+            var field = Holder.Reference.class.getDeclaredField("value");
+            field.setAccessible(true);
+            field.set(holder, extended);
+            EXTENDED.add(extended);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
             BuildscapeCommon.LOGGER.error("Failed to extend wandering trader offers", exception);
         }
     }

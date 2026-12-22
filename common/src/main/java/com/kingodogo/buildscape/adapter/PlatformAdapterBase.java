@@ -938,7 +938,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Item createBiomeBrushItem(com.kingodogo.buildscape.item.BiomeBrushItem.BiomeBrushTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties) {
+        Item repair = switch (tier) {
+            case COPPER -> Items.COPPER_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_SCRAP;
+        };
+        return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties.enchantable(14).repairable(repair)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsBiomeBrushEnchantment(stack, enchantment);
             }
@@ -1732,7 +1737,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.SawItem(tier, properties.enchantable(14)) {
+        Item repair = switch (tier) {
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_INGOT;
+        };
+        return new com.kingodogo.buildscape.item.SawItem(tier, properties.enchantable(14).repairable(repair)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsSawEnchantment(stack, enchantment);
             }
@@ -1770,7 +1780,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
+        Item repair = switch (tier) {
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_INGOT;
+        };
+        return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repair)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
@@ -3346,26 +3361,39 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         public void dropItem(ServerLevel level, @Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            ItemStack storedItem = this.getItem();
+            this.dropItem(level, entity, true);
+        }
+
+        private void dropItem(ServerLevel level, @Nullable Entity entity, boolean dropSelf) {
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
+            if (!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
+                return;
+            }
+            if (entity instanceof Player player && player.hasInfiniteMaterials()) {
+                return;
+            }
             boolean hasSilkTouch = false;
 
-            if (entity instanceof Player player) {
+            if (dropSelf && entity instanceof Player player) {
                 ItemStack tool = player.getMainHandItem();
                 if (Services.PLATFORM.hasSilkTouch(tool)) {
                     hasSilkTouch = true;
                 }
             }
 
-            ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
+            if (dropSelf) {
+                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
 
-            if (hasSilkTouch && !storedItem.isEmpty()) {
-                Services.PLATFORM.updateCustomData(stockingItem, tag -> {
-                    CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
-                    tag.put("StoredItem", storedTag);
-                });
+                if (hasSilkTouch && !storedItem.isEmpty()) {
+                    Services.PLATFORM.updateCustomData(stockingItem, tag -> {
+                        CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
+                        tag.put("StoredItem", storedTag);
+                    });
+                }
+
+                this.spawnAtLocation(level, stockingItem);
             }
-
-            this.spawnAtLocation(level, stockingItem);
 
             if (!hasSilkTouch && !storedItem.isEmpty()) {
                 this.spawnAtLocation(level, storedItem);
@@ -3490,9 +3518,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             if (this.isInvulnerableToBase(source)) {
                 return false;
             } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
-                this.dropItem(level, source.getEntity());
+                this.dropItem(level, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                this.setItem(ItemStack.EMPTY);
                 return true;
             } else {
                 return super.hurtServer(level, source, amount);

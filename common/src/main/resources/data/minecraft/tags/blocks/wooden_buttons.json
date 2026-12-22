@@ -32,6 +32,10 @@
     {
       "id": "buildscape:poplar_button",
       "required": false
+    },
+    {
+      "id": "buildscape:pale_oak_button",
+      "required": false
     }
   ]
 }

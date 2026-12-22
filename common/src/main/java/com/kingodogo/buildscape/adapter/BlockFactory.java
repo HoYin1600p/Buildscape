@@ -2555,7 +2555,7 @@ public class BlockFactory implements IBlockFactory {
         if (reference != null) return reference;
         String parentId = def.getParentBlockId();
         if (parentId != null) {
-            String cleanId = parentId.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
+            String cleanId = parentId.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
             Block defined = findDefinedBlock(cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(':') + 1) : cleanId);
             if (defined != null) return defined;
             ResourceLocation rl = ResourceLocation.tryParse(cleanId.contains(":") ? cleanId : "buildscape:" + cleanId);
@@ -2572,7 +2572,7 @@ public class BlockFactory implements IBlockFactory {
 
     private Supplier<Block> resolveBlockSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2589,7 +2589,7 @@ public class BlockFactory implements IBlockFactory {
 
     private Supplier<Item> resolveItemSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2604,7 +2604,7 @@ public class BlockFactory implements IBlockFactory {
 
     private FlowingFluid resolveFlowingFluid(String id) {
         if (id == null) return (FlowingFluid) Fluids.WATER;
-        String cleanId = id.toLowerCase().replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         ResourceLocation rl = new ResourceLocation(namespace, path);
@@ -2934,7 +2934,7 @@ public class BlockFactory implements IBlockFactory {
 
     private net.minecraft.world.level.material.Material mapMaterial(String mat) {
         if (mat == null) return net.minecraft.world.level.material.Material.STONE;
-        return switch (mat.toUpperCase()) {
+        return switch (mat.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> net.minecraft.world.level.material.Material.WOOD;
             case "METAL", "IRON", "HEAVY_METAL" -> net.minecraft.world.level.material.Material.METAL;
             case "SAND" -> net.minecraft.world.level.material.Material.SAND;
@@ -2954,7 +2954,7 @@ public class BlockFactory implements IBlockFactory {
 
     private SoundType mapSound(String sound) {
         if (sound == null) return SoundType.STONE;
-        return switch (sound.toUpperCase()) {
+        return switch (sound.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> SoundType.WOOD;
             case "GRAVEL" -> SoundType.GRAVEL;
             case "GRASS" -> SoundType.GRASS;
@@ -2973,13 +2973,29 @@ public class BlockFactory implements IBlockFactory {
             case "CHAIN" -> SoundType.CHAIN;
             case "CANDLE" -> SoundType.CANDLE;
             case "CALCITE" -> SoundType.CALCITE;
+            case "DEEPSLATE" -> SoundType.DEEPSLATE;
+            case "NETHER_BRICKS" -> SoundType.NETHER_BRICKS;
+            case "NETHERITE_BLOCK" -> SoundType.NETHERITE_BLOCK;
+            case "NETHER_WOOD", "BAMBOO_WOOD", "CHERRY_WOOD" -> SoundType.WOOD;
+            case "STEM" -> SoundType.STEM;
+            case "AMETHYST" -> SoundType.AMETHYST;
+            case "AMETHYST_CLUSTER" -> SoundType.AMETHYST_CLUSTER;
+            case "SCULK", "SCULK_SENSOR" -> SoundType.SCULK_SENSOR;
+            case "MOSS" -> SoundType.MOSS;
+            case "TUFF" -> SoundType.TUFF;
+            case "BASALT" -> SoundType.BASALT;
+            case "MUD" -> SoundType.GRAVEL;
+            case "MUD_BRICKS" -> SoundType.STONE;
+            case "DRIPSTONE_BLOCK" -> SoundType.DRIPSTONE_BLOCK;
+            case "SPORE_BLOSSOM" -> SoundType.SPORE_BLOSSOM;
+            case "CORAL_BLOCK" -> SoundType.CORAL_BLOCK;
             default -> SoundType.STONE;
         };
     }
 
     private MaterialColor mapColor(String color) {
         if (color == null) return MaterialColor.NONE;
-        return switch (color.toUpperCase()) {
+        return switch (color.toUpperCase(java.util.Locale.ROOT)) {
             case "COLOR_BLACK", "BLACK" -> MaterialColor.COLOR_BLACK;
             case "COLOR_BLUE", "BLUE" -> MaterialColor.COLOR_BLUE;
             case "COLOR_BROWN", "BROWN" -> MaterialColor.COLOR_BROWN;

@@ -1072,7 +1072,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.copy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.STONE)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -3328,6 +3328,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static com.mojang.blaze3d.platform.NativeImage getSpriteImage(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
         var images = ((com.kingodogo.buildscape.mixin.SpriteAccessor) sprite).buildscape$getImages();
         return images != null && images.length > 0 ? images[0] : null;
+    }
+
+    @Override
+    public void clearSpriteCache() {
+        spriteCache.clear();
     }
 
     @Override

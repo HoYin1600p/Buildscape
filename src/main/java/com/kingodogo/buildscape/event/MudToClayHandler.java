@@ -62,13 +62,27 @@ public final class MudToClayHandler {
         BlockState belowState = level.getBlockState(belowMud);
         BlockState dripstoneState = level.getBlockState(dripstonePos);
 
-        if (!belowState.isAir() &&
-                dripstoneState.is(Blocks.POINTED_DRIPSTONE) &&
-                dripstoneState.getValue(PointedDripstoneBlock.TIP_DIRECTION) == Direction.DOWN) {
+        if (!belowState.isAir() && isDownwardDripstone(dripstoneState)) {
             int ticks = 20 + level.getRandom().nextInt(21);
-            TRACKED_MUD.add(new TrackedMud(level.dimension(), mudPos, ticks));
+            TRACKED_MUD.add(new TrackedMud(level.dimension(), mudPos.immutable(), ticks));
         }
     }
+
+    private static boolean isDownwardDripstone(BlockState state) {
+        return state.is(Blocks.POINTED_DRIPSTONE)
+                && state.getValue(PointedDripstoneBlock.TIP_DIRECTION) == Direction.DOWN;
+    }
+
+    /** The setup can be broken while the mud waits, so it is checked again before converting. */
+    private static boolean stillDrains(ServerLevel level, BlockPos mudPos) {
+        return level.isLoaded(mudPos) && !level.getBlockState(mudPos.below()).isAir()
+                && isDownwardDripstone(level.getBlockState(mudPos.below(2)));
+    }
+
+    public static void onLevelUnload(ServerLevel level) {
+        if (level != null) TRACKED_MUD.removeIf(tracked -> tracked.dimension == level.dimension());
+    }
+
     public static void onServerStopping() {
         TRACKED_MUD.clear();
     }
@@ -88,7 +102,7 @@ public final class MudToClayHandler {
 
             if (tracked.ticksRemaining <= 0) {
                 ServerLevel level = server.getLevel(tracked.dimension);
-                if (level != null && level.isLoaded(tracked.pos)
+                if (level != null && stillDrains(level, tracked.pos)
                         && level.getBlockState(tracked.pos).is(mudBlock)) {
                     level.setBlock(tracked.pos, Blocks.CLAY.defaultBlockState(), 3);
                 }

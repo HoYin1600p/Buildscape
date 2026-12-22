@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
-public class BoneDiceBlock extends Block implements ICommonInteractable, ICommonAnalogOutput {
+public class BoneDiceBlock extends Block implements ICommonInteractable, ICommonAnalogOutput, ICommonRemoval {
 
     public static final IntegerProperty ROLL = IntegerProperty.create("roll", 1, 6);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -64,9 +64,24 @@ public class BoneDiceBlock extends Block implements ICommonInteractable, ICommon
             if (level instanceof ServerLevel serverLevel) {
                 spawnHighlightParticles(serverLevel, pos);
             }
+            updateStronglyPoweredNeighbors(level, pos);
         }
 
         Services.PLATFORM.playBoneDiceSet(level, pos);
+    }
+
+    @Override
+    public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (!level.isClientSide()) {
+            updateStronglyPoweredNeighbors(level, pos);
+        }
+    }
+
+    /** The die strongly powers its neighbours, so blocks powered through them need an update too. */
+    private void updateStronglyPoweredNeighbors(Level level, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            level.updateNeighborsAt(pos.relative(direction), this);
+        }
     }
 
     @Override
@@ -87,10 +102,7 @@ public class BoneDiceBlock extends Block implements ICommonInteractable, ICommon
             Direction newFacing = Direction.Plane.HORIZONTAL.getRandomDirection(level.getRandom());
             BlockState newState = state.setValue(ROLL, newRoll).setValue(FACING, newFacing);
             level.setBlock(pos, newState, 3);
-            // The die strongly powers its neighbours, so blocks powered through them need an update too.
-            for (Direction direction : Direction.values()) {
-                level.updateNeighborsAt(pos.relative(direction), this);
-            }
+            updateStronglyPoweredNeighbors(level, pos);
 
             Services.PLATFORM.sendActionBarMessage(
                     player,

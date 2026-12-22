@@ -72,10 +72,10 @@ public final class ClientBlockColorCatalog {
                 }
             }
 
-            ColorGradientSolver.replaceDynamicColors(colors);
             synchronized (ClientBlockColorCatalog.class) {
                 // Invalidated while sampling: these colors are stale, so the next call rebuilds.
                 if (generation != buildGen) return false;
+                ColorGradientSolver.replaceDynamicColors(colors);
                 ready = true;
                 generation++;
             }

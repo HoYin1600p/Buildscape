@@ -47,6 +47,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, SimpleWaterloggedBlock, ICommonNeighborAware, ICommonInteractable, ICommonPlayerDestroy {
@@ -192,7 +193,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     }
 
     public static boolean tryRemoveArmorStandOnLeftClick(Level level, BlockPos pos, Player player) {
-        if (level == null || pos == null || player == null || !player.isShiftKeyDown()) {
+        if (level == null || pos == null || player == null || !player.isShiftKeyDown() || !player.mayBuild()) {
             return false;
         }
         BlockState state = level.getBlockState(pos);
@@ -208,10 +209,13 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     && !Services.PLATFORM.canPlayerBreakBlock(sp, pos)) {
                 return false;
             }
-            for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
+            List<ItemStack> drops = hollowBe.getArmorStandData().getDrops();
+            // Still handled, so the click does not fall through to breaking the log and spilling the reward.
+            if (refusesLockedRetrieval(player, drops)) return true;
+            hollowBe.getArmorStandData().clear();
+            for (ItemStack drop : drops) {
                 popResource(level, pos, drop);
             }
-            hollowBe.getArmorStandData().clear();
             hollowBe.getRenderConfig().reset();
             hollowBe.syncDecorationChange();
             if (state.hasProperty(HAS_DECORATION) && state.getValue(HAS_DECORATION)) {
@@ -228,7 +232,19 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         return handleInteraction(state, level, pos, player, hand, hit, held);
     }
 
+    private static boolean refusesLockedRetrieval(Player player, List<ItemStack> stacks) {
+        for (ItemStack stack : stacks) {
+            if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private InteractionResult handleInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, ItemStack held) {
+        if (!player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         BlockEntity be = level.getBlockEntity(pos);
         HollowLogBlockEntity hollowBe = (be instanceof HollowLogBlockEntity) ? (HollowLogBlockEntity) be : null;
 
@@ -507,18 +523,21 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
 
             if (hasTargetGlass) {
                 if (!level.isClientSide()) {
+                    ItemStack cover = ItemStack.EMPTY;
+                    if (hollowBe != null) {
+                        BlockState glassState = targetPos ? hollowBe.getGlassCoverPos() : hollowBe.getGlassCoverNeg();
+                        cover = new ItemStack(glassState.isAir() ? Blocks.GLASS : glassState.getBlock());
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, cover)) {
+                            return InteractionResult.CONSUME;
+                        }
+                    }
                     state = state.setValue(glassProp, false);
                     level.setBlock(pos, state, 3);
                     if (hollowBe != null) {
-                        BlockState glassState = targetPos ? hollowBe.getGlassCoverPos() : hollowBe.getGlassCoverNeg();
-                        if (!glassState.isAir()) {
-                            popResource(level, pos, new ItemStack(glassState.getBlock()));
-                        } else {
-                            popResource(level, pos, new ItemStack(Items.GLASS));
-                        }
                         if (targetPos) hollowBe.setGlassCoverPos(Blocks.AIR.defaultBlockState());
                         else hollowBe.setGlassCoverNeg(Blocks.AIR.defaultBlockState());
                         hollowBe.setChanged();
+                        popResource(level, pos, cover);
                     }
                     Services.PLATFORM.playGlassBreak(level, pos);
                     HollowPipeTransportManager.markDirty(level, pos);
@@ -527,20 +546,24 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 return InteractionResult.SUCCESS;
             } else if (hasAnyDecoration) {
                 if (!level.isClientSide()) {
+                    List<ItemStack> drops = new ArrayList<>();
+                    if (hollowBe != null) {
+                        drops.addAll(getDecorationDrops(hollowBe.getDecorationState(), hollowBe.getDecorationItem()));
+                        drops.addAll(hollowBe.getArmorStandData().getDrops());
+                        if (!hollowBe.getDisplayItem().isEmpty()) {
+                            drops.add(hollowBe.getDisplayItem().copy());
+                        }
+                        if (refusesLockedRetrieval(player, drops)) {
+                            return InteractionResult.CONSUME;
+                        }
+                    }
                     state = state.setValue(HAS_DECORATION, false);
                     level.setBlock(pos, state, 3);
                     if (hollowBe != null) {
-                        BlockState decState = hollowBe.getDecorationState();
-                        for (ItemStack drop : getDecorationDrops(decState, hollowBe.getDecorationItem())) {
-                            popResource(level, pos, drop);
-                        }
-                        for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
-                            popResource(level, pos, drop);
-                        }
-                        if (!hollowBe.getDisplayItem().isEmpty()) {
-                            popResource(level, pos, hollowBe.getDisplayItem().copy());
-                        }
                         hollowBe.clearAllDecorations();
+                        for (ItemStack drop : drops) {
+                            popResource(level, pos, drop);
+                        }
                     }
                     Services.PLATFORM.playGrassBreak(level, pos);
                 }
@@ -703,26 +726,12 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
         BlockEntity be = level.getBlockEntity(pos);
         Fluid sourceFluid = HollowPipeBlock.getSourceFluid(state, be);
-        if (be instanceof HollowLogBlockEntity hollowBe) {
-            if (!hollowBe.getGlassCoverNeg().isAir()) {
-                popResource(level, pos, new ItemStack(hollowBe.getGlassCoverNeg().getBlock()));
-            }
-            if (!hollowBe.getGlassCoverPos().isAir()) {
-                popResource(level, pos, new ItemStack(hollowBe.getGlassCoverPos().getBlock()));
-            }
-            if (!hollowBe.getDecorationState().isAir()) {
-                for (ItemStack drop : getDecorationDrops(hollowBe.getDecorationState(), hollowBe.getDecorationItem())) {
+        if (!level.isClientSide()) {
+            if (be instanceof HollowLogBlockEntity hollowBe) {
+                for (ItemStack drop : hollowBe.takeStoredContents()) {
                     popResource(level, pos, drop);
                 }
             }
-            for (ItemStack drop : hollowBe.getArmorStandData().getDrops()) {
-                popResource(level, pos, drop);
-            }
-            if (!hollowBe.getDisplayItem().isEmpty()) {
-                popResource(level, pos, hollowBe.getDisplayItem().copy());
-            }
-        }
-        if (!level.isClientSide()) {
             HollowPipeTransportManager.onBlockRemoved(level, pos, state);
             if (sourceFluid != null && sourceFluid != Fluids.EMPTY
                     && !HollowPipeBlock.waterEvaporates(level, pos, sourceFluid)) {
@@ -741,10 +750,13 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         Direction.Axis axis = context.getClickedFace().getAxis();
 
         Fluid fluidInWorld = (fluidstate != null && fluidstate.isSource()) ? fluidstate.getType() : Fluids.EMPTY;
-        if (fluidInWorld != Fluids.EMPTY) {
-            HollowPipeBlock.PLACED_FLUID.set(fluidInWorld);
-        } else {
-            HollowPipeBlock.PLACED_FLUID.remove();
+        // Only the server consumes the recorded fluid, so a client thread must never hold one.
+        if (!context.getLevel().isClientSide()) {
+            if (fluidInWorld != Fluids.EMPTY) {
+                HollowPipeBlock.PLACED_FLUID.set(fluidInWorld);
+            } else {
+                HollowPipeBlock.PLACED_FLUID.remove();
+            }
         }
 
         boolean isWater = (fluidInWorld == Fluids.WATER);
@@ -766,6 +778,11 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             BlockEntity be = level.getBlockEntity(pos);
             Fluid worldFluid = HollowPipeBlock.PLACED_FLUID.get();
             HollowPipeBlock.PLACED_FLUID.remove();
+            // A fluid left over from a failed placement does not match the state placed now.
+            if (worldFluid != null && ((worldFluid == Fluids.WATER) != state.getValue(WATERLOGGED)
+                    || (worldFluid == Fluids.LAVA) != state.getValue(LAVA_LOGGED))) {
+                worldFluid = null;
+            }
 
             if (be instanceof HollowLogBlockEntity hollowBe) {
                 if (worldFluid != null && worldFluid != Fluids.EMPTY) {

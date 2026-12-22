@@ -44,6 +44,9 @@ public class ColoredMossBlock extends ModBlock {
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (held.is(Items.BONE_MEAL)) {
+            if (!player.mayBuild()) {
+                return InteractionResult.PASS;
+            }
             if (level instanceof ServerLevel serverLevel) {
                 growMoss(serverLevel, pos, state, serverLevel.getRandom()::nextInt);
                 if (!player.getAbilities().instabuild) {

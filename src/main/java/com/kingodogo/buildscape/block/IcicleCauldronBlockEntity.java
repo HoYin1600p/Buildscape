@@ -154,7 +154,8 @@ public class IcicleCauldronBlockEntity extends DataBlockEntity implements Worldl
 
     public void dropContents(net.minecraft.world.level.Level level, BlockPos pos) {
         if (!level.isClientSide() && hasIcicle()) {
-            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, getStoredIcicle().copy());
+            // removeItemNoUpdate leaves the block alone; setStoredIcicle would swap it back to a vanilla cauldron.
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, removeItemNoUpdate(0));
         }
     }
 }

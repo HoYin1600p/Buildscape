@@ -423,7 +423,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
         if (!com.kingodogo.buildscape.network.UpdateConfigPacket.hasOverrides(data)) {
             String savedType = data.pillarType;
-            float savedYaw = data.itemYaw;
+            Float savedYaw = data.itemYaw;
             boolean isRootPos = pos.equals(data.getBlockPos());
             manager.syncPatternSettingsFromNBT(placed, data);
             if (!isRootPos) {

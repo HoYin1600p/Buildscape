@@ -439,6 +439,10 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
+                @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState adjacentState, LevelAccessor level, BlockPos pos, BlockPos adjacentPos) {
+                    return onUpdateShape(super.updateShape(state, direction, adjacentState, level, pos, adjacentPos), direction, adjacentState, level, pos, adjacentPos);
+                }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, Random random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringLargeChain()) {

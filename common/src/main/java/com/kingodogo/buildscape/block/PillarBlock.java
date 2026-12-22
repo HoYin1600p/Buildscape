@@ -188,8 +188,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         int best = -1;
         for (String id : ids) {
             PillarIdManager.PillarData data = manager.getPillarData(id);
-            int rank = data.hasColors() ? 2 : data.pattern != null || data.pattern_speed != null
-                    || data.pattern_spread != null || data.pattern_intensity != null || data.use_pattern != null ? 1 : 0;
+            if (data == null) continue;
+            int rank = data.hasColors() ? 2
+                    : com.kingodogo.buildscape.network.UpdateConfigPacket.hasOverrides(data) ? 1 : 0;
             if (rank > best) {
                 best = rank;
                 survivorId = id;

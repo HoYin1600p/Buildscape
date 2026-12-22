@@ -225,15 +225,19 @@ public final class ClientPlatformHooks {
         net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", name);
         DynamicTextureCompat previous = DYNAMIC_TEXTURES.put(id, texture);
         try {
-            if (previous != null && previous != texture) {
-                previous.close();
-            }
             texture.attachId(id);
             texture.upload();
         } catch (Throwable error) {
-            DYNAMIC_TEXTURES.remove(id, texture);
+            if (previous != null && previous != texture) {
+                DYNAMIC_TEXTURES.replace(id, texture, previous);
+            } else {
+                DYNAMIC_TEXTURES.remove(id, texture);
+            }
             texture.close();
             throw error;
+        }
+        if (previous != null && previous != texture) {
+            previous.close();
         }
         return CommonId.of(id.getNamespace(), id.getPath());
     }

@@ -82,6 +82,12 @@ public final class ClientAccess {
         return net.minecraft.client.Minecraft.getInstance().options.particles().get().ordinal();
     }
 
+    public static net.minecraft.core.RegistryAccess getClientRegistryAccess(boolean requireSameThread) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || (requireSameThread && !mc.isSameThread()) || mc.level == null) return null;
+        return mc.level.registryAccess();
+    }
+
     public static Player getClientPlayer() {
         return net.minecraft.client.Minecraft.getInstance().player;
     }

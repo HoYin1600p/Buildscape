@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Level.class)
+@Mixin(net.minecraft.client.multiplayer.ClientLevel.class)
 public abstract class LevelParticleMixin {
 
     @Dynamic("minecraft1211 particle overload with a single alwaysRender flag")

@@ -203,6 +203,7 @@ public class HollowPipeTransportManager {
     public static void onLevelUnload(Level level) {
         if (level != null) {
             PENDING_DIRTY.remove(level);
+            LAST_TICKED_GAME_TIME.remove(level);
             Map<BlockPos, NetworkJob> jobs = IN_FLIGHT.remove(level);
             if (jobs != null) {
                 for (NetworkJob job : new HashSet<>(jobs.values())) {
@@ -220,6 +221,7 @@ public class HollowPipeTransportManager {
         Set<Level> levels = new HashSet<>(PENDING_DIRTY.keySet());
         levels.addAll(IN_FLIGHT.keySet());
         levels.forEach(HollowPipeTransportManager::onLevelUnload);
+        LAST_TICKED_GAME_TIME.clear();
         COMPLETED.clear();
     }
 

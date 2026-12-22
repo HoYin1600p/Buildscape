@@ -460,7 +460,11 @@ public final class ConfigScreenInputHandler {
                 s.rewardCodeSelected = false;
                 return true;
             }
-            if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
+            if (keyCode == 258) {
+                // Allow Tab to leave the reward code box so keyboard navigation is not trapped.
+                s.rewardCodeFocused = false;
+                s.rewardCodeSelected = false;
+            } else if (keyCode == 263 || keyCode == 262) {
                 return true;
             }
         }
@@ -531,6 +535,9 @@ public final class ConfigScreenInputHandler {
             return true;
         }
         if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
+            if (s.focusedSearchField != 0 || s.presetNameFocused || s.rewardCodeFocused || s.showColorModal) {
+                return false;
+            }
             int direction = keyCode == 263 ? -1 : 1;
             int nextTab = moveSelection(s.selectedTabIndex, direction, s.navItems.size());
             s.selectTab(nextTab);

@@ -140,7 +140,7 @@ public class SawOverlayHandler {
 
             int sawX = arrowX + 2;
             int sawY = arrowY - 5;
-            Services.PLATFORM.renderHudScaledItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f * uiScale);
+            Services.PLATFORM.renderHudScaledItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
 
             Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY, uiScale);
 

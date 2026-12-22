@@ -151,12 +151,18 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     }
     private long lastColorSolveTick = Long.MIN_VALUE;
     private long lastGradientSolveTick = Long.MIN_VALUE;
+    private boolean pendingColorSolve = false;
+    private boolean pendingGradientSolve = false;
 
     public void updateColorPickerResults() {
         if (this.level == null || this.level.isClientSide()) return;
         long now = this.level.getGameTime();
-        if (now == lastColorSolveTick) return;
+        if (now == lastColorSolveTick) {
+            pendingColorSolve = true;
+            return;
+        }
         lastColorSolveTick = now;
+        pendingColorSolve = false;
 
         ItemStack target = this.getItem(SLOT_COLOR_PICKER);
         if (target.isEmpty()) {
@@ -178,8 +184,12 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     public void updateGradientResults() {
         if (this.level == null || this.level.isClientSide()) return;
         long now = this.level.getGameTime();
-        if (now == lastGradientSolveTick) return;
+        if (now == lastGradientSolveTick) {
+            pendingGradientSolve = true;
+            return;
+        }
         lastGradientSolveTick = now;
+        pendingGradientSolve = false;
 
         List<ItemStack> anchors = new ArrayList<>(9);
         for (int i = 0; i < 9; i++) {
@@ -194,6 +204,8 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     }
     public void tick(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide()) return;
+        if (pendingColorSolve) updateColorPickerResults();
+        if (pendingGradientSolve) updateGradientResults();
 
         ItemStack inPouch = this.getItem(SLOT_INPUT_POUCH);
         ItemStack outPouch = this.getItem(SLOT_OUTPUT_POUCH);

@@ -222,19 +222,21 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         BlockPos top = findTopBlock(level, pos);
         boolean hasOtherPillars = false;
         BlockPos firstRemainingPillar = null;
+        boolean idUsedByRemaining = false;
 
-        BlockPos current = bottom;
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
-            if (!current.equals(pos)) {
-                hasOtherPillars = true;
-                if (firstRemainingPillar == null) {
-                    firstRemainingPillar = current;
-                }
+        for (int y = bottom.getY(); y <= top.getY(); y++) {
+            BlockPos current = new BlockPos(pos.getX(), y, pos.getZ());
+            if (current.equals(pos)) continue;
+            if (!(level.getBlockState(current).getBlock() instanceof PillarBlock)) continue;
+            hasOtherPillars = true;
+            if (firstRemainingPillar == null) {
+                firstRemainingPillar = current;
             }
-            if (current.equals(top)) {
-                break;
+            if (pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()
+                    && level.getBlockEntity(current) instanceof PillarBlockEntity otherBE
+                    && pillarIdToPreserve.equals(otherBE.getPillarId())) {
+                idUsedByRemaining = true;
             }
-            current = current.above();
         }
 
         PillarIdManager manager = PillarIdManager.get(level);
@@ -252,20 +254,19 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                         manager.requestSave();
                     }
 
-                    current = bottom;
-                    while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
-                        if (!current.equals(pos)) {
-                            BlockEntity currentBe = level.getBlockEntity(current);
-                            if (currentBe instanceof PillarBlockEntity stackPillarBE && !current.equals(firstRemainingPillar)) {
-                                stackPillarBE.forceSetColors(colorsToPreserve, pillarIdToPreserve);
-                            }
+                    for (int y = bottom.getY(); y <= top.getY(); y++) {
+                        BlockPos current = new BlockPos(pos.getX(), y, pos.getZ());
+                        if (current.equals(pos) || current.equals(firstRemainingPillar)) continue;
+                        if (!(level.getBlockState(current).getBlock() instanceof PillarBlock)) continue;
+                        if (level.getBlockEntity(current) instanceof PillarBlockEntity stackPillarBE) {
+                            stackPillarBE.forceSetColors(colorsToPreserve, pillarIdToPreserve);
                         }
-                        if (current.equals(top)) {
-                            break;
-                        }
-                        current = current.above();
                     }
+                    idUsedByRemaining = true;
                 }
+            }
+            if (!idUsedByRemaining && pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()) {
+                manager.removePillar(pillarIdToPreserve);
             }
             manager.removePillarPositionOnly(level, pos);
         } else {

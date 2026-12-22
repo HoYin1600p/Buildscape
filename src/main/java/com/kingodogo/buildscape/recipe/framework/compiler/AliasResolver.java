@@ -46,7 +46,9 @@ public class AliasResolver {
         for (Map.Entry<String, String> entry : aliases.entrySet()) {
             String prefix = entry.getKey();
             if (prefix.endsWith(":") && input.startsWith(prefix)) {
-                input = entry.getValue() + input.substring(prefix.length());
+                String target = entry.getValue();
+                if (!target.endsWith(":")) target = target + ":";
+                input = target + input.substring(prefix.length());
                 break;
             }
         }

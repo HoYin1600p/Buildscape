@@ -206,22 +206,25 @@ public class UpdatePillarDataPacket implements CommonPacket {
 
         if (changed) {
             data.modifiedTime = System.currentTimeMillis();
-            manager.markPillarEditPending(data);
+            boolean updatedLoaded = updateBlockEntity(com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(serverPlayer), data);
+            if (!updatedLoaded) {
+                manager.markPillarEditPending(data);
+            }
             manager.markFrameEdit(data);
-            updateBlockEntity(com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(serverPlayer), data);
             manager.requestSave();
-            SyncPillarIdsPacket.sendToAll(java.util.Collections.singletonList(data));
+            SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
         }
     }
 
-    private void updateBlockEntity(MinecraftServer server, PillarIdManager.PillarData data) {
-        if (server == null || !server.isRunning()) return;
+    private boolean updateBlockEntity(MinecraftServer server, PillarIdManager.PillarData data) {
+        if (server == null || !server.isRunning()) return false;
 
         for (ServerLevel level : server.getAllLevels()) {
             if (level != null && updateLevelBlockEntity(level, data)) {
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private boolean updateLevelBlockEntity(ServerLevel level, PillarIdManager.PillarData data) {

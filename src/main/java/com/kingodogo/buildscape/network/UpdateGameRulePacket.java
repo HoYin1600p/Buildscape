@@ -69,8 +69,13 @@ public class UpdateGameRulePacket implements CommonPacket {
     @Override
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)
-                || !EditGuard.require(serverPlayer, ConfigSetting.WORLD_RULES)
-                || !EditGuard.withinEditRate(serverPlayer)) return;
+                || !EditGuard.require(serverPlayer, ConfigSetting.WORLD_RULES)) {
+            return;
+        }
+        if (!EditGuard.withinEditRate(serverPlayer)) {
+            PacketFactory.sendToPlayer(serverPlayer, ModGameRules.snapshot(Services.PLATFORM.getEntityLevel(serverPlayer)));
+            return;
+        }
         if (isInt) {
             if ("pipeNetworkLimit".equals(ruleName)) {
                 int clamped = Math.max(16, Math.min(1024, intValue));

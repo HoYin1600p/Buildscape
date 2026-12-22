@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class MilestoneCounterTest {
+class MilestoneCounterBatchTest {
     @Test
     void firstBatchUsesFullAmountForBaseline() {
         assertEquals(0, MilestoneCounter.baseline(64, null, 64));

@@ -309,19 +309,7 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
                 drops.add(part);
             }
         }
-        if (hasLiquid()) {
-            ItemStack bucket = getBucketRepresentation();
-            ItemStack bottle = getBottleRepresentation();
-            if (!bucket.isEmpty() && liquidLevel >= getLiquidCap(storedLiquidItem)) {
-                drops.add(bucket);
-            } else if (!bottle.isEmpty()) {
-                for (int size : splitStackSizes(liquidLevel, bottle.getMaxStackSize())) {
-                    ItemStack part = bottle.copy();
-                    part.setCount(size);
-                    drops.add(part);
-                }
-            }
-        }
+        // Liquid shells (empty bucket/bottle) are already returned on insert; do not mint new shells on break.
         return drops;
     }
 

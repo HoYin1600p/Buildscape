@@ -28,7 +28,7 @@ public class SpoolBlock extends RotatedPillarBlock {
 
         if (!entity.isSteppingCarefully() && level instanceof ServerLevel serverLevel
                 && entity.tickCount % 4 == 0
-                && entity.getDeltaMovement().horizontalDistanceSqr() > 1.0E-4D) {
+                && (entity.getX() != entity.xOld || entity.getZ() != entity.zOld)) {
             int color = getDyeColor();
             java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
             double px = pos.getX() + 0.1D + random.nextDouble() * 0.8D;

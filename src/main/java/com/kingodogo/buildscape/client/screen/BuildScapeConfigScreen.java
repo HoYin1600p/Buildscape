@@ -970,6 +970,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         return ComponentHelper.literal("Buildscape Configuration. " + tab + state);
     }
 
+    @Override
     public void removed() {
         flushConfigUpload();
         if (currentInstance == this) {

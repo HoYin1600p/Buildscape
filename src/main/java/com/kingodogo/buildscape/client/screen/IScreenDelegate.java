@@ -39,6 +39,7 @@ public interface IScreenDelegate {
     }
 
     default void onClose() {}
+    default void removed() { onClose(); }
 
     default void tick() {}
 

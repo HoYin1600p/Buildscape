@@ -148,7 +148,9 @@ public class SyncPillarIdsPacket implements CommonPacket {
     }
 
     private static int encodedEntrySize(PillarIdManager.PillarData data) {
-        if (data == null) return 0;
+        if (data == null || data.id == null || data.id.isEmpty() || data.dimension == null || data.dimension.isEmpty()) {
+            return -1;
+        }
         int bytes = 128; // fixed primitives, booleans, ints, longs, timestamps, and collection counts
         bytes += utf8Size(data.id);
         bytes += utf8Size(data.pillarType);
@@ -157,11 +159,12 @@ public class SyncPillarIdsPacket implements CommonPacket {
         bytes += utf8Size(data.displayedItem);
         bytes += utf8Size(data.pattern);
         if (data.dyeColors != null) {
+            if (data.dyeColors.size() > 64) return -1;
             for (String color : data.dyeColors) {
                 bytes += utf8Size(color);
             }
         }
-        return bytes;
+        return bytes > MAX_CHUNK_BYTES ? -1 : bytes;
     }
 
     private static int utf8Size(String value) {

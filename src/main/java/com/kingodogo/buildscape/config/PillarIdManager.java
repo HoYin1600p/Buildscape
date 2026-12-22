@@ -760,6 +760,10 @@ public class PillarIdManager {
         saveRequested = true;
     }
 
+    private final java.util.concurrent.atomic.AtomicLong saveGeneration = new java.util.concurrent.atomic.AtomicLong();
+    private volatile long lastWrittenGeneration = 0L;
+    private final Object writeLock = new Object();
+
     public void flushRequestedSave() {
         if (!saveRequested) {
             return;
@@ -772,50 +776,71 @@ public class PillarIdManager {
         if (targetFile == null) {
             return;
         }
+        final long gen = saveGeneration.incrementAndGet();
         final Map<String, PillarData> snapshot = new HashMap<>(removedFrames);
         snapshot.putAll(pillarData);
         final String json = GSON.toJson(snapshot);
-        dirty = false;
-        fileWasDeleted = false;
         refreshSyncSnapshot();
-        SAVE_EXECUTOR.execute(() -> writeSnapshotToFile(targetFile, FILE_NAME, json));
+        SAVE_EXECUTOR.execute(() -> {
+            if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen)) {
+                dirty = false;
+                fileWasDeleted = false;
+            }
+        });
     }
 
-    private synchronized boolean writeSnapshotToFile(File file, String tempFileName, String json) {
+    public void drainPendingSaves(long timeoutMs) {
+        if (saveRequested) {
+            flushRequestedSave();
+        }
         try {
-            File parentDir = file.getParentFile();
-            if (parentDir != null && !parentDir.exists()) {
-                parentDir.mkdirs();
-            }
-            File tempFile = new File(file.getParentFile(), tempFileName + ".tmp");
-            try (FileOutputStream fos = new FileOutputStream(tempFile);
-                 OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8);
-                 BufferedWriter writer = new BufferedWriter(osw)) {
-                writer.write(json);
-                writer.flush();
-                osw.flush();
-                fos.flush();
-                try {
-                    fos.getChannel().force(true);
-                } catch (Exception forceEx) {
-                    com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during async save", forceEx);
-                }
+            SAVE_EXECUTOR.submit(() -> {}).get(Math.max(100L, timeoutMs), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: timed out waiting for pending save flush", e);
+        }
+    }
+
+    private boolean writeSnapshotToFile(File file, String tempFileName, String json, long generation) {
+        synchronized (writeLock) {
+            if (generation < lastWrittenGeneration) {
+                return true;
             }
             try {
-                Files.move(tempFile.toPath(), file.toPath(),
-                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                File parentDir = file.getParentFile();
+                if (parentDir != null && !parentDir.exists()) {
+                    parentDir.mkdirs();
+                }
+                File tempFile = new File(file.getParentFile(), tempFileName + ".tmp");
+                try (FileOutputStream fos = new FileOutputStream(tempFile);
+                     OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8);
+                     BufferedWriter writer = new BufferedWriter(osw)) {
+                    writer.write(json);
+                    writer.flush();
+                    osw.flush();
+                    fos.flush();
+                    try {
+                        fos.getChannel().force(true);
+                    } catch (Exception forceEx) {
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during async save", forceEx);
+                    }
+                }
+                try {
+                    Files.move(tempFile.toPath(), file.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException exception) {
+                    Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (file.exists()) {
+                    lastLoadedTime = file.lastModified();
+                    lastFileSize = file.length();
+                }
+                lastWrittenGeneration = generation;
+                return true;
+            } catch (Exception e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error(
+                        "BuildScape: Error saving pillar data to " + file.getAbsolutePath(), e);
+                return false;
             }
-            if (file.exists()) {
-                lastLoadedTime = file.lastModified();
-                lastFileSize = file.length();
-            }
-            return true;
-        } catch (Exception e) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error(
-                    "BuildScape: Error saving pillar data to " + file.getAbsolutePath(), e);
-            return false;
         }
     }
 
@@ -2600,6 +2625,12 @@ public class PillarIdManager {
                 }
                 if (existing.patternIntensity != null) {
                     pillar.setPatternIntensity(existing.patternIntensity);
+                }
+                if (existing.use_pattern != null) {
+                    pillar.setUsePattern(existing.use_pattern);
+                }
+                if (existing.max_particle_color != null) {
+                    pillar.setMaxParticleColor(existing.max_particle_color);
                 }
                 existing.pillarEditPending = null;
                 requestSave();

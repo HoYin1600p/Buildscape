@@ -108,9 +108,6 @@ public class IcicleCauldronBlockEntity extends DataBlockEntity implements Worldl
         ItemStack result = items.get(0);
         items.set(0, ItemStack.EMPTY);
         this.setChanged();
-        if (level != null && !level.isClientSide()) {
-            level.setBlock(worldPosition, Blocks.CAULDRON.defaultBlockState(), 3);
-        }
         return result;
     }
 
@@ -118,7 +115,8 @@ public class IcicleCauldronBlockEntity extends DataBlockEntity implements Worldl
     public void setItem(int slot, ItemStack stack) {
         if (slot == 0) {
             if (stack != null && !stack.isEmpty() && level != null && !level.isClientSide()
-                    && level.getBlockEntity(worldPosition) != this) {
+                    && level.getBlockEntity(worldPosition) != this
+                    && level.getBlockState(worldPosition).is(Blocks.CAULDRON)) {
                 // Restore the icicle cauldron if a hopper rolled back an extraction after we swapped to vanilla cauldron.
                 level.setBlock(worldPosition, getBlockState(), 3);
                 if (level.getBlockEntity(worldPosition) instanceof IcicleCauldronBlockEntity restored) {
@@ -134,9 +132,6 @@ public class IcicleCauldronBlockEntity extends DataBlockEntity implements Worldl
     public void clearContent() {
         this.items.set(0, ItemStack.EMPTY);
         this.setChanged();
-        if (level != null && !level.isClientSide()) {
-            level.setBlock(worldPosition, Blocks.CAULDRON.defaultBlockState(), 3);
-        }
     }
 
     @Override

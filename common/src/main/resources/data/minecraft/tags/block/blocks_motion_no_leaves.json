@@ -13472,6 +13472,274 @@
     {
       "id": "buildscape:yellow_wool_wall",
       "required": false
+    },
+    {
+      "id": "buildscape:acacia_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:azalea_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_black_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_blue_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_brown_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_cyan_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_glass_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_gray_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_green_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_light_blue_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_light_gray_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_lime_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_magenta_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_orange_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_pink_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_purple_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_red_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_tinted_glass_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_white_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:big_yellow_ornament",
+      "required": false
+    },
+    {
+      "id": "buildscape:birch_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:black_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:blue_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:brown_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:cherry_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:cyan_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:dark_oak_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:decor_test_1",
+      "required": false
+    },
+    {
+      "id": "buildscape:decor_test_2",
+      "required": false
+    },
+    {
+      "id": "buildscape:decor_test_3",
+      "required": false
+    },
+    {
+      "id": "buildscape:flowering_azalea_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:glowing_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:gray_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:green_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:jungle_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_blue_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:light_gray_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:lime_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:magenta_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:mangrove_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:oak_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_poplar_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:orange_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:pale_oak_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:pink_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:purple_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_poplar_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:red_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_acacia_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_azalea_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_birch_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_cherry_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_dark_oak_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_flowering_azalea_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_jungle_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_mangrove_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_oak_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_orange_poplar_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_pale_oak_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_red_poplar_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_spruce_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:snowy_yellow_poplar_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:spruce_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:white_spool",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_poplar_leaf_hedge",
+      "required": false
+    },
+    {
+      "id": "buildscape:yellow_spool",
+      "required": false
     }
   ]
 }

@@ -199,7 +199,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         net.minecraft.world.item.component.ItemContainerContents contents = shulker.get(net.minecraft.core.component.DataComponents.CONTAINER);
         if (contents != null) contents.copyInto(shulkerItems);
 
-        List<String> savedFilters = getTagStringList(getCustomData(shulker, true), "GhostFilters");
+        var blockEntityData = shulker.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        net.minecraft.nbt.CompoundTag blockEntityTag = blockEntityData != null ? blockEntityData.copyTagWithoutId() : new net.minecraft.nbt.CompoundTag();
+        // CUSTOM_DATA is only read to migrate shulkers that stored their filters there.
+        List<String> savedFilters = getTagStringList(blockEntityTag.contains("GhostFilters")
+                ? blockEntityTag : getCustomData(shulker, false), "GhostFilters");
         List<String> filters = new java.util.ArrayList<>(27);
         boolean removedGhost = false;
         for (int i = 0; i < 27; i++) {
@@ -248,14 +252,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
         if (!wroteAnyFilter) return false;
 
-        boolean hasFilterX = false;
-        for (String filter : filters) if (!filter.isEmpty()) hasFilterX = true;
-        final boolean hasFilter = hasFilterX;
         if (removedGhost) shulker.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(shulkerItems));
-        updateCustomData(shulker, root -> {
-            if (hasFilter) putTagStringList(root, "GhostFilters", filters);
-            else root.remove("GhostFilters");
-        });
+        putTagStringList(blockEntityTag, "GhostFilters", filters);
+        net.minecraft.world.level.block.entity.BlockEntityType<?> type = blockEntityData != null ? blockEntityData.type()
+                : net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("shulker_box"));
+        shulker.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(type, blockEntityTag));
+        updateCustomData(shulker, root -> root.remove("GhostFilters"));
         return true;
     }
     @Override public boolean isSolidMaterial(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return state.isSolid(); }

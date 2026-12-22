@@ -4,6 +4,18 @@
       "id": "buildscape:mud",
       "required": false
     },
-    "buildscape:mud_slab"
+    "buildscape:mud_slab",
+    {
+      "id": "minecraft:mud",
+      "required": false
+    },
+    {
+      "id": "minecraft:packed_mud",
+      "required": false
+    },
+    {
+      "id": "minecraft:mud_bricks",
+      "required": false
+    }
   ]
 }

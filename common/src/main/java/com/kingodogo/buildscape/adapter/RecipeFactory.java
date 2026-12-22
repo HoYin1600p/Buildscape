@@ -584,6 +584,8 @@ public final class RecipeFactory {
         String type = cr.type().toLowerCase(java.util.Locale.ROOT);
         if (type.startsWith("buildscape:")) type = type.substring("buildscape:".length());
         if (type.equals("vanilla_json")) return vanillaRecipe(id, cr.input());
+        if (result.isEmpty() && !type.equals("confetti_configure") && !type.equals("saw_template_attach")
+                && !type.equals("clear_shulker_filters")) return null;
 
         switch (type) {
             case "confetti_configure" -> {

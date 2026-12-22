@@ -856,5 +856,44 @@ public final class ClientAccess {
         return com.kingodogo.buildscape.adapter.client.GuiProvider.wrapCustomWidget(x, y, width, height, message, customWidget);
     }
 
+    public static net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(CommonId id) {
+        return net.minecraft.client.Minecraft.getInstance()
+                .getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+                .apply(new ResourceLocation(id.getNamespace(), id.getPath()));
+    }
+
+    public static void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        Object buffer = com.kingodogo.buildscape.client.PillarMarkerRenderer.currentBuffer();
+        if (level == null || buffer == null || camera == null) return;
+        var cameraPos = camera.getPosition();
+        var marks = com.kingodogo.buildscape.client.PillarMarkerManager.get()
+                .getMarkedPillars(Services.PLATFORM.getDimensionId(level).toString());
+        for (var mark : marks.values()) {
+            BlockPos pos = mark.pos;
+            if (pos == null || !level.isLoaded(pos) || !isPillar(level, pos)
+                    || pos.distToCenterSqr(cameraPos.x, cameraPos.y, cameraPos.z) > 64 * 64) continue;
+            BlockPos bottom = pos, top = pos;
+            for (int i = 0; i < 256; i++) {
+                BlockPos next = bottom.below();
+                if (!level.isLoaded(next) || !isPillar(level, next)) break;
+                bottom = next;
+            }
+            for (int i = 0; i < 256; i++) {
+                BlockPos next = top.above();
+                if (!level.isLoaded(next) || !isPillar(level, next)) break;
+                top = next;
+            }
+            float alpha = mark.getBlinkAlpha();
+            Services.PLATFORM.renderLineBox(poseStack, buffer,
+                    bottom.getX() - cameraPos.x, bottom.getY() - cameraPos.y, bottom.getZ() - cameraPos.z,
+                    top.getX() + 1 - cameraPos.x, top.getY() + 1 - cameraPos.y, top.getZ() + 1 - cameraPos.z,
+                    1.0f, 1.0f - mark.getGradientProgress(), 0.0f, alpha);
+        }
+    }
+
+    private static boolean isPillar(Level level, BlockPos pos) {
+        return level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock;
+    }
 }
 

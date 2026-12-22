@@ -8,6 +8,11 @@
           "type": "minecraft:item",
           "name": "buildscape:large_emerald_chain"
         }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
       ]
     }
   ]

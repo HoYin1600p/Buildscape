@@ -1887,6 +1887,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
             @Override
             public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+                net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
+                if (tool != null) return tool.isCorrectForDrops(state);
                 return pickaxe != null && pickaxe.isCorrectForDrops(state);
             }
 

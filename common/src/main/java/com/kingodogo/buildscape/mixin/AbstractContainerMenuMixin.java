@@ -50,8 +50,7 @@ public abstract class AbstractContainerMenuMixin {
 
         if ((Object) this instanceof StonecutterMenu menu
                 && slotId == 1 && ((StonecutterMenuExtension) menu).buildscape$isCutAll()
-                && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
-                || clickType == ClickType.THROW || clickType == ClickType.SWAP)) {
+                && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE)) {
             ci.cancel();
             if (!player.level().isClientSide()) {
                 MixinFactory.handleStonecutterCutAll(menu, player);

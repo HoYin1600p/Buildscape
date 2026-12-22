@@ -452,11 +452,36 @@ public final class RecipeFactory {
                 json = com.kingodogo.buildscape.recipe.framework.compiler.RecipeCacheGenerator
                         .resolveIngredientJson(value, ALIASES);
             }
-            return Ingredient.fromJson(com.google.gson.JsonParser.parseString(json));
+            com.google.gson.JsonElement element = com.google.gson.JsonParser.parseString(json);
+            if (!pruneIngredientItems(element)) return Ingredient.EMPTY;
+            return Ingredient.fromJson(element);
         } catch (RuntimeException exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Invalid recipe ingredient {}", value, exception);
             return Ingredient.EMPTY;
         }
+    }
+
+    private static boolean pruneIngredientItems(com.google.gson.JsonElement element) {
+        if (element.isJsonArray()) {
+            com.google.gson.JsonArray array = element.getAsJsonArray();
+            for (int i = array.size() - 1; i >= 0; i--) {
+                if (!pruneIngredientItems(array.get(i))) {
+                    array.remove(i);
+                }
+            }
+            return array.size() > 0;
+        }
+        if (element.isJsonObject()) {
+            com.google.gson.JsonObject object = element.getAsJsonObject();
+            if (object.has("item") && object.get("item").isJsonPrimitive()
+                    && object.get("item").getAsJsonPrimitive().isString()) {
+                ResourceLocation id = ResourceLocation.tryParse(object.get("item").getAsString());
+                if (id == null) return false;
+                Item item = Registry.ITEM.get(id);
+                if (item == null || item == net.minecraft.world.item.Items.AIR) return false;
+            }
+        }
+        return true;
     }
 
     private static ItemStack parseResult(String itemStr, int count, String nbt) {

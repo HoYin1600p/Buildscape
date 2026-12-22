@@ -136,6 +136,7 @@ public class PacketFactory implements IPacketFactory {
 
     @Override
     public void sendToServer(CommonPacket packet) {
+        if (!com.kingodogo.buildscape.platform.Services.PLATFORM.isClient()) return;
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc.getConnection() != null) {
@@ -167,6 +168,8 @@ public class PacketFactory implements IPacketFactory {
             }
             return;
         }
+
+        if (!com.kingodogo.buildscape.platform.Services.PLATFORM.isClient()) return;
 
         try {
             Minecraft mc = Minecraft.getInstance();

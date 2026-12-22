@@ -8,7 +8,7 @@
 
 ### Multi-Version Support (`1.18.2` - `26.4`)
 
-- Unified shared mod code and assets into a cross-version architecture supporting **1.18.2**, **1.19.2**, **1.20.1**, **1.20.4**, **1.20.6**, **1.21.1**, **1.21.4**, **26.2**, **26.3** (Fabric, Forge, NeoForge), and upcoming **26.4** support.
+- Unified shared mod code and assets into a cross-version architecture supporting **1.18.2**, **1.19.2**, **1.20.1**, **1.20.4**, **1.20.6**, **1.21.1**, **1.21.4**, **26.2**, **26.3** (Fabric, Forge, NeoForge), and **26.4** (Fabric verified; NeoForge upcoming).
 - Added version-specific content exclusions and loot table / optional tag overrides for `26.3` and `26.4`, plus real copper doors, trapdoors, and grates on `1.20.x`.
 
 ### Light Bulbs, Glow Lights, Bulbs & Insider Rewards

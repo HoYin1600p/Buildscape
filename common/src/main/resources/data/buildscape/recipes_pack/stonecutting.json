@@ -1,10 +1,6 @@
 {
   "_comment": "BDRE Compact Recipe Pack Format: Uses compact array syntax like ['BS:result', ['pattern'], {'#':'BS:ingredient'}, count] or ['BS:result', 'BS:input', count]. Aliases: BS=buildscape:, MC=minecraft:, F=c:.",
-  "aliases": {
-    "BS": "buildscape:",
-    "MC": "minecraft:",
-    "F": "c:"
-  },
+  "aliases": {"BS":"buildscape:","MC":"minecraft:","F":"c:"},
   "stonecutting_reversible": [
     ["MC:chain","BS:ancient_steel_chain",1],
     ["BS:bit_copper_block","BS:bit_chiseled_copper",1],
@@ -3171,6 +3167,13 @@
     ["BS:chiseled_tuff_bricks","BS:tuff_bricks",1],
     ["BS:tuff_brick_slab","BS:tuff_bricks",2],
     ["BS:tuff_brick_stairs","BS:tuff_bricks",1],
-    ["BS:tuff_brick_wall","BS:tuff_bricks",1]
+    ["BS:tuff_brick_wall","BS:tuff_bricks",1],
+    ["BS:exposed_chiseled_copper","MC:exposed_copper",1],
+    ["BS:oxidized_chiseled_copper","MC:oxidized_copper",1],
+    ["BS:weathered_chiseled_copper","MC:weathered_copper",1],
+    ["BS:waxed_chiseled_copper","MC:waxed_copper_block",1],
+    ["BS:waxed_exposed_chiseled_copper","MC:waxed_exposed_copper",1],
+    ["BS:waxed_oxidized_chiseled_copper","MC:waxed_oxidized_copper",1],
+    ["BS:waxed_weathered_chiseled_copper","MC:waxed_weathered_copper",1]
   ]
 }

@@ -1709,9 +1709,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             default -> 15;
         };
         int lengthSeconds = switch (id) {
-            case "music_disc_celebration" -> 90;
-            case "music_disc_snowfall" -> 180;
-            default -> 135;
+            case "music_disc_celebration" -> 184;
+            case "music_disc_snowfall" -> 156;
+            default -> 42;
         };
         return new net.minecraft.world.item.RecordItem(analog,
                 com.kingodogo.buildscape.sound.ModSounds.getDiscSound(id),

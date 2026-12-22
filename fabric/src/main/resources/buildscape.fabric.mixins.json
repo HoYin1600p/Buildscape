@@ -41,6 +41,7 @@
     "client.KeyboardInputMixin",
     "client.MouseInputMixin",
     "client.ClientWorldInputMixin",
+    "client.MinecraftDisconnectMixin",
     "client.ExperimentalSettingsMixin",
     "client.AdvancementsScreenMixin",
     "client.ModelBakeryMixin",

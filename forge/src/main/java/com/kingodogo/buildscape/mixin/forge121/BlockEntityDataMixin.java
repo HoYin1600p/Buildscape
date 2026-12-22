@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BlockEntityDataMixin implements ForgeBlockEntityData {
     @Unique
     private CompoundTag buildscape$persistentData;
-    // Set on access or non-empty load, so cleared data keeps serializing as empty until reloaded.
+    // Set on access or on loading any ForgeData tag, so cleared data keeps serializing as empty.
     @Unique
     private boolean buildscape$dataTracked;
 

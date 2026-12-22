@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:polished_packed_ice_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

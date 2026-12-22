@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:bone_block_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

@@ -37,7 +37,7 @@ class CopperRodStageZeroTest {
                 CopperOxidationHandler.nextStage(CopperOxidationHandler.unwaxed("waxed_copper_rod"))));
         assertNull(CopperOxidationHandler.previousStage(LIGHTNING_ROD));
         // Neighbour age for CopperWeathering.
-        assertEquals(0, CopperOxidationHandler.naturalAge(LIGHTNING_ROD));
+        assertEquals(-1, CopperOxidationHandler.naturalAge(LIGHTNING_ROD));
         assertEquals(1, CopperOxidationHandler.naturalAge("exposed_copper_rod"));
         // The retired id names no stage.
         assertNull(CopperOxidationHandler.nextStage("copper_rod"));

@@ -356,6 +356,7 @@ public final class ColorGradientSolver {
             return ShapeFamily.LAYER;
         }
         if (path.contains("vertical_slab")) return ShapeFamily.VERTICAL_SLAB;
+        if (path.contains("vertical_stair")) return ShapeFamily.VERTICAL_STAIR;
         if (block instanceof TrapDoorBlock) return ShapeFamily.TRAPDOOR;
         if (block instanceof DoorBlock) return ShapeFamily.DOOR;
         if (block instanceof FenceGateBlock) return ShapeFamily.FENCE_GATE;
@@ -667,6 +668,7 @@ public final class ColorGradientSolver {
         BUTTON,
         PRESSURE_PLATE,
         VERTICAL_SLAB,
+        VERTICAL_STAIR,
         FENCE,
         FENCE_GATE,
         FLOWER,

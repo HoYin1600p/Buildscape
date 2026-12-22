@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.network;
 
+import com.kingodogo.buildscape.block.ShelfBlock;
 import com.kingodogo.buildscape.item.ModItems;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
@@ -151,6 +152,9 @@ public class RotateBlockPacket implements CommonPacket {
                 || state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
                 || state.getBlock() instanceof net.minecraft.world.level.block.piston.PistonHeadBlock
                 || (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED))
+                // Turning one part of a powered shelf chain would leave its neighbours pointing at it.
+                || (state.getBlock() instanceof ShelfBlock && state.getValue(ShelfBlock.POWERED)
+                && state.getValue(ShelfBlock.SIDE_CHAIN_PART).isConnected())
                 || (state.hasProperty(BlockStateProperties.CHEST_TYPE)
                 && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE)) {
             return state;

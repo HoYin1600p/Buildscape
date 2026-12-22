@@ -6,6 +6,7 @@ import com.kingodogo.buildscape.block.HollowPipeBlock;
 import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
 import com.kingodogo.buildscape.block.hollow.HollowLogDisplayHandler;
 import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
+import com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog;
 import com.kingodogo.buildscape.pipe.transport.BubbleColumnState;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
 import com.kingodogo.buildscape.platform.Services;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
+import java.util.Map;
 import java.util.Set;
 
 public class HollowLogBlockEntityRenderer {
@@ -102,7 +104,8 @@ public class HollowLogBlockEntityRenderer {
             }
         }
 
-        if (hasArmorStand && level != null) {
+        // One broken stand must not stop stands in other logs from rendering, so it is keyed by position.
+        if (hasArmorStand && level != null && !hasRenderFailed(armorStandKey(pos))) {
             poseStack.pushPose();
             try {
                 ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
@@ -114,13 +117,14 @@ public class HollowLogBlockEntityRenderer {
                     Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                 }
             } catch (Exception | LinkageError e) {
-                logEntityRenderFailure("armor_stand", e);
+                logEntityRenderFailure(armorStandKey(pos), e);
             } finally {
                 poseStack.popPose();
             }
         }
 
-        if (hasDisplayItem && level != null && Services.PLATFORM.isSpawnEgg(displayItem)) {
+        if (hasDisplayItem && level != null && Services.PLATFORM.isSpawnEgg(displayItem)
+                && !hasRenderFailed(String.valueOf(Services.PLATFORM.getItemId(displayItem.getItem())))) {
             poseStack.pushPose();
             try {
                 Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
@@ -160,10 +164,20 @@ public class HollowLogBlockEntityRenderer {
     }
 
     private static final Set<CommonId> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final Set<String> FAILED_ENTITY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    // Resource generation in which each entity failed to render; not retried until resources change.
+    private static final Map<String, Integer> FAILED_ENTITY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String armorStandKey(BlockPos pos) {
+        return "armor_stand@" + pos.toShortString();
+    }
+
+    private static boolean hasRenderFailed(String what) {
+        Integer generation = FAILED_ENTITY_RENDERS.get(what);
+        return generation != null && generation == ClientBlockColorCatalog.generation();
+    }
 
     private static void logEntityRenderFailure(String what, Throwable e) {
-        if (FAILED_ENTITY_RENDERS.add(what)) {
+        if (FAILED_ENTITY_RENDERS.put(what, ClientBlockColorCatalog.generation()) == null) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
         }
     }

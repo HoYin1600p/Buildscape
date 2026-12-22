@@ -77,11 +77,18 @@ public final class CopperOxidationHandler {
         registerWaxPair("weathered_copper_bolts", "waxed_weathered_copper_bolts");
         registerWaxPair("oxidized_copper_bolts", "waxed_oxidized_copper_bolts");
 
-        registerChain("cut_copper_vertical_slab", "exposed_cut_copper_vertical_slab", "weathered_cut_copper_vertical_slab", "oxidized_cut_copper_vertical_slab");
+        // These vertical slabs never weather by themselves, so they must not hold nearby copper back.
+        registerManualChain("cut_copper_vertical_slab", "exposed_cut_copper_vertical_slab", "weathered_cut_copper_vertical_slab", "oxidized_cut_copper_vertical_slab");
         registerWaxPair("cut_copper_vertical_slab", "waxed_cut_copper_vertical_slab");
         registerWaxPair("exposed_cut_copper_vertical_slab", "waxed_exposed_cut_copper_vertical_slab");
         registerWaxPair("weathered_cut_copper_vertical_slab", "waxed_weathered_cut_copper_vertical_slab");
         registerWaxPair("oxidized_cut_copper_vertical_slab", "waxed_oxidized_cut_copper_vertical_slab");
+
+        registerChain("cut_copper_vertical_stairs", "exposed_cut_copper_vertical_stairs", "weathered_cut_copper_vertical_stairs", "oxidized_cut_copper_vertical_stairs");
+        registerWaxPair("cut_copper_vertical_stairs", "waxed_cut_copper_vertical_stairs");
+        registerWaxPair("exposed_cut_copper_vertical_stairs", "waxed_exposed_cut_copper_vertical_stairs");
+        registerWaxPair("weathered_cut_copper_vertical_stairs", "waxed_weathered_cut_copper_vertical_stairs");
+        registerWaxPair("oxidized_cut_copper_vertical_stairs", "waxed_oxidized_cut_copper_vertical_stairs");
 
         registerChain("copper_button", "exposed_copper_button", "weathered_copper_button", "oxidized_copper_button");
         registerWaxPair("copper_button", "waxed_copper_button");
@@ -137,6 +144,8 @@ public final class CopperOxidationHandler {
                     registerWaxPair(prefix + family, "waxed_" + prefix + family);
                 }
             }
+            // The vanilla rod takes no weathering ticks here; an age would freeze nearby BuildScape copper.
+            NATURAL_AGE.remove(LIGHTNING_ROD);
         }
 
         if (vanilla121Twins) {

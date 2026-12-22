@@ -87,8 +87,10 @@ public class TrappedDecoratedPotBlock extends DecoratedPotBlock {
                 int toTake = shift ? Math.min(heldItem.getCount(), maxCapacity) : 1;
                 toStore.setCount(toTake);
                 be.setStoredItem(toStore, true);
-                heldItem.shrink(toTake);
-                if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+                if (!player.getAbilities().instabuild) {
+                    heldItem.shrink(toTake);
+                    if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+                }
                 level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_ITEM.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
                 spawnInsertParticles(level, pos);
                 be.triggerWobble(DecoratedPotBlockEntity.WobbleStyle.POSITIVE);
@@ -101,8 +103,10 @@ public class TrappedDecoratedPotBlock extends DecoratedPotBlock {
                 int toAdd = shift ? Math.min(heldItem.getCount(), space) : 1;
                 stored.grow(toAdd);
                 be.setStoredItem(stored, true);
-                heldItem.shrink(toAdd);
-                if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+                if (!player.getAbilities().instabuild) {
+                    heldItem.shrink(toAdd);
+                    if (heldItem.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+                }
                 level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_ITEM.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
                 spawnInsertParticles(level, pos);
                 be.triggerWobble(DecoratedPotBlockEntity.WobbleStyle.POSITIVE);

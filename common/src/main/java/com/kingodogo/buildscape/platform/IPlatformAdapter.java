@@ -464,6 +464,10 @@ public interface IPlatformAdapter {
     default boolean isSameFluid(net.minecraft.world.level.material.Fluid a, net.minecraft.world.level.material.Fluid b) {
         if (a == b) return true;
         if (a == null || b == null) return false;
+        if (com.kingodogo.buildscape.fluid.ModFluids.isExperience(a)
+                && com.kingodogo.buildscape.fluid.ModFluids.isExperience(b)) {
+            return true;
+        }
         if (a instanceof net.minecraft.world.level.material.FlowingFluid fa && b instanceof net.minecraft.world.level.material.FlowingFluid fb) {
             return fa.getSource() == fb.getSource();
         }

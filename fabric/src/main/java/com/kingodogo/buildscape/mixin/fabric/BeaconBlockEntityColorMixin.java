@@ -8,7 +8,9 @@ import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Forge and NeoForge ask each scanned block for its beam colour; Fabric has no such hook, so the scan's colour lookup is
@@ -37,5 +39,12 @@ public abstract class BeaconBlockEntityColorMixin {
             if (rgb != null) return 0xFF000000 | rgb;
         }
         return block.getColor();
+    }
+
+    @Inject(method = "tick", at = @At("RETURN"))
+    private static void buildscape$clearScanContext(Level level, BlockPos pos, BlockState state,
+                                                    BeaconBlockEntity beacon, CallbackInfo ci) {
+        buildscape$scanLevel.remove();
+        buildscape$scanPos.remove();
     }
 }

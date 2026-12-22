@@ -25,7 +25,17 @@ import java.util.Optional;
 
 /** Loader-neutral 26.2 equivalent of the reference ForgeFlowingFluid. */
 public abstract class ExperienceFluid extends FlowingFluid {
-    protected ExperienceFluid() { super(Fluid.Properties.of().bucketItem(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", "experience_bucket")))); }
+    protected ExperienceFluid() {
+        super(Fluid.Properties.of()
+                .bucketItem(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.ITEM,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", "experience_bucket")))
+                .drag(0.8F)
+                .fogType(net.minecraft.world.level.material.FogType.WATER)
+                .useCameraPositionForFogDetection()
+                .pathfindable());
+    }
+    @Override public double getFlowScale(net.minecraft.world.level.Level level) { return 0.014D; }
     public boolean isSame(Fluid other) { return other == ExperienceFluids.still() || other == ExperienceFluids.flowing(); }
     @Override protected boolean canConvertToSource(ServerLevel level) { return ExperienceFluidProperties.CONVERTS_TO_SOURCE; }
     @Override public int getSlopeFindDistance(LevelReader level) { return ExperienceFluidProperties.SLOPE_FIND_DISTANCE; }
@@ -64,7 +74,7 @@ public abstract class ExperienceFluid extends FlowingFluid {
     }
 
     public static class Flowing extends ExperienceFluid {
-        public Flowing() { registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7)); }
+        public Flowing() { registerDefaultState(getStateDefinition().any().setValue(SOURCE, false).setValue(LEVEL, 7)); }
 
         @Override public int getAmount(FluidState state) { return state.getValue(LEVEL); }
         @Override public boolean isSource(FluidState state) { return false; }

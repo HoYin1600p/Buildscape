@@ -59,6 +59,7 @@ public final class GuiProvider {
                                 this.inventoryLabelX = -9999;
                                 this.inventoryLabelY = -9999;
                                 this.leftPos = (this.width - com.kingodogo.buildscape.client.screen.BuildersWorkbenchScreen.COLOR_WIDTH) / 2;
+                                this.updateScreenPositions();
                                 delegate.init(delegateLeft(), this.topPos, this.width, this.height);
                             }
 
@@ -78,10 +79,10 @@ public final class GuiProvider {
                                 int mouseY = extractor.mouseY();
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderBg(extractor, 0.0f, mouseX, mouseY, delegateLeft(), this.topPos));
+                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                                 super.extractContents(extractor);
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderRerollControls(extractor, mouseX, mouseY, delegateLeft(), this.topPos));
-                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                             }
 
                             @Override
@@ -347,6 +348,6 @@ public final class GuiProvider {
         if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_A && k <= com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
             return 65 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_A);
         }
-        return k;
+        return -1;
     }
 }

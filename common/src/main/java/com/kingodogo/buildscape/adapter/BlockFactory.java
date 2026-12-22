@@ -492,14 +492,22 @@ public class BlockFactory implements IBlockFactory {
                 @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? 15 : super.getLightBlock(state, level, pos); }
             };
         } else if (def.isVerticalSlab()) {
-            return new VerticalSlabBlock(getBaseBlock(def), props);
+            return new VerticalSlabBlock(getBaseBlock(def), props) {
+                private boolean isTintedBase() { return getBaseBlock() == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass"); }
+                @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && super.propagatesSkylightDown(state, level, pos); }
+                @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos); }
+            };
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, java.util.Random random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isVerticalStair()) {
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props) {
+                private boolean isTintedBase() { return getBaseBlock() == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass"); }
+                @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && super.propagatesSkylightDown(state, level, pos); }
+                @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos); }
+            };
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");

@@ -31,10 +31,18 @@ public class ForgePlatformAdapter extends PlatformAdapterBase {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
         return net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) >= 0;
     }
+    public static final ThreadLocal<Boolean> PROBING_ROTATION = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
-        boolean canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
-                net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        PROBING_ROTATION.set(Boolean.TRUE);
+        boolean canceled;
+        try {
+            canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
+                    net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            PROBING_ROTATION.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
         return !canceled;
     }

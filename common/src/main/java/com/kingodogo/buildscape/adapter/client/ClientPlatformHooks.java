@@ -94,6 +94,18 @@ public final class ClientPlatformHooks {
     private static final java.util.Map<String, double[]> spriteCache = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Identifier BIRCH_PLANKS_26 = Identifier.parse("minecraft:textures/block/birch_planks.png");
 
+    public static void clearSpriteCache() {
+        spriteCache.clear();
+    }
+
+    public static net.minecraft.core.RegistryAccess getClientRegistryAccess(boolean requireLevel) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || !mc.isSameThread()) return null;
+        if (mc.level != null) return mc.level.registryAccess();
+        if (!requireLevel && mc.getConnection() != null) return mc.getConnection().registryAccess();
+        return null;
+    }
+
     public static int getClientParticleSetting() {
         return net.minecraft.client.Minecraft.getInstance().options.particles().get().ordinal();
     }

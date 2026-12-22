@@ -26,6 +26,11 @@ final class BuildscapeForgeClient {
                 com.kingodogo.buildscape.mixin.forge.SpecialModelRenderersAccessor.buildscape$getMapper()::put);
         com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.registerToIdMapper();
         net.minecraftforge.client.event.RegisterKeyMappingsEvent.BUS.addListener(BuildscapeForgeClient::keys);
+        net.minecraftforge.client.event.RegisterClientReloadListenersEvent.BUS.addListener(event ->
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                    com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                    com.kingodogo.buildscape.particle.FireflyTracker.clear();
+                }));
         FMLClientSetupEvent.getBus(group).addListener(BuildscapeForgeClient::setup);
         RegisterParticleProvidersEvent.BUS.addListener(BuildscapeForgeClient::particles);
         EntityRenderersEvent.RegisterRenderers.BUS.addListener(BuildscapeForgeClient::renderers);

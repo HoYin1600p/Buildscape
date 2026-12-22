@@ -118,7 +118,7 @@ public interface IPlatformAdapter {
         return false;
     }
     default String getPlayerProfileName(net.minecraft.world.entity.player.Player player) {
-        return com.kingodogo.buildscape.rewards.ClientSessionBridge.getPlayerProfileName(player);
+        return com.kingodogo.buildscape.util.PlayerProfileNames.get(player);
     }
     int getClientParticleSetting();
     boolean hasShiftDown();

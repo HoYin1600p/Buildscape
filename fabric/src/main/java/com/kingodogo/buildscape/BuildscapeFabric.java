@@ -70,6 +70,8 @@ public class BuildscapeFabric implements ModInitializer {
             net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
                     com.kingodogo.buildscape.event.ModCommonEvents.onPlayerClone(oldPlayer, newPlayer));
             ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildscapeCommon.setServerFullyInitialized(true));
+            net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents.TAGS_LOADED.register((registries, client) ->
+                    com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
             registerNetworking();
             com.kingodogo.buildscape.event.FabricGameplayEvents.register();
         });

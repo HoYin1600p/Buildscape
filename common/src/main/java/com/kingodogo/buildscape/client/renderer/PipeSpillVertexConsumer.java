@@ -184,8 +184,9 @@ public final class PipeSpillVertexConsumer implements VertexConsumer {
             double edgeZ = direction == Direction.NORTH ? 0 : direction == Direction.SOUTH ? 1 : z;
             double edgeHeight = sample(corners, edgeX, edgeZ).y;
             double diff = (baseY + spill.outlet.height) - edgeHeight;
-            height = original.y + diff * widthWeight * alongWeight;
+            height += diff * widthWeight * alongWeight;
         }
+        height = Math.max(baseY, Math.min(baseY + 1.0, height));
         return original.at(original.x, height, original.z, original.u, original.v);
     }
 

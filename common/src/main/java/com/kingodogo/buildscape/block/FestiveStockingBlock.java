@@ -201,6 +201,10 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
             if (!be.isEmpty()) {
                 if (!level.isClientSide()) {
+                    if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
+                            player, be.getStoredItem())) {
+                        return InteractionResult.CONSUME;
+                    }
                     ItemStack stored = be.getStoredItem().copy();
                     be.setStoredItem(ItemStack.EMPTY, true);
                     if (!player.getInventory().add(stored)) {
@@ -217,6 +221,10 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
         if (player.isShiftKeyDown() && !be.isEmpty()) {
             if (!level.isClientSide()) {
+                if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
+                        player, be.getStoredItem())) {
+                    return InteractionResult.CONSUME;
+                }
                 ItemStack stored = be.getStoredItem().copy();
                 be.setStoredItem(ItemStack.EMPTY, true);
                 if (!player.getInventory().add(stored)) {

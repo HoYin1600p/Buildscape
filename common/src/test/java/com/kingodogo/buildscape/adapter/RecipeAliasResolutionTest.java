@@ -86,4 +86,28 @@ class RecipeAliasResolutionTest {
         net.minecraft.world.item.crafting.Ingredient ingredient = (net.minecraft.world.item.crafting.Ingredient) ing;
         assertEquals(true, ingredient.test(new net.minecraft.world.item.ItemStack(Items.POPLAR_LOG)));
     }
+
+    @Test
+    void recipeFactoryResolvesJsonIngredientAliasesAndEmptySlots() throws Exception {
+        assertEquals(true, RecipeFactory.isEmptySlot(null));
+        assertEquals(true, RecipeFactory.isEmptySlot(""));
+        assertEquals(true, RecipeFactory.isEmptySlot("  "));
+        assertEquals(true, RecipeFactory.isEmptySlot("{}"));
+        assertEquals(true, RecipeFactory.isEmptySlot("air"));
+        assertEquals(true, RecipeFactory.isEmptySlot("minecraft:air"));
+        assertEquals(false, RecipeFactory.isEmptySlot("MC:stone"));
+
+        assertEquals("minecraft:stone", RecipeFactory.resolveJsonItemValue("MC:stone"));
+        assertEquals("c:planks", RecipeFactory.resolveJsonTagValue("F:planks"));
+        assertEquals("c:planks", RecipeFactory.resolveJsonTagValue("#F:planks"));
+        assertEquals("minecraft:netherite_ingot", RecipeFactory.resolveAlias("MC:netherite_ingot"));
+
+        Method parseIngredient = RecipeFactory.class.getDeclaredMethod("parseIngredient", String.class);
+        parseIngredient.setAccessible(true);
+        assertNull(parseIngredient.invoke(null, "{}"));
+        Object jsonIng = parseIngredient.invoke(null, "{\"item\":\"MC:stone\"}");
+        assertNotNull(jsonIng, "JSON object ingredient must resolve MC: alias");
+        net.minecraft.world.item.crafting.Ingredient ingredient = (net.minecraft.world.item.crafting.Ingredient) jsonIng;
+        assertEquals(true, ingredient.test(new net.minecraft.world.item.ItemStack(Items.STONE)));
+    }
 }

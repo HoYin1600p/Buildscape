@@ -78,6 +78,13 @@ public final class ClientWorldHooks {
         }
     }
 
+    public static int getWaterColor(net.minecraft.world.level.Level level, BlockPos pos) {
+        if (level instanceof net.minecraft.client.renderer.block.BlockAndTintGetter view && pos != null) {
+            return net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(view, pos);
+        }
+        return 0x3F76E4;
+    }
+
     public static int outlineColor(float r, float g, float b, float a) {
         return (Math.round(a * 255) << 24) | (Math.round(r * 255) << 16)
                 | (Math.round(g * 255) << 8) | Math.round(b * 255);
@@ -117,9 +124,10 @@ public final class ClientWorldHooks {
                 top = next;
             }
             float alpha = mark.getBlinkAlpha();
+            float grad = mark.getGradientProgress();
             renderLineBox(pose, buffer, bottom.getX() - cameraPos.x, bottom.getY() - cameraPos.y, bottom.getZ() - cameraPos.z,
                     top.getX() + 1 - cameraPos.x, top.getY() + 1 - cameraPos.y, top.getZ() + 1 - cameraPos.z,
-                    alpha, (1 - mark.getGradientProgress()) * alpha, 0, 1);
+                    1.0F, 1.0F - grad, 0.0F, alpha);
         }
     }
 

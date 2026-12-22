@@ -581,6 +581,7 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager.onServerStopping();
         com.kingodogo.buildscape.block.CascadeWaterManager.onServerStopping();
         HollowLogCrawlHandler.onServerStopping();
+        ItemFrameParticleHandler.clearClientCaches();
         JOINED_PLAYERS.clear();
         LAST_LOCKED_REWARD_MSG_MS.clear();
         PILLAR_MAINTENANCE.reset();
@@ -665,6 +666,7 @@ public final class ModCommonEvents {
 
     private static InteractionResult onEntityInteractUnchecked(Player player, Level level, InteractionHand hand, Entity target) {
         if (target instanceof net.minecraft.world.entity.decoration.ItemFrame
+                || target instanceof com.kingodogo.buildscape.entity.ColoredItemFrameEntity
                 || target instanceof net.minecraft.world.entity.decoration.ArmorStand) {
             ItemStack held = player.getItemInHand(hand);
             if (!held.isEmpty()

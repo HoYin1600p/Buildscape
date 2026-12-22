@@ -54,6 +54,8 @@ public final class BuildscapeFabric implements ModInitializer {
                     return delegate.reload(barrier, manager, preparationProfiler, reloadProfiler, prepareExecutor, applyExecutor);
                 }
             });
+            net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents.TAGS_LOADED.register((registries, client) ->
+                    com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
             ServerLifecycleEvents.SERVER_STARTING.register(server -> {
                 PacketFactory.setServer(server);
                 BuildScapeRecipeLoader.INSTANCE.setCurrentRecipeManager(server.getRecipeManager());

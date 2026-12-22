@@ -529,22 +529,104 @@ public final class RecipeFactory {
         @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return CUSTOM_FIREWORK_STAR.get(); }
     }
 
+    private static final ThreadLocal<net.minecraft.core.HolderLookup.RegistryLookup<net.minecraft.world.item.Item>> ACTIVE_ITEM_LOOKUP =
+            new ThreadLocal<>();
+
+    private static java.util.Optional<net.minecraft.core.HolderSet<net.minecraft.world.item.Item>> resolveItemTagOptional(
+            net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
+        var lookup = ACTIVE_ITEM_LOOKUP.get();
+        if (lookup != null) {
+            var found = lookup.get(tagKey);
+            if (found.isPresent()) return java.util.Optional.of(found.get());
+        }
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(tagKey)
+                .map(h -> (net.minecraft.core.HolderSet<net.minecraft.world.item.Item>) h);
+    }
+
+    private static net.minecraft.core.HolderSet<net.minecraft.world.item.Item> resolveItemTag(
+            net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
+        return resolveItemTagOptional(tagKey)
+                .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(net.minecraft.core.registries.BuiltInRegistries.ITEM, tagKey));
+    }
+
+    private static ResourceLocation extractSingleTagId(com.google.gson.JsonElement json) {
+        if (json.isJsonArray()) {
+            var arr = json.getAsJsonArray();
+            return arr.size() == 1 ? extractSingleTagId(arr.get(0)) : null;
+        }
+        if (json.isJsonObject()) {
+            var obj = json.getAsJsonObject();
+            if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) {
+                return ResourceLocation.tryParse(obj.get("tag").getAsString());
+            }
+            return null;
+        }
+        if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
+            String val = json.getAsString();
+            if (val.startsWith("#")) return ResourceLocation.tryParse(val.substring(1));
+        }
+        return null;
+    }
+
+    private static void collectIngredientHolders(com.google.gson.JsonElement json,
+            java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders) {
+        if (json.isJsonArray()) {
+            for (com.google.gson.JsonElement entry : json.getAsJsonArray()) collectIngredientHolders(entry, holders);
+            return;
+        }
+        String value;
+        if (json.isJsonObject()) {
+            var object = json.getAsJsonObject();
+            if (object.has("item")) value = object.get("item").getAsString();
+            else if (object.has("tag")) value = "#" + object.get("tag").getAsString();
+            else return;
+        } else if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
+            value = json.getAsString();
+        } else {
+            return;
+        }
+        boolean tag = value.startsWith("#");
+        ResourceLocation id = ResourceLocation.tryParse(tag ? value.substring(1) : value);
+        if (id == null) return;
+        if (tag) {
+            var resolvedTag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, id));
+            if (resolvedTag.isPresent()) {
+                for (var holder : resolvedTag.get()) holders.add(holder);
+            }
+        } else {
+            var item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(id.toString()));
+            if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                holders.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.wrapAsHolder(item));
+            }
+        }
+    }
+
     private static Ingredient parseIngredient(String s) {
         if (s == null || s.isEmpty() || "{}".equals(s)) return null;
         try {
             if (s.startsWith("{") || s.startsWith("[")) {
-                com.google.gson.JsonElement json = com.google.gson.JsonParser.parseString(s);
-                resolveIngredientItems(json);
-                return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).result().orElse(null);
+                com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(s);
+                ResourceLocation singleTagId = extractSingleTagId(parsed);
+                if (singleTagId != null) {
+                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, singleTagId)));
+                }
+                java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new java.util.ArrayList<>();
+                collectIngredientHolders(parsed, holders);
+                return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
             } else if (s.startsWith("#")) {
-                return Services.PLATFORM.createTagIngredient(com.kingodogo.buildscape.util.CommonId.parse(s.substring(1)));
+                ResourceLocation tagId = ResourceLocation.tryParse(s.substring(1));
+                if (tagId != null) {
+                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tagId)));
+                }
             } else if (s.contains(":")) {
                 net.minecraft.world.item.Item item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(s));
                 if (item != null && item != net.minecraft.world.item.Items.AIR) {
                     return Ingredient.of(item);
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable exception) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to parse recipe ingredient {}", s, exception);
+        }
         return null;
     }
 
@@ -734,6 +816,7 @@ public final class RecipeFactory {
                 }
             }
             if (field != null && field.get(manager) instanceof net.minecraft.core.HolderLookup.Provider provider) {
+                provider.lookup(net.minecraft.core.registries.Registries.ITEM).ifPresent(ACTIVE_ITEM_LOOKUP::set);
                 VANILLA_LOOKUP.set(provider);
             }
         } catch (Throwable t) {
@@ -765,14 +848,20 @@ public final class RecipeFactory {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
         var accessor = (com.kingodogo.buildscape.mixin.RecipeManagerAccessor) recipeManager;
         java.util.List<net.minecraft.world.item.crafting.RecipeHolder<?>> nativeRecipes = new java.util.ArrayList<>();
+        int dropped = 0;
         try {
             bindVanillaLookup(recipeManager);
             for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
                 net.minecraft.world.item.crafting.RecipeHolder<?> holder = createRecipe(cr);
                 if (holder != null) nativeRecipes.add(holder);
+                else dropped++;
             }
         } finally {
+            ACTIVE_ITEM_LOOKUP.remove();
             VANILLA_LOOKUP.remove();
+        }
+        if (dropped > 0) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Dropped {} of {} compiled recipes during 1.21.4 injection", dropped, recipes.size());
         }
         // 1.21.2+ RecipeMap indexes by type and by key together; rebuild it with BuildScape's recipes replacing same keys.
         var merged = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector

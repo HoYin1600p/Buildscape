@@ -28,6 +28,7 @@ public class ForgeExperienceFluids {
     public static final RegistryObject<FluidType> EXPERIENCE_FLUID_TYPE = FLUID_TYPES.register(
             "experience",
             () -> new FluidType(FluidType.Properties.create()
+                    .descriptionId("block.buildscape.experience_liquid")
                     .lightLevel(15)
                     .density(1000)
                     .viscosity(1000)) {

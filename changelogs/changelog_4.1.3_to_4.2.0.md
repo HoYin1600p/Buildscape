@@ -50,20 +50,26 @@ Where newer Minecraft releases add official vanilla equivalents, Buildscape drop
 - **Lightning Rod duplicate**: Dropped `buildscape:copper_rod` -> `minecraft:lightning_rod`, wiring `minecraft:lightning_rod` as stage 0 of the copper rod oxidation, waxing, and scraping chain by @HoYin1600p
 - All newer vanilla building blocks (`1.19` through `26.3`) remain backported by Buildscape on `1.18.2` and `1.19.2`.
 
-### `1.20.1`, `1.20.4` & `1.20.6` (77 entries)
+### `1.20.1`, `1.20.4` & `1.20.6` (83 entries)
 - **Copper Rod (1)**: `copper_rod` -> `minecraft:lightning_rod`
-- **Bamboo Woodset (19)**: `bamboo_block`, `stripped_bamboo_block`, `bamboo_planks`, `bamboo_mosaic`, `bamboo_mosaic_slab`, `bamboo_mosaic_stairs`, `bamboo_slab`, `bamboo_stairs`, `bamboo_door`, `bamboo_trapdoor`, `bamboo_button`, `bamboo_pressure_plate`, `bamboo_fence`, `bamboo_fence_gate`, `bamboo_sign`, `bamboo_wall_sign`, `bamboo_hanging_sign`, `bamboo_wall_hanging_sign`, `bamboo_raft`, `bamboo_chest_raft` (note: `bamboo_block`..`bamboo_chest_raft` across block+item, block, and item forms)
-- **Cherry Woodset (19)**: `cherry_log`, `stripped_cherry_log`, `cherry_wood`, `stripped_cherry_wood`, `cherry_planks`, `cherry_slab`, `cherry_stairs`, `cherry_door`, `cherry_trapdoor`, `cherry_button`, `cherry_pressure_plate`, `cherry_fence`, `cherry_fence_gate`, `cherry_sign`, `cherry_wall_sign`, `cherry_hanging_sign`, `cherry_wall_hanging_sign`, `cherry_leaves`, `cherry_sapling`, `potted_cherry_sapling`, `cherry_boat`, `cherry_chest_boat`
-- **Mangrove Woodset (20)**: `mangrove_log`, `stripped_mangrove_log`, `mangrove_wood`, `stripped_mangrove_wood`, `mangrove_planks`, `mangrove_slab`, `mangrove_stairs`, `mangrove_door`, `mangrove_trapdoor`, `mangrove_button`, `mangrove_pressure_plate`, `mangrove_fence`, `mangrove_fence_gate`, `mangrove_sign`, `mangrove_wall_sign`, `mangrove_hanging_sign`, `mangrove_wall_hanging_sign`, `mangrove_leaves`, `mangrove_propagule`, `potted_mangrove_propagule`, `mangrove_roots`, `muddy_mangrove_roots`, `mangrove_boat`, `mangrove_chest_boat`
+- **Bamboo Woodset (20)**: `bamboo_block`, `stripped_bamboo_block`, `bamboo_planks`, `bamboo_mosaic`, `bamboo_mosaic_slab`, `bamboo_mosaic_stairs`, `bamboo_slab`, `bamboo_stairs`, `bamboo_door`, `bamboo_trapdoor`, `bamboo_button`, `bamboo_pressure_plate`, `bamboo_fence`, `bamboo_fence_gate`, `bamboo_sign`, `bamboo_wall_sign`, `bamboo_hanging_sign`, `bamboo_wall_hanging_sign`, `bamboo_raft`, `bamboo_chest_raft` (note: `bamboo_block`..`bamboo_chest_raft` across block+item, block, and item forms)
+- **Cherry Woodset (22)**: `cherry_log`, `stripped_cherry_log`, `cherry_wood`, `stripped_cherry_wood`, `cherry_planks`, `cherry_slab`, `cherry_stairs`, `cherry_door`, `cherry_trapdoor`, `cherry_button`, `cherry_pressure_plate`, `cherry_fence`, `cherry_fence_gate`, `cherry_sign`, `cherry_wall_sign`, `cherry_hanging_sign`, `cherry_wall_hanging_sign`, `cherry_leaves`, `cherry_sapling`, `potted_cherry_sapling`, `cherry_boat`, `cherry_chest_boat`
+- **Mangrove Woodset (24)**: `mangrove_log`, `stripped_mangrove_log`, `mangrove_wood`, `stripped_mangrove_wood`, `mangrove_planks`, `mangrove_slab`, `mangrove_stairs`, `mangrove_door`, `mangrove_trapdoor`, `mangrove_button`, `mangrove_pressure_plate`, `mangrove_fence`, `mangrove_fence_gate`, `mangrove_sign`, `mangrove_wall_sign`, `mangrove_hanging_sign`, `mangrove_wall_hanging_sign`, `mangrove_leaves`, `mangrove_propagule`, `potted_mangrove_propagule`, `mangrove_roots`, `muddy_mangrove_roots`, `mangrove_boat`, `mangrove_chest_boat`
 - **Sculk (5)**: `sculk`, `sculk_catalyst`, `sculk_sensor`, `sculk_shrieker`, `sculk_vein`
 - **Froglights (3)**: `ochre_froglight`, `pearlescent_froglight`, `verdant_froglight`
 - **Decorated Pot & Flora (2)**: `decorated_pot`, `pink_petal` -> `minecraft:pink_petals`
+- **Mud (6)**: `mud`, `packed_mud`, `mud_bricks`, `mud_brick_slab`, `mud_brick_stairs`, `mud_brick_wall`
 - **Retained `1.21` Backports (53 blocks/items kept on `1.20.x`)**: Buildscape keeps all 40 `1.21` copper blocks (`chiseled_copper`, `copper_bulb`, `copper_door`, `copper_grate`, `copper_trapdoor` across unweathered/exposed/weathered/oxidized and waxed stages) and all 13 `1.21` tuff blocks (`chiseled_tuff`, `chiseled_tuff_bricks`, `polished_tuff` + slab/stairs/wall, `tuff_bricks` + slab/stairs/wall, `tuff_slab`, `tuff_stairs`, `tuff_wall`) registered with full crafting and stonecutting recipes on `1.20.1`, `1.20.4`, and `1.20.6`.
 
-### `1.21.1` & `1.21.4` (130 entries)
-Includes all `77` entries from `1.20.1`/`1.20.4`/`1.20.6`, plus all `53` Minecraft `1.21` vanilla twins:
+### `1.21.1` (136 entries)
+Includes all `83` entries from `1.20.1`/`1.20.4`/`1.20.6`, plus all `53` Minecraft `1.21` vanilla twins:
 - **Copper Blocks across all 8 oxidation & waxed states (40)**: `chiseled_copper`, `copper_bulb`, `copper_door`, `copper_grate`, `copper_trapdoor` (`""`, `exposed_`, `weathered_`, `oxidized_`, and `waxed_` variants) -> matching `minecraft:*` IDs
 - **Tuff Blocks (13)**: `chiseled_tuff`, `chiseled_tuff_bricks`, `polished_tuff`, `polished_tuff_slab`, `polished_tuff_stairs`, `polished_tuff_wall`, `tuff_bricks`, `tuff_brick_slab`, `tuff_brick_stairs`, `tuff_brick_wall`, `tuff_slab`, `tuff_stairs`, `tuff_wall` -> matching `minecraft:*` IDs
+
+### `1.21.4` (167 entries)
+Includes all `136` entries from `1.21.1`, plus `31` Pale Garden, resin and eyeblossom twins:
+- **Pale Oak Woodset & Pale Moss**: `pale_oak_*` (logs, wood, planks, slab, stairs, door, trapdoor, fence, fence gate, button, pressure plate, leaves, sapling, potted sapling), `pale_moss_block`, `pale_moss_carpet`, `pale_hanging_moss`, `creaking_heart` -> matching `minecraft:*` IDs
+- **Resin & Eyeblossoms**: `resin_clump`, `resin_block`, `resin_bricks`, `resin_brick_slab`, `resin_brick_stairs`, `resin_brick_wall`, `chiseled_resin_bricks`, `open_eyeblossom`, `closed_eyeblossom`, `potted_open_eyeblossom`, `potted_closed_eyeblossom` -> matching `minecraft:*` IDs
 
 ### `26.2` (231 entries)
 - **Copper Family (all oxidation & waxed states)**: `copper_trapdoor`, `copper_door`, `copper_grate`, `copper_bulb`, `chiseled_copper`, `copper_rod` -> `*_lightning_rod`, `copper_lantern`, `copper_bars`, `copper_chain` (4 unweathered/weathered stages), `copper_chest` (8 stages), `copper_torch`, `copper_wall_torch`, and `copper_nugget` -> matching `minecraft:*` IDs
@@ -73,15 +79,26 @@ Includes all `77` entries from `1.20.1`/`1.20.4`/`1.20.6`, plus all `53` Minecra
 - **Cinnabar, Sulfur & Tuff**: `cinnabar`, `polished_cinnabar*`, `chiseled_cinnabar`, `cinnabar_bricks`, `cinnabar_bricks_slab` -> `cinnabar_brick_slab`, `cinnabar_bricks_stairs` -> `cinnabar_brick_stairs`, `cinnabar_bricks_wall` -> `cinnabar_brick_wall`, `sulfur`, `polished_sulfur*`, `chiseled_sulfur`, `sulfur_bricks`, `sulfur_bricks_slab` -> `sulfur_brick_slab`, `sulfur_bricks_stairs` -> `sulfur_brick_stairs`, `sulfur_bricks_wall` -> `sulfur_brick_wall`, `potent_sulfur`, `sulfur_spike`, and all 13 `tuff*` variants
 - **Mud, Sculk, Froglights & Decorated Pot**: `mud`, `packed_mud`, `mud_bricks`, `mud_brick_stairs`, `mud_brick_slab`, `mud_brick_wall`, `sculk`, `sculk_catalyst`, `sculk_sensor`, `sculk_shrieker`, `sculk_vein`, `ochre_froglight`, `pearlescent_froglight`, `verdant_froglight`, and `decorated_pot`
 
-### `26.3` & `26.4` (334 entries)
+### `26.3` (334 entries)
 Includes all `231` entries from `26.2`, plus `103` new vanilla-parity removals:
 - **Poplar Woodset (20)**: `poplar_log`, `stripped_poplar_log`, `poplar_wood`, `stripped_poplar_wood`, `poplar_planks`, `poplar_slab`, `poplar_stairs`, `poplar_fence`, `poplar_fence_gate`, `poplar_door`, `poplar_trapdoor`, `poplar_button`, `poplar_pressure_plate`, `poplar_sapling`, `potted_poplar_sapling`, `poplar_shelf`, `poplar_boat`, `orange_poplar_leaves`, `red_poplar_leaves`, `yellow_poplar_leaves` -> matching `minecraft:*` IDs
 - **Red Bush & Straw Bed (3)**: `red_bush` -> `minecraft:red_shrub`, `potted_red_bush` (dropped, no vanilla potted form), `straw_bed` -> `minecraft:straw_bed`
 - **Concrete & Wool Slabs/Stairs and Cushions (80)**: All 16 dye colors (`white`, `orange`, `magenta`, `light_blue`, `yellow`, `lime`, `pink`, `gray`, `light_gray`, `cyan`, `purple`, `blue`, `brown`, `green`, `red`, `black`) of `*_concrete_slab`, `*_concrete_stairs`, `*_wool_slab`, `*_wool_stairs`, and `*_cushion` -> matching `minecraft:*` IDs
+- **Poplar Boat Entities (`26.3`+)**: Saved `buildscape:poplar_boat` entities also convert to `minecraft:poplar_boat`
+
+### `26.4` (347 entries)
+Includes all `334` entries from `26.3`, plus `13` new vanilla-parity removals:
+- **Snow & Packed Ice Brick Shapes (6)**: `snow_bricks_slab`, `snow_bricks_stairs`, `snow_bricks_wall` -> `minecraft:snow_brick_*`; `packed_ice_bricks_slab`, `packed_ice_bricks_stairs`, `packed_ice_bricks_wall` -> `minecraft:packed_ice_brick_*`
+- **Calcite, Ice & Snow (7)**: `calcite_slab`, `calcite_stairs`, `calcite_wall`, `chiseled_packed_ice`, `ice_crystal`, `packed_ice_bricks`, `snow_bricks` -> matching `minecraft:*` IDs
 - **`26.4` Trade Parity**: Dropped the NeoForge `26.4` icicle trade now shipped by vanilla `26.4` by @HoYin1600p
 
+### Backport Worldgen Overlap Removals
+- Buildscape's legacy swamp mangrove propagule patches no longer generate on `1.19.2` and newer, where vanilla adds mangrove swamps natively
+- Buildscape's wildflower patches are no longer added to biomes on `26.x`
+
 ### Preserved Custom Blocks & Removed Legacy Features
-- **Preserved Custom Collisions (kept across all post-`1.18.2` versions)**: `red_sand`, `red_sandstone`, `red_sandstone_stairs`, `red_sandstone_slab`, `red_sandstone_wall`, and `quartz_pillar` remain registered as Buildscape blocks.
+- **Preserved Custom Collisions (kept across all post-`1.18.2` versions)**: `red_sand`, `red_sandstone`, `red_sandstone_stairs`, `red_sandstone_slab`, `red_sandstone_wall`, `quartz_pillar`, and `calcite_pillar` remain registered as Buildscape blocks.
+- **Removed Custom Sulfur Cube Seating (`26.2`, `26.3`, `26.4`)**: Removed Buildscape's custom Sulfur Cube cushion seating mixins and `sitable` archetype/tag across all `26.x` versions while keeping the 7 vanilla block-swallowing archetype tags in `shared/`.
 - **Removed Legacy Features (all versions)**: Retired the legacy zoom feature, `FlowerCluster`, `FlowerStacking`, and `test_trophy` by @KyroXova
 - **Legacy Chain Remap (`26.x`)**: Remapped legacy `minecraft:chain` recipe ingredients to `minecraft:iron_chain` on `26.2`, `26.3`, and `26.4` by @KyroXova
 

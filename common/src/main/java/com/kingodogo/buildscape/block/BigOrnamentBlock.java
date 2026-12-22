@@ -71,7 +71,7 @@ public class BigOrnamentBlock extends Block implements SimpleWaterloggedBlock, I
         FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
         return this.defaultBlockState()
                 .setValue(LIT, true)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override

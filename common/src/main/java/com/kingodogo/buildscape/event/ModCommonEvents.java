@@ -37,10 +37,7 @@ public final class ModCommonEvents {
             new com.kingodogo.buildscape.util.CommonId("minecraft", "not_affected_by_geysers");
     private static final com.kingodogo.buildscape.util.CommonId POTENT_SULFUR_BS_ID =
             new com.kingodogo.buildscape.util.CommonId("buildscape", "potent_sulfur");
-    private static final com.kingodogo.buildscape.util.CommonId POTENT_SULFUR_MC_ID =
-            new com.kingodogo.buildscape.util.CommonId("minecraft", "potent_sulfur");
     private static volatile Block cachedPotentSulfurBs;
-    private static volatile Block cachedPotentSulfurMc;
     private static volatile boolean potentSulfurLookupDone;
 
     private ModCommonEvents() {}
@@ -248,30 +245,39 @@ public final class ModCommonEvents {
     public static void onLivingUpdate(LivingEntity entity) {
         ChainMobHandler.onLivingUpdate(entity);
         Level level = Services.PLATFORM.getEntityLevel(entity);
-        if (com.kingodogo.buildscape.fluid.ModFluids.isExperience(level.getFluidState(entity.blockPosition()).getType())
-                && (entity.isSwimming() || entity.isInWater())) {
-            entity.setDeltaMovement(boostExperienceSwimming(entity.getDeltaMovement()));
+        BlockPos entityPos = entity.blockPosition();
+        net.minecraft.world.level.material.FluidState feetFluid = level.getFluidState(entityPos);
+        if (com.kingodogo.buildscape.fluid.ModFluids.isExperience(feetFluid.getType())
+                && entity.getY() < entityPos.getY() + feetFluid.getHeight(level, entityPos)) {
+            entity.resetFallDistance();
+            if (!(entity instanceof Player flyingPlayer && flyingPlayer.getAbilities().flying)) {
+                entity.setDeltaMovement(boostExperienceSwimming(entity.getDeltaMovement()));
+            }
         }
 
         if (entity.isPassenger() || Services.PLATFORM.isEntityTypeInTag(entity, GEYSER_IMMUNE_TAG)
                 || entity instanceof Player player && player.getAbilities().flying) return;
         if (!potentSulfurLookupDone) {
-            cachedPotentSulfurBs = Services.PLATFORM.getBlock(POTENT_SULFUR_BS_ID);
-            cachedPotentSulfurMc = Services.PLATFORM.getBlock(POTENT_SULFUR_MC_ID);
+            Block candidate = Services.PLATFORM.getBlock(POTENT_SULFUR_BS_ID);
+            if (candidate != null && candidate != net.minecraft.world.level.block.Blocks.AIR) {
+                com.kingodogo.buildscape.util.CommonId candidateId = Services.PLATFORM.getBlockId(candidate);
+                cachedPotentSulfurBs = candidateId != null
+                        && com.kingodogo.buildscape.BuildscapeCommon.MOD_ID.equals(candidateId.getNamespace())
+                        ? candidate : null;
+            } else {
+                cachedPotentSulfurBs = null;
+            }
             potentSulfurLookupDone = true;
         }
         Block sulfurBs = cachedPotentSulfurBs;
-        Block sulfurMc = cachedPotentSulfurMc;
-        if ((sulfurBs == null || sulfurBs == net.minecraft.world.level.block.Blocks.AIR)
-                && (sulfurMc == null || sulfurMc == net.minecraft.world.level.block.Blocks.AIR)) {
+        if (sulfurBs == null || sulfurBs == net.minecraft.world.level.block.Blocks.AIR) {
             return;
         }
         BlockPos.MutableBlockPos testPos = entity.blockPosition().mutable();
         for (int i = 0; i < 24; i++) {
             BlockState state = level.getBlockState(testPos);
             Block block = state.getBlock();
-            if ((block == sulfurBs && sulfurBs != null && sulfurBs != net.minecraft.world.level.block.Blocks.AIR)
-                    || (block == sulfurMc && sulfurMc != null && sulfurMc != net.minecraft.world.level.block.Blocks.AIR)) {
+            if (block == sulfurBs) {
                 net.minecraft.world.level.block.state.properties.Property<?> geyserState =
                         state.getBlock().getStateDefinition().getProperty("state");
                 boolean erupting = geyserState != null && state.hasProperty(geyserState)
@@ -567,6 +573,7 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.block.CascadeWaterManager.onServerStopping();
         HollowLogCrawlHandler.onServerStopping();
         JOINED_PLAYERS.clear();
+        LAST_LOCKED_REWARD_MSG_MS.clear();
         PILLAR_MAINTENANCE.reset();
         try {
             PillarIdManager manager = PillarIdManager.get();
@@ -591,6 +598,7 @@ public final class ModCommonEvents {
         } finally {
             BackportBonemealHandler.onServerStopping();
             com.kingodogo.buildscape.item.BiomeBrushItem.clearAllCooldowns();
+            LAST_LOCKED_REWARD_MSG_MS.clear();
             com.kingodogo.buildscape.BuildscapeCommon.setServerFullyInitialized(false);
             PILLAR_MAINTENANCE.reset();
             PillarIdManager.fullReset();
@@ -601,6 +609,7 @@ public final class ModCommonEvents {
     public static void onPlayerLeave(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.remove(player.getUUID());
+        LAST_LOCKED_REWARD_MSG_MS.remove(player.getUUID());
         com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());

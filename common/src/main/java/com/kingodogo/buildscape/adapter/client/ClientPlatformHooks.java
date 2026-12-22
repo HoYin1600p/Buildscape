@@ -114,9 +114,57 @@ public final class ClientPlatformHooks {
         return net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
     }
 
+    private static int toSdlMouseButton(int legacyButton) {
+        if (legacyButton == 0) return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+        if (legacyButton == 1) return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
+        if (legacyButton == 2) return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE;
+        return legacyButton;
+    }
+
+    private static int toSdlKeyCode(int legacyKey) {
+        return switch (legacyKey) {
+            case 256 -> com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE;
+            case 257 -> com.mojang.blaze3d.platform.InputConstants.KEY_RETURN;
+            case 335 -> com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER;
+            case 258 -> com.mojang.blaze3d.platform.InputConstants.KEY_TAB;
+            case 259 -> com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE;
+            case 261 -> com.mojang.blaze3d.platform.InputConstants.KEY_DELETE;
+            case 262 -> com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT;
+            case 263 -> com.mojang.blaze3d.platform.InputConstants.KEY_LEFT;
+            case 264 -> com.mojang.blaze3d.platform.InputConstants.KEY_DOWN;
+            case 265 -> com.mojang.blaze3d.platform.InputConstants.KEY_UP;
+            case 268 -> com.mojang.blaze3d.platform.InputConstants.KEY_HOME;
+            case 269 -> com.mojang.blaze3d.platform.InputConstants.KEY_END;
+            case 32 -> com.mojang.blaze3d.platform.InputConstants.KEY_SPACE;
+            case 44 -> com.mojang.blaze3d.platform.InputConstants.KEY_COMMA;
+            case 45 -> com.mojang.blaze3d.platform.InputConstants.KEY_MINUS;
+            case 46 -> com.mojang.blaze3d.platform.InputConstants.KEY_PERIOD;
+            case 47 -> com.mojang.blaze3d.platform.InputConstants.KEY_SLASH;
+            case 61 -> com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS;
+            case 48 -> com.mojang.blaze3d.platform.InputConstants.KEY_0;
+            default -> {
+                if (legacyKey >= 49 && legacyKey <= 57) {
+                    yield com.mojang.blaze3d.platform.InputConstants.KEY_1 + (legacyKey - 49);
+                }
+                if (legacyKey >= 65 && legacyKey <= 90) {
+                    yield com.mojang.blaze3d.platform.InputConstants.KEY_A + (legacyKey - 65);
+                }
+                yield legacyKey;
+            }
+        };
+    }
+
+    private static int toSdlModifiers(int legacyMods) {
+        int sdl = 0;
+        if ((legacyMods & 1) != 0) sdl |= 1;
+        if ((legacyMods & 2) != 0) sdl |= 64;
+        if ((legacyMods & 4) != 0) sdl |= 256;
+        return sdl;
+    }
+
     private static net.minecraft.client.input.MouseButtonEvent mouseEvent(double mouseX, double mouseY, int button) {
         return new net.minecraft.client.input.MouseButtonEvent(mouseX, mouseY,
-                new net.minecraft.client.input.MouseButtonInfo(button, 0));
+                new net.minecraft.client.input.MouseButtonInfo(toSdlMouseButton(button), 0));
     }
 
     public static boolean widgetMouseClicked(net.minecraft.client.gui.components.AbstractWidget widget, double mouseX, double mouseY, int button) {
@@ -124,7 +172,12 @@ public final class ClientPlatformHooks {
     }
 
     public static boolean widgetKeyPressed(net.minecraft.client.gui.components.AbstractWidget widget, int keyCode, int scanCode, int modifiers) {
-        return widget != null && widget.keyPressed(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, modifiers, false));
+        if (widget == null) return false;
+        net.minecraft.client.input.KeyEvent active = com.kingodogo.buildscape.adapter.GuiProvider.activeKeyEvent();
+        net.minecraft.client.input.KeyEvent event = active != null
+                ? active
+                : new net.minecraft.client.input.KeyEvent(toSdlKeyCode(keyCode), scanCode, toSdlModifiers(modifiers), false);
+        return widget.keyPressed(event);
     }
 
     public static boolean widgetCharTyped(net.minecraft.client.gui.components.AbstractWidget widget, char codePoint, int modifiers) {

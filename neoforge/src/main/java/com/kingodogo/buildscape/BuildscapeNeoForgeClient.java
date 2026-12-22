@@ -70,7 +70,7 @@ final class BuildscapeNeoForgeClient {
         com.kingodogo.buildscape.client.ClientEvents.onKeyInput(event.getKey(), event.getAction());
     }
     private static void mouseInput(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Post event) {
-        if (event.getButton() == 1 && event.getAction() == 1) com.kingodogo.buildscape.client.ClientEvents.onRightClick();
+        if (event.getButton() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && event.getAction() == 1) com.kingodogo.buildscape.client.ClientEvents.onRightClick();
     }
     private static void interaction(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         var mc = net.minecraft.client.Minecraft.getInstance();

@@ -88,14 +88,14 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
                     .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                     .setValue(LIT, false)
                     .setValue(FACING, clickedFace.getOpposite())
-                    .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                    .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
         }
 
         return this.defaultBlockState()
                 .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                 .setValue(LIT, false)
                 .setValue(FACING, context.getHorizontalDirection())
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     public BlockState onUpdateShape(BlockState state, Direction direction, BlockState neighborState, LevelReader level, BlockPos pos, BlockPos neighborPos) {

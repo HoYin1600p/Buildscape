@@ -25,7 +25,11 @@ public class AliasResolver {
 
     public void registerAliases(Map<String, String> newAliases) {
         if (newAliases != null) {
-            aliases.putAll(newAliases);
+            newAliases.forEach((key, value) -> {
+                aliases.put(key, value);
+                // A pack's "F": "c:" must also replace the built-in "F:" prefix alias.
+                if (value.endsWith(":") && !key.endsWith(":")) aliases.put(key + ":", value);
+            });
         }
     }
 
@@ -60,9 +64,10 @@ public class AliasResolver {
         return isTag ? "#" + input : input;
     }
 
+    /** Returns null when nothing resolves; 26.4 has no empty ingredient. */
     public Ingredient resolveIngredient(String rawSpec) {
         if (rawSpec == null || rawSpec.isEmpty()) {
-            return Ingredient.of(new net.minecraft.world.level.ItemLike[0]);
+            return null;
         }
 
         if (rawSpec.startsWith("[") && rawSpec.endsWith("]")) {
@@ -75,7 +80,7 @@ public class AliasResolver {
                     items.add(item);
                 }
             }
-            return items.isEmpty() ? Ingredient.of(new net.minecraft.world.level.ItemLike[0]) : Ingredient.of(items.toArray(new net.minecraft.world.level.ItemLike[0]));
+            return items.isEmpty() ? null : Ingredient.of(items.toArray(new net.minecraft.world.level.ItemLike[0]));
         }
 
         String resolved = resolveString(rawSpec);
@@ -96,7 +101,7 @@ public class AliasResolver {
             return IngredientCache.get(item);
         }
 
-        return Ingredient.of(new net.minecraft.world.level.ItemLike[0]);
+        return null;
     }
 
     public Item resolveItem(String rawSpec) {

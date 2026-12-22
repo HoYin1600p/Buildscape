@@ -121,7 +121,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         FluidState fluidState = context.getLevel().getFluidState(pos);
         return this.defaultBlockState()
                 .setValue(PART, part)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -157,7 +157,8 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private void syncNewPillarWithStack(Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof PillarBlockEntity newPillarBE)) {
+        if (!(be instanceof PillarBlockEntity newPillarBE)
+                || !PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock())) {
             return;
         }
 
@@ -165,13 +166,13 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         BlockPos below = pos.below();
         PillarBlockEntity existingPillar = null;
 
-        if (level.getBlockState(above).getBlock() instanceof PillarBlock) {
+        if (PillarBlockEntity.isStackablePillar(level.getBlockState(above).getBlock())) {
             BlockEntity aboveBE = level.getBlockEntity(above);
             if (aboveBE instanceof PillarBlockEntity pBE && pBE.hasCustomColors()) {
                 existingPillar = pBE;
             }
         }
-        if (existingPillar == null && level.getBlockState(below).getBlock() instanceof PillarBlock) {
+        if (existingPillar == null && PillarBlockEntity.isStackablePillar(level.getBlockState(below).getBlock())) {
             BlockEntity belowBE = level.getBlockEntity(below);
             if (belowBE instanceof PillarBlockEntity pBE && pBE.hasCustomColors()) {
                 existingPillar = pBE;
@@ -186,8 +187,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                     PillarIdManager manager = PillarIdManager.get(level);
                     PillarIdManager.PillarData data = manager.getPillarData(stackId);
                     if (data != null) {
-                        BlockPos bottom = findBottomBlock(level, pos);
-                        manager.movePillarPosition(level, data, new BlockPos(data.x, data.y, data.z), bottom);
+                        manager.movePillarPosition(level, data, data.getBlockPos(), findBottomBlock(level, pos));
                     }
                 }
                 newPillarBE.forceSetColors(stackColors, stackId);
@@ -215,59 +215,71 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
             pillarBE.clearLocalStateOnly();
         }
 
-        BlockPos bottom = findBottomBlock(level, pos);
-        BlockPos top = findTopBlock(level, pos);
-        boolean hasOtherPillars = false;
-        BlockPos firstRemainingPillar = null;
-        boolean idUsedByRemaining = false;
-
-        for (int y = bottom.getY(); y <= top.getY(); y++) {
-            BlockPos current = new BlockPos(pos.getX(), y, pos.getZ());
-            if (current.equals(pos)) continue;
-            if (!(level.getBlockState(current).getBlock() instanceof PillarBlock)) continue;
-            hasOtherPillars = true;
-            if (firstRemainingPillar == null) {
-                firstRemainingPillar = current;
+        List<BlockPos> lower = new java.util.ArrayList<>();
+        List<BlockPos> upper = new java.util.ArrayList<>();
+        if (PillarBlockEntity.isStackablePillar(state.getBlock())) {
+            for (BlockPos p = pos.below(); PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock()); p = p.below()) {
+                lower.add(0, p);
             }
-            if (pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()
-                    && level.getBlockEntity(current) instanceof PillarBlockEntity otherBE
-                    && pillarIdToPreserve.equals(otherBE.getPillarId())) {
-                idUsedByRemaining = true;
+            for (BlockPos p = pos.above(); PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock()); p = p.above()) {
+                upper.add(p);
             }
         }
+        int minY = pos.getY() - lower.size();
+        int maxY = pos.getY() + upper.size();
 
         PillarIdManager manager = PillarIdManager.get(level);
-        if (hasOtherPillars && firstRemainingPillar != null) {
-            BlockEntity remainingBe = level.getBlockEntity(firstRemainingPillar);
-            if (remainingBe instanceof PillarBlockEntity remainingPillarBE) {
-                if (colorsToPreserve != null && !colorsToPreserve.isEmpty() && pillarIdToPreserve != null) {
-                    remainingPillarBE.forceSetColors(colorsToPreserve, pillarIdToPreserve);
+        boolean hasId = pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty();
+        boolean hasColors = colorsToPreserve != null && !colorsToPreserve.isEmpty();
+        boolean ownsRecord = hasId && manager.isRecordedInColumn(level, pillarIdToPreserve, pos, minY, maxY);
+        List<BlockPos> kept = lower.isEmpty() ? upper : lower;
 
-                    PillarIdManager.PillarData data = manager.getPillarData(pillarIdToPreserve);
-                    if (data != null) {
-                        manager.movePillarPosition(level, data, new BlockPos(data.x, data.y, data.z), firstRemainingPillar);
+        if (!kept.isEmpty()) {
+            boolean idUsedByRemaining = false;
+            for (BlockPos current : kept) {
+                if (level.getBlockEntity(current) instanceof PillarBlockEntity part) {
+                    if (hasId && hasColors) {
+                        part.forceSetColors(colorsToPreserve, pillarIdToPreserve);
                     }
-
-                    for (int y = bottom.getY(); y <= top.getY(); y++) {
-                        BlockPos current = new BlockPos(pos.getX(), y, pos.getZ());
-                        if (current.equals(pos) || current.equals(firstRemainingPillar)) continue;
-                        if (!(level.getBlockState(current).getBlock() instanceof PillarBlock)) continue;
-                        if (level.getBlockEntity(current) instanceof PillarBlockEntity stackPillarBE) {
-                            stackPillarBE.forceSetColors(colorsToPreserve, pillarIdToPreserve);
-                        }
+                    if (hasId && pillarIdToPreserve.equals(part.getPillarId())) {
+                        idUsedByRemaining = true;
                     }
-                    idUsedByRemaining = true;
                 }
             }
-            if (!idUsedByRemaining && pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()) {
-                manager.removePillarRecordOnly(pillarIdToPreserve);
+            if (ownsRecord) {
+                if (idUsedByRemaining) {
+                    PillarIdManager.PillarData data = manager.getPillarData(pillarIdToPreserve);
+                    if (data != null) {
+                        manager.movePillarPosition(level, data, data.getBlockPos(), kept.get(0));
+                    }
+                } else {
+                    manager.removePillarRecordOnly(pillarIdToPreserve);
+                }
+            }
+            if (hasId && !lower.isEmpty() && !upper.isEmpty()) {
+                String upperId = manager.splitPillarRecord(level, pillarIdToPreserve, upper);
+                for (BlockPos current : upper) {
+                    if (upperId != null && level.getBlockEntity(current) instanceof PillarBlockEntity part) {
+                        if (hasColors) {
+                            part.forceSetColors(colorsToPreserve, upperId);
+                        } else {
+                            part.setPillarId(upperId);
+                            level.sendBlockUpdated(current, level.getBlockState(current), level.getBlockState(current), 3);
+                        }
+                    }
+                }
             }
             manager.removePillarPositionOnly(level, pos);
         } else {
-            if (pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()) {
+            if (ownsRecord) {
                 manager.removePillar(pillarIdToPreserve);
             }
-            manager.removePillarByPosition(level, pos);
+            PillarIdManager.PillarData indexed = manager.getPillarDataByPosition(level, pos);
+            if (indexed != null && manager.isRecordedInColumn(level, indexed.id, pos, minY, maxY)) {
+                manager.removePillarByPosition(level, pos);
+            } else {
+                manager.removePillarPositionOnly(level, pos);
+            }
         }
 
         BlockPos above = pos.above();
@@ -588,9 +600,13 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     }
 
     private boolean stackHasAnyItem(Level level, BlockPos pos) {
+        if (!PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock())) {
+            BlockEntity be = level.getBlockEntity(pos);
+            return be instanceof PillarBlockEntity pillarBE && pillarBE.hasDisplayItem();
+        }
         BlockPos bottom = findBottomBlock(level, pos);
         BlockPos current = bottom;
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
+        while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE && pillarBE.hasDisplayItem()) {
                 return true;
@@ -606,24 +622,30 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private void enforceSingleItemPerStack(Level level, BlockPos anyPosInStack) {
         if (level.isClientSide()) return;
-        if (level.getBlockState(anyPosInStack).getBlock() instanceof AshenKingPillarBlock) return;
+        if (!PillarBlockEntity.isStackablePillar(level.getBlockState(anyPosInStack).getBlock())) return;
         BlockPos top = findTopBlock(level, anyPosInStack);
         BlockPos bottom = findBottomBlock(level, anyPosInStack);
         if (!(level.getBlockEntity(top) instanceof PillarBlockEntity topBE)) return;
         ItemStack retained = topBE.getDisplayedItem().copy();
+        boolean movedUp = false;
         BlockPos current = bottom;
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock &&
-                !(level.getBlockState(current).getBlock() instanceof AshenKingPillarBlock)) {
+        while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
             if (!current.equals(top) && level.getBlockEntity(current) instanceof PillarBlockEntity pillarBE
                     && pillarBE.hasDisplayItem()) {
                 ItemStack displaced = pillarBE.getDisplayedItem().copy();
                 pillarBE.setDisplayedItem(ItemStack.EMPTY);
-                if (retained.isEmpty()) retained = displaced;
-                else Block.popResource(level, current, displaced);
+                if (retained.isEmpty()) {
+                    retained = displaced;
+                    movedUp = true;
+                } else {
+                    Block.popResource(level, current, displaced);
+                }
             }
             current = current.above();
         }
-        topBE.setDisplayedItem(retained);
+        if (movedUp) {
+            topBE.setDisplayedItem(retained);
+        }
     }
 
     private BlockPos findBottomBlock(Level level, BlockPos pos) {

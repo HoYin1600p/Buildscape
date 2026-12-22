@@ -35,8 +35,6 @@
     "LavaFluidMixin",
     "LightningBoltMixin",
     "LeavesBlockMixin",
-    "LevelMixin",
-    "LevelParticleMixin",
     "LevelChunkMixin",
     "LiquidBlockMixin",
     "LivingEntityMixin",
@@ -62,6 +60,9 @@
     "GiveCommandGuardMixin"
   ],
   "client": [
+    "LevelParticleMixin",
+    "SlotWidgetCaptureMixin",
+    "SlotWidgetTooltipMixin",
     "HazeParticleRenderStateMixin",
     "BiomeColorsMixin",
     "BiomeTintPacketMixin",

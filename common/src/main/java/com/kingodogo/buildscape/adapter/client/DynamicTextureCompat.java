@@ -37,6 +37,8 @@ public final class DynamicTextureCompat implements AutoCloseable {
         var tm = Minecraft.getInstance().getTextureManager();
         if (resources != null) {
             tm.release(registeredId);
+            resources.close();
+            resources = null;
         }
         resources = TextureResources.from2dImage(() -> name, image);
         tm.registerProvider(registeredId, new ExternalTextureProvider(resources));
@@ -46,6 +48,10 @@ public final class DynamicTextureCompat implements AutoCloseable {
     public void close() {
         if (registeredId != null) {
             Minecraft.getInstance().getTextureManager().release(registeredId);
+        }
+        if (resources != null) {
+            resources.close();
+            resources = null;
         }
         image.close();
     }

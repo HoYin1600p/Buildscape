@@ -98,7 +98,7 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
                 .setValue(HANGING, hanging)
                 .setValue(AGE, 0)
                 .setValue(STAGE, 0)
-                .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER)
+                .setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER))
                 .setValue(ON_FARMLAND, !hanging && shouldSink(level, pos));
     }
 

@@ -166,7 +166,7 @@ public class OrnamentBlock extends Block implements SimpleWaterloggedBlock, ICom
                 .setValue(FACING, facing)
                 .setValue(STRING_COLOR, StringColor.WHITE)
                 .setValue(LIT, true)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     private boolean canAttachTo(LevelReader level, BlockPos pos, Direction direction) {

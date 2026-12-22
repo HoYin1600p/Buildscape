@@ -104,7 +104,7 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
         return this.defaultBlockState()
                 .setValue(FACING, clickedFace)
                 .setValue(BOLTS, 1)
-                .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
     }
 
     @Override

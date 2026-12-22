@@ -365,8 +365,11 @@ public final class CopperOxidationHandler {
             BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
             if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
                 BlockPos partner = pos.relative(ChestBlock.getConnectedDirection(state));
+                if (!level.isLoaded(partner)) return;
                 BlockState partnerState = level.getBlockState(partner);
-                if (partnerState.getBlock() == state.getBlock()) {
+                if (partnerState.getBlock() == state.getBlock()
+                        && partnerState.getValue(ChestBlock.TYPE) == state.getValue(ChestBlock.TYPE).getOpposite()
+                        && partnerState.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING)) {
                     // Swap both halves before any shape update, or each one reverts to a single chest.
                     level.setBlock(pos, nextState, 2 | 16);
                     level.setBlock(partner, copyStateProperties(partnerState, targetBlock.defaultBlockState()), 2 | 16);
@@ -376,6 +379,7 @@ public final class CopperOxidationHandler {
                     level.updateNeighbourForOutputSignal(partner, targetBlock);
                     return;
                 }
+                nextState = nextState.setValue(ChestBlock.TYPE, ChestType.SINGLE);
             }
             level.setBlock(pos, nextState, 3);
             // A block changed while powered keeps its power state; the new block needs its own release tick.

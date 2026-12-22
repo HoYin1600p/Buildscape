@@ -128,6 +128,7 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     }
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
+        if (slot >= 0 && slot < solvedInputTypes.length) solvedInputTypes[slot] = Items.AIR;
         return com.kingodogo.buildscape.platform.Services.PLATFORM.takeItem(items, slot);
     }
     @Override

@@ -19,10 +19,12 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.List;
@@ -84,7 +86,7 @@ public class HammerReplacePacket implements CommonPacket {
         if (offhandStack.isEmpty() || !(offhandStack.getItem() instanceof BlockItem blockItem)) return;
 
         BlockState targetState = level.getBlockState(pos);
-        if (targetState.isAir() || !targetState.getFluidState().isEmpty()) return;
+        if (targetState.isAir() || targetState.getBlock() instanceof LiquidBlock) return;
 
         float destroyTime = targetState.getDestroySpeed(level, pos);
         if (destroyTime < 0) return;
@@ -107,6 +109,11 @@ public class HammerReplacePacket implements CommonPacket {
         }
         if (newState.hasProperty(BlockStateProperties.PERSISTENT)) {
             newState = newState.setValue(BlockStateProperties.PERSISTENT, true);
+        }
+        boolean wasWaterlogged = targetState.getFluidState().getType() == Fluids.WATER
+                && targetState.getFluidState().isSource();
+        if (wasWaterlogged && newState.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            newState = newState.setValue(BlockStateProperties.WATERLOGGED, true);
         }
         if (isMultiBlockPart(newState) || !newState.canSurvive(level, pos)) return;
         newState = Block.updateFromNeighbourShapes(newState, level, pos);

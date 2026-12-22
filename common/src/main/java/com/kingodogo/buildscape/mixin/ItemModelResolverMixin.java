@@ -21,6 +21,8 @@ public abstract class ItemModelResolverMixin {
             FestiveSubmission.remember(state, stack);
             // The GUI caches item renders by model identity; keep festive and ordinary stacks of one model apart.
             state.appendModelIdentityElement("buildscape:festive_glint");
+        } else {
+            FestiveSubmission.forget(state);
         }
     }
 }

@@ -23,9 +23,23 @@ public abstract class BlockEntityDataMixin implements ForgeBlockEntityData {
 
     @Inject(method = "loadAdditional", at = @At("HEAD"))
     private void buildscape$loadPersistentData(ValueInput input, CallbackInfo ci) {
-        buildscape$persistentData = input.read("BuildscapeData", CompoundTag.CODEC)
-                .or(() -> input.read("ForgeData", CompoundTag.CODEC))
-                .map(CompoundTag::copy).orElse(null);
+        var buildscapeOpt = input.read("BuildscapeData", CompoundTag.CODEC);
+        var forgeOpt = input.read("ForgeData", CompoundTag.CODEC);
+        if (buildscapeOpt.isPresent()) {
+            CompoundTag merged = buildscapeOpt.get().copy();
+            if (forgeOpt.isPresent()) {
+                CompoundTag legacy = forgeOpt.get();
+                for (String key : legacy.keySet()) {
+                    if (!merged.contains(key)) {
+                        var value = legacy.get(key);
+                        if (value != null) merged.put(key, value.copy());
+                    }
+                }
+            }
+            buildscape$persistentData = merged;
+        } else {
+            buildscape$persistentData = forgeOpt.map(CompoundTag::copy).orElse(null);
+        }
     }
 
     @Inject(method = "saveAdditional", at = @At("HEAD"))

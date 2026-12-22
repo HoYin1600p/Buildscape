@@ -48,6 +48,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
                 return provider == null ? -1 : provider.getColor(stack, tint);
             }
         });
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, lines) ->
+                com.kingodogo.buildscape.event.TagTooltipHandler.handleItemTooltip(stack, lines));
         com.kingodogo.buildscape.client.ModKeyBinds.register(KeyBindingHelper::registerKeyBinding);
         for (var block : BuiltInRegistries.BLOCK) {
             var id = BuiltInRegistries.BLOCK.getKey(block);

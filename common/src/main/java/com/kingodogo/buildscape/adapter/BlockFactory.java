@@ -287,6 +287,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
+                @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
             };
         } else if (def.isWeatheringLargeChain()) {
             return new WeatheringLargeChainBlock(props) {
@@ -565,6 +568,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     }
                     return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
                 }
+                @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
                 @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
                     onNeighborUpdate(level, pos, state, block, fromPos, isMoving);
                 }
@@ -581,6 +587,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             };
         } else if (def.isWorkbench()) {
             return new BuildersWorkbenchBlock(props) {
+                @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
                 @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
                     if (!state.is(newState.getBlock())) {
                         onBlockRemoved(level, pos, state);
@@ -845,6 +854,12 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             return new ModLayerBlock(props);
         } else if (def.isAshenKingPillar()) {
             return new AshenKingPillarBlock(props) {
+                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+                    if (state.getValue(PillarBlock.WATERLOGGED)) {
+                        level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    }
+                    return onUpdateShape(state, direction, neighborState, level, pos, neighborPos);
+                }
                 @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
                     return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
@@ -1094,6 +1109,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
                     return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
                 }
+                @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
             };
         } else if (def.isCascade()) {
             return new CascadeBlock(props) {
@@ -1156,6 +1174,13 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             return new BoneDiceBlock(props) {
                 @Override public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
                     return getAnalogOutput(state, level, pos);
+                }
+                @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+                    return toInteractionResult(onInteract(level, pos, state, player, hand, hit));
+                }
+                @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
                 }
             };
         } else if (def.isStar()) {

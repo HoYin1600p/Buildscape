@@ -38,6 +38,40 @@ import java.util.Set;
 
 public class MixinFactory implements IMixinFactory {
 
+    @Override
+    public boolean loadRemovedBlockEntity(BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag tag,
+            Object lookup, java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> result) {
+        String id = tag.getString("id");
+        net.minecraft.nbt.CompoundTag copy;
+        if (("buildscape:bamboo_sign_block_entity".equals(id) || "buildscape:mangrove_sign_block_entity".equals(id))
+                && (state.is(net.minecraft.world.level.block.Blocks.BAMBOO_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.BAMBOO_WALL_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_WALL_SIGN))) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:sign");
+            if (!copy.contains("front_text") && (copy.contains("Text1") || copy.contains("Text2")
+                    || copy.contains("Text3") || copy.contains("Text4")
+                    || copy.contains("Color") || copy.contains("GlowingText"))) {
+                copy = (net.minecraft.nbt.CompoundTag) net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                        net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
+                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, copy), 2975,
+                        net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+            }
+        } else if ("buildscape:decorated_pot_block_entity".equals(id)
+                // Only pots whose block was replaced by the vanilla one change their block entity type.
+                && state.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                // Vanilla pots cannot hold items yet, so converting a filled pot would erase its item on save.
+                && !tag.contains("StoredItem", 10)) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:decorated_pot");
+        } else {
+            return false;
+        }
+        result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state, copy));
+        return true;
+    }
+
     private static final Set<String> OBSOLETE_118_MIXINS = Set.of(
             "com.kingodogo.buildscape.mixin.BuildscapeBlockModelMixin",
             "com.kingodogo.buildscape.mixin.BuildscapeBlockStateCacheMixin",

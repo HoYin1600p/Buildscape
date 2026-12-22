@@ -26,7 +26,8 @@
     "client.MouseInputMixin",
     "client.AttackInputMixin",
     "client.FogRendererMixin",
-    "client.ModelBakeryMixin"
+    "client.ModelBakeryMixin",
+    "client.MinecraftDisconnectMixin"
   ],
   "injectors": {
     "defaultRequire": 1

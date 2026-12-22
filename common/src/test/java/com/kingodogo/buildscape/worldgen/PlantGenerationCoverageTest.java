@@ -21,14 +21,16 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class PlantGenerationCoverageTest {
     @ParameterizedTest(name = "{0} retains the 4.0.4 plant set")
     @ValueSource(strings = {"fabric/1.21.1", "forge/1.21.1", "neoforge/1.21.1",
-            "fabric/26.2", "forge/26.2", "neoforge/26.2", "fabric/26.3", "forge/26.3", "neoforge/26.3"})
+            "fabric/26.2", "forge/26.2", "neoforge/26.2", "fabric/26.3", "forge/26.3", "neoforge/26.3",
+            "fabric/26.4", "neoforge/26.4"})
     void eachModernTargetShipsTheCompleteBiomeFeatureTable(String target) throws Exception {
         Path main = Path.of(System.getProperty("buildscape.mainResources", "common/src/main/resources")).toAbsolutePath();
         Path repo = Path.of(System.getProperty("templateRoot"));
         // The shared resources hold the common data; a version's own resources only override single files.
         Path resources = main;
-        Path overlay = target.endsWith("1.21.1") ? repo.resolve("versions/1.21.1/common/src/main/resources")
-                : target.endsWith("26.3") ? repo.resolve("versions/26.3/common/src/main/resources") : resources;
+        String minecraft = target.substring(target.indexOf('/') + 1);
+        Path overlay = minecraft.equals("26.2") ? resources
+                : repo.resolve("versions/" + minecraft + "/common/src/main/resources");
         String loader = target.substring(0, target.indexOf('/'));
         JsonObject reference;
         try (var stream = getClass().getResourceAsStream("/worldgen/plant-biomes-4.0.4.json")) {

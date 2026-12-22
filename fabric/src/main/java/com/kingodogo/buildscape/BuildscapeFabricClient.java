@@ -48,9 +48,12 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 }));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
+            com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                com.kingodogo.buildscape.event.ItemFrameParticleHandler.onEntityLeave(entity, world));
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(
                 (context, target) -> {
                     if (com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.extractBlockHighlight(

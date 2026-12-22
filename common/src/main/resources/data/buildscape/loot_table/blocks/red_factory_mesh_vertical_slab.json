@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:red_factory_mesh_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

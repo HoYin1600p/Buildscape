@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:andesite_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

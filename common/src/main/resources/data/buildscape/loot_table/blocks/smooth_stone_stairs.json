@@ -12,10 +12,7 @@
           },
           "name": "buildscape:smooth_stone_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

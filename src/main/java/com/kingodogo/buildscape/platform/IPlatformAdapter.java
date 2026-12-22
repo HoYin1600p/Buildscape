@@ -765,4 +765,9 @@ public interface IPlatformAdapter {
     default boolean hasVanillaRegistryEntry(String path) {
         return false;
     }
+
+    /** False while an item cannot yet back a stack, as on newer versions before any world has bound its components. */
+    default boolean areItemComponentsBound(Item item) {
+        return true;
+    }
 }

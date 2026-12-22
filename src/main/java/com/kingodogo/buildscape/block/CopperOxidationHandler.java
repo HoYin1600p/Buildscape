@@ -286,7 +286,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(waxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            setBlockStateOrDoor(level, pos, state, targetBlock);
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock)) return InteractionResult.PASS;
                             level.levelEvent(3003, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 held.shrink(1);
@@ -307,7 +307,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(unwaxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            setBlockStateOrDoor(level, pos, state, targetBlock);
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock)) return InteractionResult.PASS;
                             level.levelEvent(3004, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 Services.PLATFORM.hurtAndBreak(held, 1, player, hand);
@@ -323,7 +323,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(prevPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            setBlockStateOrDoor(level, pos, state, targetBlock);
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock)) return InteractionResult.PASS;
                             level.levelEvent(3005, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 Services.PLATFORM.hurtAndBreak(held, 1, player, hand);
@@ -359,7 +359,8 @@ public final class CopperOxidationHandler {
         }
     }
 
-    private static void setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock) {
+    /** False when nothing changed because the other half of a double chest is unloaded. */
+    private static boolean setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock) {
         if (state.hasProperty(DoorBlock.HALF)) {
             DoubleBlockHalf half = state.getValue(DoorBlock.HALF);
             BlockPos lowerPos = half == DoubleBlockHalf.LOWER ? pos : pos.below();
@@ -374,7 +375,7 @@ public final class CopperOxidationHandler {
             BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
             if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
                 BlockPos partner = pos.relative(ChestBlock.getConnectedDirection(state));
-                if (!level.isLoaded(partner)) return;
+                if (!level.isLoaded(partner)) return false;
                 BlockState partnerState = level.getBlockState(partner);
                 if (partnerState.getBlock() == state.getBlock()
                         && partnerState.getValue(ChestBlock.TYPE) == state.getValue(ChestBlock.TYPE).getOpposite()
@@ -386,7 +387,7 @@ public final class CopperOxidationHandler {
                     level.updateNeighborsAt(partner, targetBlock);
                     level.updateNeighbourForOutputSignal(pos, targetBlock);
                     level.updateNeighbourForOutputSignal(partner, targetBlock);
-                    return;
+                    return true;
                 }
                 nextState = nextState.setValue(ChestBlock.TYPE, ChestType.SINGLE);
             }
@@ -397,6 +398,7 @@ public final class CopperOxidationHandler {
                 level.scheduleTick(pos, targetBlock, releaseDelay);
             }
         }
+        return true;
     }
 
     private static int releaseDelay(Block block, BlockState state) {

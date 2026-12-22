@@ -89,8 +89,9 @@ public final class BackportBonemealHandler {
         if (Services.isVersionCluster("minecraft1182") && face == Direction.UP
                 && (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) && level.isEmptyBlock(pos.above())
                 && canGrowAt(level, player, pos.above())) {
-            if (!level.isClientSide()) {
-                place(level, pos.above(), "dry_grass");
+            // Bone meal is only used up when the grass was really placed.
+            if (!level.isClientSide() && !place(level, pos.above(), "dry_grass")) {
+                return InteractionResult.PASS;
             }
             consume(player, level, held, pos);
             return InteractionResult.SUCCESS;

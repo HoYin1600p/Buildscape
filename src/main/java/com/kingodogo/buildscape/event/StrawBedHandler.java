@@ -23,7 +23,7 @@ public final class StrawBedHandler {
 
     public static void onPlayerWakeUp(Player player, BlockPos sleepPos) {
         Level level = Services.PLATFORM.getEntityLevel(player);
-        if (level != null && !level.isClientSide()) {
+        if (level != null && !level.isClientSide() && level.isLoaded(sleepPos)) {
             BlockState state = level.getBlockState(sleepPos);
 
             if (state.getBlock() instanceof StrawBedBlock) {

@@ -104,9 +104,6 @@ public final class TreeChopJobManager {
                 if (!com.kingodogo.buildscape.platform.Services.PLATFORM.canPlayerBreakBlock(player, pos)) {
                     continue;
                 }
-                if (i % 3 == 0) {
-                    level.levelEvent(2001, pos, Block.getId(state));
-                }
                 net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
                 if (level.destroyBlock(pos, false)) {
                     com.kingodogo.buildscape.platform.Services.PLATFORM.afterPlayerBlockBreak(player, pos, state, blockEntity);

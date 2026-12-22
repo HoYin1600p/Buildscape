@@ -132,6 +132,8 @@ public class PillarIdManager {
         syncPending = false;
         fileWasDeleted = false;
         syncSnapshot = Collections.emptyList();
+        syncRevision.incrementAndGet();
+        lastBroadcastRevision = -1L;
     }
 
     public boolean hasLoaded() {
@@ -778,8 +780,17 @@ public class PillarIdManager {
     /** Sends the pillar list to all players now, so the next flush does not send it again. */
     public void broadcastPillarData() {
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+        lastBroadcastRevision = syncRevision.get();
         syncPending = false;
     }
+
+    /** Counts changes to the synced pillar data; it never goes backwards, including across world reloads. */
+    public long getSyncRevision() {
+        return syncRevision.get();
+    }
+
+    private final java.util.concurrent.atomic.AtomicLong syncRevision = new java.util.concurrent.atomic.AtomicLong();
+    private volatile long lastBroadcastRevision = -1L;
 
     private final java.util.concurrent.atomic.AtomicLong saveGeneration = new java.util.concurrent.atomic.AtomicLong();
     private volatile long lastWrittenGeneration = 0L;
@@ -800,6 +811,9 @@ public class PillarIdManager {
         snapshot.replaceAll((id, data) -> data.detachedCopy());
         final long gen = saveGeneration.incrementAndGet();
         refreshSyncSnapshot();
+        if (syncRevision.get() == lastBroadcastRevision) {
+            syncPending = false;
+        }
         if (syncPending && getCurrentServer() != null) {
             try {
                 broadcastPillarData();
@@ -2178,7 +2192,7 @@ public class PillarIdManager {
         if (includeBackup) {
             saveToFile(getBackupDataFile(), BACKUP_FILE_NAME);
         }
-        if (savedPendingChanges) {
+        if (savedPendingChanges && syncRevision.get() != lastBroadcastRevision) {
             try {
                 broadcastPillarData();
             } catch (RuntimeException e) {
@@ -3106,10 +3120,41 @@ public class PillarIdManager {
     }
 
     private void refreshSyncSnapshot() {
-        syncSnapshot = Collections.unmodifiableList(new ArrayList<>(copyDataSnapshot().values()));
+        List<PillarData> previous = syncSnapshot;
+        List<PillarData> next = Collections.unmodifiableList(new ArrayList<>(copyDataSnapshot().values()));
+        syncSnapshot = next;
+        if (!sameSyncData(previous, next)) {
+            syncRevision.incrementAndGet();
+        }
+    }
+
+    private static boolean sameSyncData(List<PillarData> before, List<PillarData> after) {
+        if (before.size() != after.size()) return false;
+        Map<String, PillarData> byId = new HashMap<>(before.size());
+        for (PillarData data : before) byId.put(data.id, data);
+        for (PillarData data : after) {
+            PillarData old = byId.get(data.id);
+            if (old == null || !old.sameSyncFields(data)) return false;
+        }
+        return true;
     }
 
     public static class PillarData {
+
+        // Compares the fields SyncPillarIdsPacket writes; keep the two lists in step.
+        private boolean sameSyncFields(PillarData other) {
+            return x == other.x && y == other.y && z == other.z
+                    && createdTime == other.createdTime && modifiedTime == other.modifiedTime
+                    && Objects.equals(dimension, other.dimension) && Objects.equals(dyeColors, other.dyeColors)
+                    && Objects.equals(use_pattern, other.use_pattern) && Objects.equals(pattern, other.pattern)
+                    && Objects.equals(pattern_speed, other.pattern_speed)
+                    && Objects.equals(pattern_spread, other.pattern_spread)
+                    && Objects.equals(pattern_intensity, other.pattern_intensity)
+                    && Objects.equals(max_particle_color, other.max_particle_color)
+                    && Objects.equals(displayedItem, other.displayedItem)
+                    && Objects.equals(pillarType, other.pillarType) && Objects.equals(facing, other.facing)
+                    && Objects.equals(itemYaw, other.itemYaw);
+        }
 
         // Every field must be listed here, or it is lost from the data written by a flush.
         private PillarData detachedCopy() {

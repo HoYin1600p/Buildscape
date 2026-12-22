@@ -118,6 +118,9 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         if (!level.isClientSide()) {
+            if (!oldState.is(state.getBlock())) {
+                adoptStackActive(level, pos);
+            }
             boolean powered = hasRedstonePowerInStack(level, pos);
             if (powered != state.getValue(POWERED)) {
                 setPoweredAndSync(level, pos, powered);
@@ -128,12 +131,16 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     @Override
     public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block neighborBlock, BlockPos fromPos, boolean isMoving) {
         BlockState updated = calculatePart(state, level, pos);
-        if (updated != state) {
+        boolean partChanged = updated != state;
+        if (partChanged) {
             level.setBlock(pos, updated, 2);
             state = updated;
         }
         if (!level.isClientSide()) {
-            if (neighborBlock instanceof SmokeVentBlock) return;
+            // A removed vent still arrives as the neighbour block, and the stack's power has to be read again then.
+            // Newer versions report no source position (fromPos == pos), so a changed part marks a changed stack.
+            if (neighborBlock instanceof SmokeVentBlock && (fromPos.equals(pos) ? !partChanged
+                    : level.getBlockState(fromPos).getBlock() instanceof SmokeVentBlock)) return;
 
             boolean powered = hasRedstonePowerInStack(level, pos);
             boolean wasPowered = state.getValue(POWERED);
@@ -299,6 +306,17 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
                 ventBE.setActive(active);
             }
             current = current.above();
+        }
+    }
+
+    /** A newly placed vent takes over the on/off state of the stack it joins; the part above holds the top. */
+    private void adoptStackActive(Level level, BlockPos pos) {
+        for (BlockPos neighbor : new BlockPos[]{pos.above(), pos.below()}) {
+            if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
+                    && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined) {
+                applyActiveToStack(level, pos, joined.isActive());
+                return;
+            }
         }
     }
 

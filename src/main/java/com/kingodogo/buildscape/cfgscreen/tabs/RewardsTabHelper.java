@@ -361,6 +361,11 @@ public final class RewardsTabHelper {
             DISPLAY_STACK_CACHE.clear();
             cachedCatalogVersion = version;
         }
-        return DISPLAY_STACK_CACHE.computeIfAbsent(def.itemId(), ignored -> RewardRegistry.createDisplayStack(def));
+        // Empty results stay uncached: before a world loads, newer versions cannot build the stack yet.
+        ItemStack stack = DISPLAY_STACK_CACHE.computeIfAbsent(def.itemId(), ignored -> {
+            ItemStack created = RewardRegistry.createDisplayStack(def);
+            return created.isEmpty() ? null : created;
+        });
+        return stack != null ? stack : ItemStack.EMPTY;
     }
 }

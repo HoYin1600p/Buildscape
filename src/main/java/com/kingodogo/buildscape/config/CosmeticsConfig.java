@@ -13,7 +13,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class CosmeticsConfig {
@@ -25,6 +27,7 @@ public class CosmeticsConfig {
     private final Map<String, Boolean> playerCreativeTreeBreaker = new HashMap<>();
     private final Map<String, Boolean> playerShulkerPreview = new HashMap<>();
     private final Map<String, Boolean> playerCushionEntities = new HashMap<>();
+    private final Set<String> loadedPlayers = new HashSet<>();
 
     private Integer colorPickerX = null;
     private Integer colorPickerY = null;
@@ -37,7 +40,7 @@ public class CosmeticsConfig {
         loadGlobalSettings();
     }
 
-    public static CosmeticsConfig get() {
+    public static synchronized CosmeticsConfig get() {
         if (INSTANCE == null) {
             INSTANCE = new CosmeticsConfig();
         }
@@ -158,11 +161,22 @@ public class CosmeticsConfig {
                 }
             }
 
+            ensureLoaded(uuid);
             playerCosmetics.put(key, cosmetics);
             playerCosmeticColors.put(key, colors);
             savePlayer(uuid);
         }
         saveGlobalSettings();
+    }
+
+    /**
+     * Reads a player's file once, before anything reads or saves their settings, so saving one setting cannot
+     * overwrite the others with blanks. Returns the map key; callers must hold this object's lock.
+     */
+    private String ensureLoaded(UUID playerUuid) {
+        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
+        if (loadedPlayers.add(uuidStr)) loadPlayer(playerUuid);
+        return uuidStr;
     }
 
     private void loadPlayer(UUID playerUuid) {
@@ -174,6 +188,7 @@ public class CosmeticsConfig {
             playerCosmeticColors.putIfAbsent(uuidStr, null);
             playerCreativeTreeBreaker.putIfAbsent(uuidStr, false);
             playerShulkerPreview.putIfAbsent(uuidStr, true);
+            playerCushionEntities.putIfAbsent(uuidStr, com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES);
             return;
         }
 
@@ -188,6 +203,7 @@ public class CosmeticsConfig {
                         playerCosmeticColors.putIfAbsent(uuidStr, null);
                         playerCreativeTreeBreaker.putIfAbsent(uuidStr, false);
                         playerShulkerPreview.putIfAbsent(uuidStr, true);
+                        playerCushionEntities.putIfAbsent(uuidStr, com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES);
                         return;
                     }
                 }
@@ -321,22 +337,20 @@ public class CosmeticsConfig {
         }
     }
 
-    public Map<Integer, String> getEquippedCosmetics(UUID playerUuid) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCosmetics.containsKey(uuidStr)) loadPlayer(playerUuid);
+    public synchronized Map<Integer, String> getEquippedCosmetics(UUID playerUuid) {
+        String uuidStr = ensureLoaded(playerUuid);
         Map<Integer, String> cosmetics = playerCosmetics.get(uuidStr);
         return cosmetics != null ? new HashMap<>(cosmetics) : new HashMap<>();
     }
 
-    public void setEquippedCosmetics(UUID playerUuid, Map<Integer, String> cosmeticsBySlot) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
+    public synchronized void setEquippedCosmetics(UUID playerUuid, Map<Integer, String> cosmeticsBySlot) {
+        String uuidStr = ensureLoaded(playerUuid);
         playerCosmetics.put(uuidStr, new HashMap<>(cosmeticsBySlot));
         savePlayer(playerUuid);
     }
 
-    public void equipCosmetic(UUID playerUuid, int slotIndex, String cosmeticId) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCosmetics.containsKey(uuidStr)) loadPlayer(playerUuid);
+    public synchronized void equipCosmetic(UUID playerUuid, int slotIndex, String cosmeticId) {
+        String uuidStr = ensureLoaded(playerUuid);
 
         updateMap(playerCosmetics.computeIfAbsent(uuidStr, k -> new HashMap<>()), slotIndex, cosmeticId);
         savePlayer(playerUuid);
@@ -348,9 +362,8 @@ public class CosmeticsConfig {
         if (id != null && !id.isEmpty()) map.put(slot, id);
     }
 
-    public void unequipCosmetic(UUID playerUuid, int slotIndex) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCosmetics.containsKey(uuidStr)) loadPlayer(playerUuid);
+    public synchronized void unequipCosmetic(UUID playerUuid, int slotIndex) {
+        String uuidStr = ensureLoaded(playerUuid);
 
         Map<Integer, String> playerMap = playerCosmetics.get(uuidStr);
         if (playerMap != null) {
@@ -359,21 +372,18 @@ public class CosmeticsConfig {
         }
     }
 
-    public String getCosmeticColor(UUID playerUuid, String cosmeticId) {
+    public synchronized String getCosmeticColor(UUID playerUuid, String cosmeticId) {
         if (cosmeticId == null) return null;
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCosmeticColors.containsKey(uuidStr)) loadPlayer(playerUuid);
+        String uuidStr = ensureLoaded(playerUuid);
         Map<String, String> colors = playerCosmeticColors.get(uuidStr);
         if (colors != null && colors.containsKey(cosmeticId)) return colors.get(cosmeticId);
-        if (!playerCosmeticColors.containsKey("global")) loadPlayer(null);
-        Map<String, String> globalColors = playerCosmeticColors.get("global");
+        Map<String, String> globalColors = playerCosmeticColors.get(ensureLoaded(null));
         return globalColors != null ? globalColors.get(cosmeticId) : null;
     }
 
-    public void setCosmeticColor(UUID playerUuid, String cosmeticId, String hexColor) {
+    public synchronized void setCosmeticColor(UUID playerUuid, String cosmeticId, String hexColor) {
         if (cosmeticId == null) return;
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCosmeticColors.containsKey(uuidStr)) loadPlayer(playerUuid);
+        String uuidStr = ensureLoaded(playerUuid);
 
         Map<String, String> colors = playerCosmeticColors.computeIfAbsent(uuidStr, k -> new HashMap<>());
         if (hexColor == null || hexColor.isEmpty()) {
@@ -384,38 +394,31 @@ public class CosmeticsConfig {
         savePlayer(playerUuid);
     }
 
-    public boolean getCreativeTreeBreaker(UUID playerUuid) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCreativeTreeBreaker.containsKey(uuidStr)) loadPlayer(playerUuid);
-        return playerCreativeTreeBreaker.getOrDefault(uuidStr, false);
+    public synchronized boolean getCreativeTreeBreaker(UUID playerUuid) {
+        return playerCreativeTreeBreaker.getOrDefault(ensureLoaded(playerUuid), false);
     }
 
-    public void setCreativeTreeBreaker(UUID playerUuid, boolean enabled) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        playerCreativeTreeBreaker.put(uuidStr, enabled);
+    public synchronized void setCreativeTreeBreaker(UUID playerUuid, boolean enabled) {
+        playerCreativeTreeBreaker.put(ensureLoaded(playerUuid), enabled);
         savePlayer(playerUuid);
     }
 
-    public boolean getShulkerPreview(UUID playerUuid) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerShulkerPreview.containsKey(uuidStr)) loadPlayer(playerUuid);
-        return playerShulkerPreview.getOrDefault(uuidStr, true);
+    public synchronized boolean getShulkerPreview(UUID playerUuid) {
+        return playerShulkerPreview.getOrDefault(ensureLoaded(playerUuid), true);
     }
 
-    public void setShulkerPreview(UUID playerUuid, boolean enabled) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        playerShulkerPreview.put(uuidStr, enabled);
+    public synchronized void setShulkerPreview(UUID playerUuid, boolean enabled) {
+        playerShulkerPreview.put(ensureLoaded(playerUuid), enabled);
         savePlayer(playerUuid);
     }
 
-    public boolean getCushionEntities(UUID playerUuid) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
-        if (!playerCushionEntities.containsKey(uuidStr)) loadPlayer(playerUuid);
-        return playerCushionEntities.getOrDefault(uuidStr, com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES);
+    public synchronized boolean getCushionEntities(UUID playerUuid) {
+        return playerCushionEntities.getOrDefault(ensureLoaded(playerUuid),
+                com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES);
     }
 
-    public void setCushionEntities(UUID playerUuid, boolean enabled) {
-        String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
+    public synchronized void setCushionEntities(UUID playerUuid, boolean enabled) {
+        String uuidStr = ensureLoaded(playerUuid);
         playerCushionEntities.put(uuidStr, enabled);
         com.kingodogo.buildscape.block.CushionBlock.USE_CUSHION_ENTITIES = enabled;
         savePlayer(playerUuid);
@@ -429,7 +432,7 @@ public class CosmeticsConfig {
         return colorPickerY != null ? colorPickerY : defaultY;
     }
 
-    public void setColorPickerPos(int x, int y) {
+    public synchronized void setColorPickerPos(int x, int y) {
         this.colorPickerX = x;
         this.colorPickerY = y;
         saveGlobalSettings();

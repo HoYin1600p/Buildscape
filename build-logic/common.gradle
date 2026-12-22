@@ -330,8 +330,13 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
         'assets/buildscape/models/block/mud_brick_wall_[^/]+\\.json|' +
         'data/buildscape/loot_tables?/blocks/mud_brick_wall\\.json)$')
 
+    // Targets from 1.21 on never read the plural tag folder that the older targets need.
+    private static final java.util.regex.Pattern LEGACY_ITEM_TAG_FOLDER = java.util.regex.Pattern.compile(
+        '^data/minecraft/tags/items/.*')
+
     protected boolean isExcluded(String relPath) {
         return (legacyDataLayout.get() && MODERN_DATA_FOLDER.matcher(relPath).matches())
+            || (!legacyDataLayout.get() && LEGACY_ITEM_TAG_FOLDER.matcher(relPath).matches())
             || (excludeModernItemDefs.get() && MODERN_ITEM_DEF.matcher(relPath).matches())
             || (excludeRemovedMudBrickWall.get() && MUD_BRICK_WALL_RESOURCE.matcher(relPath).matches())
     }
@@ -487,7 +492,7 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     excludeSharedWorldgen.set(targetMinecraft in ['1.18.2', '1.19.2'])
     excludeSharedConfiguredFeatures.set(targetMinecraft in ['26.3', '26.4'])
-    stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft in ['1.20.4', '1.20.6', '1.21.1', '1.21.4'])
+    stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft != '1.20.1')
     excludeModernItemDefs.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6', '1.21.1'])
     excludeRemovedMudBrickWall.set(targetMinecraft in ['26.2', '26.3', '26.4'])
     outputDir.set(sourceSets.main.output.resourcesDir)

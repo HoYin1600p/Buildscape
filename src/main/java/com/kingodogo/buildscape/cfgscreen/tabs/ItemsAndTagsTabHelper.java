@@ -187,7 +187,10 @@ public final class ItemsAndTagsTabHelper {
                             Services.PLATFORM.fill(poseStackOrGraphics, slotX, slotY, slotX + slotSize - 1, slotY + slotSize - 1, topLeft);
                             Services.PLATFORM.fill(poseStackOrGraphics, slotX + 1, slotY + 1, slotX + slotSize - 1, slotY + slotSize - 1, applyAlpha(bg, alpha));
 
-                            ItemStack stack = s.itemStackCache.computeIfAbsent(item, ItemStack::new);
+                            // A null result is not cached, so the icon appears once a world has bound the item.
+                            ItemStack stack = s.itemStackCache.computeIfAbsent(item,
+                                    i -> Services.PLATFORM.areItemComponentsBound(i) ? new ItemStack(i) : null);
+                            if (stack == null) continue;
                             Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, stack, slotX + 2, slotY + 2, s.getGuiUiScale());
 
                             if (hover) {

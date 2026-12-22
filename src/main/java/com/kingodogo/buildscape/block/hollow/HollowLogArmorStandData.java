@@ -173,9 +173,8 @@ public class HollowLogArmorStandData {
             idx = 0;
         }
         if (!level.isClientSide()) {
-            // A survival swap hands the previous item back, so it is a retrieval too.
-            if (!player.getAbilities().instabuild
-                    && com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, slots[idx])) {
+            // A swap hands the previous item back, so it is a retrieval too.
+            if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, slots[idx])) {
                 return InteractionResult.CONSUME;
             }
             ItemStack previous = slots[idx].copy();
@@ -191,6 +190,11 @@ public class HollowLogArmorStandData {
                     } else if (!player.getInventory().add(previous)) {
                         Block.popResource(level, pos, previous);
                     }
+                }
+            } else if (!previous.isEmpty() && !ItemStack.matches(previous, equipped)) {
+                // Creative keeps the held stack, and adding to a full creative inventory would void the old one.
+                if (player.getInventory().getFreeSlot() < 0 || !player.getInventory().add(previous)) {
+                    Services.PLATFORM.dropPlayerItem(player, previous, false);
                 }
             }
             Services.PLATFORM.playStonePlace(level, pos);

@@ -2753,7 +2753,13 @@ public class BlockFactory implements IBlockFactory {
             case "HONEY" -> SoundType.HONEY_BLOCK;
             case "COPPER" -> SoundType.COPPER;
             case "BAMBOO" -> SoundType.BAMBOO;
-            case "BONE" -> SoundType.BONE_BLOCK;
+            case "BONE", "BONE_BLOCK" -> SoundType.BONE_BLOCK;
+            case "NETHERITE", "NETHERITE_BLOCK" -> SoundType.NETHERITE_BLOCK;
+            case "BASALT" -> SoundType.BASALT;
+            case "TUFF" -> SoundType.TUFF;
+            case "MOSS" -> SoundType.MOSS;
+            case "DRIPSTONE", "DRIPSTONE_BLOCK" -> SoundType.DRIPSTONE_BLOCK;
+            case "STEM" -> SoundType.STEM;
             case "CHAIN" -> SoundType.CHAIN;
             case "CANDLE" -> SoundType.CANDLE;
             case "CALCITE" -> SoundType.CALCITE;

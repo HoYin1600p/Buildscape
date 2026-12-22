@@ -43,6 +43,14 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         HollowLogBlockEntityRenderer.FluidDisplay fluid;
     }
 
+    private static final java.util.Set<String> FAILED_ENTITY_RENDERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void logEntityRenderFailure(String what, Exception e) {
+        if (FAILED_ENTITY_RENDERS.add(what)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
+        }
+    }
+
     private final BlockModelResolver models = new BlockModelResolver(Minecraft.getInstance().getModelManager());
 
     @Override public State createRenderState() { return new State(); }
@@ -78,32 +86,47 @@ public final class HollowLogRenderer implements BlockEntityRenderer<HollowLogBlo
         if (entity.getLevel() != null) {
             HollowLogArmorStandData standData = entity.getArmorStandData();
             ItemStack displayItem = entity.getDisplayItem();
-            if (standData != null && standData.isPresent()) {
-                ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(entity.getLevel(), entity.getBlockPos(), standData);
-                if (stand != null) {
-                    HollowLogDisplayClient.zeroEntityRotations(stand);
-                    PoseStack ePose = new PoseStack();
-                    cfg.applyTransform(ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
-                    Services.PLATFORM.rotateY(ePose, -standData.getYaw());
-                    state.entityTransform.set(ePose.last().pose());
-                    state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(stand, partialTick);
-                    state.displayEntity.lightCoords = state.decorationLight;
-                    state.displayEntity.shadowRadius = 0.0F;
-                    state.displayEntity.shadowPieces.clear();
+            boolean hasArmorStand = standData != null && standData.isPresent();
+            boolean hasDisplayItem = displayItem != null && !displayItem.isEmpty();
+            // Contents can change in place, so drop cached entities that are no longer shown.
+            if (!hasArmorStand) HollowLogDisplayClient.removeArmorStand(entity.getBlockPos());
+            if (!hasDisplayItem || !Services.PLATFORM.isSpawnEgg(displayItem)) HollowLogDisplayClient.removeDisplayEntity(entity.getBlockPos());
+            if (hasArmorStand) {
+                try {
+                    ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(entity.getLevel(), entity.getBlockPos(), standData);
+                    if (stand != null) {
+                        HollowLogDisplayClient.zeroEntityRotations(stand);
+                        PoseStack ePose = new PoseStack();
+                        cfg.applyTransform(ePose, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                        Services.PLATFORM.rotateY(ePose, -standData.getYaw());
+                        state.entityTransform.set(ePose.last().pose());
+                        state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(stand, partialTick);
+                        state.displayEntity.lightCoords = state.decorationLight;
+                        state.displayEntity.shadowRadius = 0.0F;
+                        state.displayEntity.shadowPieces.clear();
+                    }
+                } catch (Exception e) {
+                    state.displayEntity = null;
+                    logEntityRenderFailure("armor_stand", e);
                 }
-            } else if (displayItem != null && !displayItem.isEmpty() && Services.PLATFORM.isSpawnEgg(displayItem)) {
-                Entity mob = HollowLogDisplayClient.getOrCreateDisplayEntity(entity.getLevel(), entity.getBlockPos(), displayItem);
-                if (mob != null) {
-                    HollowLogDisplayClient.zeroEntityRotations(mob);
-                    PoseStack ePose = new PoseStack();
-                    cfg.applyTransformWithScale(ePose, state.axis,
-                            HollowLogDisplayHandler.resolveEntityScale(mob, cfg.getScale()),
-                            HollowLogRenderConfig.INTERIOR_MIN, false);
-                    state.entityTransform.set(ePose.last().pose());
-                    state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(mob, partialTick);
-                    state.displayEntity.lightCoords = state.decorationLight;
-                    state.displayEntity.shadowRadius = 0.0F;
-                    state.displayEntity.shadowPieces.clear();
+            } else if (hasDisplayItem && Services.PLATFORM.isSpawnEgg(displayItem)) {
+                try {
+                    Entity mob = HollowLogDisplayClient.getOrCreateDisplayEntity(entity.getLevel(), entity.getBlockPos(), displayItem);
+                    if (mob != null) {
+                        HollowLogDisplayClient.zeroEntityRotations(mob);
+                        PoseStack ePose = new PoseStack();
+                        cfg.applyTransformWithScale(ePose, state.axis,
+                                HollowLogDisplayHandler.resolveEntityScale(mob, cfg.getScale()),
+                                HollowLogRenderConfig.INTERIOR_MIN, false);
+                        state.entityTransform.set(ePose.last().pose());
+                        state.displayEntity = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(mob, partialTick);
+                        state.displayEntity.lightCoords = state.decorationLight;
+                        state.displayEntity.shadowRadius = 0.0F;
+                        state.displayEntity.shadowPieces.clear();
+                    }
+                } catch (Exception e) {
+                    state.displayEntity = null;
+                    logEntityRenderFailure(String.valueOf(Services.PLATFORM.getItemId(displayItem.getItem())), e);
                 }
             }
         }

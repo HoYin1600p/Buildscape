@@ -97,7 +97,8 @@
     "WorldOverlayExtractionMixin",
     "SulfurCubeRenderStateMixin",
     "SulfurCubeRendererMixin",
-    "SulfurCubeInnerLayerMixin"
+    "SulfurCubeInnerLayerMixin",
+    "EditBoxMixin"
   ],
   "injectors": {
     "defaultRequire": 1

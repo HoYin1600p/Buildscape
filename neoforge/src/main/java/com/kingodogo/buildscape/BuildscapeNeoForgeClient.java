@@ -33,6 +33,7 @@ final class BuildscapeNeoForgeClient {
         bus.addListener(BuildscapeNeoForgeClient::specialModels);
         bus.addListener(BuildscapeNeoForgeClient::guiLayers);
         bus.addListener(BuildscapeNeoForgeClient::blockColors);
+        bus.addListener(BuildscapeNeoForgeClient::itemTintSources);
         bus.addListener(BuildscapeNeoForgeClient::itemColors);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::tick);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::worldOverlays);
@@ -58,6 +59,9 @@ final class BuildscapeNeoForgeClient {
     }
     private static void blockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources event) {
         com.kingodogo.buildscape.client.FoliageColors.register(event.getBlockColors());
+    }
+    private static void itemTintSources(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.ItemTintSources event) {
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.register(event::register);
     }
     private static void itemColors(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
         event.getBakingResult().itemStackModels().replaceAll(

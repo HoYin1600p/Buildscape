@@ -24,6 +24,7 @@ final class BuildscapeForgeClient {
                 com.kingodogo.buildscape.adapter.client.ClientPlatformHooks::createConfigScreen);
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.register(
                 com.kingodogo.buildscape.mixin.forge.SpecialModelRenderersAccessor.buildscape$getMapper()::put);
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.registerToIdMapper();
         net.minecraftforge.client.event.RegisterKeyMappingsEvent.BUS.addListener(BuildscapeForgeClient::keys);
         FMLClientSetupEvent.getBus(group).addListener(BuildscapeForgeClient::setup);
         RegisterParticleProvidersEvent.BUS.addListener(BuildscapeForgeClient::particles);

@@ -9,6 +9,7 @@
     "BeaconStopperMixin",
     "BiomeTintChunkWatchMixin",
     "AgeableMobMixin",
+    "MapItemSavedDataAccessor",
     "AbstractContainerMenuMixin",
     "AnvilMenuMixin",
     "BaseCoralPlantTypeBlockMixin",
@@ -57,12 +58,14 @@
     "SlotPickupGuardMixin",
     "ItemFrameRewardGuardMixin",
     "CraftingMenuMixin",
+    "CraftingResultPreparationMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
     "GiveCommandGuardMixin"
   ],
   "client": [
     "BiomeColorsMixin",
+    "DryFoliageTintCacheMixin",
     "BiomeTintPacketMixin",
     "BiomeTintChunkUnloadMixin",
     "LiquidBlockRendererMixin",

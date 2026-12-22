@@ -20,7 +20,6 @@ public class BuildscapeNeoForge {
                             .supportsBoating(true)
                             .fallDistanceModifier(0.0F)
                             .canHydrate(true)
-                            .canDrown(false)
                             .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
                             .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)
                             .sound(net.neoforged.neoforge.common.SoundActions.FLUID_VAPORIZE, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH)) {

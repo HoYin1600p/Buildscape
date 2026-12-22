@@ -6,7 +6,6 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
@@ -58,9 +57,7 @@ public abstract class FireworkRocketTooltipMixin {
         }
 
         if (this.flightDuration > 0) {
-            tooltip.accept(Component.translatable("item.minecraft.firework_rocket.flight")
-                    .append(CommonComponents.SPACE)
-                    .append(String.valueOf(this.flightDuration))
+            tooltip.accept(Component.translatable("item.minecraft.firework_rocket.flight_duration", this.flightDuration)
                     .withStyle(ChatFormatting.GRAY));
         }
 

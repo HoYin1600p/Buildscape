@@ -562,6 +562,7 @@ public final class ModCommonEvents {
         TreeChopJobManager.onServerTick(server);
 
         if (server == null || !server.isRunning()) return;
+        com.kingodogo.buildscape.network.EditGuard.onServerTick(server);
         PillarIdManager manager = PillarIdManager.get();
         if (!manager.hasLoaded()) {
             if (!manager.isLoadInProgress()) manager.load(server);
@@ -581,6 +582,7 @@ public final class ModCommonEvents {
         FrostRoseDropHandler.onServerStopping();
         MudToClayHandler.onServerStopping();
         TreeChopJobManager.onServerStopping();
+        com.kingodogo.buildscape.network.EditGuard.clearPendingResyncs();
         com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager.onServerStopping();
         com.kingodogo.buildscape.block.CascadeWaterManager.onServerStopping();
         HollowLogCrawlHandler.onServerStopping();

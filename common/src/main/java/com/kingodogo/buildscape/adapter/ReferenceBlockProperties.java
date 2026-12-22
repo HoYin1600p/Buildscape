@@ -25,6 +25,22 @@ final class ReferenceBlockProperties {
 
 
     static BlockBehaviour.Properties create(String id, java.util.function.Function<String, Block> resolve) {
+        BlockBehaviour.Properties properties = lookup(id, resolve);
+        if (properties == null) return null;
+        if (isLeavesOrReplaceablePlant(id)) properties.ignitedByLava();
+        return properties;
+    }
+
+    // The entries that 1.18.2 ignites by lava through the leaves and replaceable-plant materials.
+    private static boolean isLeavesOrReplaceablePlant(String id) {
+        if (id.endsWith("_leaf_layers")) return !(id.startsWith("snowy_") && id.endsWith("_poplar_leaf_layers"));
+        if (id.startsWith("snowy_") && id.endsWith("leaves")) return true;
+        return id.equals("mangrove_leaves") || id.endsWith("glow_lights") || id.endsWith("_rose_vines")
+                || id.equals("moss_layers") || id.equals("moss_overlay") || id.equals("snow_overlay")
+                || id.equals("snowy_tall_grass") || id.equals("snowy_large_fern");
+    }
+
+    private static BlockBehaviour.Properties lookup(String id, java.util.function.Function<String, Block> resolve) {
         BlockBehaviour.Properties properties;
         properties = part0(id, resolve);
         if (properties != null) return properties;

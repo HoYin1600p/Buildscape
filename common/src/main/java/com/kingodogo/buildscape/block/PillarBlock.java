@@ -190,7 +190,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                         data.x = bottom.getX();
                         data.y = bottom.getY();
                         data.z = bottom.getZ();
-                        manager.saveImmediate(level.getServer());
+                        manager.requestSave();
                     }
                 }
                 newPillarBE.forceSetColors(stackColors, stackId);
@@ -249,7 +249,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                         data.x = firstRemainingPillar.getX();
                         data.y = firstRemainingPillar.getY();
                         data.z = firstRemainingPillar.getZ();
-                        manager.saveImmediate(level.getServer());
+                        manager.requestSave();
                     }
 
                     current = bottom;

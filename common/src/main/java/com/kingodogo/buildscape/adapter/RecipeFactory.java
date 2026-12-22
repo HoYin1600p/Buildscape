@@ -545,8 +545,7 @@ public final class RecipeFactory {
 
     private static net.minecraft.core.HolderSet<net.minecraft.world.item.Item> resolveItemTag(
             net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tagKey) {
-        return resolveItemTagOptional(tagKey)
-                .orElseGet(() -> net.minecraft.core.HolderSet.emptyNamed(net.minecraft.core.registries.BuiltInRegistries.ITEM, tagKey));
+        return resolveItemTagOptional(tagKey).orElse(null);
     }
 
     private static ResourceLocation extractSingleTagId(com.google.gson.JsonElement json) {
@@ -591,7 +590,9 @@ public final class RecipeFactory {
         if (tag) {
             var resolvedTag = resolveItemTagOptional(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, id));
             if (resolvedTag.isPresent()) {
-                for (var holder : resolvedTag.get()) holders.add(holder);
+                try {
+                    for (var holder : resolvedTag.get()) holders.add(holder);
+                } catch (IllegalStateException ignored) {}
             }
         } else {
             var item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(id.toString()));
@@ -608,7 +609,8 @@ public final class RecipeFactory {
                 com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(s);
                 ResourceLocation singleTagId = extractSingleTagId(parsed);
                 if (singleTagId != null) {
-                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, singleTagId)));
+                    var resolved = resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, singleTagId));
+                    return resolved != null ? Ingredient.of(resolved) : null;
                 }
                 java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.Item>> holders = new java.util.ArrayList<>();
                 collectIngredientHolders(parsed, holders);
@@ -616,7 +618,8 @@ public final class RecipeFactory {
             } else if (s.startsWith("#")) {
                 ResourceLocation tagId = ResourceLocation.tryParse(s.substring(1));
                 if (tagId != null) {
-                    return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tagId)));
+                    var resolved = resolveItemTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tagId));
+                    return resolved != null ? Ingredient.of(resolved) : null;
                 }
             } else if (s.contains(":")) {
                 net.minecraft.world.item.Item item = Services.PLATFORM.getItem(com.kingodogo.buildscape.util.CommonId.parse(s));

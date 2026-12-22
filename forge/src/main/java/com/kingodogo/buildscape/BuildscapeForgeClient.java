@@ -35,6 +35,7 @@ public final class BuildscapeForgeClient {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         com.kingodogo.buildscape.client.HazeShaderSupport.install();
+        com.kingodogo.buildscape.adapter.client.MixinClientHooks.EXTRA_MODEL_LOOKUP = (manager, id) -> manager.getModel(id);
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> GuiProvider.createConfigScreen(parent)));
         event.enqueueWork(() -> {
@@ -120,18 +121,9 @@ public final class BuildscapeForgeClient {
 
     @SubscribeEvent
     public static void bakedModels(ModelEvent.BakingCompleted event) {
-        for (String wood : java.util.List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "azalea", "flowering_azalea")) {
-            for (String suffix : java.util.List.of("post", "side", "side_tall", "inventory")) {
-                tintHedge(event.getModels(), new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID,
-                        "block/" + wood + "_leaf_hedge_" + suffix));
-            }
-            tintHedge(event.getModels(), new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID,
-                    "item/" + wood + "_leaf_hedge"));
-        }
-    }
-
-    private static void tintHedge(java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.client.resources.model.BakedModel> models,
-            net.minecraft.resources.ResourceLocation location) {
-        models.computeIfPresent(location, (key, model) -> new com.kingodogo.buildscape.client.model.TintedLeafHedgeModel(model));
+        // Block states and items are keyed by ModelResourceLocation, so match on the path.
+        event.getModels().replaceAll((id, model) -> BuildscapeCommon.MOD_ID.equals(id.getNamespace())
+                && id.getPath().contains("_leaf_hedge")
+                ? new com.kingodogo.buildscape.client.model.TintedLeafHedgeModel(model) : model);
     }
 }

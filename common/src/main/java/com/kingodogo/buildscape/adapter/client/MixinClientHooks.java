@@ -81,8 +81,8 @@ public final class MixinClientHooks {
 
     /**
      * How an extra (standalone) model registered by the loader is found in the baked model manager.
-     * Forge keeps it under a ModelResourceLocation with an empty variant; Fabric bakes it under the plain
-     * ResourceLocation, which only its BakedModelManagerHelper can read, so the Fabric client replaces this.
+     * Forge and Fabric both bake it under the plain ResourceLocation, which vanilla's getModel cannot
+     * express, so each client entrypoint replaces this with its loader's lookup.
      */
     public static java.util.function.BiFunction<ModelManager, net.minecraft.resources.ResourceLocation, BakedModel> EXTRA_MODEL_LOOKUP =
             (manager, id) -> manager.getModel(new net.minecraft.client.resources.model.ModelResourceLocation(id, ""));

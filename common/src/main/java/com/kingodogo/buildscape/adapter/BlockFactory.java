@@ -407,16 +407,38 @@ public class BlockFactory implements IBlockFactory {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isStair()) {
-            return new ModStairBlock(getBaseState(def), props);
+            Block base = getBaseBlock(def);
+            if (isTintedGlassBase(def, base)) {
+                return new ModStairBlock(base.defaultBlockState(), props) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new ModStairBlock(base.defaultBlockState(), props);
         } else if (def.isVerticalSlab()) {
-            return new VerticalSlabBlock(getBaseBlock(def), props);
+            Block base = getBaseBlock(def);
+            if (isTintedGlassBase(def, base)) {
+                return new VerticalSlabBlock(base, props) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new VerticalSlabBlock(base, props);
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isVerticalStair()) {
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
+            Block base = getBaseBlock(def);
+            BlockBehaviour.Properties stairProps = def.getId().contains("glass") ? props.noOcclusion() : props;
+            if (isTintedGlassBase(def, base)) {
+                return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps);
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");
@@ -604,9 +626,13 @@ public class BlockFactory implements IBlockFactory {
             return new TrapDoorBlock(BlockSetType.OAK, props) {};
         } else if (def.isButton()) {
             if (def.getBlockType().equals("ModButtonBlock")) {
-                return new ButtonBlock(BlockSetType.STONE, 20, props) {};
+                return new ButtonBlock(BlockSetType.STONE, 20, props) {
+                    @Override protected SoundType getSoundType(BlockState state) { return referenceControlSound(def); }
+                };
             }
-            return new ButtonBlock(BlockSetType.OAK, 30, props) {};
+            return new ButtonBlock(BlockSetType.OAK, 30, props) {
+                @Override protected SoundType getSoundType(BlockState state) { return referenceControlSound(def); }
+            };
         } else if (def.isWeightedPressurePlate()) {
             // 1.18.2 ModPressurePlateBlock: a weighted plate (max weight 150) with the 'power' property.
             return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.OAK, props) {
@@ -778,7 +804,9 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isFenceGate()) {
-            return new FenceGateBlock(WoodType.OAK, props);
+            return new FenceGateBlock(WoodType.OAK, props) {
+                @Override protected SoundType getSoundType(BlockState state) { return referenceControlSound(def); }
+            };
         } else if (def.isFence()) {
             return new FenceBlock(props);
         } else if (def.isIronBars()) {
@@ -2523,6 +2551,10 @@ public class BlockFactory implements IBlockFactory {
         }
         return (FlowingFluid) Fluids.WATER;
     }
+    private static boolean isTintedGlassBase(BlockDefinition def, Block baseBlock) {
+        return baseBlock == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass");
+    }
+
     private BlockState getBaseState(BlockDefinition def) {
         return getBaseBlock(def).defaultBlockState();
     }

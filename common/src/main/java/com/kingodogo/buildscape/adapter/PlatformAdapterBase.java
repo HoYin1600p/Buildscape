@@ -413,9 +413,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     /** Gives the properties their registry id; 26.x derives the description key (item.* or block.*) from it. */
     public static Item.Properties itemProperties(CommonId id, Item.Properties properties) {
-        return properties.setId(net.minecraft.resources.ResourceKey.create(
+        properties.setId(net.minecraft.resources.ResourceKey.create(
                 net.minecraft.core.registries.Registries.ITEM,
                 Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath())));
+        if (com.kingodogo.buildscape.BuildscapeCommon.MOD_ID.equals(id.getNamespace())) {
+            var compostLayers = COMPOSTABLE_LAYERS.get(id.getPath());
+            if (compostLayers != null) {
+                properties.compostable(compostLayers);
+            }
+        }
+        return properties;
     }
 
     @Override
@@ -2866,58 +2873,63 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
     }
 
-    private void registerCompostables() {
-        registerCompost("red_rose_vines", 0.5f);
-        registerCompost("black_rose_vines", 0.5f);
-        registerCompost("blue_rose_vines", 0.5f);
-        registerCompost("white_rose_vines", 0.5f);
-        registerCompost("frost_rose", 0.65f);
-        registerCompost("red_monets", 0.65f);
-        registerCompost("blue_monets", 0.65f);
-        registerCompost("purple_monets", 0.65f);
-        registerCompost("light_blue_monets", 0.65f);
-        registerCompost("pink_monets", 0.65f);
-        registerCompost("yellow_monets", 0.65f);
-        registerCompost("red_petal", 0.65f);
-        registerCompost("blue_petal", 0.65f);
-        registerCompost("orange_petal", 0.65f);
-        registerCompost("purple_petal", 0.65f);
-        registerCompost("red_spore_blossom", 0.65f);
-        registerCompost("cyan_spore_blossom", 0.65f);
-        registerCompost("blue_spore_blossom", 0.65f);
-        registerCompost("purple_spore_blossom", 0.65f);
-        registerCompost("orange_spore_blossom", 0.65f);
-        registerCompost("snowy_short_grass", 0.3f);
-        registerCompost("snowy_tall_grass", 0.3f);
-        registerCompost("snowy_fern", 0.3f);
-        registerCompost("snowy_large_fern", 0.3f);
-        registerCompost("snowy_bush", 0.3f);
-        registerCompost("snowy_oak_leaves", 0.3f);
-        registerCompost("snowy_spruce_leaves", 0.3f);
-        registerCompost("snowy_birch_leaves", 0.3f);
-        registerCompost("snowy_jungle_leaves", 0.3f);
-        registerCompost("snowy_acacia_leaves", 0.3f);
-        registerCompost("snowy_dark_oak_leaves", 0.3f);
-        registerCompost("snowy_mangrove_leaves", 0.3f);
-        registerCompost("snowy_azalea_leaves", 0.3f);
-        registerCompost("snowy_flowering_azalea_leaves", 0.3f);
-        registerCompost("brown_mushroom_shelves", 0.65f);
-        registerCompost("red_mushroom_shelves", 0.65f);
+    private static final java.util.Map<String, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider>> COMPOSTABLE_LAYERS = buildCompostableLayers();
+
+    private static java.util.Map<String, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider>> buildCompostableLayers() {
+        var low = net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_LOW;
+        var lowMedium = net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_LOW_MEDIUM;
+        var medium = net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_MEDIUM;
+        var map = new java.util.HashMap<String, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider>>();
+        map.put("red_rose_vines", lowMedium);
+        map.put("black_rose_vines", lowMedium);
+        map.put("blue_rose_vines", lowMedium);
+        map.put("white_rose_vines", lowMedium);
+        map.put("frost_rose", medium);
+        map.put("red_monets", medium);
+        map.put("blue_monets", medium);
+        map.put("purple_monets", medium);
+        map.put("light_blue_monets", medium);
+        map.put("pink_monets", medium);
+        map.put("yellow_monets", medium);
+        map.put("red_petal", medium);
+        map.put("blue_petal", medium);
+        map.put("orange_petal", medium);
+        map.put("purple_petal", medium);
+        map.put("red_spore_blossom", medium);
+        map.put("cyan_spore_blossom", medium);
+        map.put("blue_spore_blossom", medium);
+        map.put("purple_spore_blossom", medium);
+        map.put("orange_spore_blossom", medium);
+        map.put("snowy_short_grass", low);
+        map.put("snowy_tall_grass", low);
+        map.put("snowy_fern", low);
+        map.put("snowy_large_fern", low);
+        map.put("snowy_bush", low);
+        map.put("snowy_oak_leaves", low);
+        map.put("snowy_spruce_leaves", low);
+        map.put("snowy_birch_leaves", low);
+        map.put("snowy_jungle_leaves", low);
+        map.put("snowy_acacia_leaves", low);
+        map.put("snowy_dark_oak_leaves", low);
+        map.put("snowy_mangrove_leaves", low);
+        map.put("snowy_azalea_leaves", low);
+        map.put("snowy_flowering_azalea_leaves", low);
+        map.put("brown_mushroom_shelves", medium);
+        map.put("red_mushroom_shelves", medium);
+        return java.util.Collections.unmodifiableMap(map);
     }
 
-    private void registerCompost(String itemId, float chance) {
+    private void registerCompostables() {
+        for (var entry : COMPOSTABLE_LAYERS.entrySet()) {
+            registerCompost(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void registerCompost(String itemId,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider> layers) {
         Item item = getItem(new CommonId("buildscape", itemId));
-        if (item != null && item != net.minecraft.world.item.Items.AIR) {
-            net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider> layers;
-            if (chance == 0.3F) {
-                layers = net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_LOW;
-            } else if (chance == 0.5F) {
-                layers = net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_LOW_MEDIUM;
-            } else if (chance == 0.65F) {
-                layers = net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders.COMPOSTABLE_MEDIUM;
-            } else {
-                throw new IllegalArgumentException("Unsupported compost chance: " + chance);
-            }
+        if (item != null && item != net.minecraft.world.item.Items.AIR
+                && !item.components().has(net.minecraft.core.component.DataComponents.COMPOSTABLE)) {
             var components = net.minecraft.core.component.DataComponentMap.builder().addAll(item.components())
                     .set(net.minecraft.core.component.DataComponents.COMPOSTABLE,
                             new net.minecraft.world.item.component.Compostable(layers)).build();
@@ -4191,20 +4203,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
+        if (!isClient()) {
             return;
         }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor && stack != null && !stack.isEmpty()) {
-            extractor.pose().pushMatrix();
-            extractor.pose().translate(x, y);
-            extractor.pose().scale(scale, scale);
-            try {
-                extractor.item(stack, 0, 0);
-            } finally {
-                extractor.pose().popMatrix();
-            }
-        }
+        com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.renderHudScaledItem(graphics, stack, x, y, scale);
     }
 
 }

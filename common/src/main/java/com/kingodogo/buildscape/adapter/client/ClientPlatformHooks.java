@@ -1023,6 +1023,23 @@ public final class ClientPlatformHooks {
         com.kingodogo.buildscape.adapter.GuiProvider.renderGuiItem(poseStackOrGraphics, stack, x, y);
     }
 
+    public static void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            renderGuiItem(graphics, stack, x, y);
+            return;
+        }
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor && stack != null && !stack.isEmpty()) {
+            extractor.pose().pushMatrix();
+            extractor.pose().translate(x, y);
+            extractor.pose().scale(scale, scale);
+            try {
+                extractor.item(stack, 0, 0);
+            } finally {
+                extractor.pose().popMatrix();
+            }
+        }
+    }
+
     public static void renderGuiItemDecorations(Object poseStackOrGraphics, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y) {
         com.kingodogo.buildscape.adapter.GuiProvider.renderGuiItemDecorations(poseStackOrGraphics, font, stack, x, y);
     }

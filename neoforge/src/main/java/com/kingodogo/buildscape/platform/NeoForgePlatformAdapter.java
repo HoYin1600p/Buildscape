@@ -50,10 +50,19 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
                 player.gameMode.getGameModeForPlayer(), player, pos, level.getBlockState(pos)).isCanceled();
     }
 
+    /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
+    public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
-        boolean canceled = net.neoforged.neoforge.event.EventHooks.onBlockPlace(player,
-                net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        boolean canceled;
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.neoforged.neoforge.event.EventHooks.onBlockPlace(player,
+                    net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            ROTATION_PROBE.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
         return !canceled;
     }

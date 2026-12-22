@@ -29,7 +29,7 @@ public abstract class AbstractContainerMenuMixin {
                     && slotId < menu.slots.size()) {
                 Slot sourceSlot = menu.getSlot(slotId);
                 ItemStack source = sourceSlot.getItem();
-                if (!source.isEmpty() && buildscape$hasFilters(filterMenu)) {
+                if (!source.isEmpty() && sourceSlot.mayPickup(player) && buildscape$hasFilters(filterMenu)) {
                     buildscape$moveToFilteredSlots(menu, filterMenu, source);
                     if (source.isEmpty()) sourceSlot.set(ItemStack.EMPTY);
                     else sourceSlot.setChanged();

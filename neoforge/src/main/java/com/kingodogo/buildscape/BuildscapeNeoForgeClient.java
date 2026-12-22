@@ -72,6 +72,7 @@ public final class BuildscapeNeoForgeClient {
                 event.addListener(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "client_colours"),
                         (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                             com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                            com.kingodogo.buildscape.particle.FireflyTracker.clear();
                             com.kingodogo.buildscape.adapter.client.DryFoliageColor.init();
                         }));
         bus.addListener((RegisterMenuScreensEvent event) -> {

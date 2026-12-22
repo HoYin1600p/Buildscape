@@ -41,8 +41,8 @@ public final class ForgeGameplayEvents {
             if (event.getPlayer() == null) {
                 ((com.kingodogo.buildscape.adapter.PlatformAdapterBase) Services.PLATFORM)
                         .registerDeferredServerData(event.getPlayerList().getServer());
+                LoaderWandererTrades.register(event.getPlayerList().getServer());
             }
-            LoaderWandererTrades.register(event.getPlayerList().getServer());
         });
         net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent.BUS.addListener((net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {

@@ -230,8 +230,8 @@ public final class RenderFactory {
                     entity, x, y, z, partialTicks, entityPose, (MultiBufferSource) bufferSource, packedLight
             );
         } catch (RuntimeException | LinkageError e) {
-            if (LOGGED_ENTITY_RENDER_FAILURES.add(entity.getType())) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Failed to render display entity {}", entity.getType(), e);
+            if (LOGGED_ENTITY_RENDER_FAILURES.size() < 256 && LOGGED_ENTITY_RENDER_FAILURES.add(entity.getType())) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render display entity {}", entity.getType(), e);
             }
         } finally {
             dispatcher.setRenderShadow(true);

@@ -2668,8 +2668,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public int getWaterColor(Level level, BlockPos pos) {
+        return (level != null && pos != null && level.isClientSide())
+                ? com.kingodogo.buildscape.adapter.client.ClientWorldHooks.getWaterColor(level, pos)
+                : 0x3F76E4;
+    }
+
+    @Override
     public float getWalkDistO(Player player) {
-        return player.moveDist;
+        return (float) Math.max(0.0D, player.moveDist - Math.hypot(player.getX() - player.xo, player.getZ() - player.zo));
     }
 
     @Override
@@ -3742,8 +3749,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         @Override
         public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+            if (this.isInvulnerableToBase(source)) return false;
             if (!this.isRemoved()) {
-                this.dropAndDiscard();
+                if (source.getEntity() instanceof net.minecraft.world.entity.player.Player player
+                        && player.getAbilities().instabuild) {
+                    this.discard();
+                } else {
+                    this.dropAndDiscard();
+                }
             }
             return true;
         }
@@ -3751,7 +3764,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         private void dropAndDiscard() {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null && this.level() instanceof ServerLevel sLevel) {
+            if (item != null && this.level() instanceof ServerLevel sLevel
+                    && sLevel.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
                 this.spawnAtLocation(sLevel, new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();

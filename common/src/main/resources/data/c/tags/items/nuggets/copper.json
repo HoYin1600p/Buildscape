@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "buildscape:copper_nugget"
+    "buildscape:copper_nugget",
+    {
+      "id": "#forge:nuggets/copper",
+      "required": false
+    }
   ]
 }

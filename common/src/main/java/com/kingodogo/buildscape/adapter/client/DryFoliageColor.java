@@ -61,27 +61,10 @@ public class DryFoliageColor {
     }
 
     public static int getDryFoliageColor(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos pos) {
-        if (level == null || pos == null || !(level instanceof net.minecraft.world.level.LevelReader levelReader)) {
+        if (level == null || pos == null) {
             return getDefaultColor();
         }
-        int r = 0, g = 0, b = 0;
-        int count = 0;
-        int xMin = pos.getX() - 1;
-        int xMax = pos.getX() + 1;
-        int zMin = pos.getZ() - 1;
-        int zMax = pos.getZ() + 1;
-        for (int x = xMin; x <= xMax; x++) {
-            for (int z = zMin; z <= zMax; z++) {
-                net.minecraft.core.BlockPos curPos = new net.minecraft.core.BlockPos(x, pos.getY(), z);
-                net.minecraft.world.level.biome.Biome biome = levelReader.getBiome(curPos).value();
-                int color = get(biome.getBaseTemperature(), humidity(biome));
-                r += (color >> 16) & 0xFF;
-                g += (color >> 8) & 0xFF;
-                b += color & 0xFF;
-                count++;
-            }
-        }
-        return ((r / count) << 16) | ((g / count) << 8) | (b / count);
+        return level.getBlockTint(pos, DRY_FOLIAGE_RESOLVER);
     }
 }
 

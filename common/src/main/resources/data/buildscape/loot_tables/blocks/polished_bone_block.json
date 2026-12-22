@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:polished_bone_block"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

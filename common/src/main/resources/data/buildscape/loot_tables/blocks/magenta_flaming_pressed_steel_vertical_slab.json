@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:magenta_flaming_pressed_steel_vertical_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:terracotta_stairs"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

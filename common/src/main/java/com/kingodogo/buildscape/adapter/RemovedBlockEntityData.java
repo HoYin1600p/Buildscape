@@ -279,7 +279,7 @@ public final class RemovedBlockEntityData {
         return upgraded;
     }
 
-    private record UpgradedStack(CompoundTag tag, int overflowCount) {}
+    record UpgradedStack(CompoundTag tag, int overflowCount) {}
     private record OverflowStack(CompoundTag template, int remaining) {}
 
     private static void distributeOverflows(ListTag items, Set<Integer> usedSlots,
@@ -309,35 +309,53 @@ public final class RemovedBlockEntityData {
 
     /** Pre-26.2 stacks inside custom block entities are outside vanilla's schema, so upgrade them here. */
     private static UpgradedStack upgradeItemStack(CompoundTag stackTag, int parentDataVersion) {
+        return upgradeItemStack(stackTag, parentDataVersion,
+                (legacy, dv) -> ValueInputData.upgradeStackTag(legacy, currentDataVersion(), dv));
+    }
+
+    static UpgradedStack upgradeItemStack(CompoundTag stackTag, int parentDataVersion,
+            java.util.function.BiFunction<CompoundTag, Integer, CompoundTag> stackUpgrader) {
         CompoundTag copy = stackTag.copy();
+        int realCount = copy.getIntOr("RealCount", 0);
         int fromVersion = ValueInputData.detectLegacyStackVersion(copy, parentDataVersion);
-        if (fromVersion <= 0) return new UpgradedStack(copy, 0);
-        CompoundTag legacy = copy.copy();
-        if (copy.contains("Count") && !copy.contains("count")) {
-            legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
-            legacy.putByte("Count", copy.getByteOr("Count", (byte) 0));
-        }
-        legacy.remove("RealCount");
-        legacy.remove("Slot");
-        CompoundTag upgraded = ValueInputData.upgradeStackTag(legacy, currentDataVersion(), parentDataVersion);
-        if (upgraded == legacy) return new UpgradedStack(copy, 0);
-        for (String key : copy.keySet()) {
-            if (!STANDARD_STACK_KEYS.contains(key) && !upgraded.contains(key)) {
-                Tag extra = copy.get(key);
-                if (extra != null) upgraded.put(key, extra.copy());
+        CompoundTag upgraded;
+        if (fromVersion <= 0) {
+            upgraded = copy;
+        } else {
+            CompoundTag legacy = copy.copy();
+            if (copy.contains("Count") && !copy.contains("count")) {
+                legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
+                legacy.putByte("Count", realCount > 0
+                        ? (byte) Math.min(realCount, 64)
+                        : copy.getByteOr("Count", (byte) 0));
+            }
+            legacy.remove("RealCount");
+            legacy.remove("Slot");
+            CompoundTag fixed = stackUpgrader.apply(legacy, parentDataVersion);
+            if (fixed == legacy) {
+                return new UpgradedStack(copy, 0);
+            } else {
+                upgraded = fixed;
+                for (String key : copy.keySet()) {
+                    if (!STANDARD_STACK_KEYS.contains(key) && !upgraded.contains(key)) {
+                        Tag extra = copy.get(key);
+                        if (extra != null) upgraded.put(key, extra.copy());
+                    }
+                }
+                // Slot belongs to the container, not to the item stack schema.
+                Tag slot = copy.get("Slot");
+                if (slot != null) upgraded.put("Slot", slot);
             }
         }
-        // RealCount is authoritative when the byte Count overflowed; vanilla stacks stop at 99.
-        int realCount = copy.getIntOr("RealCount", 0);
+        int effectiveCount = Math.max(realCount, upgraded.getIntOr("count", 0));
         int overflow = 0;
-        if (realCount > 0) {
-            int clamped = Math.min(realCount, MAX_VANILLA_STACK_COUNT);
-            upgraded.putInt("count", clamped);
-            overflow = realCount - clamped;
+        if (effectiveCount > MAX_VANILLA_STACK_COUNT) {
+            upgraded.putInt("count", MAX_VANILLA_STACK_COUNT);
+            overflow = effectiveCount - MAX_VANILLA_STACK_COUNT;
+        } else if (realCount > 0) {
+            upgraded.putInt("count", effectiveCount);
         }
-        // Slot belongs to the container, not to the item stack schema.
-        Tag slot = copy.get("Slot");
-        if (slot != null) upgraded.put("Slot", slot);
+        upgraded.remove("RealCount");
         return new UpgradedStack(upgraded, overflow);
     }
 

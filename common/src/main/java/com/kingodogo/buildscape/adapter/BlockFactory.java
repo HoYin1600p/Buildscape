@@ -340,6 +340,12 @@ public class BlockFactory implements IBlockFactory {
                 @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? 15 : super.getLightBlock(state, level, pos); }
             };
         } else if (def.isVerticalSlab()) {
+            if (def.getId().equals("tinted_glass_vertical_slab")) {
+                return new VerticalSlabBlock(getBaseBlock(def), props) {
+                    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return false; }
+                    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 15; }
+                };
+            }
             return new VerticalSlabBlock(getBaseBlock(def), props);
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
@@ -347,6 +353,13 @@ public class BlockFactory implements IBlockFactory {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isVerticalStair()) {
+            // Matched by id: this block's definition does not resolve to tinted glass as its base.
+            if (def.getId().equals("tinted_glass_vertical_stairs")) {
+                return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.noOcclusion()) {
+                    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return false; }
+                    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 15; }
+                };
+            }
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
         } else if (def.isGrassSlab()) {
             props.randomTicks();
@@ -1556,7 +1569,10 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                    // The held-item pass may already have changed the candle; the passed state is stale.
+                    BlockState live = level.getBlockState(pos);
+                    if (!live.is(this)) return InteractionResult.PASS;
+                    return onInteract(level, pos, live, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 protected boolean isRandomlyTicking(BlockState state) {

@@ -3323,7 +3323,6 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         }
                     }
                 } else {
-                    this.playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
                     this.setRotation(this.getRotation() + 1);
                 }
                 return InteractionResult.CONSUME;

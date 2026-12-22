@@ -74,6 +74,15 @@ public class DryFoliageColor {
             return getDefaultColor();
         }
         Integer painted = BiomeTintRendering.color(level, pos, DRY_FOLIAGE_RESOLVER);
-        return painted != null ? painted : level.getBlockTint(pos, DRY_FOLIAGE_RESOLVER);
+        if (painted != null) return painted;
+        // ClientLevel only caches vanilla resolvers, so calculate the biome-blended tint directly.
+        net.minecraft.client.multiplayer.ClientLevel tintLevel =
+                level instanceof net.minecraft.client.multiplayer.ClientLevel own ? own : Minecraft.getInstance().level;
+        if (tintLevel == null) return getDefaultColor();
+        try {
+            return tintLevel.calculateBlockTint(pos, DRY_FOLIAGE_RESOLVER);
+        } catch (UnsupportedOperationException | ClassCastException | IllegalArgumentException | NullPointerException e) {
+            return getDefaultColor();
+        }
     }
 }

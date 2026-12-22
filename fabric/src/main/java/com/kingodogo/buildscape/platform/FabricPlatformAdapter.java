@@ -188,7 +188,9 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
                         }
                     }
                     items.forEach((id, item) -> {
-                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(id) && added.add(id)) output.accept(item);
+                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)
+                                && !com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(id)
+                                && added.add(id)) output.accept(item);
                     });
                 }).build();
     }

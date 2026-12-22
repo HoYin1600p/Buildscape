@@ -345,6 +345,16 @@ public final class GuiProvider {
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_UP) return 265;
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_HOME) return 268;
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_END) return 269;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE) return 32;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_COMMA) return 44;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_MINUS) return 45;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_PERIOD) return 46;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_SLASH) return 47;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS) return 61;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_0) return 48;
+        if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_1 && k <= com.mojang.blaze3d.platform.InputConstants.KEY_9) {
+            return 49 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_1);
+        }
         if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_A && k <= com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
             return 65 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_A);
         }

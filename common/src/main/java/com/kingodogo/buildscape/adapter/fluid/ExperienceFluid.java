@@ -61,10 +61,6 @@ public abstract class ExperienceFluid extends FlowingFluid {
     }
 
     public static class Source extends ExperienceFluid {
-        @Override
-        public FluidState getFlowing(int amount) {
-            return ExperienceFluids.flowing().defaultFluidState().setValue(LEVEL, amount);
-        }
     }
 
     public static class Flowing extends ExperienceFluid {

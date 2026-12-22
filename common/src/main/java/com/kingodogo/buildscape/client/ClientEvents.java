@@ -332,6 +332,8 @@ public class ClientEvents {
             com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer.clearEntityCache();
             com.kingodogo.buildscape.client.renderer.ArmorPillarRenderer.clearAllCaches();
             com.kingodogo.buildscape.particle.TintedParticleColorTracker.clear();
+            com.kingodogo.buildscape.particle.FireflyTracker.clear();
+            com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.clear();
             com.kingodogo.buildscape.event.ItemFrameParticleHandler.clearCaches();
             MuffBlockManager.clear();
             AuroraSkyManager.clear();

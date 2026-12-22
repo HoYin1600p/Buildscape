@@ -252,7 +252,7 @@ public class OrnamentBlock extends Block implements SimpleWaterloggedBlock, ICom
         if (!heldItem.isEmpty()) {
             DyeColor dyeColor = com.kingodogo.buildscape.platform.Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {
-                StringColor color = StringColor.valueOf(dyeColor.getName().toUpperCase());
+                StringColor color = StringColor.valueOf(dyeColor.getName().toUpperCase(java.util.Locale.ROOT));
                 level.setBlock(pos, state.setValue(STRING_COLOR, color), 3);
                 if (!player.getAbilities().instabuild) {
                     heldItem.shrink(1);

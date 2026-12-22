@@ -105,7 +105,7 @@ public final class ModCommonEvents {
     }
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
-        if (player == null || level == null || pos == null) return InteractionResult.PASS;
+        if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
         // A held locked reward must not block using chests, doors, buttons etc.; onBlockPlaced removes
         // the block if a locked reward actually gets placed. DEV-only items are still taken away here.
         if (!level.isClientSide()) {
@@ -119,6 +119,9 @@ public final class ModCommonEvents {
                 }
                 return InteractionResult.FAIL;
             }
+        }
+        if (!player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
         }
         InteractionResult cakeResult = com.kingodogo.buildscape.block.StackedCakeBlock.tryStackVanillaCake(
                 level, pos, level.getBlockState(pos), player, hand);
@@ -201,7 +204,10 @@ public final class ModCommonEvents {
     }
 
     private static InteractionResult onLeftClickBlockUnchecked(Player player, Level level, BlockPos pos) {
-        if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
+        if (player == null || level == null || pos == null || player.isSpectator()
+                || !player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
+        }
         if (com.kingodogo.buildscape.block.HollowLogBlock.tryRemoveArmorStandOnLeftClick(level, pos, player)) {
             return InteractionResult.SUCCESS;
         }
@@ -384,7 +390,7 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(player);
         if (level.isClientSide()) return;
 
-        if (player instanceof ServerPlayer serverPlayer && player.tickCount % 20 == 0) {
+        if (player instanceof ServerPlayer serverPlayer) {
             stripUnauthorizedDevItems(serverPlayer);
         }
 
@@ -424,6 +430,11 @@ public final class ModCommonEvents {
 
     private static void stripUnauthorizedDevItems(ServerPlayer player) {
         if (player == null) return;
+        // Hold DEV-only items without deleting them until the API has returned a verified answer.
+        var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
+        if (serverState == null || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY) {
+            return;
+        }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
         ItemStack strippedDev = ItemStack.EMPTY;
         net.minecraft.world.entity.player.Inventory inv = player.getInventory();

@@ -17,9 +17,9 @@ public abstract class ItemModelResolverMixin {
     @Inject(method = "appendItemLayers", at = @At("RETURN"))
     private void buildscape$rememberStack(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context,
             Level level, ItemOwner owner, int seed, CallbackInfo ci) {
-        FestiveSubmission.remember(state, stack);
-        // The GUI caches item renders by model identity; keep festive and ordinary stacks of one model apart.
         if (com.kingodogo.buildscape.util.FestiveGlintHelper.hasFestiveGlint(stack)) {
+            FestiveSubmission.remember(state, stack);
+            // The GUI caches item renders by model identity; keep festive and ordinary stacks of one model apart.
             state.appendModelIdentityElement("buildscape:festive_glint");
         }
     }

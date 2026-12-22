@@ -31,7 +31,6 @@ public final class BlockEntityItemRenderer extends BlockEntityWithoutLevelRender
         BlockEntity entity = chest ? new CopperChestBlockEntity(BlockPos.ZERO, state)
                 : new GlassJarBlockEntity(BlockPos.ZERO, state);
         if (mc.level != null) {
-            entity.setLevel(mc.level);
             var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
             if (data != null) entity.loadWithComponents(data.copyTag(), mc.level.registryAccess());
         }

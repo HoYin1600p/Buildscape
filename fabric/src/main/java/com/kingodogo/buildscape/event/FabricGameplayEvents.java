@@ -78,6 +78,9 @@ public final class FabricGameplayEvents {
             ItemFrameParticleHandler.onEntityJoin(entity, level);
         });
         ServerEntityEvents.ENTITY_UNLOAD.register(ItemFrameParticleHandler::onEntityLeave);
-        ServerWorldEvents.UNLOAD.register((server, level) -> ModCommonEvents.onLevelUnload(level));
+        ServerWorldEvents.UNLOAD.register((server, level) -> {
+            ModCommonEvents.onLevelUnload(level);
+            com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
+        });
     }
 }

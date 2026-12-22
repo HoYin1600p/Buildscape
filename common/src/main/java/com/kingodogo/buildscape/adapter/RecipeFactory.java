@@ -423,15 +423,21 @@ public final class RecipeFactory {
             CompoundTag tag = shulkerTag(stack);
             if (tag == null) return;
             tag.remove(FILTERS_TAG);
+            boolean hadItems = tag.contains("Items");
             ListTag items = tag.getListOrEmpty("Items");
             for (int i = items.size() - 1; i >= 0; i--) {
                 CompoundTag item = items.getCompound(i).orElse(null);
                 CompoundTag itemTag = item == null ? null : item.getCompound("tag").orElse(null);
                 if (itemTag != null && itemTag.getBooleanOr("ghost", false)) items.remove(i);
             }
-            tag.put("Items", items);
-            TypedEntityData<net.minecraft.world.level.block.entity.BlockEntityType<?>> existing = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-            if (existing != null) setBlockEntityData(stack, existing, tag);
+            if (hadItems && !items.isEmpty()) tag.put("Items", items);
+            else tag.remove("Items");
+            if (tag.isEmpty()) {
+                stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+            } else {
+                TypedEntityData<net.minecraft.world.level.block.entity.BlockEntityType<?>> existing = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+                if (existing != null) setBlockEntityData(stack, existing, tag);
+            }
         }
 
         private static void setBlockEntityData(ItemStack stack, TypedEntityData<net.minecraft.world.level.block.entity.BlockEntityType<?>> existing, CompoundTag tag) {
@@ -523,7 +529,7 @@ public final class RecipeFactory {
             net.minecraft.core.NonNullList<ItemStack> remaining = net.minecraft.core.NonNullList.withSize(input.size(), ItemStack.EMPTY);
             for (int i = 0; i < input.size(); i++) {
                 ItemStack stack = input.getItem(i);
-                if (stack.is(com.kingodogo.buildscape.item.ModItems.INFINITE_PHOENIX_FIREWORK_STAR.get().asItem())) remaining.set(i, stack.copy());
+                if (stack.is(com.kingodogo.buildscape.item.ModItems.INFINITE_PHOENIX_FIREWORK_STAR.get().asItem())) remaining.set(i, stack.copyWithCount(1));
             }
             return remaining;
         }

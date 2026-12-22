@@ -61,6 +61,7 @@ public final class NeoForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
+            if (Boolean.TRUE.equals(com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.PROBING_ROTATION.get())) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
                 // Cancel instead of removing the block: the loader then restores the replaced blocks and

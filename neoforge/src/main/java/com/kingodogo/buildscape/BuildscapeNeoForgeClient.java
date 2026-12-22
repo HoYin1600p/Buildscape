@@ -24,6 +24,12 @@ final class BuildscapeNeoForgeClient {
                 net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 () -> (container, parent) -> com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.createConfigScreen(parent));
         bus.addListener(BuildscapeNeoForgeClient::keys);
+        bus.addListener((net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) ->
+                event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", "client_caches"),
+                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                            com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                            com.kingodogo.buildscape.particle.FireflyTracker.clear();
+                        }));
         bus.addListener(BuildscapeNeoForgeClient::fluidModels);
         bus.addListener(BuildscapeNeoForgeClient::fluidExtensions);
         bus.addListener(BuildscapeNeoForgeClient::setup);

@@ -124,6 +124,12 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.client.ClientWorldHooks.collectWorldOverlays(
                         context.poseStack(), context.submitNodeCollector(), context.levelState()));
         com.kingodogo.buildscape.client.ClientEvents.initializeConfigCallback();
+        net.fabricmc.fabric.api.resource.v1.ResourceLoader.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)
+                .registerReloadListener(Identifier.fromNamespaceAndPath("buildscape", "client_caches"),
+                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                            com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                            com.kingodogo.buildscape.particle.FireflyTracker.clear();
+                        });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level, chunk) ->
                 com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) ->

@@ -253,7 +253,9 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
                 int toTake = shift ? Math.min(heldItem.getCount(), maxStack) : 1;
                 toStore.setCount(toTake);
                 be.setStoredItem(toStore, true);
-                heldItem.shrink(toTake);
+                if (!player.getAbilities().instabuild) {
+                    heldItem.shrink(toTake);
+                }
                 level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_ITEM.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
@@ -264,7 +266,9 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
                 int toAdd = shift ? Math.min(heldItem.getCount(), space) : 1;
                 stored.grow(toAdd);
                 be.setStoredItem(stored, true);
-                heldItem.shrink(toAdd);
+                if (!player.getAbilities().instabuild) {
+                    heldItem.shrink(toAdd);
+                }
                 level.playSound(null, pos, ModSounds.DECORATED_POT_INSERT_ITEM.get(), SoundSource.BLOCKS, 0.5f, 1.0f);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }

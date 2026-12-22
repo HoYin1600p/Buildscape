@@ -328,6 +328,7 @@ public class ClientEvents {
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.clearClientState();
         com.kingodogo.buildscape.rewards.PlayerUnlockManager.clearClientState();
         com.kingodogo.buildscape.cfgscreen.ConfigScreenDataManager.lastPillarsSyncTime = 0L;
+        HomemakerCooldownTracker.cooldownEndTime = 0L;
         MuffBlockManager.clear();
         AuroraSkyManager.clear();
     }
@@ -346,7 +347,6 @@ public class ClientEvents {
             com.kingodogo.buildscape.particle.TintedParticleColorTracker.clear();
             com.kingodogo.buildscape.particle.FireflyTracker.clear();
             com.kingodogo.buildscape.particle.SmokeColorRegistry.clearColorCache();
-            HomemakerCooldownTracker.cooldownEndTime = 0L;
             PillarMarkerManager.get().clearAll();
             com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.clear();
             com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();

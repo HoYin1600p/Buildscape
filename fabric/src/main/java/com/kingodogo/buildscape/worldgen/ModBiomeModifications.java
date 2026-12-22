@@ -15,6 +15,9 @@ public final class ModBiomeModifications {
         for (BiomePlacements.Entry entry : BiomePlacements.ENTRIES) {
             var biomes = BiomeSelectors.tag(TagKey.create(Registries.BIOME, Identifier.parse(entry.biomeTag())));
             for (String feature : entry.features()) {
+                if (feature.startsWith("mangrove_propagule_patch_") || feature.equals("wildflowers")) {
+                    continue;
+                }
                 BiomeModifications.addFeature(biomes, GenerationStep.Decoration.VEGETAL_DECORATION,
                         ResourceKey.create(Registries.PLACED_FEATURE,
                                 Identifier.fromNamespaceAndPath("buildscape", feature)));

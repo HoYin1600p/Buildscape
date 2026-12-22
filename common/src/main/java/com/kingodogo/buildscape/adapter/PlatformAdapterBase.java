@@ -1091,7 +1091,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -1099,7 +1101,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 .noOcclusion()) {
             @Override
             protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() {
-                return null;
+                return simpleCodec(properties -> this);
             }
 
             @Override
@@ -3002,12 +3004,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return ClientAccess.isTranslucent(state);
     }
 
-@Override
+    @Override
+    public void clearSpriteCache() {
+        spriteCache.clear();
+    }
+
+    @Override
     public BlockColorSample sampleBlockColor(net.minecraft.world.level.block.state.BlockState state) {
         return ClientAccess.sampleBlockColor(spriteCache, this::getSpriteImage, state);
     }
 
-public static class ColoredItemFrameEntityImpl extends HangingEntity implements ColoredItemFrameEntity {
+    public static class ColoredItemFrameEntityImpl extends HangingEntity implements ColoredItemFrameEntity {
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(ColoredItemFrameEntityImpl.class, EntityDataSerializers.ITEM_STACK);
@@ -4108,6 +4115,11 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         public SeatEntityImpl(Level level, double x, double y, double z) {
             this(Services.PLATFORM.getSeatEntityType(), level);
             this.setPos(x, y, z);
+        }
+
+        @Override
+        protected org.joml.Vector3f getPassengerAttachmentPoint(Entity passenger, net.minecraft.world.entity.EntityDimensions dimensions, float scale) {
+            return new org.joml.Vector3f(0.0F, 0.25F, 0.0F);
         }
 
         @Override

@@ -3365,11 +3365,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
 
         private void dropItem(ServerLevel level, @Nullable Entity entity, boolean dropSelf) {
-            ItemStack storedItem = this.getItem().copy();
-            this.setItem(ItemStack.EMPTY);
             if (!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
                 return;
             }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
             if (entity instanceof Player player && player.hasInfiniteMaterials()) {
                 return;
             }
@@ -3517,7 +3517,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
             if (this.isInvulnerableToBase(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty() && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 this.dropItem(level, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
                 return true;

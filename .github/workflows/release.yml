@@ -43,6 +43,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
         run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" != "main" ]; then
+            echo "ERROR: Manual releases must run from 'main' or a release tag, not branch '$REF_NAME'." >&2
+            exit 1
+          fi
           git submodule sync --recursive
           git submodule update --init --depth 1 shared || {
             rm -rf shared
@@ -212,7 +216,7 @@ jobs:
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         run: |
           ./gradlew buildAll --parallel --no-daemon --console=plain || \
-          (sleep 10 && ./gradlew buildAll --no-daemon --console=plain --refresh-dependencies)
+          (sleep 10 && ./gradlew buildAll --no-parallel --max-workers=1 --no-daemon --console=plain --refresh-dependencies)
 
       - name: Collect Jars
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'

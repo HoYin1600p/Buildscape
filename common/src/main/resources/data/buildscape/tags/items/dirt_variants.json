@@ -9,6 +9,14 @@
     },
     "buildscape:mud_slab",
     "buildscape:snowy_grass_block",
-    "buildscape:snowy_grass_block_slab"
+    "buildscape:snowy_grass_block_slab",
+    {
+      "id": "minecraft:mud",
+      "required": false
+    },
+    {
+      "id": "minecraft:packed_mud",
+      "required": false
+    }
   ]
 }

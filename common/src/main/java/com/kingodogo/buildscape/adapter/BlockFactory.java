@@ -121,7 +121,6 @@ import com.kingodogo.buildscape.particle.ModParticles;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -1655,7 +1654,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 }
             };
         } else if (def.isExperienceCauldron()) {
-            return new LayeredCauldronBlock(Biome.Precipitation.NONE, CauldronInteraction.EMPTY, props) {
+            return new LayeredCauldronBlock(Biome.Precipitation.NONE, ExperienceCauldronInteractions.INTERACTIONS, props) {
                 @Override
                 public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
                     int levelVal = state.getValue(LEVEL);

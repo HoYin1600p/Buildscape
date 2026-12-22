@@ -14,11 +14,6 @@
           ],
           "name": "buildscape:spruce_log_stairs"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

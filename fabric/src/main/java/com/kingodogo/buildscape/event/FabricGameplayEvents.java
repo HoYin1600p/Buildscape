@@ -55,7 +55,8 @@ public final class FabricGameplayEvents {
             return result;
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModCommonEvents.onPlayerJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ModCommonEvents.onPlayerLeave(handler.player));
+        // Fabric can fire this from the network thread.
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> server.execute(() -> ModCommonEvents.onPlayerLeave(handler.player)));
         EntitySleepEvents.ALLOW_SETTING_SPAWN.register((player, pos) -> !StrawBedHandler.shouldCancelSpawn(player, pos));
         EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
             if (entity instanceof Player player) StrawBedHandler.onPlayerWakeUp(player, pos);

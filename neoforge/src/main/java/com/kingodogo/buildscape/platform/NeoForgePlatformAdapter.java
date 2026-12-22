@@ -74,6 +74,16 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
     @Override public boolean isClient() { return net.neoforged.fml.loading.FMLEnvironment.dist.isClient(); }
     @Override public java.nio.file.Path getGameDir() { return net.neoforged.fml.loading.FMLPaths.GAMEDIR.get(); }
     @Override public java.nio.file.Path getConfigDir() { return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(); }
+    @Override protected void registerFlowerPotPlants() {
+        var pot = (net.minecraft.world.level.block.FlowerPotBlock) net.minecraft.world.level.block.Blocks.FLOWER_POT;
+        var blocks = ((NeoForgeRegistryAdapter) Services.REGISTRY).getModBlocks();
+        blocks.forEach((path, block) -> {
+            if (path.startsWith("potted_")) {
+                var plant = blocks.get(path.substring("potted_".length()));
+                if (plant != null) pot.addPlant(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant), () -> block);
+            }
+        });
+    }
     @Override public <V> void register(Registry<V> registry, CommonId id, V value) {
         ((NeoForgeRegistryAdapter) Services.REGISTRY).enqueue(registry, id, value);
     }

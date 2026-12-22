@@ -95,6 +95,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
         }));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                com.kingodogo.buildscape.event.ItemFrameParticleHandler.onEntityLeave(entity, world));
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             HazeBushParticleHandler.onChunkLoad(chunk);
             com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);

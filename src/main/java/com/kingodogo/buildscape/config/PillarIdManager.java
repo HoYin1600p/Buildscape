@@ -785,6 +785,7 @@ public class PillarIdManager {
             if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen)) {
                 dirty = false;
                 fileWasDeleted = false;
+                allowEmptySave = false;
             }
         });
     }
@@ -2893,6 +2894,9 @@ public class PillarIdManager {
     }
 
     public java.util.List<PillarData> getAllPillarDataForSync() {
+        if (serverAuthoritative && saveRequested) {
+            refreshSyncSnapshot();
+        }
         return serverAuthoritative ? syncSnapshot : new ArrayList<>(pillarData.values());
     }
 

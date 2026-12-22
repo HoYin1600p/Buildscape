@@ -486,7 +486,8 @@ public final class ContentRemovalPolicy {
             "red_sandstone_stairs",
             "red_sandstone_slab",
             "red_sandstone_wall",
-            "quartz_pillar"
+            "quartz_pillar",
+            "calcite_pillar"
     );
 
     public static boolean removes(String cluster, String path) {

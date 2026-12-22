@@ -140,7 +140,7 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
             return;
         }
         if (state.getValue(STAGE) < 1) {
-            level.setBlock(pos, state.setValue(STAGE, state.getValue(STAGE) + 1), 4);
+            level.setBlock(pos, state.setValue(STAGE, state.getValue(STAGE) + 1), 3);
         }
     }
 

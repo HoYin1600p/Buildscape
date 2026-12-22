@@ -1532,10 +1532,10 @@ final class ReferenceBlockProperties {
             case "stripped_acacia_log_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE) .strength(2.0f) .sound(BlockSoundSets.WOOD).ignitedByLava();
             case "dark_oak_log_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN) .strength(2.0f) .sound(BlockSoundSets.WOOD).ignitedByLava();
             case "stripped_dark_oak_log_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(2.0f) .sound(BlockSoundSets.WOOD).ignitedByLava();
-            case "crimson_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED) .strength(2.0f) .sound(BlockSoundSets.STEM).ignitedByLava();
-            case "stripped_crimson_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.0f) .sound(BlockSoundSets.STEM).ignitedByLava();
-            case "warped_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN) .strength(2.0f) .sound(BlockSoundSets.STEM).ignitedByLava();
-            case "stripped_warped_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f) .sound(BlockSoundSets.STEM).ignitedByLava();
+            case "crimson_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED) .strength(2.0f) .sound(BlockSoundSets.STEM);
+            case "stripped_crimson_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.0f) .sound(BlockSoundSets.STEM);
+            case "warped_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN) .strength(2.0f) .sound(BlockSoundSets.STEM);
+            case "stripped_warped_stem_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f) .sound(BlockSoundSets.STEM);
             case "mangrove_log_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED) .strength(2.0f) .sound(BlockSoundSets.WOOD).ignitedByLava();
             case "mangrove_log_stairs" -> safeCopy(resolve.apply("mangrove_log"));
             case "stripped_mangrove_log_slab" -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.0f) .sound(BlockSoundSets.WOOD).ignitedByLava();

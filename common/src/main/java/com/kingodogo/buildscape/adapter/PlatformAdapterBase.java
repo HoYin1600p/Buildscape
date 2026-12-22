@@ -3172,42 +3172,65 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             }
         }
 
+        private final java.util.Map<java.util.UUID, Integer> syncedMapViewers = new java.util.HashMap<>();
+
+        @Override
+        public void remove(RemovalReason reason) {
+            this.syncedMapViewers.clear();
+            super.remove(reason);
+        }
+
         @Override
         public void tick() {
             super.tick();
-            if (!this.level().isClientSide() && this.tickCount % 10 == 0) {
+            if (!this.level().isClientSide && this.tickCount % 10 == 0) {
                 this.syncFramedMap();
             }
         }
 
-        /** Vanilla's ServerEntity only sends map data for its own item frames. */
+        /** Vanilla's ServerEntity only sends map data for its own item frames; track viewers separately. */
         private void syncFramedMap() {
             ItemStack stack = this.getItem();
-            if (!(stack.getItem() instanceof net.minecraft.world.item.MapItem)) return;
+            if (!(stack.getItem() instanceof net.minecraft.world.item.MapItem)) {
+                this.syncedMapViewers.clear();
+                return;
+            }
             Integer mapId = net.minecraft.world.item.MapItem.getMapId(stack);
             net.minecraft.world.level.saveddata.maps.MapItemSavedData savedData = mapId == null ? null
                     : net.minecraft.world.item.MapItem.getSavedData(stack, this.level());
-            if (savedData == null) return;
-            // Prune first: a respawned player reuses the entity id, so would match the stale entry.
-            if (savedData instanceof com.kingodogo.buildscape.mixin.MapItemSavedDataAccessor accessor) {
-                var it = accessor.buildscape$getCarriedBy().iterator();
-                while (it.hasNext()) {
-                    var holder = it.next();
-                    if (holder.player.isRemoved()) {
-                        it.remove();
-                        accessor.buildscape$getCarriedByPlayers().remove(holder.player);
+            if (savedData == null) {
+                this.syncedMapViewers.clear();
+                return;
+            }
+            java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
+            for (var decoration : savedData.getDecorations()) {
+                decorations.add(decoration);
+            }
+            int stateHash = java.util.Arrays.hashCode(savedData.colors);
+            stateHash = 31 * stateHash + decorations.hashCode();
+            stateHash = 31 * stateHash + java.util.Objects.hashCode(mapId);
+            stateHash = 31 * stateHash + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket packet = null;
+            for (net.minecraft.world.entity.player.Player player : this.level().players()) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                        && !serverPlayer.isRemoved()
+                        && serverPlayer.distanceToSqr(this) <= 160.0D * 160.0D) {
+                    java.util.UUID playerId = serverPlayer.getUUID();
+                    nearbyIds.add(playerId);
+                    if (!Integer.valueOf(stateHash).equals(this.syncedMapViewers.get(playerId))) {
+                        if (packet == null) {
+                            packet = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                    mapId, savedData.scale, savedData.locked, decorations,
+                                    new net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch(
+                                            0, 0, 128, 128, savedData.colors.clone()));
+                        }
+                        serverPlayer.connection.send(packet);
+                        this.syncedMapViewers.put(playerId, stateHash);
                     }
                 }
             }
-            for (net.minecraft.world.entity.player.Player player : this.level().players()) {
-                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                        && serverPlayer.distanceToSqr(this) <= 160.0D * 160.0D) {
-                    // Not tickCarriedBy: it drops viewers who do not hold a map that is outside a real ItemFrame.
-                    savedData.getHoldingPlayer(serverPlayer);
-                    net.minecraft.network.protocol.Packet<?> packet = savedData.getUpdatePacket(mapId, serverPlayer);
-                    if (packet != null) serverPlayer.connection.send(packet);
-                }
-            }
+            this.syncedMapViewers.keySet().retainAll(nearbyIds);
         }
 
         @Override

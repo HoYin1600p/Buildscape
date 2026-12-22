@@ -747,7 +747,7 @@ public final class ClientAccess {
                             long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
                             h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
                             h1 = h1 ^ (h1 >>> 16);
-                            float randomAngle = (float) (Math.abs(h1 % 360));
+                            float randomAngle = (float) Math.floorMod(h1, 360L);
 
                             long seedX = seed + 17L;
                             long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;

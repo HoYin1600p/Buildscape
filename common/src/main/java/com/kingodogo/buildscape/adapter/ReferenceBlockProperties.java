@@ -3397,7 +3397,7 @@ final class ReferenceBlockProperties {
         return switch (id) {
             case "pale_oak_shelf" -> safeCopy(resolve.apply("pale_oak_planks")).strength(2.0f, 3.0f);
             case "poplar_shelf" -> safeCopy(resolve.apply("poplar_planks")).strength(2.0f, 3.0f);
-            case "experience_liquid" -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER) .noCollision() .strength(100.0F) .noLootTable() .lightLevel(state -> 15);
+            case "experience_liquid" -> BlockBehaviour.Properties.of().mapColor(MapColor.WATER) .noCollision() .strength(100.0F) .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY) .noLootTable() .liquid() .lightLevel(state -> 15);
             case "experience_cauldron" -> BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_GRAY) .requiresCorrectToolForDrops() .strength(2.0F) .lightLevel(state -> 15) .noOcclusion();
             default -> null;
         };

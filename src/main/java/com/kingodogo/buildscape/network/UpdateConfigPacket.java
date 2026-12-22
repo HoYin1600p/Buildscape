@@ -279,7 +279,7 @@ public class UpdateConfigPacket implements CommonPacket {
             }
 
             if (updatedAny) {
-                manager.saveImmediate();
+                manager.requestSave();
             }
 
             net.minecraft.server.MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);

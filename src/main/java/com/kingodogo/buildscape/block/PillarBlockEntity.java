@@ -322,7 +322,7 @@ public class PillarBlockEntity extends DataBlockEntity {
                 PillarIdManager.PillarData data = manager.getPillarData(this.pillarId);
                 if (data != null) {
                     data.pattern = this.particlePattern;
-                    manager.saveImmediate(level.getServer());
+                    manager.requestSave();
                 }
             }
         }
@@ -383,7 +383,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, worldPosition);
             this.pillarId = data.id;
             data.addColor(hexColor);
-            manager.saveImmediate(level.getServer());
+            manager.requestSave();
 
             propagateToStack(this.particleColors, this.pillarId);
 
@@ -732,7 +732,7 @@ public class PillarBlockEntity extends DataBlockEntity {
             manager.syncPatternSettingsFromNBT(this, data);
             data.pattern = pattern;
             data.modifiedTime = System.currentTimeMillis();
-            manager.saveImmediate();
+            manager.requestSave();
         }
     }
 

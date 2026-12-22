@@ -18,15 +18,35 @@ public final class VanillaReplacementAliases {
                     .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(), removal.block(), removal.item()))
                     .toList();
         }
-        if ("minecraft262".equals(cluster)) return ALL;
-        if ("minecraft263".equals(cluster)) return MINECRAFT_263;
-        var aliases = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()
-                .filter(removal -> removal.vanillaEquivalent() != null)
-                .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(),
-                        removal.block(), removal.item()))
-                .toList());
-        // 1.21.1 uses one boat entity type with wood variants; separate boat types arrived later.
-        aliases.add(new Alias("buildscape:mangrove_boat", "minecraft:boat", false, false, true));
+        java.util.List<Alias> base;
+        if ("minecraft262".equals(cluster)) {
+            base = ALL;
+        } else if ("minecraft263".equals(cluster)) {
+            base = MINECRAFT_263;
+        } else {
+            var list = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()
+                    .filter(removal -> removal.vanillaEquivalent() != null)
+                    .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(),
+                            removal.block(), removal.item()))
+                    .toList());
+            // 1.21.1 uses one boat entity type with wood variants; separate boat types arrived later.
+            list.add(new Alias("buildscape:mangrove_boat", "minecraft:boat", false, false, true));
+            base = list;
+        }
+        var autoAliases = ContentRemovalPolicy.getAutoRemovedAliases();
+        if (autoAliases.isEmpty()) {
+            return List.copyOf(base);
+        }
+        var aliases = new java.util.ArrayList<>(base);
+        var seen = new java.util.HashSet<String>();
+        for (var alias : base) {
+            seen.add(alias.source());
+        }
+        autoAliases.forEach((source, target) -> {
+            if (target != null && seen.add(source)) {
+                aliases.add(new Alias(source, target, true, true));
+            }
+        });
         return List.copyOf(aliases);
     }
 

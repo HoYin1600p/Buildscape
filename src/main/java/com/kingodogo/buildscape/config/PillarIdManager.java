@@ -488,7 +488,7 @@ public class PillarIdManager {
         positionIndex.put(posKey, id);
 
         if (!recoveryInProgress) {
-            saveImmediate();
+            requestSave();
         }
         return newData;
     }
@@ -729,7 +729,7 @@ public class PillarIdManager {
                     data.pattern = "ring";
                 }
             }
-            saveImmediate();
+            requestSave();
             return data.id;
         }
         return null;
@@ -850,14 +850,14 @@ public class PillarIdManager {
     }
 
     public void saveAllPillars() {
-        saveImmediate();
+        requestSave();
     }
 
     public void updatePillarData(PillarData data) {
         if (data != null && data.id != null) {
             pillarData.put(data.id, data);
             data.modifiedTime = System.currentTimeMillis();
-            saveImmediate();
+            requestSave();
         }
     }
 
@@ -868,7 +868,7 @@ public class PillarIdManager {
         }
         clearPillarOverrides(data);
         data.modifiedTime = System.currentTimeMillis();
-        saveImmediate();
+        requestSave();
         return true;
     }
 
@@ -971,7 +971,7 @@ public class PillarIdManager {
             if (pillarData.isEmpty()) {
                 allowEmptySave = true;
             }
-            saveImmediate();
+            requestSave();
         }
         return changed;
     }
@@ -993,7 +993,7 @@ public class PillarIdManager {
 
             if (changed) {
                 data.modifiedTime = System.currentTimeMillis();
-                forceSaveImmediate();
+                requestSave();
             }
         }
     }
@@ -1058,7 +1058,7 @@ public class PillarIdManager {
 
             if (changed) {
                 data.modifiedTime = System.currentTimeMillis();
-                forceSaveImmediate();
+                requestSave();
             }
         }
     }
@@ -1158,7 +1158,7 @@ public class PillarIdManager {
                     }
 
                     try {
-                        saveImmediate();
+                        requestSave();
                     } catch (Exception saveEx) {
                         com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("BuildScape: Failed to create new pillar data file: " +
                                         saveEx.getMessage(), saveEx);
@@ -1196,7 +1196,7 @@ public class PillarIdManager {
                 }
 
                 try {
-                    saveImmediate();
+                    requestSave();
                 } catch (Exception saveEx) {
                     com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("BuildScape: Failed to create new pillar data file (will retry later): " +
                                     saveEx.getMessage(), saveEx);
@@ -1303,7 +1303,7 @@ public class PillarIdManager {
                         if (server != null && server.isRunning()) {
                             server.execute(() -> {
                                 try {
-                                    saveImmediate();
+                                    requestSave();
                                 } catch (Exception e) {
                                     com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during processLoadedData", e);
                                 }
@@ -1684,7 +1684,7 @@ public class PillarIdManager {
         try {
             if (clearColors) {
                 int clearedCount = clearAllPillarIdsFromWorld(server);
-                saveImmediate();
+                requestSave();
                 return;
             }
 
@@ -1856,7 +1856,7 @@ public class PillarIdManager {
             recoveryInProgress = false;
 
             if (recoveredCount > 0 || colorClearedCount > 0) {
-                saveImmediate();
+                requestSave();
             } else {
             }
 
@@ -2246,7 +2246,7 @@ public class PillarIdManager {
             }
 
             if (syncedCount > 0 || patternSyncedCount > 0) {
-                saveImmediate();
+                requestSave();
             } else if (preservedCount > 0) {
             }
         } catch (Exception e) {
@@ -2324,7 +2324,7 @@ public class PillarIdManager {
             }
 
             if (loadedCount > 0) {
-                saveImmediate();
+                requestSave();
             } else {
             }
         } catch (Exception e) {
@@ -2475,7 +2475,7 @@ public class PillarIdManager {
         pillarData.clear();
         pillarData.putAll(newData);
         rebuildPositionIndex();
-        saveImmediate();
+        requestSave();
     }
 
     public synchronized void replaceFromServerSync(Collection<PillarData> syncedData) {
@@ -2613,7 +2613,7 @@ public class PillarIdManager {
 
     private void saveFrameChange(boolean immediate) {
         if (immediate) {
-            saveImmediate();
+            requestSave();
         } else {
             requestSave();
         }

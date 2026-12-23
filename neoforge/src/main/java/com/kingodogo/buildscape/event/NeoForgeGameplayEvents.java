@@ -91,9 +91,10 @@ public final class NeoForgeGameplayEvents {
                 event.setCanGrief(false);
             }
         });
-        bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+        // Lowest priority: protection mods get to cancel before the bush is placed.
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
             if (event.isCanceled()) return;
-            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos())) {
+            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos(), event.getPlayer())) {
                 // A cancelled event skips the vanilla consumption, dispensers included.
                 if (!event.getLevel().isClientSide()) {
                     PodzolBonemealHelper.consumeBonemeal(event.getPlayer(), event.getStack());

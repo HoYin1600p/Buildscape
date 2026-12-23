@@ -129,21 +129,25 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - Added missing crafting recipes for `exposed_copper_bulb`, `weathered_copper_bulb`, and `oxidized_copper_bulb` and changed the `copper_trapdoor` crafting ingredient from `6x copper_block` to `6x copper_ingot` across `1.18.2`-`1.20.6` by @KyroXova
 - Fixed `copper_wall_torch` dropping a vanilla torch instead of `copper_torch` across `1.20.4`-`1.21.4` by @KyroXova
 - Fixed bamboo signs and wall signs dropping nothing on Fabric `1.18.2` and `1.19.2`, and mangrove signs and wall signs dropping nothing on Fabric `1.18.2` by @KyroXova
-- Migrated legacy persistent player data and added pre-`26.x` flat shelf item reader compatibility by @HoYin1600p
+- Migrated legacy persistent player data, `BuildscapeData`/`ForgeData`/`NeoForgeData` block-entity tags (with recursive merge on `26.2`/`26.3` Forge and presence-sensitive partial-tag guards on `1.18.2`-`1.20.4` Fabric), lenient UUID readers, and pre-`26.x` flat shelf items by @HoYin1600p
+- Hardened legacy item-stack upgrades across `1.20.6`-`26.4` to preserve `RealCount` and root metadata (`ForgeCaps`), avoid resurrecting stale `RealCount` values, read unsigned legacy byte counts, and cap oversized saved stacks at `99` with warnings instead of failing on save by @HoYin1600p
 - Fixed `1.20.1` cherry `dirt_provider` and swamp `minecraft:mud` worldgen features and removed obsolete `buildscape:mud*` tag/loot references by @KyroXova
-- Fixed `26.3` and `26.4` `glow_string_light` drops and kept the pale moss planter in `26.3` composter loot by @KyroXova & @HoYin1600p
+- Fixed `26.3` and `26.4` `glow_string_light` drops, kept the pale moss planter in `26.3` composter loot, and aligned `26.2` `RemovedIdAliases` single-registry guard and `BiomeTintData` chunk-key merging by @KyroXova & @HoYin1600p
 - Fixed `1.21.1` hollow log crawling and `1.21.4` block/item registration IDs and empty tag checks by @KyroXova
 
 ### Security & Exploit Prevention
 - Fixed anvil shift-click duplication and restored 1-item output count for festive glint shard anvil conversion (instead of glinting a full stack with one shard) by @KyroXova
-- Enforced claim protection before hollow-log scaling and gated hammer replacement like normal placement, preventing replacement with filled items and requiring game-master status for test blocks by @HoYin1600p
+- Fixed repeatable survival glass duplication when rotating a Hollow Log with the wrench, and swapped differently colored Hollow Log glass covers on 180-degree structure rotation and mirroring by @HoYin1600p
+- Enforced claim, Adventure `mayBuild()`/`CanPlaceOn`, and neighbor protection checks across pillar placement, smoke-vent column merges, stacked-cake delegation, composter planters, hollow-log scaling, podzol bonemeal, and hammer replacement (requiring game-master status for test blocks and blocking filled replacements) by @HoYin1600p
 - Blocked shift-clicking hidden or non-pickup Builder's Workbench slots and prevented generated previews from dropping out of the workbench container by @HoYin1600p
+- Preserved stored player items across hollow logs, decorated pots, shelves, and icicle cauldrons even when `doTileDrops` is `false` by @HoYin1600p
 - Prevented gainful runtime stonecutting cycles across categories and fixed durability recipe damage overflow by @KyroXova & @HoYin1600p
 
 ### Blocks, Lighting & Transparency
 - Fixed `1%`-`99%` translucent placement preview rendering across all supported versions by @KyroXova
-- Fixed glass stairs, stained/mosaic glass stairs and slabs, vertical glass slabs/stairs, grates, and steel mesh culling blocks underneath (`noOcclusion` across 290 registrations) by @KyroXova
-- Fixed transparency regressions on glass slabs, stairs, trapdoors, ladders, and poplar leaves, as well as flat book shading/occlusion and beacon beam stoppers/clipping by @KyroXova
+- Fixed glass stairs, stained/mosaic glass stairs and slabs, vertical glass slabs/stairs, grates, and steel mesh culling blocks underneath (`noOcclusion` across 290 registrations), and gated `ModSlabBlock` glass face culling by slab shape coverage by @KyroXova & @HoYin1600p
+- Fixed transparency regressions on glass slabs, stairs, trapdoors, ladders, and poplar leaves, as well as flat book shading/occlusion and beacon beam stoppers/clipping (with null-level guard) by @KyroXova & @HoYin1600p
+- Fixed `1.18.2`-`1.21.4` entity render exception handling so Pillar spawn-egg fallbacks and Hollow Log failure caches activate cleanly, refreshed Hollow Log armor-stand visuals on NBT/component changes, and restored render/tooltip state via `finally` blocks by @HoYin1600p
 - Moved `aurorite_crystal`, `*_overlay*`, `big_*_candle`, `smoke_vent`, and `icicle` to their proper cutout/translucent render layers, disabled suffocation/view-blocking/conduction on icicle blocks, and kept opaque copper bulbs solid by @KyroXova & @HoYin1600p
 - Fixed upside-down (`half=top`) `snowy_grass_block_stairs` showing dirt instead of snow by @KyroXova
 - Fixed overlay flushing on non-full blocks (slabs, carpets, cushions, bulbs), prevented overlays from replacing existing overlays, clipped vertical stair side overhangs, and eliminated top-cap z-fighting by @KyroXova
@@ -152,9 +156,10 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - Fixed `11` `quartz_pillar` models and bamboo vertical slab/stair overrides on `1.18.2`/`1.19.2`, plus restored missing cutout/translucent textures by @KyroXova
 
 ### Pillars, Pipes, Jars, Stockings & Item Frames
-- Fixed pillar rendering, wrench rotation, variant handling, duplicate dye colors up to max, bounded chunk sync, safe resets, and cleared-state persistence by @KyroXova
-- Fixed experience pipe flow, `26.x` pipe fluid render types, hollow log water surface parity with pipes, interior lighting, and sustained fluid outflow ticking by @KyroXova
+- Fixed pillar rendering, wrench rotation, variant handling, duplicate dye colors up to max, bounded chunk sync, safe resets, full-color interaction result parity, and cleared-state persistence by @KyroXova & @HoYin1600p
+- Fixed experience pipe flow, `26.x` pipe fluid render types, hollow log water surface parity with pipes, interior lighting, sustained fluid outflow ticking, overlapping async pipe search recalculation, and strict BFS network limits by @KyroXova & @HoYin1600p
 - Fixed Glass Jar milk/stew interactions, wobble, nested jar rendering, fluid light state persistence, golden jar icon, and dropping stored contents on break by @KyroXova & @HoYin1600p
+- Guarded chunk-boundary neighbor reads across conduit supply, shelf side-chains, copper weathering, and legacy `1.18.2`-`1.21.4` double-chest copper oxidation by @HoYin1600p
 - Fixed Festive Stocking losing support (returns air instead of floating) and dropping stored contents on break, plus fixed the stocking trophy ID in the `christmas_every_day` advancement by @HoYin1600p
 - Fixed colored item frame placement, damage tinting, invalid variant fallbacks, cleared-frame persistence across reloads, and pending frame detail edits by @KyroXova
 
@@ -162,6 +167,8 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - Fixed strawbed right-click crashes, planter soil/plant survival, clover loot dropping one clover per `flower_amount`, creaking heart cooldowns, and decorated pot shattering tool checks by @KyroXova & @HoYin1600p
 - Fixed decorative sculk blocks dropping without silk touch, restored the vanilla bone meal pool in composter loot tables with `explosion_decay`, and honored `survives_explosion` in string light drops by @KyroXova & @HoYin1600p
 - Fixed shaped recipe collisions, steel pipe recipes, and early `saw_template_attach` return by @KyroXova & @HoYin1600p
-- Fixed duplicate firework explosion tooltips on the Infinite Phoenix star and deduplicated Forge/NeoForge tooltips by @HoYin1600p & @KyroXova
-- Fixed `26.2`-`26.4` Escape key closing config screens, screen resize/scale transitions, and item icon scaling by @KyroXova
+- Added `buildscape:decorated_pot` support across all 17 trapped and dyed pot recipes on `1.20.1`, and deduplicated `suspicious_stew_frost` on `26.3` and `26.4` by @HoYin1600p
+- Added all 6 snowy leaves to compostables across `1.18.2`-`26.4`, including NeoForge `compostables.json` data maps on `1.21.1`, `1.21.4`, and `26.2`, and cleaned up stray mangrove vertical slab/stair pickaxe tags by @HoYin1600p
+- Fixed duplicate firework explosion tooltips on the Infinite Phoenix star, preserved firework star shape carryover across `1.20.6`-`26.4`, and deduplicated Forge/NeoForge tooltips by @HoYin1600p & @KyroXova
+- Fixed `26.2`-`26.4` Escape key closing config screens, screen resize/scale transitions, item icon scaling, mid-session `/op` config-screen access, and `OPEN` edit-mode boolean world rules on `26.2`-`26.4` by @KyroXova & @HoYin1600p
 - Fixed custom firework stars/rockets, custom froglights, music discs, packed icicle cauldron production, haze clipping/dyeing, cascade hydration/particles, firefly night detection, shears leaf speed, sculk catalyst parity, copper weathering/chains, and mob chains ported from `4.1.x` by @KyroXova & @ItzDGA

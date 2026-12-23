@@ -2120,7 +2120,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public void loadAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items) {
         if (tag == null || !tag.contains("Items")) return;
         int tagDv = tag.getIntOr("DataVersion", 0);
-        int fallbackDv = tagDv > 0 ? tagDv : ValueInputData.PRE_26_2_ITEM_VERSION;
+        int fallbackDv = tagDv;
         net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
         net.minecraft.nbt.ListTag list = tag.getListOrEmpty("Items");
         for (int i = 0; i < list.size(); i++) {
@@ -2150,7 +2150,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public net.minecraft.world.item.ItemStack loadSingleItemStack(net.minecraft.nbt.CompoundTag tag) {
         if (tag == null || tag.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
         int tagDv = tag.getIntOr("DataVersion", 0);
-        int fallbackDv = tagDv > 0 ? tagDv : ValueInputData.PRE_26_2_ITEM_VERSION;
+        int fallbackDv = tagDv;
         net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
         net.minecraft.world.level.storage.ValueInput input =
                 net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, tag);

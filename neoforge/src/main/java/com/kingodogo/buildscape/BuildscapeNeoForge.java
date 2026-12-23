@@ -37,6 +37,7 @@ public class BuildscapeNeoForge {
     public BuildscapeNeoForge(IEventBus modBus) {
         ATTACHMENT_TYPES.register(modBus);
         com.kingodogo.buildscape.data.PersistentData.install(BuildscapeNeoForge::persistentData);
+        com.kingodogo.buildscape.data.PersistentDataPeek.install(BuildscapeNeoForge::peekPersistentData);
         BuildscapeCommon.prepareRegistration();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) ->
                 com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.getServer().overworld()));
@@ -54,6 +55,7 @@ public class BuildscapeNeoForge {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent event) ->
                 com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         if (FMLEnvironment.getDist().isClient()) BuildscapeNeoForgeClient.register(modBus);
+        PlatformAdapterBase.registerServerConfigReloadBroadcast();
     }
 
     /**
@@ -71,6 +73,23 @@ public class BuildscapeNeoForge {
             com.kingodogo.buildscape.data.PersistentData.migrateLegacy(data, legacy);
         }
         return data;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static net.minecraft.nbt.CompoundTag peekPersistentData(Object owner) {
+        var holder = (net.neoforged.neoforge.attachment.IAttachmentHolder) owner;
+        if (holder.hasData(PERSISTENT_DATA.get())) {
+            return holder.getData(PERSISTENT_DATA.get());
+        }
+        net.minecraft.nbt.CompoundTag legacy = null;
+        if (owner instanceof net.minecraft.world.entity.Entity entity) {
+            legacy = ((com.kingodogo.buildscape.mixin.neoforge.EntityLegacyDataAccessor) entity)
+                    .buildscape$getRawPersistentData();
+        } else if (owner instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+            legacy = ((com.kingodogo.buildscape.mixin.neoforge.BlockEntityLegacyDataAccessor) blockEntity)
+                    .buildscape$getRawPersistentData();
+        }
+        return legacy != null && !legacy.isEmpty() ? legacy : null;
     }
 
     public static void init() {

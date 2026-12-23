@@ -292,6 +292,26 @@ class RemovedBlockEntityDataTest {
         assertEquals(caps, overflow.get("ForgeCaps"));
     }
 
+    @Test
+    void failedLegacyStackUpgradePreservesOriginalLegacyTagAndRealCount() {
+        CompoundTag legacy = legacyStack();
+        legacy.putInt("RealCount", 150);
+        legacy.putByte("Slot", (byte) 3);
+        CompoundTag snapshot = legacy.copy();
+
+        RemovedBlockEntityData.UpgradedStack result = RemovedBlockEntityData.upgradeItemStack(
+                legacy, 3465, (input, dv) -> input);
+
+        assertEquals(0, result.overflowCount());
+        assertEquals(snapshot, result.tag());
+        assertTrue(result.tag().contains("Count"));
+        assertEquals(150, result.tag().getIntOr("RealCount", 0));
+        assertEquals((byte) 3, result.tag().getByteOr("Slot", (byte) -1));
+        assertFalse(result.tag().contains("count"), "Fallback must not mix legacy Count with modern count");
+        result.tag().putByte("Slot", (byte) 9);
+        assertEquals(snapshot, legacy, "Fallback must not mutate the caller's original tag");
+    }
+
     private static CompoundTag legacyStack() {
         CompoundTag display = new CompoundTag();
         display.putString("Name", "{\"text\":\"Relic\"}");

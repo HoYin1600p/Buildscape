@@ -92,9 +92,9 @@ public final class ForgeGameplayEvents {
             }
         });
         bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
-            if (event.isCanceled() || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
+            if (event.isCanceled() || event.getResult() != net.minecraftforge.eventbus.api.Event.Result.DEFAULT) return;
             // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
-            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos())) {
+            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos(), event.getEntity())) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
             }
         });

@@ -136,6 +136,9 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.SawItem) {
             return InteractionResult.PASS;
         }
+        if (!player.mayBuild() && !heldItem.isEmpty() && Services.PLATFORM.getDyeColor(heldItem) != null) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
@@ -144,6 +147,9 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
             DyeColor dyeColor = Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {
                 OrnamentBlock.StringColor color = OrnamentBlock.StringColor.valueOf(dyeColor.getName().toUpperCase(Locale.ROOT));
+                if (state.getValue(STRING_COLOR) == color) {
+                    return InteractionResult.CONSUME;
+                }
                 BlockState newState = state.setValue(STRING_COLOR, color);
                 level.setBlock(pos, newState, 3);
                 if (!player.getAbilities().instabuild) {

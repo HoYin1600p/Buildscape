@@ -42,6 +42,7 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
     }
 
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        if (!player.mayBuild()) return InteractionResult.PASS;
         boolean emptyHand = player.getItemInHand(hand).isEmpty();
         return handleInteract(
                 emptyHand,

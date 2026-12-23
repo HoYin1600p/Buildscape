@@ -247,12 +247,18 @@ public class OrnamentBlock extends Block implements SimpleWaterloggedBlock, ICom
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
         ItemStack heldItem = player.getItemInHand(hand);
+        if (!player.mayBuild() && !heldItem.isEmpty() && Services.PLATFORM.getDyeColor(heldItem) != null) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!heldItem.isEmpty()) {
             DyeColor dyeColor = com.kingodogo.buildscape.platform.Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {
                 StringColor color = StringColor.valueOf(dyeColor.getName().toUpperCase(java.util.Locale.ROOT));
+                if (state.getValue(STRING_COLOR) == color) {
+                    return InteractionResult.CONSUME;
+                }
                 level.setBlock(pos, state.setValue(STRING_COLOR, color), 3);
                 if (!player.getAbilities().instabuild) {
                     heldItem.shrink(1);

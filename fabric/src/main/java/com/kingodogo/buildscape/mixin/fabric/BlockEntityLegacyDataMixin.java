@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.mixin.fabric;
 
 import com.kingodogo.buildscape.data.LegacyPersistentData;
+import com.kingodogo.buildscape.platform.FabricLegacyTagReader;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.ValueInput;
@@ -10,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Worlds saved by Fabric 1.21.x and older stored the mod's block entity data under ForgeData; 26.x uses an attachment. */
+/** Worlds saved by older Fabric/Forge/NeoForge releases stored block entity data under ForgeData, NeoForgeData, or BuildscapeData; 26.x uses an attachment. */
 @Mixin(value = BlockEntity.class, priority = 2000)
 public abstract class BlockEntityLegacyDataMixin implements LegacyPersistentData {
     @Unique private CompoundTag buildscape$legacyData;
@@ -29,7 +30,7 @@ public abstract class BlockEntityLegacyDataMixin implements LegacyPersistentData
 
     @Inject(method = "loadWithComponents", at = @At("HEAD"))
     private void buildscape$captureLegacyData(ValueInput input, CallbackInfo ci) {
-        buildscape$legacyData = input.read("ForgeData", CompoundTag.CODEC).orElse(null);
+        buildscape$legacyData = FabricLegacyTagReader.readLegacyTags(input);
     }
 
     // Copy the legacy tag into the attachment now, so an owner saved or unloaded before any read keeps its data.

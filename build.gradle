@@ -207,13 +207,13 @@ if (targetsJsonFile.isFile()) {
 }
 
 
-tasks.register('collectModJars', Copy) {
+tasks.register('collectModJars', Sync) {
     group = 'build'
     description = 'Collects the built target jars into build/libs'
     into layout.buildDirectory.dir('libs')
     from(file('build')) {
         include '*/*/libs/*.jar'
-        exclude '*-dev.jar', '*-sources.jar'
+        exclude '**/*-dev.jar', '**/*-sources.jar'
         eachFile {
             path = name
         }

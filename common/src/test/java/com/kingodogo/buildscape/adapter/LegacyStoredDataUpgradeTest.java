@@ -193,6 +193,28 @@ class LegacyStoredDataUpgradeTest {
         assertEquals(5, new CompoundTagData(legacyNegRoot, registries).getItemOrEmpty("StoredItem").getCount());
     }
 
+    @Test
+    void oversizedRestoredStackCapsTo99OnSave() {
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        CompoundTag item = legacyStack("minecraft:apple", 300);
+        item.putInt("RealCount", 300);
+        CompoundTag root = new CompoundTag();
+        root.put("StoredItem", item);
+
+        ItemStack loaded = new CompoundTagData(root, registries).getItemOrEmpty("StoredItem");
+        assertEquals(300, loaded.getCount());
+
+        CompoundTag savedRoot = new CompoundTag();
+        CompoundTagData writer = new CompoundTagData(savedRoot, registries);
+        writer.putItem("StoredItem", loaded);
+        writer.putItemList("Items", java.util.List.of(loaded));
+
+        assertEquals(99, savedRoot.getCompound("StoredItem").getInt("count"));
+        assertEquals(99, savedRoot.getCompound("StoredItem").getInt("RealCount"));
+        assertEquals(99, new CompoundTagData(savedRoot, registries).getItemOrEmpty("StoredItem").getCount());
+        assertEquals(99, new CompoundTagData(savedRoot, registries).getItemListOrEmpty("Items", 1).get(0).getCount());
+    }
+
     private static CompoundTag entityWithOffer(CompoundTag recipe) {
         ListTag recipes = new ListTag();
         recipes.add(recipe);

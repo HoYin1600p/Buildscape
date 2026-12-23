@@ -1037,7 +1037,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 .displayItems((params, output) -> {
                     Set<String> added = new HashSet<>();
                     for (String id : orderedItemIds) {
-                        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)) continue;
                         Item item = items.get(id);
                         if (item != null && added.add(id)) {
                             output.accept(new ItemStack(item));
@@ -1048,8 +1047,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                     for (Map.Entry<String, Item> entry : items.entrySet()) {
-                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(entry.getKey())
-                                && !com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey())
+                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey())
                                 && added.add(entry.getKey())) {
                             output.accept(new ItemStack(entry.getValue()));
                         }

@@ -67,10 +67,6 @@ public final class NeoForgeGameplayEvents {
                     return;
                 }
                 Player placer = event.getEntity() instanceof Player player ? player : null;
-                if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-                    event.setCanceled(true);
-                    return;
-                }
                 ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
             }
         });

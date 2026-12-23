@@ -7,10 +7,6 @@ public class NeoForgePlatformAdapter extends PlatformAdapterBase {
             net.minecraft.world.level.block.state.BlockState replacement) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
         net.minecraft.world.level.block.state.BlockState oldState = level.getBlockState(pos);
-        if (com.kingodogo.buildscape.event.ModCommonEvents.shouldBlockPlacement(level, pos, replacement, player)) {
-            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, oldState));
-            return -1;
-        }
         if (net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos, oldState).isCanceled()) return -1;
         net.neoforged.neoforge.common.util.BlockSnapshot snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
         net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event = new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(snapshot, level.getBlockState(pos.below()), player) {

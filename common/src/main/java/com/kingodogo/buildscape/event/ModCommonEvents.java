@@ -43,13 +43,6 @@ public final class ModCommonEvents {
     private ModCommonEvents() {}
 
     /**
-     * Placement guard hook kept for loader compatibility.
-     */
-    public static boolean shouldBlockPlacement(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
-        return false;
-    }
-
-    /**
      * Placement side effects.
      */
     public static void onBlockPlaced(Level level, BlockPos pos, BlockState state, @Nullable Player player) {

@@ -134,7 +134,6 @@ public class HammerReplacePacket implements CommonPacket {
         if (newState.isAir() || !level.isUnobstructed(newState, pos, CollisionContext.of(serverPlayer))) return;
         // Vanilla keeps command, structure and jigsaw blocks to players who may use game-master blocks.
         if (isGameMasterBlock(replacementBlock) && !serverPlayer.canUseGameMasterBlocks()) return;
-        if (com.kingodogo.buildscape.event.ModCommonEvents.shouldBlockPlacement(level, pos, newState, serverPlayer)) return;
         // No placement context runs here, so the pillar column check is repeated before anything changes.
         if (com.kingodogo.buildscape.block.PillarBlockEntity.isStackablePillar(replacementBlock)
                 && !com.kingodogo.buildscape.block.PillarBlock.canJoinColumns(level, pos, serverPlayer)) return;

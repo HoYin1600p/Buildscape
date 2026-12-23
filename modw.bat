@@ -21,14 +21,7 @@ set "PENDING="
 if not defined RAW goto last_token
 set "CH=!RAW:~0,1!"
 set "RAW=!RAW:~1!"
-if "!CH!"==" " (
-    if defined IN_QUOTE (
-        set "TOKEN=!TOKEN! "
-    ) else (
-        call :add_token
-    )
-    goto next_char
-)
+if "!CH!"==" " goto handle_space
 set "QTEST=!CH:"=!"
 if not defined QTEST (
     if defined IN_QUOTE (set "IN_QUOTE=") else set "IN_QUOTE=1"
@@ -38,14 +31,19 @@ if not defined QTEST (
 set "TOKEN=!TOKEN!!CH!"
 goto next_char
 
+:handle_space
+if defined IN_QUOTE (
+    set "TOKEN=!TOKEN! "
+    goto next_char
+)
+call :add_token
+if errorlevel 1 exit /b 1
+goto next_char
+
 :last_token
 call :add_token
-if defined PENDING (
-    set "FLAG=-Pmc"
-    if "!PENDING!"=="LOADER" set "FLAG=-Ploader"
-    echo ERROR: !FLAG! needs a value. 1>&2
-    exit /b 1
-)
+if errorlevel 1 exit /b 1
+if defined PENDING goto missing_value
 if not defined MC (
     echo ERROR: -Pmc needs a value. 1>&2
     exit /b 1
@@ -87,7 +85,9 @@ copy /y "%ROOT_DIR%\gradle.properties" "%TARGET_DIR%\gradle.properties" >nul
 echo mc=%MC%
 echo loader=%LOADER%
 ) >> "%TARGET_DIR%\gradle.properties"
-if exist "%ROOT_DIR%\local.properties" copy /y "%ROOT_DIR%\local.properties" "%TARGET_DIR%\local.properties" >nul
+if exist "%ROOT_DIR%\local.properties" (
+    copy /y "%ROOT_DIR%\local.properties" "%TARGET_DIR%\local.properties" >nul
+) else if exist "%TARGET_DIR%\local.properties" del /f /q "%TARGET_DIR%\local.properties"
 copy /y "%ROOT_DIR%\gradle\wrapper\gradle-wrapper.jar" "%TARGET_DIR%\gradle\wrapper\gradle-wrapper.jar" >nul
 copy /y "%ROOT_DIR%\gradlew.bat" "%TARGET_DIR%\gradlew.bat" >nul
 copy /y "%ROOT_DIR%\gradlew" "%TARGET_DIR%\gradlew" >nul
@@ -123,6 +123,7 @@ exit /b 0
 :add_token
 if not defined TOKEN exit /b 0
 set "BARE=!TOKEN:"=!"
+if defined PENDING if "!BARE:~0,1!"=="-" goto missing_value
 if defined PENDING (
     set "!PENDING!=!BARE!"
     set "PENDING="
@@ -139,3 +140,9 @@ if defined PENDING (
 )
 set "TOKEN="
 exit /b 0
+
+:missing_value
+set "FLAG=-Pmc"
+if "!PENDING!"=="LOADER" set "FLAG=-Ploader"
+echo ERROR: !FLAG! needs a value. 1>&2
+exit /b 1

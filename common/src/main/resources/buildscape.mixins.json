@@ -58,7 +58,14 @@
     "CraftingMenuMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "GiveCommandGuardMixin",
+    "IcicleBlockUseMixin",
+    "SpeleothemParityMixin",
+    "VanillaIcicleParityMixin",
+    "BlockStateCodecMixin",
+    "NbtUtilsBlockStateMigrationMixin",
+    "EntityTypeAliasMigrationMixin",
+    "CushionLegacyDataMixin"
   ],
   "client": [
     "LevelParticleMixin",

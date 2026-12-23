@@ -46,6 +46,7 @@ class RecipeAliasResolutionTest {
         assertEquals(Items.PINK_PETALS, resolveRemoved(new CommonId("buildscape", "pink_petal")));
         assertEquals(Items.RED_SHRUB, resolveRemoved(new CommonId("buildscape", "red_bush")));
         assertEquals(Items.POPLAR_LOG, resolveRemoved(new CommonId("buildscape", "poplar_log")));
+        assertEquals(Items.ICICLE, resolveRemoved(new CommonId("buildscape", "icicle")));
 
         Item lightningRod = resolveRemoved(new CommonId("buildscape", "copper_rod"));
         assertNotNull(lightningRod, "buildscape:copper_rod must resolve to minecraft:lightning_rod");
@@ -85,6 +86,11 @@ class RecipeAliasResolutionTest {
         assertNotNull(ing, "RecipeFactory.parseIngredient must resolve retired buildscape:poplar_log to vanilla");
         net.minecraft.world.item.crafting.Ingredient ingredient = (net.minecraft.world.item.crafting.Ingredient) ing;
         assertEquals(true, ingredient.test(new net.minecraft.world.item.ItemStack(Items.POPLAR_LOG)));
+
+        Object icicleIng = parseIngredient.invoke(null, "buildscape:icicle");
+        assertNotNull(icicleIng, "RecipeFactory.parseIngredient must resolve retired buildscape:icicle to vanilla");
+        net.minecraft.world.item.crafting.Ingredient icicleIngredient = (net.minecraft.world.item.crafting.Ingredient) icicleIng;
+        assertEquals(true, icicleIngredient.test(new net.minecraft.world.item.ItemStack(Items.ICICLE)));
     }
 
     @Test

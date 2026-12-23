@@ -44,8 +44,9 @@ public final class StockingRenderGeometry {
     }
 
     public static Identifier textureFor(String color) {
-        String prefix = color == null || color.equals("festive") ? "" : color + "_";
-        return Identifier.fromNamespaceAndPath("buildscape", "textures/entity/" + prefix + "festive_stocking.png");
+        com.kingodogo.buildscape.util.CommonId id =
+                com.kingodogo.buildscape.client.renderer.FestiveStockingRenderer.getTextureForColor(color);
+        return Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
     }
 
     static void submit(PoseStack pose, SubmitNodeCollector collector, Identifier texture, int light, boolean flipped) {

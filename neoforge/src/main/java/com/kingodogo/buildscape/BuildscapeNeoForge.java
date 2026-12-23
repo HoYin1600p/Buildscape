@@ -37,6 +37,7 @@ public class BuildscapeNeoForge {
     public BuildscapeNeoForge(IEventBus modBus) {
         ATTACHMENT_TYPES.register(modBus);
         com.kingodogo.buildscape.data.PersistentData.install(BuildscapeNeoForge::persistentData);
+        com.kingodogo.buildscape.data.PersistentDataPeek.install(BuildscapeNeoForge::peekPersistentData);
         BuildscapeCommon.prepareRegistration();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) ->
                 com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.getServer().overworld()));
@@ -51,24 +52,72 @@ public class BuildscapeNeoForge {
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStarted);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStopped);
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent event) ->
+                com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         if (FMLEnvironment.getDist().isClient()) BuildscapeNeoForgeClient.register(modBus);
+        PlatformAdapterBase.registerServerConfigReloadBroadcast();
+    }
+
+    private static net.minecraft.nbt.CompoundTag mergeTags(net.minecraft.nbt.CompoundTag lower,
+            net.minecraft.nbt.CompoundTag higher) {
+        boolean hasLower = lower != null && !lower.isEmpty();
+        boolean hasHigher = higher != null && !higher.isEmpty();
+        if (!hasLower && !hasHigher) return null;
+        if (!hasLower) return higher.copy();
+        if (!hasHigher) return lower.copy();
+        net.minecraft.nbt.CompoundTag merged = lower.copy();
+        merged.merge(higher.copy());
+        return merged;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static net.minecraft.nbt.CompoundTag readLegacyData(Object owner, boolean consume) {
+        if (owner instanceof net.minecraft.world.entity.Entity entity) {
+            net.minecraft.nbt.CompoundTag neoforgeData =
+                    ((com.kingodogo.buildscape.mixin.neoforge.EntityLegacyDataAccessor) entity)
+                            .buildscape$getRawPersistentData();
+            var legacyHolder = (com.kingodogo.buildscape.platform.NeoForgeLegacyEntityData) entity;
+            net.minecraft.nbt.CompoundTag legacyEntityData = legacyHolder.buildscape$getLegacyEntityData();
+            if (consume) {
+                legacyHolder.buildscape$clearLegacyEntityData();
+            }
+            return mergeTags(neoforgeData, legacyEntityData);
+        }
+        if (owner instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+            net.minecraft.nbt.CompoundTag neoforgeData =
+                    ((com.kingodogo.buildscape.mixin.neoforge.BlockEntityLegacyDataAccessor) blockEntity)
+                            .buildscape$getRawPersistentData();
+            var legacyHolder = (com.kingodogo.buildscape.platform.NeoForgeLegacyBlockEntityData) blockEntity;
+            net.minecraft.nbt.CompoundTag forgeData = consume
+                    ? legacyHolder.buildscape$takeLegacyPersistentData()
+                    : legacyHolder.buildscape$peekLegacyPersistentData();
+            return mergeTags(neoforgeData, forgeData);
+        }
+        return null;
     }
 
     /**
-     * Returns the attachment holding the mod's persistent data. Saves from 1.21.x and older kept it in NeoForge's own
-     * persistent data tag (NeoForgeData), so the first time an owner gets its attachment, copy that tag across.
+     * Returns the attachment holding the mod's persistent data. Saves from older versions kept it in NeoForgeData,
+     * ForgeData, or BuildscapeData, so the first time an owner gets its attachment, copy those tags across.
      */
     private static net.minecraft.nbt.CompoundTag persistentData(Object owner) {
         var holder = (net.neoforged.neoforge.attachment.IAttachmentHolder) owner;
         boolean fresh = !holder.hasData(PERSISTENT_DATA.get());
         net.minecraft.nbt.CompoundTag data = holder.getData(PERSISTENT_DATA.get());
         if (fresh) {
-            net.minecraft.nbt.CompoundTag legacy = null;
-            if (owner instanceof net.minecraft.world.entity.Entity entity) legacy = entity.getPersistentData();
-            else if (owner instanceof net.minecraft.world.level.block.entity.BlockEntity blockEntity) legacy = blockEntity.getPersistentData();
-            com.kingodogo.buildscape.data.PersistentData.migrateLegacy(data, legacy);
+            com.kingodogo.buildscape.data.PersistentData.migrateLegacy(data, readLegacyData(owner, true));
         }
         return data;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static net.minecraft.nbt.CompoundTag peekPersistentData(Object owner) {
+        var holder = (net.neoforged.neoforge.attachment.IAttachmentHolder) owner;
+        if (holder.hasData(PERSISTENT_DATA.get())) {
+            return holder.getData(PERSISTENT_DATA.get());
+        }
+        net.minecraft.nbt.CompoundTag legacy = readLegacyData(owner, false);
+        return legacy != null && !legacy.isEmpty() ? legacy : null;
     }
 
     public static void init() {

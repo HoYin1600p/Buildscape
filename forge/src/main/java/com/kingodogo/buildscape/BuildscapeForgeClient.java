@@ -24,7 +24,13 @@ final class BuildscapeForgeClient {
                 com.kingodogo.buildscape.adapter.client.ClientPlatformHooks::createConfigScreen);
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.register(
                 com.kingodogo.buildscape.mixin.forge.SpecialModelRenderersAccessor.buildscape$getMapper()::put);
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.registerToIdMapper();
         net.minecraftforge.client.event.RegisterKeyMappingsEvent.BUS.addListener(BuildscapeForgeClient::keys);
+        net.minecraftforge.client.event.RegisterClientReloadListenersEvent.BUS.addListener(event ->
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                    com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                    com.kingodogo.buildscape.particle.FireflyTracker.clear();
+                }));
         FMLClientSetupEvent.getBus(group).addListener(BuildscapeForgeClient::setup);
         RegisterParticleProvidersEvent.BUS.addListener(BuildscapeForgeClient::particles);
         EntityRenderersEvent.RegisterRenderers.BUS.addListener(BuildscapeForgeClient::renderers);
@@ -113,12 +119,16 @@ final class BuildscapeForgeClient {
     }
     private static void disconnect(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
+        com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+        com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
         com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
         com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
     }
     private static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
+            com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+            com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         }

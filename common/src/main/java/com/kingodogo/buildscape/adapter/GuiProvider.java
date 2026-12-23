@@ -98,6 +98,14 @@ public final class GuiProvider {
                                 }
                                 return super.mouseClicked(event, doubleClick);
                             }
+
+                            @Override
+                            protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+                                if (delegate.isInsideGui(mouseX, mouseY, delegateLeft(), this.topPos)) {
+                                    return false;
+                                }
+                                return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+                            }
                         };
     }
 
@@ -192,6 +200,12 @@ public final class GuiProvider {
             public void onClose() {
                 delegate.onClose();
                 super.onClose();
+            }
+
+            @Override
+            public void removed() {
+                delegate.removed();
+                super.removed();
             }
 
             @Override

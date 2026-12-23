@@ -21,15 +21,21 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class PlantGenerationCoverageTest {
     @ParameterizedTest(name = "{0} retains the 4.0.4 plant set")
     @ValueSource(strings = {"fabric/1.21.1", "forge/1.21.1", "neoforge/1.21.1",
-            "fabric/26.2", "forge/26.2", "neoforge/26.2", "fabric/26.3", "forge/26.3", "neoforge/26.3"})
+            "fabric/26.2", "forge/26.2", "neoforge/26.2", "fabric/26.3", "forge/26.3", "neoforge/26.3",
+            "fabric/26.4", "neoforge/26.4"})
     void eachModernTargetShipsTheCompleteBiomeFeatureTable(String target) throws Exception {
         Path main = Path.of(System.getProperty("buildscape.mainResources", "common/src/main/resources")).toAbsolutePath();
         Path repo = Path.of(System.getProperty("templateRoot"));
         // The shared resources hold the common data; a version's own resources only override single files.
         Path resources = main;
-        Path overlay = target.endsWith("1.21.1") ? repo.resolve("versions/1.21.1/common/src/main/resources")
-                : target.endsWith("26.3") ? repo.resolve("versions/26.3/common/src/main/resources") : resources;
+        String minecraft = target.substring(target.indexOf('/') + 1);
+        Path overlay = repo.resolve("versions/" + minecraft + "/common/src/main/resources");
         String loader = target.substring(0, target.indexOf('/'));
+        Path rootLoaderOverlay = repo.resolve(loader + "/src/main/resources");
+        Path loaderOverlay = minecraft.equals("26.2") && Files.isDirectory(rootLoaderOverlay)
+                ? rootLoaderOverlay
+                : repo.resolve("versions/" + minecraft + "/" + loader + "/src/main/resources");
+        boolean skipWildflowers = minecraft.startsWith("26.");
         JsonObject reference;
         try (var stream = getClass().getResourceAsStream("/worldgen/plant-biomes-4.0.4.json")) {
             assertNotNull(stream);
@@ -48,16 +54,20 @@ class PlantGenerationCoverageTest {
             assertEquals(strings(expected.getAsJsonArray("biomes")), strings(tag.getAsJsonArray("values")), target);
             if (!loader.equals("fabric")) {
                 String path = "data/buildscape/" + loader + "/biome_modifier/" + name + ".json";
-                JsonObject modifier = read(effective(resources, overlay, path));
+                JsonObject modifier = read(effective(resources, overlay, loaderOverlay, path));
                 assertEquals(loader + ":add_features", modifier.get("type").getAsString(), target);
                 assertEquals("#" + entry.biomeTag(), modifier.get("biomes").getAsString(), target);
                 assertEquals("vegetal_decoration", modifier.get("step").getAsString(), target);
-                assertEquals(entry.features().stream().map(feature -> "buildscape:" + feature).toList(),
+                List<String> expectedFeatures = entry.features().stream()
+                        .filter(feature -> !feature.startsWith("mangrove_propagule_patch_"))
+                        .filter(feature -> !skipWildflowers || !feature.equals("wildflowers"))
+                        .map(feature -> "buildscape:" + feature).toList();
+                assertEquals(expectedFeatures,
                         modifier.getAsJsonArray("features").asList().stream().map(JsonElement::getAsString).toList(), target);
-                assertEquals(entry.features().size(), modifier.getAsJsonArray("features").size());
+                assertEquals(expectedFeatures.size(), modifier.getAsJsonArray("features").size());
             }
             for (String feature : entry.features()) {
-                JsonObject placed = read(effective(resources, overlay, "data/buildscape/worldgen/placed_feature/" + feature + ".json"));
+                JsonObject placed = read(effective(resources, overlay, loaderOverlay, "data/buildscape/worldgen/placed_feature/" + feature + ".json"));
                 assertTrue(placed.has("feature"), target + ": " + feature);
                 int rarityFilters = 0;
                 for (var value : placed.getAsJsonArray("placement")) {
@@ -78,6 +88,8 @@ class PlantGenerationCoverageTest {
             for (String required : List.of("BiomePlacements.ENTRIES", "BiomeSelectors.tag(", "entry.biomeTag()",
                     "entry.features()", "VEGETAL_DECORATION", "Registries.PLACED_FEATURE"))
                 assertTrue(hook.contains(required), target + ": " + required);
+            assertTrue(hook.contains("mangrove_propagule_patch_"), target + ": mangrove propagule filter");
+            if (skipWildflowers) assertTrue(hook.contains("wildflowers"), target + ": wildflowers filter");
         } else {
             Path modifiers = resources.resolve("data/buildscape/" + loader + "/biome_modifier");
             try (var files = Files.list(modifiers)) {
@@ -86,7 +98,8 @@ class PlantGenerationCoverageTest {
         }
     }
 
-    private static Path effective(Path resources, Path overlay, String path) {
+    private static Path effective(Path resources, Path overlay, Path loaderOverlay, String path) {
+        if (Files.isRegularFile(loaderOverlay.resolve(path))) return loaderOverlay.resolve(path);
         return Files.isRegularFile(overlay.resolve(path)) ? overlay.resolve(path) : resources.resolve(path);
     }
 

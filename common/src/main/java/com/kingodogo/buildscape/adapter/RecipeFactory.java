@@ -163,6 +163,7 @@ public final class RecipeFactory {
 
         @Override public ItemStack assemble(CraftingInput input) {
             ItemStack result = super.assemble(input);
+            if (recipeIngredients.isEmpty()) return result;
             for (int i = 0; i < input.size(); i++) {
                 ItemStack bush = input.getItem(i);
                 if (recipeIngredients.get(0).test(bush)) {
@@ -422,15 +423,21 @@ public final class RecipeFactory {
             CompoundTag tag = shulkerTag(stack);
             if (tag == null) return;
             tag.remove(FILTERS_TAG);
+            boolean hadItems = tag.contains("Items");
             ListTag items = tag.getListOrEmpty("Items");
             for (int i = items.size() - 1; i >= 0; i--) {
                 CompoundTag item = items.getCompound(i).orElse(null);
                 CompoundTag itemTag = item == null ? null : item.getCompound("tag").orElse(null);
                 if (itemTag != null && itemTag.getBooleanOr("ghost", false)) items.remove(i);
             }
-            tag.put("Items", items);
-            TypedEntityData<net.minecraft.world.level.block.entity.BlockEntityType<?>> existing = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-            if (existing != null) setBlockEntityData(stack, existing, tag);
+            if (hadItems && !items.isEmpty()) tag.put("Items", items);
+            else tag.remove("Items");
+            if (tag.isEmpty()) {
+                stack.remove(DataComponents.BLOCK_ENTITY_DATA);
+            } else {
+                TypedEntityData<net.minecraft.world.level.block.entity.BlockEntityType<?>> existing = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+                if (existing != null) setBlockEntityData(stack, existing, tag);
+            }
         }
 
         private static void setBlockEntityData(ItemStack stack, TypedEntityData<net.minecraft.world.level.block.entity.BlockEntityType<?>> existing, CompoundTag tag) {
@@ -522,7 +529,7 @@ public final class RecipeFactory {
             net.minecraft.core.NonNullList<ItemStack> remaining = net.minecraft.core.NonNullList.withSize(input.size(), ItemStack.EMPTY);
             for (int i = 0; i < input.size(); i++) {
                 ItemStack stack = input.getItem(i);
-                if (stack.is(com.kingodogo.buildscape.item.ModItems.INFINITE_PHOENIX_FIREWORK_STAR.get().asItem())) remaining.set(i, stack.copy());
+                if (stack.is(com.kingodogo.buildscape.item.ModItems.INFINITE_PHOENIX_FIREWORK_STAR.get().asItem())) remaining.set(i, stack.copyWithCount(1));
             }
             return remaining;
         }
@@ -622,7 +629,8 @@ public final class RecipeFactory {
                             }
                         }
                     } else {
-                        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(partId);
+                        net.minecraft.world.item.Item item = com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                                new com.kingodogo.buildscape.util.CommonId(partId.getNamespace(), partId.getPath()));
                         if (item != null && item != net.minecraft.world.item.Items.AIR) holders.add(BuiltInRegistries.ITEM.wrapAsHolder(item));
                     }
                 }
@@ -638,12 +646,17 @@ public final class RecipeFactory {
                 collectIngredientHolders(parsed, holders);
                 return holders.isEmpty() ? null : Ingredient.of(net.minecraft.core.HolderSet.direct(holders));
             } else if (s.startsWith("#")) {
-                Identifier tagId = Identifier.tryParse(s.substring(1));
+                String resolved = ALIASES.resolveString(s);
+                Identifier tagId = Identifier.tryParse(resolved.startsWith("#") ? resolved.substring(1) : resolved);
                 if (tagId != null) {
                     return Ingredient.of(resolveItemTag(net.minecraft.tags.TagKey.create(Registries.ITEM, tagId)));
                 }
             } else if (s.contains(":")) {
-                net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(s));
+                String resolved = ALIASES.resolveString(s);
+                Identifier parsedId = Identifier.tryParse(resolved);
+                net.minecraft.world.item.Item item = parsedId == null ? null
+                        : com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                                new com.kingodogo.buildscape.util.CommonId(parsedId.getNamespace(), parsedId.getPath()));
                 if (item != null && item != net.minecraft.world.item.Items.AIR) {
                     return Ingredient.of(item);
                 }
@@ -654,6 +667,28 @@ public final class RecipeFactory {
         return null;
     }
 
+    static boolean isEmptySlot(String s) {
+        if (s == null) return true;
+        String trimmed = s.trim();
+        return trimmed.isEmpty() || "{}".equals(trimmed)
+                || trimmed.equalsIgnoreCase("air") || trimmed.equalsIgnoreCase("minecraft:air");
+    }
+
+    static String resolveAlias(String raw) {
+        return raw == null ? "" : ALIASES.resolveString(raw.trim());
+    }
+
+    static String resolveJsonTagValue(String rawTag) {
+        if (rawTag == null) return null;
+        String trimmed = rawTag.trim();
+        String resolved = ALIASES.resolveString(trimmed.startsWith("#") ? trimmed : "#" + trimmed);
+        return resolved.startsWith("#") ? resolved.substring(1) : resolved;
+    }
+
+    static String resolveJsonItemValue(String rawItem) {
+        return rawItem == null ? null : ALIASES.resolveString(rawItem.trim());
+    }
+
     private static Identifier extractSingleTagId(com.google.gson.JsonElement json) {
         if (json.isJsonArray()) {
             var arr = json.getAsJsonArray();
@@ -662,13 +697,17 @@ public final class RecipeFactory {
         if (json.isJsonObject()) {
             var obj = json.getAsJsonObject();
             if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) {
-                return Identifier.tryParse(obj.get("tag").getAsString());
+                String resolved = resolveJsonTagValue(obj.get("tag").getAsString());
+                return resolved == null ? null : Identifier.tryParse(resolved);
             }
             return null;
         }
         if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
-            String val = json.getAsString();
-            if (val.startsWith("#")) return Identifier.tryParse(val.substring(1));
+            String val = json.getAsString().trim();
+            if (val.startsWith("#")) {
+                String resolved = resolveJsonTagValue(val);
+                return resolved == null ? null : Identifier.tryParse(resolved);
+            }
         }
         return null;
     }
@@ -682,12 +721,13 @@ public final class RecipeFactory {
         String value;
         if (json.isJsonObject()) {
             var object = json.getAsJsonObject();
-            if (object.has("item")) value = object.get("item").getAsString();
-            else if (object.has("tag")) value = "#" + object.get("tag").getAsString();
+            if (object.has("item")) value = resolveJsonItemValue(object.get("item").getAsString());
+            else if (object.has("tag")) value = "#" + resolveJsonTagValue(object.get("tag").getAsString());
             else return;
         } else if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isString()) {
-            value = json.getAsString();
+            value = resolveAlias(json.getAsString());
         } else return;
+        if (value == null || value.isEmpty()) return;
         boolean tag = value.startsWith("#");
         Identifier id = Identifier.tryParse(tag ? value.substring(1) : value);
         if (id == null) return;
@@ -697,13 +737,18 @@ public final class RecipeFactory {
                 for (var holder : resolvedTag.get()) holders.add(holder);
             }
         } else {
-            var item = BuiltInRegistries.ITEM.getValue(id);
+            var item = com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                    new com.kingodogo.buildscape.util.CommonId(id.getNamespace(), id.getPath()));
             if (item != null && item != net.minecraft.world.item.Items.AIR) holders.add(BuiltInRegistries.ITEM.wrapAsHolder(item));
         }
     }
 
     private static ItemStackTemplate parseResult(String recipeId, String itemStr, int count, String nbt) {
-        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(itemStr != null && !itemStr.isBlank() ? itemStr : "minecraft:air"));
+        String resolved = itemStr != null && !itemStr.isBlank() ? ALIASES.resolveString(itemStr) : "minecraft:air";
+        Identifier parsedId = Identifier.tryParse(resolved);
+        net.minecraft.world.item.Item item = parsedId == null ? null
+                : com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(
+                        new com.kingodogo.buildscape.util.CommonId(parsedId.getNamespace(), parsedId.getPath()));
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Skipping recipe {} with unknown or empty result item '{}'", recipeId, itemStr);
             return null;
@@ -754,7 +799,7 @@ public final class RecipeFactory {
                 boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
-                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                    if (isEmptySlot(raw)) {
                         ings.add(Optional.empty());
                     } else {
                         Ingredient ing = parseIngredient(raw);
@@ -802,7 +847,7 @@ public final class RecipeFactory {
                 boolean hasAny = false;
                 for (int i = 0; i < cr.ingredients().size(); i++) {
                     String raw = cr.ingredients().get(i);
-                    if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("air") || raw.equalsIgnoreCase("minecraft:air")) {
+                    if (isEmptySlot(raw)) {
                         ings.add(Optional.empty());
                     } else {
                         Ingredient ing = parseIngredient(raw);
@@ -857,12 +902,16 @@ public final class RecipeFactory {
                 return new RecipeHolder<>(key, new net.minecraft.world.item.crafting.CampfireCookingRecipe(common, cookBook, input, result, cr.experience(), cr.cookingTime()));
             }
             case "smithing" -> {
-                Optional<Ingredient> template = (cr.addition() != null && cr.addition().contains("minecraft:netherite_ingot"))
-                        ? Optional.ofNullable(parseIngredient("minecraft:netherite_upgrade_smithing_template"))
-                        : Optional.empty();
+                boolean hasAddition = !isEmptySlot(cr.addition());
+                String resolvedAddition = hasAddition ? resolveAlias(cr.addition()) : "";
+                boolean needsTemplate = hasAddition && resolvedAddition.contains("minecraft:netherite_ingot");
+                Ingredient templateIng = needsTemplate ? parseIngredient("minecraft:netherite_upgrade_smithing_template") : null;
+                if (needsTemplate && templateIng == null) return null;
+                Optional<Ingredient> template = Optional.ofNullable(templateIng);
                 Ingredient base = parseIngredient(cr.input());
                 if (base == null) return null;
-                Ingredient addition = parseIngredient(cr.addition());
+                Ingredient addition = hasAddition ? parseIngredient(resolvedAddition) : null;
+                if (hasAddition && addition == null) return null;
                 return new RecipeHolder<>(key, new net.minecraft.world.item.crafting.SmithingTransformRecipe(common, template, base, Optional.ofNullable(addition), result));
             }
             default -> {

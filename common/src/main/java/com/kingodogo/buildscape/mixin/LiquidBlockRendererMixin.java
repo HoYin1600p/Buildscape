@@ -36,11 +36,11 @@ public abstract class LiquidBlockRendererMixin {
     }
 
     @Dynamic
-    @Inject(method = "getHeight(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/BlockPos;)F",
-            at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "getHeight(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)F",
+            at = @At("HEAD"), cancellable = true)
     private void buildscape$hollowFluidHeight(BlockAndTintGetter level, Fluid fluid, BlockPos pos,
+            BlockState state, FluidState fluidState,
             CallbackInfoReturnable<Float> cir) {
-        BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof HollowPipeBlock || state.getBlock() instanceof HollowLogBlock) {
             cir.setReturnValue(-1.0F);
         }

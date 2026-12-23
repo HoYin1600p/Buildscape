@@ -173,7 +173,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         net.minecraft.world.item.component.ItemContainerContents contents = shulker.get(net.minecraft.core.component.DataComponents.CONTAINER);
         if (contents != null) contents.copyInto(shulkerItems);
 
-        List<String> savedFilters = getTagStringList(getCustomData(shulker, true), "GhostFilters");
+        var blockEntityData = shulker.get(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        net.minecraft.nbt.CompoundTag blockEntityTag = blockEntityData != null ? blockEntityData.copyTagWithoutId() : new net.minecraft.nbt.CompoundTag();
+        // CUSTOM_DATA is only read to migrate shulkers that stored their filters there.
+        List<String> savedFilters = getTagStringList(blockEntityTag.contains("GhostFilters")
+                ? blockEntityTag : getCustomData(shulker, false), "GhostFilters");
         List<String> filters = new java.util.ArrayList<>(27);
         boolean removedGhost = false;
         for (int i = 0; i < 27; i++) {
@@ -222,14 +226,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
         if (!wroteAnyFilter) return false;
 
-        boolean hasFilterX = false;
-        for (String filter : filters) if (!filter.isEmpty()) hasFilterX = true;
-        final boolean hasFilter = hasFilterX;
         if (removedGhost) shulker.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(shulkerItems));
-        updateCustomData(shulker, root -> {
-            if (hasFilter) putTagStringList(root, "GhostFilters", filters);
-            else root.remove("GhostFilters");
-        });
+        putTagStringList(blockEntityTag, "GhostFilters", filters);
+        net.minecraft.world.level.block.entity.BlockEntityType<?> type = blockEntityData != null ? blockEntityData.type()
+                : net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("shulker_box"));
+        shulker.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(type, blockEntityTag));
+        updateCustomData(shulker, root -> root.remove("GhostFilters"));
         return true;
     }
     @Override public boolean isSolidMaterial(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return state.isSolid(); }
@@ -320,7 +322,35 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public Block getBlock(CommonId id) {
         if (id == null) return null;
         Identifier rl = Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
+        if (!BuiltInRegistries.BLOCK.containsKey(rl)) {
+            Block replaced = removedBlockReplacement(id);
+            if (replaced != null) return replaced;
+        }
         return BuiltInRegistries.BLOCK.getValue(rl);
+    }
+
+    private static java.util.Map<String, String> blockReplacements;
+
+    private static synchronized Block removedBlockReplacement(CommonId id) {
+        if (blockReplacements == null) {
+            var map = new java.util.HashMap<String, String>();
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft262")) {
+                if (alias.block()) map.put(alias.source(), alias.target());
+            }
+            blockReplacements = map;
+        }
+        String target = blockReplacements.get(id.toString());
+        if (target == null) {
+            String counterpart = switch (id.getNamespace()) {
+                case "buildscape" -> "minecraft";
+                case "minecraft" -> "buildscape";
+                default -> null;
+            };
+            if (counterpart == null) return null;
+            target = counterpart + ":" + id.getPath();
+        }
+        Identifier replacement = Identifier.parse(target);
+        return BuiltInRegistries.BLOCK.containsKey(replacement) ? BuiltInRegistries.BLOCK.getValue(replacement) : null;
     }
 
     @Override
@@ -334,7 +364,37 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     public Item getItem(CommonId id) {
         if (id == null) return null;
         Identifier rl = Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
+        if (!BuiltInRegistries.ITEM.containsKey(rl)) {
+            // Ids removed in favour of vanilla still appear in the shared recipe packs: resolve them
+            // through the replacement alias, then to the same path in the other namespace, as 1.20/1.21 do.
+            Item replaced = removedItemReplacement(id);
+            if (replaced != null) return replaced;
+        }
         return BuiltInRegistries.ITEM.getValue(rl);
+    }
+
+    private static java.util.Map<String, String> itemReplacements;
+
+    private static synchronized Item removedItemReplacement(CommonId id) {
+        if (itemReplacements == null) {
+            var map = new java.util.HashMap<String, String>();
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft262")) {
+                if (alias.item()) map.put(alias.source(), alias.target());
+            }
+            itemReplacements = map;
+        }
+        String target = itemReplacements.get(id.toString());
+        if (target == null) {
+            String counterpart = switch (id.getNamespace()) {
+                case "buildscape" -> "minecraft";
+                case "minecraft" -> "buildscape";
+                default -> null;
+            };
+            if (counterpart == null) return null;
+            target = counterpart + ":" + id.getPath();
+        }
+        Identifier replacement = Identifier.parse(target);
+        return BuiltInRegistries.ITEM.containsKey(replacement) ? BuiltInRegistries.ITEM.getValue(replacement) : null;
     }
 
     @Override
@@ -551,8 +611,13 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public boolean areItemComponentsBound(Item item) {
+        return item != null && item.builtInRegistryHolder().areComponentsBound();
+    }
+
+    @Override
     public Level getEntityLevel(Entity entity) {
-        return entity.level();
+        return entity == null ? null : entity.level();
     }
 
     @Override
@@ -848,7 +913,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 .displayItems(com.kingodogo.buildscape.adapter.CreativeTabBridge.createGenerator(output -> {
                     java.util.Set<String> added = new java.util.HashSet<>();
                     for (String id : orderedItemIds) {
-                        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)) continue;
                         Item item = items.get(id);
                         if (item != null && added.add(id)) {
                             output.accept(new ItemStack(item));
@@ -881,7 +945,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Item createBiomeBrushItem(com.kingodogo.buildscape.item.BiomeBrushItem.BiomeBrushTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties) {
+        Item repair = switch (tier) {
+            case COPPER -> Items.COPPER_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_SCRAP;
+        };
+        return new com.kingodogo.buildscape.item.BiomeBrushItem(tier, properties.enchantable(14).repairable(repair)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsBiomeBrushEnchantment(stack, enchantment);
             }
@@ -908,17 +977,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of()
                 .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
                         Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, definition.getId())))
                 .strength(definition.getHardness(), definition.getResistance())
+                .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
                 .emissiveRendering(state -> true)
                 .noOcclusion()) {
             @Override
             protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-                return null;
+                return simpleCodec(properties -> this);
             }
 
             @Override
@@ -1186,7 +1257,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         if (stack != null && !stack.isEmpty()) {
             net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
             if (tool != null) {
-                return tool.defaultMiningSpeed();
+                return tool.getMiningSpeed(Blocks.HAY_BLOCK.defaultBlockState());
             }
         }
         return 2.0F;
@@ -1393,6 +1464,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public boolean doesBedExplode(Level level) {
         return level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.BED_RULE).explodes();
+    }
+
+    @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && pos != null && Boolean.TRUE.equals(level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos));
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return Fluids.WATER.getSource(false);
     }
 
     @Override
@@ -1603,7 +1684,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         net.minecraft.world.entity.EntityType<?> entityType = net.minecraft.world.item.SpawnEggItem.getType(eggStack);
         if (entityType != null) {
             net.minecraft.world.phys.Vec3 spawnPos = net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0);
-            spawnMob(level, entityType, eggStack, new net.minecraft.core.BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+            spawnMob(level, entityType, eggStack, pos.above());
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
         }
     }
@@ -1682,7 +1763,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Item createSawItem(com.kingodogo.buildscape.item.SawItem.SawTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.SawItem(tier, properties.enchantable(14)) {
+        Item repair = switch (tier) {
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_INGOT;
+        };
+        return new com.kingodogo.buildscape.item.SawItem(tier, properties.enchantable(14).repairable(repair)) {
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsSawEnchantment(stack, enchantment);
             }
@@ -1720,7 +1806,37 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
-        return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
+        Item repair = switch (tier) {
+            case IRON -> Items.IRON_INGOT;
+            case DIAMOND -> Items.DIAMOND;
+            case NETHERITE -> Items.NETHERITE_INGOT;
+        };
+        net.minecraft.world.item.ToolMaterial material = switch (tier) {
+            case IRON -> net.minecraft.world.item.ToolMaterial.IRON;
+            case DIAMOND -> net.minecraft.world.item.ToolMaterial.DIAMOND;
+            case NETHERITE -> net.minecraft.world.item.ToolMaterial.NETHERITE;
+        };
+        properties.delayedComponent(net.minecraft.core.component.DataComponents.TOOL, lookup -> {
+            net.minecraft.core.HolderGetter<net.minecraft.world.level.block.Block> blocks =
+                    lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK);
+            return new net.minecraft.world.item.component.Tool(
+                    java.util.List.of(
+                            net.minecraft.world.item.component.Tool.Rule.deniesDrops(
+                                    blocks.getOrThrow(material.incorrectBlocksForDrops())),
+                            net.minecraft.world.item.component.Tool.Rule.minesAndDrops(
+                                    blocks.getOrThrow(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                                    material.speed())),
+                    1.0F,
+                    0,
+                    true);
+        });
+        return new com.kingodogo.buildscape.item.HammerItem(tier, properties.enchantable(14).repairable(repair)) {
+            @Override
+            public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+                net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
+                return tool != null ? tool.isCorrectForDrops(state) : super.isCorrectToolForDrops(stack, state);
+            }
+
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
             }
@@ -1774,20 +1890,23 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         return tag != null ? tag.getIntArray(key).orElse(new int[0]) : new int[0];
     }
 
+    public static boolean hasTagUuidValue(net.minecraft.nbt.CompoundTag tag, String key) {
+        return tag != null && key != null && tag.read(key, net.minecraft.core.UUIDUtil.LENIENT_CODEC).isPresent();
+    }
+
+    public static java.util.UUID getTagUuidValue(net.minecraft.nbt.CompoundTag tag, String key) {
+        if (tag == null || key == null) return null;
+        return tag.read(key, net.minecraft.core.UUIDUtil.LENIENT_CODEC).orElse(null);
+    }
+
     @Override
     public boolean hasTagUUID(net.minecraft.nbt.CompoundTag tag, String key) {
-        return tag != null && tag.contains(key);
+        return hasTagUuidValue(tag, key);
     }
 
     @Override
     public java.util.UUID getTagUUID(net.minecraft.nbt.CompoundTag tag, String key) {
-        if (tag == null || !tag.contains(key)) return null;
-        try {
-            return java.util.UUID.fromString(tag.getString(key).orElse(""));
-        } catch (Exception exception) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to read UUID from tag key {}", key, exception);
-            return null;
-        }
+        return getTagUuidValue(tag, key);
     }
 
     @Override
@@ -1797,7 +1916,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public int getMaxBuildHeight(net.minecraft.world.level.Level level) {
-        return level != null ? level.getMaxY() : 320;
+        return level != null ? level.getMaxY() + 1 : 320;
     }
 
     @Override
@@ -1939,17 +2058,66 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         return entity != null && entity.removeTag(tag);
     }
 
+    private static final net.minecraft.util.ProblemReporter LOGGING_REPORTER = new net.minecraft.util.ProblemReporter() {
+        @Override
+        public net.minecraft.util.ProblemReporter forChild(net.minecraft.util.ProblemReporter.PathElement path) {
+            return this;
+        }
+
+        @Override
+        public void report(net.minecraft.util.ProblemReporter.Problem problem) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Item serialization problem: {}", problem.description());
+        }
+    };
+
+    private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
+        var server = PacketFactory.getServer();
+        if (server != null && server.isSameThread()) return server.registryAccess();
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var access = com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getClientRegistryAccess(true);
+                if (access != null) return access;
+            } catch (RuntimeException | LinkageError e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Failed to resolve client registry access (requireLevel=true)", e);
+            }
+        }
+        if (server != null) return server.registryAccess();
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var access = com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getClientRegistryAccess(false);
+                if (access != null) return access;
+            } catch (RuntimeException | LinkageError e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Failed to resolve client registry access (requireLevel=false)", e);
+            }
+        }
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+    }
+
     @Override
     public void loadAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items) {
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.ValueInput input = net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, provider, tag);
-        net.minecraft.world.ContainerHelper.loadAllItems(input, items);
+        if (tag == null || !tag.contains("Items")) return;
+        int tagDv = tag.getIntOr("DataVersion", 0);
+        int fallbackDv = tagDv;
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.nbt.ListTag list = tag.getListOrEmpty("Items");
+        for (int i = 0; i < list.size(); i++) {
+            net.minecraft.nbt.CompoundTag entry = list.getCompound(i).orElse(null);
+            if (entry == null || entry.isEmpty()) continue;
+            int slot = entry.getByteOr("Slot", (byte) -1) & 255;
+            if (slot >= 0 && slot < items.size()) {
+                net.minecraft.world.level.storage.ValueInput entryInput =
+                        net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, entry);
+                items.set(slot, ValueInputData.readSavedItem(entryInput, fallbackDv));
+            }
+        }
     }
 
     @Override
     public void saveAllItems(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items) {
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.TagValueOutput output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, provider);
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.world.level.storage.TagValueOutput output =
+                net.minecraft.world.level.storage.TagValueOutput.createWithContext(LOGGING_REPORTER, provider);
+        output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         net.minecraft.world.ContainerHelper.saveAllItems(output, items);
         tag.remove("Items");
         tag.merge(output.buildResult());
@@ -1958,22 +2126,40 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public net.minecraft.world.item.ItemStack loadSingleItemStack(net.minecraft.nbt.CompoundTag tag) {
         if (tag == null || tag.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.ValueInput input = net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, provider, tag);
-        return input.read("root", net.minecraft.world.item.ItemStack.CODEC).orElseGet(() -> {
-            net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> list = net.minecraft.core.NonNullList.withSize(1, net.minecraft.world.item.ItemStack.EMPTY);
-            net.minecraft.world.ContainerHelper.loadAllItems(input, list);
+        int tagDv = tag.getIntOr("DataVersion", 0);
+        int fallbackDv = tagDv;
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.world.level.storage.ValueInput input =
+                net.minecraft.world.level.storage.TagValueInput.create(LOGGING_REPORTER, provider, tag);
+        var root = input.child("root");
+        if (root.isPresent()) {
+            return ValueInputData.readSavedItem(root.get(), fallbackDv);
+        }
+        if (tag.contains("Items")) {
+            net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> list =
+                    net.minecraft.core.NonNullList.withSize(1, net.minecraft.world.item.ItemStack.EMPTY);
+            loadAllItems(tag, list);
             return list.get(0);
-        });
+        }
+        return ValueInputData.readSavedItem(input, fallbackDv);
     }
 
     @Override
     public net.minecraft.nbt.CompoundTag saveSingleItemStack(net.minecraft.world.item.ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new net.minecraft.nbt.CompoundTag();
-        net.minecraft.core.HolderLookup.Provider provider = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-        net.minecraft.world.level.storage.TagValueOutput output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, provider);
+        net.minecraft.core.HolderLookup.Provider provider = currentRegistryAccess();
+        net.minecraft.world.level.storage.TagValueOutput output =
+                net.minecraft.world.level.storage.TagValueOutput.createWithContext(LOGGING_REPORTER, provider);
+        output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         output.store("root", net.minecraft.world.item.ItemStack.CODEC, stack);
         return output.buildResult();
+    }
+
+    @Override
+    public void clearSpriteCache() {
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearSpriteCache();
+        }
     }
 
     @Override
@@ -2565,22 +2751,25 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     public boolean hasPermission(Player player, int permissionLevel) {
         if (player instanceof ServerPlayer serverPlayer) {
-            net.minecraft.server.permissions.PermissionSet set = serverPlayer.permissions();
-            if (set instanceof net.minecraft.server.permissions.LevelBasedPermissionSet lbps) {
-                return lbps.level().isEqualOrHigherThan(net.minecraft.server.permissions.PermissionLevel.byId(permissionLevel));
-            }
-            return permissionLevel <= 0;
+            return hasPermissionLevel(serverPlayer.permissions(), permissionLevel);
         }
         return false;
     }
 
     @Override
     public boolean hasCommandPermission(net.minecraft.commands.CommandSourceStack source, int level) {
-        net.minecraft.server.permissions.PermissionSet set = source.permissions();
+        return hasPermissionLevel(source.permissions(), level);
+    }
+
+    private static boolean hasPermissionLevel(net.minecraft.server.permissions.PermissionSet set, int level) {
+        if (level <= 0) return true;
+        if (set == null) return false;
+        if (set == net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS) return true;
         if (set instanceof net.minecraft.server.permissions.LevelBasedPermissionSet lbps) {
             return lbps.level().isEqualOrHigherThan(net.minecraft.server.permissions.PermissionLevel.byId(level));
         }
-        return level <= 0;
+        return set.hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(
+                net.minecraft.server.permissions.PermissionLevel.byId(level)));
     }
 
     @Override
@@ -2621,8 +2810,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     }
 
     @Override
+    public int getWaterColor(Level level, BlockPos pos) {
+        return (level != null && pos != null && level.isClientSide())
+                ? com.kingodogo.buildscape.adapter.client.ClientWorldHooks.getWaterColor(level, pos)
+                : 0x3F76E4;
+    }
+
+    @Override
     public float getWalkDistO(Player player) {
-        return player.moveDist;
+        return Math.max(0.0F, player.moveDist - (float) (Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) * 0.6D));
     }
 
     @Override
@@ -2663,8 +2859,18 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     private void registerPot(Block flower, String pottedId) {
         Block potted = getBlock(new CommonId("buildscape", pottedId));
-        if (flower != null && potted != null) {
+        if (flower != null && flower != Blocks.AIR && potted != null && potted != Blocks.AIR) {
             try {
+                Identifier flowerKey = BuiltInRegistries.BLOCK.getKey(flower);
+                try {
+                    java.lang.reflect.Method addPlant = net.minecraft.world.level.block.FlowerPotBlock.class
+                            .getMethod("addPlant", Identifier.class, java.util.function.Supplier.class);
+                    java.util.function.Supplier<? extends Block> potSupplier = () -> potted;
+                    addPlant.invoke(Blocks.FLOWER_POT, flowerKey, potSupplier);
+                    return;
+                } catch (NoSuchMethodException ignored) {
+                    // Fabric / NeoForge / vanilla path uses the static content map.
+                }
                 for (java.lang.reflect.Field f : net.minecraft.world.level.block.FlowerPotBlock.class.getDeclaredFields()) {
                     if (java.util.Map.class.isAssignableFrom(f.getType()) && java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
                         f.setAccessible(true);
@@ -2677,7 +2883,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                     }
                 }
             } catch (Throwable exception) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed in 26.x registerPot", exception);}
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed in 26.x registerPot", exception);
+            }
         }
     }
 
@@ -2716,6 +2923,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         registerCompost("snowy_mangrove_leaves", 0.3f);
         registerCompost("snowy_azalea_leaves", 0.3f);
         registerCompost("snowy_flowering_azalea_leaves", 0.3f);
+        registerCompost("snowy_leaves", 0.3f);
+        registerCompost("snowy_cherry_leaves", 0.3f);
+        registerCompost("snowy_pale_oak_leaves", 0.3f);
+        registerCompost("snowy_orange_poplar_leaves", 0.3f);
+        registerCompost("snowy_red_poplar_leaves", 0.3f);
+        registerCompost("snowy_yellow_poplar_leaves", 0.3f);
         registerCompost("brown_mushroom_shelves", 0.65f);
         registerCompost("red_mushroom_shelves", 0.65f);
     }
@@ -2740,9 +2953,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
                 level.setBlockAndUpdate(pos, xpCauldron.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
                 level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
-                if (!player.getAbilities().instabuild) {
-                    player.setItemInHand(hand, new ItemStack(net.minecraft.world.item.Items.BUCKET));
-                }
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(
+                        stack, player, new ItemStack(net.minecraft.world.item.Items.BUCKET)));
             }
             return sidedSuccess(level.isClientSide());
         });
@@ -2751,13 +2963,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
                 level.setBlockAndUpdate(pos, xpCauldron.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 1));
                 level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                    ItemStack returnStack = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
-                    if (!player.getInventory().add(returnStack)) {
-                        player.drop(returnStack, false);
-                    }
-                }
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(
+                        stack, player, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
             }
             return sidedSuccess(level.isClientSide());
         });
@@ -2775,7 +2982,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override public boolean isKeyDown(int key) { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.isKeyDown(key); }
 
     @Override public net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getCameraPosition(camera); }
-    @Override public net.minecraft.world.phys.Vec3 getMainCameraPosition() { return net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position(); }
+    @Override public net.minecraft.world.phys.Vec3 getMainCameraPosition() { return com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.getMainCameraPosition(); }
 
     @Override public void renderFallingIcicleBlock(net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState blockState, net.minecraft.core.BlockPos blockPos, net.minecraft.core.BlockPos startPos, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource) { com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.renderFallingIcicleBlock(level, blockState, blockPos, startPos, poseStack, bufferSource); }
 
@@ -2975,6 +3182,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void addAdditionalSaveData(ValueOutput output) {
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             output.putString("ColorVariant", this.getColorVariant());
             output.putString("BuildScapeParticlePattern", this.getParticlePattern());
             output.putString("BuildScapeParticleColorsRaw", this.getParticleColorsRaw());
@@ -2989,6 +3197,13 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            int dataVersion = input.getIntOr("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
+            input.child("Item").ifPresent(itemInput -> {
+                if (ValueInputData.isLegacyStack(itemInput, dataVersion)) {
+                    ItemStack upgraded = ValueInputData.readSavedItem(itemInput, dataVersion);
+                    this.setItem(upgraded, false);
+                }
+            });
             this.setColorVariant(input.getStringOr("ColorVariant", "white"));
             this.setParticlePattern(input.getStringOr("BuildScapeParticlePattern", input.getStringOr("PATTERN", "none")));
             this.setParticleColorsRaw(input.getStringOr("BuildScapeParticleColorsRaw", ""));
@@ -3061,6 +3276,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
             if (!this.level().isClientSide() && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -3158,8 +3374,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -3169,9 +3385,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityTypes.ITEM_FRAME, level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
             }
@@ -3184,12 +3401,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -3206,6 +3423,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             super.defineSynchedData(builder);
             builder.define(DATA_ITEM, ItemStack.EMPTY);
+            builder.define(DATA_COLOR, "festive");
         }
 
         @Override
@@ -3280,26 +3498,42 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         public void dropItem(ServerLevel level, @Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            ItemStack storedItem = this.getItem();
+            this.dropItem(level, entity, true);
+        }
+
+        private void dropItem(ServerLevel level, @Nullable Entity entity, boolean dropSelf) {
+            if (!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
+                }
+                return;
+            }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
+            if (entity instanceof Player player && player.hasInfiniteMaterials()) {
+                return;
+            }
             boolean hasSilkTouch = false;
 
-            if (entity instanceof Player player) {
+            if (dropSelf && entity instanceof Player player) {
                 ItemStack tool = player.getMainHandItem();
                 if (Services.PLATFORM.hasSilkTouch(tool)) {
                     hasSilkTouch = true;
                 }
             }
 
-            ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
+            if (dropSelf) {
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
 
-            if (hasSilkTouch && !storedItem.isEmpty()) {
-                Services.PLATFORM.updateCustomData(stockingItem, tag -> {
-                    CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
-                    tag.put("StoredItem", storedTag);
-                });
+                if (hasSilkTouch && !storedItem.isEmpty()) {
+                    Services.PLATFORM.updateCustomData(stockingItem, tag -> {
+                        CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
+                        tag.put("StoredItem", storedTag);
+                    });
+                }
+
+                this.spawnAtLocation(level, stockingItem);
             }
-
-            this.spawnAtLocation(level, stockingItem);
 
             if (!hasSilkTouch && !storedItem.isEmpty()) {
                 this.spawnAtLocation(level, storedItem);
@@ -3340,9 +3574,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
-                        if (heldItem.isEmpty()) {
-                            player.setItemInHand(hand, ItemStack.EMPTY);
+                        if (!player.getAbilities().instabuild) {
+                            heldItem.shrink(toTake);
+                            if (heldItem.isEmpty()) {
+                                player.setItemInHand(hand, ItemStack.EMPTY);
+                            }
                         }
                     }
                     return InteractionResult.SUCCESS;
@@ -3355,9 +3591,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
-                        if (heldItem.isEmpty()) {
-                            player.setItemInHand(hand, ItemStack.EMPTY);
+                        if (!player.getAbilities().instabuild) {
+                            heldItem.shrink(canAdd);
+                            if (heldItem.isEmpty()) {
+                                player.setItemInHand(hand, ItemStack.EMPTY);
+                            }
                         }
                     }
                     return InteractionResult.SUCCESS;
@@ -3378,7 +3616,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
 
         public void setItem(ItemStack stack, boolean update) {
-            this.getEntityData().set(DATA_ITEM, stack.isEmpty() ? ItemStack.EMPTY : stack);
+            this.getEntityData().set(DATA_ITEM, stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
             if (!stack.isEmpty() && update) {
                 this.playSound(SoundEvents.ITEM_FRAME_ADD_ITEM, 1.0F, 1.0F);
             }
@@ -3390,19 +3628,25 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void addAdditionalSaveData(ValueOutput output) {
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 output.store("Item", ItemStack.CODEC, storedItem);
             }
-            output.putString("ColorVariant", colorVariant);
+            output.store("Facing", Direction.LEGACY_ID_CODEC, this.getDirection());
+            output.putString("ColorVariant", this.getColorVariant());
         }
 
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
-            ItemStack item = input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+            int dataVersion = input.getIntOr("DataVersion", ValueInputData.PRE_26_2_ITEM_VERSION);
+            input.read("Facing", Direction.LEGACY_ID_CODEC).ifPresent(this::setDirection);
+            ItemStack item = input.child("Item")
+                    .map(itemInput -> ValueInputData.readSavedItem(itemInput, dataVersion))
+                    .orElse(ItemStack.EMPTY);
             this.setItem(item, false);
-            this.colorVariant = input.getStringOr("ColorVariant", "festive");
+            this.setColorVariant(input.getStringOr("ColorVariant", "festive"));
         }
 
         @Override
@@ -3423,10 +3667,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
             if (this.isInvulnerableToBase(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
-                this.dropItem(level, source.getEntity());
+            } else if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)
+                    && !source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()
+                    && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
+                this.dropItem(level, source.getEntity(), false);
                 this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                this.setItem(ItemStack.EMPTY);
                 return true;
             } else {
                 return super.hurtServer(level, source, amount);
@@ -3435,7 +3680,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 Services.PLATFORM.updateCustomData(result, tag -> {
@@ -3491,6 +3736,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 this.getOffers();
             }
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             output.putInt("DespawnDelay", this.despawnDelay);
             output.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
@@ -3498,6 +3744,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            MerchantOffers upgradedOffers = ValueInputData.readUpgradedLegacyOffers(
+                    input, ValueInputData.PRE_26_2_ITEM_VERSION);
+            if (upgradedOffers != null) {
+                this.offers = upgradedOffers;
+            }
             this.despawnDelay = input.getIntOr("DespawnDelay", 48000);
             this.allTradesExhausted = input.getBooleanOr("AllTradesExhausted", false);
         }
@@ -3574,6 +3825,24 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void addAdditionalSaveData(ValueOutput output) {
             // The reference seat has no custom persistent state beyond Entity's position/passengers.
+        }
+
+        @Override
+        public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+            BlockPos blockPos = new BlockPos(
+                    (int) Math.floor(this.getX()),
+                    (int) Math.floor(this.getY() + 0.1D),
+                    (int) Math.floor(this.getZ()));
+            BlockState state = this.level().getBlockState(blockPos);
+            double topY = state.getCollisionShape(this.level(), blockPos).max(Direction.Axis.Y);
+            if (passenger != null && Double.isFinite(topY) && topY > 0.0D) {
+                Vec3 candidate = new Vec3(this.getX(), blockPos.getY() + topY, this.getZ());
+                if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(
+                        this.level(), candidate, passenger, passenger.getPose())) {
+                    return candidate;
+                }
+            }
+            return super.getDismountLocationForPassenger(passenger);
         }
 
         @Override
@@ -3677,8 +3946,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
         @Override
         public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+            if (this.isInvulnerableToBase(source)) return false;
             if (!this.isRemoved()) {
-                this.dropAndDiscard();
+                if (source.getEntity() instanceof net.minecraft.world.entity.player.Player player
+                        && player.getAbilities().instabuild) {
+                    this.discard();
+                } else {
+                    this.dropAndDiscard();
+                }
             }
             return true;
         }
@@ -3686,7 +3961,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         private void dropAndDiscard() {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null && this.level() instanceof ServerLevel sLevel) {
+            if (item != null && this.level() instanceof ServerLevel sLevel
+                    && sLevel.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.ENTITY_DROPS)) {
                 this.spawnAtLocation(sLevel, new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();
@@ -3758,6 +4034,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
                 this.getOffers();
             }
             super.addAdditionalSaveData(output);
+            output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
             output.putInt("DespawnDelay", this.despawnDelay);
             output.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
@@ -3765,6 +4042,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
+            MerchantOffers upgradedOffers = ValueInputData.readUpgradedLegacyOffers(
+                    input, ValueInputData.PRE_26_2_ITEM_VERSION);
+            if (upgradedOffers != null) {
+                this.offers = upgradedOffers;
+            }
             this.despawnDelay = input.getIntOr("DespawnDelay", 48000);
             this.allTradesExhausted = input.getBooleanOr("AllTradesExhausted", false);
         }
@@ -3906,20 +4188,70 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
-            renderGuiItem(graphics, stack, x, y);
+        if (!isClient()) {
             return;
         }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor && stack != null && !stack.isEmpty()) {
-            extractor.pose().pushMatrix();
-            extractor.pose().translate(x, y);
-            extractor.pose().scale(scale, scale);
-            try {
-                extractor.item(stack, 0, 0);
-            } finally {
-                extractor.pose().popMatrix();
+        com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.renderHudScaledItem(graphics, stack, x, y, scale);
+    }
+
+    @Override
+    public com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        net.minecraft.world.item.component.BlockItemStateProperties props =
+                stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+        if (props == null) return null;
+        return props.get(com.kingodogo.buildscape.block.StarBlock.SHAPE);
+    }
+
+    @Override
+    public void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        applyStarItemShape(stack, shape);
+    }
+
+    static void applyStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
+        if (stack == null || stack.isEmpty() || shape == null) return;
+        if (shape == com.kingodogo.buildscape.block.StarShape.CLASSIC) {
+            net.minecraft.world.item.component.BlockItemStateProperties props =
+                    stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+            String shapeKey = com.kingodogo.buildscape.block.StarBlock.SHAPE.getName();
+            if (props == null || !props.properties().containsKey(shapeKey)) return;
+            java.util.Map<String, String> remaining = new java.util.LinkedHashMap<>(props.properties());
+            remaining.remove(shapeKey);
+            if (remaining.isEmpty()) {
+                stack.remove(net.minecraft.core.component.DataComponents.BLOCK_STATE);
+            } else {
+                stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                        new net.minecraft.world.item.component.BlockItemStateProperties(remaining));
             }
+            return;
         }
+        net.minecraft.world.item.component.BlockItemStateProperties props =
+                stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                        net.minecraft.world.item.component.BlockItemStateProperties.EMPTY);
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_STATE,
+                props.with(com.kingodogo.buildscape.block.StarBlock.SHAPE, shape));
+    }
+
+    public static void registerServerConfigReloadBroadcast() {
+        com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
+            var server = com.kingodogo.buildscape.adapter.PacketFactory.getServer();
+            if (!remote && server != null && server.isRunning()) {
+                server.execute(() -> com.kingodogo.buildscape.network.PacketFactory.sendToAll(
+                        new com.kingodogo.buildscape.network.SyncConfigPacket(
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
+            }
+        });
+    }
+
+    @Override
+    public boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) {
+        if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ShelfBlock)) {
+            return false;
+        }
+        return state.hasProperty(net.minecraft.world.level.block.ShelfBlock.POWERED)
+                && state.getValue(net.minecraft.world.level.block.ShelfBlock.POWERED)
+                && state.hasProperty(net.minecraft.world.level.block.ShelfBlock.SIDE_CHAIN_PART)
+                && state.getValue(net.minecraft.world.level.block.ShelfBlock.SIDE_CHAIN_PART).isConnected();
     }
 
 }

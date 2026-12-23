@@ -13,6 +13,7 @@
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",
     "BlockEntityMigrationMixin",
+    "BlockEntityPreRemoveMixin",
     "BlockMixin",
     "BlockStatePlanterMixin",
     "BoneMealItemMixin",
@@ -21,10 +22,12 @@
     "CoralBlockMixin",
     "EntityAccessor",
     "EntityMixin",
+    "ExperienceFallDamageMixin",
     "FarmlandHydrationMixin",
     "FeatureMixin",
     "FenceBlockMixin",
     "FireworkRocketEntityMixin",
+    "FireworkRocketRecipeMixin",
     "FlowingFluidMixin",
     "IronBarsBlockMixin",
     "ItemCombinerMenuAccessor",
@@ -33,8 +36,6 @@
     "LavaFluidMixin",
     "LightningBoltMixin",
     "LeavesBlockMixin",
-    "LevelMixin",
-    "LevelParticleMixin",
     "LevelChunkMixin",
     "LiquidBlockMixin",
     "LivingEntityMixin",
@@ -50,16 +51,10 @@
     "StonecutterMenuMixin",
     "VineBlockMixin",
     "WallBlockMixin",
-    "SulfurCubeMixin",
-    "SulfurCubePassengerDamageMixin",
-    "SlotPickupGuardMixin",
-    "ItemFrameRewardGuardMixin",
-    "CraftingMenuMixin",
-    "InventoryMenuMixin",
-    "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "EntityTypeAliasMigrationMixin"
   ],
   "client": [
+    "LevelParticleMixin",
     "HazeParticleRenderStateMixin",
     "BiomeColorsMixin",
     "BiomeTintPacketMixin",
@@ -83,6 +78,7 @@
     "ElytraLayerMixin",
     "FireworkStarterMixin",
     "FireworkStarItemMixin",
+    "FireworkRocketTooltipMixin",
     "GlassJarRenderShapeMixin",
     "HumanoidArmorLayerMixin",
     "ItemRendererMixin",
@@ -95,9 +91,7 @@
     "ModelSubmitMixin",
     "SpellcasterIllagerMixin",
     "WorldOverlayExtractionMixin",
-    "SulfurCubeRenderStateMixin",
-    "SulfurCubeRendererMixin",
-    "SulfurCubeInnerLayerMixin"
+    "EditBoxMixin"
   ],
   "injectors": {
     "defaultRequire": 1

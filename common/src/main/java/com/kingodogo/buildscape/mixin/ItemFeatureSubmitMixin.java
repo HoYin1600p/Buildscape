@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemFeatureSubmitMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void buildscape$rememberSubmittedStack(CallbackInfo ci) {
-        FestiveSubmission.remember((ItemFeatureRenderer.Submit) (Object) this, FestiveGlintHandler.getCurrent());
+        if (FestiveGlintHandler.isCurrentFestive()) {
+            FestiveSubmission.remember((ItemFeatureRenderer.Submit) (Object) this, FestiveGlintHandler.getCurrent());
+        }
     }
 }

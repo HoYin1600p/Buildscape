@@ -91,16 +91,27 @@ public final class ClientMixinHooks {
 
         int targetX = width / 2 + 104;
         int targetY = height / 4 + 48;
+        boolean isFullPauseMenu = false;
+        AbstractWidget statsButton = null;
 
         for (GuiEventListener listener : children) {
             if (listener instanceof AbstractWidget widget) {
-                String text = widget.getMessage().getString();
-                if (text.contains("Stats") || text.contains("Statistics")) {
-                    targetX = widget.getX() + widget.getWidth() + 4;
-                    targetY = widget.getY();
-                    break;
+                Component msg = widget.getMessage();
+                String text = msg.getString();
+                if ("menu.returnToGame".equals(text) || msg.toString().contains("menu.returnToGame")) {
+                    isFullPauseMenu = true;
+                } else if (statsButton == null && (text.contains("Stats") || text.contains("Statistics")
+                        || msg.toString().contains("menu.statistics") || msg.toString().contains("gui.stats"))) {
+                    statsButton = widget;
                 }
             }
+        }
+
+        if (!isFullPauseMenu) return;
+
+        if (statsButton != null) {
+            targetX = statsButton.getX() + statsButton.getWidth() + 4;
+            targetY = statsButton.getY();
         }
 
         Button button = Button.builder(Component.literal("B"), b -> {
@@ -110,14 +121,20 @@ public final class ClientMixinHooks {
     }
 
     public static void addStonecutterCutAllButton(StonecutterScreen screen, int x, int y, StonecutterMenu menu) {
-        Button button = new Button(x, y, 18, 10, Component.empty(), b -> {
+        Component initialLabel = Component.translatable(
+                ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                        ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off");
+        Button button = new Button(x, y, 18, 10, initialLabel, b -> {
             boolean active = !((StonecutterMenuExtension) menu).buildscape$isCutAll();
             ((StonecutterMenuExtension) menu).buildscape$setCutAll(active);
+            b.setMessage(Component.translatable(active ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off"));
             Minecraft mc = Minecraft.getInstance();
             if (mc.gameMode != null) {
                 mc.gameMode.handleInventoryButtonClick(menu.containerId, -123);
             }
-        }, supplier -> supplier.get()) {
+        }, supplier -> Component.translatable(
+                ((StonecutterMenuExtension) menu).buildscape$isCutAll()
+                        ? "tooltip.buildscape.cut_all.on" : "tooltip.buildscape.cut_stack.off")) {
             @Override
             protected void extractContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
                 boolean active = ((StonecutterMenuExtension) menu).buildscape$isCutAll();
@@ -262,7 +279,7 @@ public final class ClientMixinHooks {
     private static final java.util.Map<String, List<String>> ADVANCEMENT_ICONS = java.util.Map.of(
             "one_more_block", List.of("steel_block", "scraped_steel", "rustic_scraped_steel", "stacked_steel", "steel_panels", "crossed_steel_panels", "steel_mesh_block", "pressed_steel", "cut_steel", "polished_steel", "factory_steel_panel", "steel_casing", "steel_trim", "steel_pillar", "bolted_steel_pillar", "steel_fan"),
             "okay_one_more", coloredNames("", "_tiles", true),
-            "actually_one_last", List.of("ashpen_white_planks", "orange_ashpen_planks", "magenta_ashpen_planks", "light_blue_ashpen_planks", "yellow_ashpen_planks", "lime_ashpen_planks", "pink_ashpen_planks", "gray_ashpen_planks", "light_gray_ashpen_planks", "cyan_ashpen_planks", "purple_ashpen_planks", "blue_ashpen_planks", "brown_ashpen_planks", "green_ashpen_planks", "red_ashpen_planks", "black_ashpen_planks", "ashpen_log", "stripped_ashpen_log", "ashpen_wood", "stripped_ashpen_wood"),
+            "actually_one_last", List.of("ashpen_white_planks", "ashpen_orange_planks", "ashpen_magenta_planks", "ashpen_light_blue_planks", "ashpen_yellow_planks", "ashpen_lime_planks", "ashpen_pink_planks", "ashpen_gray_planks", "ashpen_light_gray_planks", "ashpen_cyan_planks", "ashpen_purple_planks", "ashpen_blue_planks", "ashpen_brown_planks", "ashpen_green_planks", "ashpen_red_planks", "ashpen_black_planks", "ashpen_log", "stripped_ashpen_log", "ashpen_wood", "stripped_ashpen_wood"),
             "one_last_one_i_promise", List.of("bit_copper_block", "bit_cut_copper", "bit_chiseled_copper", "bit_exposed_copper_block", "bit_exposed_cut_copper", "bit_exposed_chiseled_copper", "bit_weathered_copper_block", "bit_weathered_cut_copper", "bit_weathered_chiseled_copper", "bit_oxidized_copper_block", "bit_oxidized_cut_copper", "bit_oxidized_chiseled_copper"),
             "string_me_along", coloredNames("", "_spool", false),
             "the_entire_catalogue", List.of("white_wallpaper", "orange_wallpaper", "magenta_wallpaper", "light_blue_wallpaper", "yellow_wallpaper", "lime_wallpaper", "pink_wallpaper", "cyan_wallpaper", "purple_wallpaper", "red_wallpaper"),
@@ -336,6 +353,16 @@ public final class ClientMixinHooks {
         }
     }
 
+    private static ItemStack hoveredSlotStack = ItemStack.EMPTY;
+
+    public static void setHoveredSlotStack(ItemStack stack) {
+        hoveredSlotStack = stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    public static ItemStack peekHoveredSlotStack() {
+        return hoveredSlotStack;
+    }
+
     private static boolean shiftDown() {
         var window = Minecraft.getInstance().getWindow();
         return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, 340)
@@ -392,23 +419,26 @@ public final class ClientMixinHooks {
         return null;
     }
 
-    @SuppressWarnings("unchecked")
-    public static void renderCustomScreenTooltip(Object context, List<?> components, int mouseX, int mouseY, ItemStack stack, Font font) {
+    public static List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> attachCustomScreenTooltip(
+            Object context, List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> components,
+            ItemStack stack, Font font) {
         if (!(context instanceof net.minecraft.client.gui.GuiGraphicsExtractor) || !shiftDown()
-                || !com.kingodogo.buildscape.event.TagTooltipHandler.isShulkerPreviewEnabled()) return;
+                || !com.kingodogo.buildscape.event.TagTooltipHandler.isShulkerPreviewEnabled()
+                || components == null) return components;
         try {
-            for (Object component : components) if (component instanceof com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent) return;
+            for (Object component : components) if (component instanceof com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent) return components;
             int textHeight = 0;
-            for (Object component : components)
-                if (component instanceof net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent tooltip) textHeight += tooltip.getHeight(font);
+            for (var tooltip : components) textHeight += tooltip.getHeight(font);
             var preview = previewComponent(previewData(stack), false, textHeight);
             if (preview != null) {
-                var list = (List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>) components;
-                list.add(list.isEmpty() ? 0 : 1, preview);
+                List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> copy = new ArrayList<>(components);
+                copy.add(copy.isEmpty() ? 0 : 1, preview);
+                return copy;
             }
         } catch (RuntimeException exception) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to attach custom tooltip preview", exception);
         }
+        return components;
     }
 
     private static void extractPreviewImage(com.kingodogo.buildscape.mixinsupport.TooltipPreviewComponent preview,

@@ -40,16 +40,23 @@ public class BuildscapeFabricClient implements ClientModInitializer {
             }
             return net.minecraft.world.InteractionResult.PASS;
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
-            com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
-            com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
-        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                client.execute(() -> {
+                    com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
+                    com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+                    com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
+                    com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
+                    com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
+                }));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
+            com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+            com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                com.kingodogo.buildscape.event.ItemFrameParticleHandler.onEntityLeave(entity, world));
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(
                 (context, target) -> {
                     if (com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.extractBlockHighlight(
@@ -65,6 +72,7 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.fluid.ExperienceFluids.flowing(),
                 com.kingodogo.buildscape.adapter.client.ExperienceFluidModel.create());
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerFabric();
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.registerToIdMapper();
         GuiProvider.registerMenuScreens(new GuiProvider.Registrar() {
             public void registerWorkbench() {
                 MenuScreens.register(ModMenuTypes.BUILDERS_WORKBENCH_MENU, GuiProvider::createWorkbenchScreen);
@@ -95,6 +103,12 @@ public class BuildscapeFabricClient implements ClientModInitializer {
                 com.kingodogo.buildscape.adapter.client.ClientWorldHooks.collectWorldOverlays(
                         context.poseStack(), context.submitNodeCollector(), context.levelState()));
         com.kingodogo.buildscape.client.ClientEvents.initializeConfigCallback();
+        net.fabricmc.fabric.api.resource.v1.ResourceLoader.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)
+                .registerReloadListener(Identifier.fromNamespaceAndPath("buildscape", "client_caches"),
+                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                            com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                            com.kingodogo.buildscape.particle.FireflyTracker.clear();
+                        });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level, chunk) ->
                 com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) ->

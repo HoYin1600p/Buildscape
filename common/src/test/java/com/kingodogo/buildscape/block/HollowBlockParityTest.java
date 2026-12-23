@@ -10,11 +10,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
@@ -97,6 +100,62 @@ class HollowBlockParityTest {
         assertEquals(entity.getDecorationState(), loaded.getDecorationState());
         assertEquals(entity.getGlassCoverNeg(), loaded.getGlassCoverNeg());
         assertEquals(entity.getGlassCoverPos(), loaded.getGlassCoverPos());
+    }
+
+    @Test void rotatingAndMirroringHollowLogWithTwoGlassCoversSwapsViaGlassFlipped() {
+        var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        BlockState redGlass = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_stained_glass")).defaultBlockState();
+        BlockState blueGlass = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", "blue_stained_glass")).defaultBlockState();
+
+        BlockState initial = log.defaultBlockState()
+                .setValue(HollowLogBlock.AXIS, Direction.Axis.X)
+                .setValue(HollowLogBlock.HAS_GLASS_NEG, true)
+                .setValue(HollowLogBlock.HAS_GLASS_POS, true);
+        assertFalse(initial.getValue(HollowLogBlock.GLASS_FLIPPED));
+
+        var entity = new HollowLogBlockEntity(BlockPos.ZERO, initial);
+        entity.setGlassCoverNeg(redGlass);
+        entity.setGlassCoverPos(blueGlass);
+        var saved = entity.getUpdateTag(lookup);
+        assertFalse(saved.contains("GlassFlipped"));
+
+        BlockState rotated = log.rotate(initial, Rotation.CLOCKWISE_180);
+        assertTrue(rotated.getValue(HollowLogBlock.GLASS_FLIPPED));
+        var rotatedEntity = new HollowLogBlockEntity(BlockPos.ZERO, rotated);
+        rotatedEntity.readData(new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, saved)));
+        assertEquals(blueGlass, rotatedEntity.getGlassCoverNeg());
+        assertEquals(redGlass, rotatedEntity.getGlassCoverPos());
+
+        BlockState mirrored = log.mirror(initial, Mirror.FRONT_BACK);
+        assertTrue(mirrored.getValue(HollowLogBlock.GLASS_FLIPPED));
+        var mirroredEntity = new HollowLogBlockEntity(BlockPos.ZERO, mirrored);
+        mirroredEntity.readData(new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, saved)));
+        assertEquals(blueGlass, mirroredEntity.getGlassCoverNeg());
+        assertEquals(redGlass, mirroredEntity.getGlassCoverPos());
+
+        // Reloading a flipped tag onto an already-flipped state keeps its covers in place.
+        var flippedSaved = rotatedEntity.getUpdateTag(lookup);
+        assertTrue(flippedSaved.getBooleanOr("GlassFlipped", false));
+        var reloadedFlipped = new HollowLogBlockEntity(BlockPos.ZERO, mirrored);
+        reloadedFlipped.readData(new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, flippedSaved)));
+        assertEquals(blueGlass, reloadedFlipped.getGlassCoverNeg());
+        assertEquals(redGlass, reloadedFlipped.getGlassCoverPos());
+
+        // Mirroring along the unchanged axis keeps GLASS_FLIPPED false and leaves covers unswapped.
+        BlockState unchangedMirror = log.mirror(initial, Mirror.LEFT_RIGHT);
+        assertFalse(unchangedMirror.getValue(HollowLogBlock.GLASS_FLIPPED));
+        var unchangedEntity = new HollowLogBlockEntity(BlockPos.ZERO, unchangedMirror);
+        unchangedEntity.readData(new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, saved)));
+        assertEquals(redGlass, unchangedEntity.getGlassCoverNeg());
+        assertEquals(blueGlass, unchangedEntity.getGlassCoverPos());
+
+        // Flipping twice restores the original polarity and cover assignment.
+        BlockState doubleFlipped = log.mirror(rotated, Mirror.FRONT_BACK);
+        assertFalse(doubleFlipped.getValue(HollowLogBlock.GLASS_FLIPPED));
+        var doubleFlippedEntity = new HollowLogBlockEntity(BlockPos.ZERO, doubleFlipped);
+        doubleFlippedEntity.readData(new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, saved)));
+        assertEquals(redGlass, doubleFlippedEntity.getGlassCoverNeg());
+        assertEquals(blueGlass, doubleFlippedEntity.getGlassCoverPos());
     }
 
     @Test void insertsAndPotsKeepReferenceAcceptanceRules() {

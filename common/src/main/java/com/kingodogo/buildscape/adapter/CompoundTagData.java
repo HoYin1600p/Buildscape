@@ -81,9 +81,12 @@ public final class CompoundTagData implements IBlockEntityData {
         CompoundTag itemTag = tag.getCompound(key);
         ItemStack stack = ItemStack.of(itemTag);
         // RealCount only extends the byte Count; a Count edited afterwards (data merge) makes it stale.
-        if (!stack.isEmpty() && itemTag.contains("RealCount", Tag.TAG_INT)
-                && (byte) itemTag.getInt("RealCount") == itemTag.getByte("Count")) {
-            stack.setCount(itemTag.getInt("RealCount"));
+        if (!stack.isEmpty() && itemTag.contains("RealCount", Tag.TAG_INT)) {
+            int realCount = itemTag.getInt("RealCount");
+            if (realCount > 0 && itemTag.contains("Count", Tag.TAG_ANY_NUMERIC)
+                    && (byte) realCount == itemTag.getByte("Count")) {
+                stack.setCount(realCount);
+            }
         }
         return stack;
     }

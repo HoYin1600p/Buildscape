@@ -19,10 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockItem.class)
 public abstract class BlockPlacementMixin {
-    // A locked reward fails here, before anything is placed or the stack shrinks, so the player keeps the
-    // exact stack. shouldBlockPlacement resends the inventory; resend the blocks a client may have predicted.
     @Inject(method = "place", at = @At("HEAD"), cancellable = true)
-    private void buildscape$guardLockedReward(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> cir) {
+    private void buildscape$guardPlacement(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> cir) {
         Level level = context.getLevel();
         if (level.isClientSide() || !context.canPlace()) return;
         BlockPos pos = context.getClickedPos();

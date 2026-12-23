@@ -13582,18 +13582,6 @@
       "required": false
     },
     {
-      "id": "buildscape:decor_test_1",
-      "required": false
-    },
-    {
-      "id": "buildscape:decor_test_2",
-      "required": false
-    },
-    {
-      "id": "buildscape:decor_test_3",
-      "required": false
-    },
-    {
       "id": "buildscape:flowering_azalea_leaf_hedge",
       "required": false
     },

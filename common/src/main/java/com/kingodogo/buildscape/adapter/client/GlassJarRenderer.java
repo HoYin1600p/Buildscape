@@ -1,6 +1,5 @@
 package com.kingodogo.buildscape.adapter.client;
 
-import com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 import com.kingodogo.buildscape.block.GlassJarBlockEntity;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
@@ -29,11 +28,8 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.phys.Vec3;
 
-/** Extracts jar contents before submitting; tailored bounds support Classic Creeper Jar geometry. */
+/** Extracts jar contents before submitting. */
 public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlockEntity, GlassJarRenderer.State> {
-    private static final float CREEPER_TORSO_BOTTOM = 0.03F;
-    private static final float CREEPER_SPLIT_Y = 0.502F;
-    private static final float CREEPER_HEAD_TOP = 0.92F;
 
     public static final class State extends BlockEntityRenderState {
         final BlockModelRenderState body = new BlockModelRenderState();
@@ -43,7 +39,6 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
         float liquidHeight, wobbleAngle;
         TextureAtlasSprite liquidSprite;
         boolean renderBody;
-        boolean isCreeperJar;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -56,7 +51,6 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
 
     static void extractContents(GlassJarBlockEntity entity, State state, float partialTick, boolean renderBody) {
         Minecraft client = Minecraft.getInstance();
-        state.isCreeperJar = entity.getBlockState().getBlock() instanceof ClassicCreeperJarBlock;
         state.renderBody = renderBody;
         state.body.clear();
         if (renderBody) {
@@ -87,20 +81,13 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
             ItemStack liquid = entity.getStoredLiquidItem();
             int cap = GlassJarBlockEntity.getLiquidCap(liquid);
             state.liquidColor = liquidColor(liquid);
-            state.liquidHeight = state.isCreeperJar
-                    ? creeperFillHeight(entity.getLiquidLevel(), cap)
-                    : fillHeight(entity.getLiquidLevel(), cap);
+            state.liquidHeight = fillHeight(entity.getLiquidLevel(), cap);
             state.liquidSprite = Services.PLATFORM.getBlockAtlasSprite(CommonId.parse(liquidTexture(liquid)));
         }
     }
 
     public static float fillHeight(int amount, int capacity) {
         return 0.07F + Math.max(0, Math.min(capacity, amount)) / (float) capacity * 0.65F;
-    }
-
-    private static float creeperFillHeight(int amount, int capacity) {
-        return CREEPER_TORSO_BOTTOM
-                + Math.max(0, Math.min(capacity, amount)) / (float) capacity * (CREEPER_HEAD_TOP - CREEPER_TORSO_BOTTOM);
     }
 
     public static int liquidColor(ItemStack liquid) {
@@ -139,21 +126,11 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
             for (int i = 0; i < state.count; i++) {
                 pose.pushPose();
                 try {
-                    if (state.isCreeperJar) {
-                        float y = 0.06F + i * 0.026F;
-                        float scale = y < CREEPER_SPLIT_Y ? 0.26F : 0.32F;
-                        pose.translate(0.5 + jitter(state.seedPos, i, 1) * 0.012F, y,
-                                0.5 + jitter(state.seedPos, i, 2) * 0.012F);
-                        pose.rotate(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
-                        pose.rotate(Axis.XP.rotationDegrees(90));
-                        pose.scale(scale, scale, scale);
-                    } else {
-                        pose.translate(0.5 + jitter(state.seedPos, i, 1) * 0.025F, 0.07F + i * 0.019F,
-                                0.5 + jitter(state.seedPos, i, 2) * 0.025F);
-                        pose.rotate(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
-                        pose.rotate(Axis.XP.rotationDegrees(90));
-                        pose.scale(0.42F, 0.42F, 0.42F);
-                    }
+                    pose.translate(0.5 + jitter(state.seedPos, i, 1) * 0.025F, 0.07F + i * 0.019F,
+                            0.5 + jitter(state.seedPos, i, 2) * 0.025F);
+                    pose.rotate(Axis.YP.rotationDegrees(angle(state.seedPos, i)));
+                    pose.rotate(Axis.XP.rotationDegrees(90));
+                    pose.scale(0.42F, 0.42F, 0.42F);
                     state.food.submit(pose, collector, light, overlay, outlineColor);
                 } finally { pose.popPose(); }
             }
@@ -176,17 +153,7 @@ public final class GlassJarRenderer implements BlockEntityRenderer<GlassJarBlock
     private static float jitter(BlockPos pos, int index, int salt) { return ((hash(seed(pos, index, salt)) % 100) - 50) / 50.0F; }
 
     static void submitLiquid(State state, PoseStack.Pose pose, VertexConsumer consumer, int light, int overlay) {
-        if (!state.isCreeperJar) {
-            submitBox(state, pose, consumer, light, overlay, 0.27F, 0.73F, 0.07F, state.liquidHeight);
-            return;
-        }
-        float top = state.liquidHeight;
-        if (top <= CREEPER_SPLIT_Y) {
-            submitBox(state, pose, consumer, light, overlay, 0.33F, 0.67F, CREEPER_TORSO_BOTTOM, top);
-        } else {
-            submitBox(state, pose, consumer, light, overlay, 0.33F, 0.67F, CREEPER_TORSO_BOTTOM, CREEPER_SPLIT_Y);
-            submitBox(state, pose, consumer, light, overlay, 0.275F, 0.725F, CREEPER_SPLIT_Y, top);
-        }
+        submitBox(state, pose, consumer, light, overlay, 0.27F, 0.73F, 0.07F, state.liquidHeight);
     }
 
     private static void submitBox(State state, PoseStack.Pose pose, VertexConsumer consumer, int light, int overlay,

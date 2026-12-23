@@ -7,10 +7,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.ValueInput;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ServiceConfigurationError;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -18,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * replacements during {@link EntityType#by(ValueInput)} loading across all loaders.
  */
 public final class EntityTypeAliasMigration {
+    private static final Logger LOGGER = LoggerFactory.getLogger(EntityTypeAliasMigration.class);
     private static final String DEFAULT_SCOPE = "minecraft262";
     private static final Map<String, Map<String, Identifier>> CACHE = new ConcurrentHashMap<>();
 
@@ -29,7 +33,8 @@ public final class EntityTypeAliasMigration {
             if (factory != null) {
                 return ContentRemovalPolicy.removalScope(factory.versionCluster());
             }
-        } catch (Throwable ignored) {
+        } catch (IllegalStateException | ServiceConfigurationError | LinkageError e) {
+            LOGGER.debug("Falling back to default entity alias scope '{}' because Services.BLOCK_FACTORY is unavailable", DEFAULT_SCOPE, e);
         }
         return DEFAULT_SCOPE;
     }

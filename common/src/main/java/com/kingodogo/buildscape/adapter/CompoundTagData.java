@@ -131,7 +131,7 @@ public final class CompoundTagData implements IBlockEntityData {
     private static boolean isRealCountCurrent(CompoundTag itemTag) {
         int realCount = itemTag.getInt("RealCount");
         if (realCount <= 0) return false;
-        if (itemTag.contains("count")) return itemTag.getInt("count") == Math.min(realCount, 99);
+        if (itemTag.contains("count")) return itemTag.getInt("count") == realCount;
         return itemTag.contains("Count", Tag.TAG_ANY_NUMERIC) && (byte) realCount == itemTag.getByte("Count");
     }
     @Override public ItemStack getItemOrEmpty(String key) {

@@ -63,8 +63,11 @@ public final class RenderFactory {
         }
         registrar.register((EntityType<PlatformAdapterBase.SeatEntityImpl>) Services.PLATFORM.getSeatEntityType(),
                 net.minecraft.client.renderer.entity.NoopRenderer::new);
-        registrar.register((EntityType<PlatformAdapterBase.CushionEntityImpl>) Services.PLATFORM.getCushionEntityType(),
-                com.kingodogo.buildscape.adapter.client.CushionEntityRenderer::new);
+        EntityType<PlatformAdapterBase.CushionEntityImpl> cushionType =
+                (EntityType<PlatformAdapterBase.CushionEntityImpl>) Services.PLATFORM.getCushionEntityType();
+        if (cushionType != null) {
+            registrar.register(cushionType, com.kingodogo.buildscape.adapter.client.CushionEntityRenderer::new);
+        }
         registrar.register((EntityType<PlatformAdapterBase.FallingIcicleEntityImpl>) Services.PLATFORM.getFallingIcicleEntityType(),
                 com.kingodogo.buildscape.adapter.client.FallingIcicleEntityRenderer::new);
         registrar.register((EntityType<PlatformAdapterBase.FestiveStockingEntityImpl>) Services.PLATFORM.getFestiveStockingEntityType(),

@@ -3,6 +3,7 @@
   "values": [
     "buildscape:potted_bush",
     "buildscape:potted_dry_grass",
+    "buildscape:potted_red_bush",
     "buildscape:potted_tall_dry_grass",
     "buildscape:potted_firefly_bush",
     "buildscape:potted_wildflowers",
@@ -106,10 +107,6 @@
     },
     {
       "id": "buildscape:potted_golden_dandelion",
-      "required": false
-    },
-    {
-      "id": "buildscape:potted_red_bush",
       "required": false
     },
     {

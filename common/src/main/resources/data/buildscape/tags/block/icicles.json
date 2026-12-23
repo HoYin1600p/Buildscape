@@ -1,5 +1,6 @@
 {
   "values": [
+    "minecraft:icicle",
     "buildscape:icicle_block",
     "buildscape:packed_icicle_block"
   ]

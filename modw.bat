@@ -32,6 +32,12 @@ goto next_char
 
 :last_token
 call :add_token
+if defined PENDING (
+    set "FLAG=-Pmc"
+    if "!PENDING!"=="LOADER" set "FLAG=-Ploader"
+    echo ERROR: !FLAG! needs a value. 1>&2
+    exit /b 1
+)
 
 :run
 rem Keeps "!" in forwarded arguments intact.

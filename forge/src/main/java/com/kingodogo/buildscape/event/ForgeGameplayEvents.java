@@ -57,12 +57,6 @@ public final class ForgeGameplayEvents {
                     || com.kingodogo.buildscape.platform.ForgePlatformAdapter.isSyntheticHammerEvent(event)) return;
             if (event.getWorld() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
-                // Cancel instead of removing the block: the loader then restores the replaced blocks and
-                // the exact held stack (count and data), so a locked reward costs the player nothing.
-                if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-                    event.setCanceled(true);
-                    return;
-                }
                 ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
             }
         });

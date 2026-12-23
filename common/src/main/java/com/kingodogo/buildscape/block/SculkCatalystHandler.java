@@ -24,6 +24,9 @@ public final class SculkCatalystHandler {
 
     /** Loaders call this from their death hook once the death can no longer be cancelled. */
     public static void onDeath(LivingEntity entity, DamageSource source) {
+        if (ModBlocks.SCULK_CATALYST == null) {
+            return;
+        }
         if (!(entity.level instanceof ServerLevel level) || entity instanceof Player) {
             return;
         }

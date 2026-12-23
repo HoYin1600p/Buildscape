@@ -63,8 +63,9 @@ public final class PlantPlacements {
     }
 
     private static Block block(String name) {
-        return Registry.BLOCK.getOptional(new ResourceLocation("buildscape", name)).orElseThrow(() ->
-                new IllegalStateException("Missing plant placement block: " + name));
+        return Registry.BLOCK.getOptional(new ResourceLocation("buildscape", name))
+                .or(() -> Registry.BLOCK.getOptional(new ResourceLocation("minecraft", name)))
+                .orElseThrow(() -> new IllegalStateException("Missing plant placement block: " + name));
     }
 
     // Separate the registered inputs so placement semantics can be checked without loader bootstrap.

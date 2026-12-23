@@ -90,16 +90,22 @@ public final class RenderFactory {
         registrar.registerBlockEntity(ModBlockEntities.TRAPPED_DECORATED_POT_TYPE, context -> TrappedDecoratedPotBlockEntityRenderer::render);
         registrar.registerBlockEntity(RestoredContentTypes.<com.kingodogo.buildscape.block.CopperChestBlockEntity>blockEntity("copper_chest"),
                 com.kingodogo.buildscape.client.renderer.CopperChestRenderer::new);
-        registrar.registerBlockEntity(RestoredContentTypes.<net.minecraft.world.level.block.entity.SignBlockEntity>blockEntity("mangrove_sign_block_entity"),
-                net.minecraft.client.renderer.blockentity.SignRenderer::new);
+        if (net.minecraft.core.Registry.BLOCK_ENTITY_TYPE.containsKey(
+                new ResourceLocation(BuildscapeCommon.MOD_ID, "mangrove_sign_block_entity"))) {
+            registrar.registerBlockEntity(RestoredContentTypes.<net.minecraft.world.level.block.entity.SignBlockEntity>blockEntity("mangrove_sign_block_entity"),
+                    net.minecraft.client.renderer.blockentity.SignRenderer::new);
+        }
         registrar.registerBlockEntity(RestoredContentTypes.<net.minecraft.world.level.block.entity.SignBlockEntity>blockEntity("bamboo_sign_block_entity"),
                 net.minecraft.client.renderer.blockentity.SignRenderer::new);
         registrar.registerEntity((EntityType<WanderingTrader>) Services.PLATFORM.getWanderingHomemakerEntityType(),
                 context -> homemakerRenderer(context, HOMEMAKER_TEXTURE));
         registrar.registerEntity((EntityType<WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(),
                 context -> homemakerRenderer(context, FESTIVE_HOMEMAKER_TEXTURE));
-        registrar.registerEntity(RestoredContentTypes.<net.minecraft.world.entity.vehicle.Boat>entity("mangrove_boat"),
-                com.kingodogo.buildscape.client.renderer.MangroveBoatRenderer::new);
+        // Not a registry check: the saved-id alias makes the retired boat id answer with minecraft:boat.
+        if (com.kingodogo.buildscape.item.ModItems.MANGROVE_BOAT != null) {
+            registrar.registerEntity(RestoredContentTypes.<net.minecraft.world.entity.vehicle.Boat>entity("mangrove_boat"),
+                    com.kingodogo.buildscape.client.renderer.MangroveBoatRenderer::new);
+        }
         registrar.registerEntity((EntityType<net.minecraft.world.entity.vehicle.Boat>) Services.PLATFORM.getPoplarBoatEntityType(),
                 context -> new com.kingodogo.buildscape.client.renderer.MangroveBoatRenderer(context,
                         new ResourceLocation(BuildscapeCommon.MOD_ID, "textures/entity/boat/poplar.png")));

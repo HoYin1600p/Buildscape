@@ -474,8 +474,11 @@ public final class RecipeFactory {
                     && object.get("item").getAsJsonPrimitive().isString()) {
                 ResourceLocation id = ResourceLocation.tryParse(object.get("item").getAsString());
                 if (id == null) return null;
-                Item item = Registry.ITEM.get(id);
+                Item item = Services.PLATFORM.getItem(
+                        new com.kingodogo.buildscape.util.CommonId(id.getNamespace(), id.getPath()));
                 if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
+                // A retired id resolves to its replacement, so the ingredient has to name that item.
+                object.addProperty("item", Services.PLATFORM.getItemId(item).toString());
             }
             boolean intersection = isIntersection(object);
             for (String nestedKey : java.util.List.of("children", "values", "ingredient", "ingredients", "base", "subtracted", "first", "second")) {
@@ -558,7 +561,8 @@ public final class RecipeFactory {
     private static ItemStack parseResult(String itemStr, int count, String nbt) {
         ResourceLocation itemId = itemStr == null ? null : ResourceLocation.tryParse(itemStr);
         if (itemId == null) return null;
-        Item item = Registry.ITEM.get(itemId);
+        Item item = Services.PLATFORM.getItem(
+                new com.kingodogo.buildscape.util.CommonId(itemId.getNamespace(), itemId.getPath()));
         if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
         ItemStack stack = new ItemStack(item, count > 0 ? count : 1);
         if (nbt != null && !nbt.isBlank()) {

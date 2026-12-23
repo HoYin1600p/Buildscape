@@ -173,8 +173,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 import net.minecraft.util.RandomSource;
 import java.util.function.Supplier;
-public class BlockFactory implements IBlockFactory {
+public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft1182"; }
+    @Override public String removalScope() { return "minecraft1192"; }
     private static java.util.function.BiFunction<Supplier<FlowingFluid>, BlockBehaviour.Properties, Block> experienceFluidFactory;
 
     public static void installExperienceFluidFactory(
@@ -2577,6 +2578,8 @@ public class BlockFactory implements IBlockFactory {
 
     private Block restoredBlock(String path) {
         Block block = findDefinedBlock(path);
+        // Retired content is supplied by the vanilla block of the same name.
+        if (block == null) block = Registry.BLOCK.getOptional(new ResourceLocation("minecraft", path)).orElse(null);
         if (block == null) throw new IllegalStateException("Missing restored block dependency: " + path);
         return block;
     }

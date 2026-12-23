@@ -138,10 +138,6 @@
       "required": false
     },
     {
-      "id": "buildscape:potted_mangrove_propagule",
-      "required": false
-    },
-    {
       "id": "buildscape:potted_wildflowers",
       "required": false
     },

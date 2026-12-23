@@ -40,7 +40,10 @@ if exist "%ROOT_DIR%\local.properties" (
 if "%JAVA_21%"=="" set "JAVA_21=%JAVA_21_HOME%"
 if "%JAVA_25%"=="" set "JAVA_25=%JAVA_25_HOME%"
 
-if "%LOADER%"=="forge" (
+rem 26.x targets need Java 25, so only older Forge targets use the Java 21 toolchain.
+set "LEGACY_FORGE="
+if "%LOADER%"=="forge" if not "%MC:~0,3%"=="26." set "LEGACY_FORGE=1"
+if defined LEGACY_FORGE (
     if not "%JAVA_21%"=="" set "JAVA_HOME=%JAVA_21%"
     set "GRADLE_VER=8.10.2"
     set "DAEMON_JVM=21"

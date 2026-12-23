@@ -25,7 +25,8 @@ public final class ConfettiBurstClient {
     public static void spawn(Level level, double startX, double startY, double startZ,
                              double lookX, double lookY, double lookZ, int burstLevel, long seed,
                              boolean customColors, int[] colors) {
-        if (level == null) return;
+        if (level == null || !Double.isFinite(startX) || !Double.isFinite(startY) || !Double.isFinite(startZ)) return;
+        burstLevel = Math.max(1, Math.min(5, burstLevel));
         ParticleOptions type = (ParticleOptions) ModParticles.CONFETTI.get();
         java.util.Random colorRandom = customColors ? new java.util.Random(seed ^ 0x9E3779B97F4A7C15L) : null;
         BuildscapePreviewEffects.confettiParticles(lookX, lookY, lookZ, burstLevel, seed,

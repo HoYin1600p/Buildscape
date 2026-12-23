@@ -180,7 +180,7 @@ public class StackedCandleCakeBlock extends Block
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
-        if (held.isEmpty() && lit && isCandleHit(state, pos, hit)) {
+        if (held.isEmpty() && lit && player.mayBuild() && isCandleHit(state, pos, hit)) {
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(LIT, false), 11);
                 Services.PLATFORM.playCandleExtinguishSound(level, pos);

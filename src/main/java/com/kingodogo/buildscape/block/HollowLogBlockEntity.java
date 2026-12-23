@@ -327,10 +327,12 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
                     }
 
                     if (!blockEntity.glassCoverNeg.isAir()) {
-                        Block.popResource(level, pos, new ItemStack(blockEntity.glassCoverNeg.getBlock()));
+                        net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                                new ItemStack(blockEntity.glassCoverNeg.getBlock()));
                     }
                     if (!blockEntity.glassCoverPos.isAir()) {
-                        Block.popResource(level, pos, new ItemStack(blockEntity.glassCoverPos.getBlock()));
+                        net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                                new ItemStack(blockEntity.glassCoverPos.getBlock()));
                     }
                     blockEntity.glassCoverNeg = Blocks.AIR.defaultBlockState();
                     blockEntity.glassCoverPos = Blocks.AIR.defaultBlockState();

@@ -5,6 +5,7 @@ import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -248,10 +250,10 @@ public final class CopperOxidationHandler {
             BlockState nextState = getNextOxidationState(state);
             if (nextState != null && nextState.getBlock() != block) {
                 if (!level.isClientSide()) {
-                    setBlockStateOrDoor(level, pos, state, nextState.getBlock());
+                    setBlockStateOrDoor(level, pos, state, nextState.getBlock(), player);
                     // The mist is only used up when the block really changed stage.
                     if (level.getBlockState(pos).getBlock() != nextState.getBlock()) {
-                        return InteractionResult.PASS;
+                        return InteractionResult.CONSUME;
                     }
 
                     if (level instanceof ServerLevel serverLevel) {
@@ -286,7 +288,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(waxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            if (!setBlockStateOrDoor(level, pos, state, targetBlock)) return InteractionResult.PASS;
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                             level.levelEvent(3003, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 held.shrink(1);
@@ -307,7 +309,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(unwaxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            if (!setBlockStateOrDoor(level, pos, state, targetBlock)) return InteractionResult.PASS;
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                             level.levelEvent(3004, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 Services.PLATFORM.hurtAndBreak(held, 1, player, hand);
@@ -323,7 +325,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(prevPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            if (!setBlockStateOrDoor(level, pos, state, targetBlock)) return InteractionResult.PASS;
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                             level.levelEvent(3005, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 Services.PLATFORM.hurtAndBreak(held, 1, player, hand);
@@ -354,19 +356,24 @@ public final class CopperOxidationHandler {
         if (nextPath != null && CopperWeathering.shouldAdvance(level, pos, naturalAge(path))) {
             Block targetBlock = getModBlock(nextPath);
             if (targetBlock != null && targetBlock != Blocks.AIR) {
-                setBlockStateOrDoor(level, pos, state, targetBlock);
+                setBlockStateOrDoor(level, pos, state, targetBlock, null);
             }
         }
     }
 
-    /** False when nothing changed: a double chest's other half is unloaded, or a door half has no partner. */
-    private static boolean setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock) {
+    /**
+     * False when nothing changed: a double chest's other half is unloaded, a door half has no partner, or
+     * {@code player} may not modify the other half. A null player means natural weathering.
+     */
+    private static boolean setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock,
+            @Nullable Player player) {
         if (state.hasProperty(DoorBlock.HALF)) {
             DoubleBlockHalf half = state.getValue(DoorBlock.HALF);
             BlockPos lowerPos = half == DoubleBlockHalf.LOWER ? pos : pos.below();
             BlockPos upperPos = half == DoubleBlockHalf.LOWER ? pos.above() : pos;
             BlockState partnerState = level.getBlockState(half == DoubleBlockHalf.LOWER ? upperPos : lowerPos);
             if (partnerState.getBlock() != state.getBlock() || partnerState.getValue(DoorBlock.HALF) == half) return false;
+            if (!canModifyPartner(level, player, half == DoubleBlockHalf.LOWER ? upperPos : lowerPos)) return false;
 
             BlockState lowerState = copyStateProperties(level.getBlockState(lowerPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
             BlockState upperState = copyStateProperties(level.getBlockState(upperPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
@@ -382,6 +389,7 @@ public final class CopperOxidationHandler {
                 if (partnerState.getBlock() == state.getBlock()
                         && partnerState.getValue(ChestBlock.TYPE) == state.getValue(ChestBlock.TYPE).getOpposite()
                         && partnerState.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING)) {
+                    if (!canModifyPartner(level, player, partner)) return false;
                     // Swap both halves before any shape update, or each one reverts to a single chest.
                     level.setBlock(pos, nextState, 2 | 16);
                     level.setBlock(partner, copyStateProperties(partnerState, targetBlock.defaultBlockState()), 2 | 16);
@@ -401,6 +409,11 @@ public final class CopperOxidationHandler {
             }
         }
         return true;
+    }
+
+    private static boolean canModifyPartner(Level level, @Nullable Player player, BlockPos partnerPos) {
+        return player == null || level.isLoaded(partnerPos) && level.mayInteract(player, partnerPos)
+                && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, partnerPos));
     }
 
     private static int releaseDelay(Block block, BlockState state) {

@@ -35,7 +35,6 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
             11.0D
     );
 
-    private static final String CONTACT_POSITION_KEY = "BuildscapeFrostRosePosition";
     private static final String CONTACT_DIMENSION_KEY = "BuildscapeFrostRoseDimension";
     private static final String CONTACT_START_KEY = "BuildscapeFrostRoseStart";
     private static final String CONTACT_LAST_DAMAGE_KEY = "BuildscapeFrostRoseLastDamage";
@@ -119,18 +118,17 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
         long currentTick = level.getGameTime();
         String dimension = Services.PLATFORM.getDimensionId(level).toString();
 
+        // Several roses can touch one entity in the same tick; only the first one counts.
+        if (data.contains(CONTACT_LAST_TICK_KEY)
+                && Services.PLATFORM.getTagLong(data, CONTACT_LAST_TICK_KEY, 0L) == currentTick) {
+            return;
+        }
+
         boolean continuing = data.contains(CONTACT_START_KEY)
-                && Services.PLATFORM.getTagLong(data, CONTACT_POSITION_KEY, 0L) == pos.asLong()
                 && dimension.equals(Services.PLATFORM.getTagString(data, CONTACT_DIMENSION_KEY, ""))
                 && currentTick - Services.PLATFORM.getTagLong(data, CONTACT_LAST_TICK_KEY, 0L) <= 1L;
 
         if (!continuing) {
-            if (!data.contains(CONTACT_START_KEY)
-                    && data.contains(CONTACT_LAST_TICK_KEY)
-                    && Services.PLATFORM.getTagLong(data, CONTACT_LAST_TICK_KEY, 0L) == currentTick) {
-                return;
-            }
-            data.putLong(CONTACT_POSITION_KEY, pos.asLong());
             data.putString(CONTACT_DIMENSION_KEY, dimension);
             data.putLong(CONTACT_START_KEY, currentTick);
             data.putLong(CONTACT_LAST_DAMAGE_KEY, currentTick);
@@ -154,11 +152,12 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
     }
 
     private static void clearContact(net.minecraft.nbt.CompoundTag data) {
-        data.remove(CONTACT_POSITION_KEY);
         data.remove(CONTACT_DIMENSION_KEY);
         data.remove(CONTACT_START_KEY);
         data.remove(CONTACT_LAST_DAMAGE_KEY);
         data.remove(CONTACT_LAST_TICK_KEY);
+        // Written by older saves; nothing reads it any more.
+        data.remove("BuildscapeFrostRosePosition");
     }
 
     private static void applyFreezeDamage(Level level, BlockPos pos, LivingEntity entity) {

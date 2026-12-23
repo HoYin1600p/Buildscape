@@ -53,7 +53,8 @@ public final class ForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.ROTATION_PROBE.get()) return;
+            if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.isProbingRotation()
+                    || com.kingodogo.buildscape.platform.ForgePlatformAdapter.isSyntheticHammerEvent(event)) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
                 // Cancel instead of removing the block: the loader then restores the replaced blocks and

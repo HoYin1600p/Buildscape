@@ -87,11 +87,26 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        BlockState above = level.getBlockState(pos.above());
-        BlockState below = level.getBlockState(pos.below());
+        BlockPos abovePos = pos.above();
+        BlockPos belowPos = pos.below();
+        BlockState above = level.isLoaded(abovePos) ? level.getBlockState(abovePos) : null;
+        BlockState below = level.isLoaded(belowPos) ? level.getBlockState(belowPos) : null;
+
+        boolean hasAbove = above != null && above.getBlock() instanceof PillarBlock && !(above.getBlock() instanceof AshenKingPillarBlock);
+        boolean hasBelow = below != null && below.getBlock() instanceof PillarBlock && !(below.getBlock() instanceof AshenKingPillarBlock);
+
+        Player player = context.getPlayer();
+        if (player != null) {
+            if ((hasAbove && !canModifyNeighborPillar(level, abovePos, player))
+                    || (hasBelow && !canModifyNeighborPillar(level, belowPos, player))) {
+                if (!level.isClientSide()) {
+                    PLACING_PLAYER_YAW.remove();
+                }
+                return null;
+            }
+        }
 
         if (!level.isClientSide()) {
-            Player player = context.getPlayer();
             if (player != null) {
                 float playerYaw = player.getYRot();
                 float facingYaw = (playerYaw + 180.0f) % 360.0f;
@@ -103,9 +118,6 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 PLACING_PLAYER_YAW.remove();
             }
         }
-
-        boolean hasAbove = above.getBlock() instanceof PillarBlock && !(above.getBlock() instanceof AshenKingPillarBlock);
-        boolean hasBelow = below.getBlock() instanceof PillarBlock && !(below.getBlock() instanceof AshenKingPillarBlock);
 
         PillarPart part;
         if (hasAbove && hasBelow) {
@@ -450,7 +462,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
             return;
         }
 
-        if (level.getBlockState(neighborPos).getBlock() instanceof AshenKingPillarBlock) {
+        if (!level.isLoaded(neighborPos) || level.getBlockState(neighborPos).getBlock() instanceof AshenKingPillarBlock) {
             return;
         }
 
@@ -514,6 +526,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         if (level.isClientSide()) {
+            if (!heldItem.isEmpty() && getDyeColorAndName(heldItem) != null
+                    && stackHasAnyItem(level, pos) && !pillarBE.canAddMoreColors()) {
+                return InteractionResult.CONSUME;
+            }
             return wouldInteract(level, pos, pillarBE, player, heldItem)
                     ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
@@ -603,6 +619,13 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         return handleItemInteraction(pillarBE, level, pos, player, hand);
+    }
+
+    private static boolean canModifyNeighborPillar(Level level, BlockPos neighborPos, Player player) {
+        return level.isLoaded(neighborPos)
+                && level.mayInteract(player, neighborPos)
+                && (!(player instanceof ServerPlayer serverPlayer)
+                        || Services.PLATFORM.canRotateBlock(serverPlayer, neighborPos));
     }
 
     /** Dye and pattern changes rewrite the whole stack, which can reach past a protection boundary. */

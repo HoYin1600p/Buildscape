@@ -219,8 +219,8 @@ public class ValueInputData implements IBlockEntityReadData {
         if (c.contains("minecraft:hide_tooltip") || c.contains("minecraft:hide_additional_tooltip")) {
             return true;
         }
-        if (c.getCompound("minecraft:can_break").map(p -> p.contains("predicates")).orElse(false)
-                || c.getCompound("minecraft:can_place_on").map(p -> p.contains("predicates")).orElse(false)
+        if (c.getCompound("minecraft:can_break").map(p -> p.get("predicates") instanceof net.minecraft.nbt.ListTag).orElse(false)
+                || c.getCompound("minecraft:can_place_on").map(p -> p.get("predicates") instanceof net.minecraft.nbt.ListTag).orElse(false)
                 || c.getCompound("minecraft:jukebox_playable").map(j -> j.contains("song")).orElse(false)) {
             return true;
         }

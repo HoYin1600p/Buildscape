@@ -5,7 +5,6 @@ import com.kingodogo.buildscape.mixinsupport.MixinFactory;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -22,7 +21,7 @@ public abstract class FireworkStarItemMixin {
 
     @org.spongepowered.asm.mixin.Dynamic
     @Inject(method = "addToTooltip(Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;Lnet/minecraft/core/component/DataComponentGetter;)V",
-            at = @At("HEAD"), cancellable = true, require = 0)
+            at = @At("HEAD"), cancellable = true, require = 1)
     private void buildscape$customComponentTooltip(Item.TooltipContext context, Consumer<Component> tooltip,
             TooltipFlag flags, DataComponentGetter components, CallbackInfo ci) {
         var data = components.get(DataComponents.CUSTOM_DATA);
@@ -46,13 +45,6 @@ public abstract class FireworkStarItemMixin {
         List<Component> lines = new ArrayList<>();
         if (MixinFactory.appendFireworkCustomHoverText(tag, lines)) {
             lines.forEach(tooltip);
-            ci.cancel();
-        }
-    }
-
-    @Inject(method = "appendHoverText(Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V", at = @At("HEAD"), cancellable = true, require = 0)
-    private static void buildscape$appendCustomShapeHoverText(@Coerce Object tag, List<Component> tooltip, CallbackInfo ci) {
-        if (MixinFactory.appendFireworkCustomHoverText(tag, tooltip)) {
             ci.cancel();
         }
     }

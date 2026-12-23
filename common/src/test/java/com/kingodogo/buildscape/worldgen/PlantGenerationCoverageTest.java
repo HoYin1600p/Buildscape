@@ -29,8 +29,7 @@ class PlantGenerationCoverageTest {
         // The shared resources hold the common data; a version's own resources only override single files.
         Path resources = main;
         String minecraft = target.substring(target.indexOf('/') + 1);
-        Path overlay = minecraft.equals("26.2") ? resources
-                : repo.resolve("versions/" + minecraft + "/common/src/main/resources");
+        Path overlay = repo.resolve("versions/" + minecraft + "/common/src/main/resources");
         String loader = target.substring(0, target.indexOf('/'));
         Path rootLoaderOverlay = repo.resolve(loader + "/src/main/resources");
         Path loaderOverlay = minecraft.equals("26.2") && Files.isDirectory(rootLoaderOverlay)

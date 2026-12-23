@@ -693,26 +693,59 @@ public class ValueInputData implements IBlockEntityReadData {
             return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
         }
         boolean hasLegacyCount = input.getInt("Count").isPresent();
-        net.minecraft.nbt.CompoundTag raw;
-        if (hasLegacyCount) {
-            // Custom block entity IDs are not in vanilla's schema: update legacy stacks explicitly.
-            raw = new net.minecraft.nbt.CompoundTag();
-            raw.putString("id", input.getStringOr("id", "minecraft:air"));
-            raw.putByte("Count", input.getByteOr("Count", (byte) 0));
-            input.read("tag", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(tag -> raw.put("tag", tag));
-        } else {
-            raw = input.read(RAW_TAG_CODEC).orElse(null);
-            if (raw == null) {
+        net.minecraft.nbt.CompoundTag raw = input.read(RAW_TAG_CODEC).orElse(null);
+        if (raw == null) {
+            if (hasLegacyCount) {
+                // Custom block entity IDs are not in vanilla's schema: update legacy stacks explicitly.
+                final net.minecraft.nbt.CompoundTag fallback = new net.minecraft.nbt.CompoundTag();
+                fallback.putString("id", input.getStringOr("id", "minecraft:air"));
+                fallback.putByte("Count", input.getByteOr("Count", (byte) 0));
+                input.read("tag", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(tag -> fallback.put("tag", tag));
+                raw = fallback;
+            } else {
                 return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
             }
+        } else {
+            raw = raw.copy();
         }
+        int realCount = raw.getIntOr("RealCount", 0);
+        Integer modernCount = raw.contains("count") ? raw.getIntOr("count", 0) : null;
+        Integer legacyCount = raw.contains("Count") ? (int) raw.getByteOr("Count", (byte) 0) : null;
+        int rawSavedCount = modernCount != null ? modernCount : (legacyCount != null ? legacyCount : 0);
+        int resolvedCount = realCount > 0
+                ? com.kingodogo.buildscape.block.GlassJarCountHelper.resolveUnboundedRealCount(
+                        rawSavedCount, realCount, modernCount, legacyCount)
+                : rawSavedCount;
+        boolean useRealCount = realCount > 0 && resolvedCount == realCount;
+        if (useRealCount) {
+            if (hasLegacyCount) {
+                raw.putByte("Count", (byte) Math.min(resolvedCount, 64));
+            } else if (modernCount != null) {
+                raw.putInt("count", Math.min(resolvedCount, 99));
+            }
+        }
+        raw.remove("RealCount");
         int effectiveDv = resolveEffectiveDataVersion(input.getIntOr("DataVersion", 0), parentDataVersion);
         net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(raw, currentDataVersion(), effectiveDv);
+        if (upgraded.getIntOr("count", 0) > 99) {
+            upgraded = upgraded.copy();
+            upgraded.putInt("count", 99);
+        }
         ItemStack result = ItemStack.CODEC.parse(
                 input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
                 upgraded).resultOrPartial().orElse(ItemStack.EMPTY);
         if (result.isEmpty() && !hasLegacyCount) {
-            return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+            result = input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+        }
+        if (!result.isEmpty() && useRealCount) {
+            // ItemStack.CODEC rejects counts above 99, which would drop the whole stack on the next save.
+            int capped = Math.min(resolvedCount, 99);
+            if (resolvedCount > 99) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                        "Capped restored legacy stack {} count from {} to 99 during 26.x load",
+                        result.getItem(), resolvedCount);
+            }
+            result.setCount(capped);
         }
         return result;
     }

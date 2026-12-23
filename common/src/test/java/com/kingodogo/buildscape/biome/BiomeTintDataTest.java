@@ -47,4 +47,59 @@ class BiomeTintDataTest {
         var empty = BiomeTintData.CODEC.encodeStart(NbtOps.INSTANCE, new BiomeTintData()).result().orElseThrow();
         assertTrue(BiomeTintData.CODEC.parse(NbtOps.INSTANCE, empty).result().isPresent());
     }
+
+    @Test
+    void skipsMissingChunkKeysAndMergesDuplicateChunks() {
+        long originKey = BiomeTintStore.chunkKey(0, 0);
+        long dupKey = BiomeTintStore.chunkKey(-2, 3);
+
+        CompoundTag originCol = new CompoundTag();
+        originCol.putInt("Index", 0);
+        originCol.putString("Biome", "minecraft:plains");
+        ListTag originCols = new ListTag();
+        originCols.add(originCol);
+        CompoundTag originChunk = new CompoundTag();
+        originChunk.putLong("Chunk", originKey);
+        originChunk.put("Columns", originCols);
+
+        CompoundTag missingCol = new CompoundTag();
+        missingCol.putInt("Index", 0);
+        missingCol.putString("Biome", "minecraft:badlands");
+        ListTag missingCols = new ListTag();
+        missingCols.add(missingCol);
+        CompoundTag missingChunk = new CompoundTag();
+        missingChunk.put("Columns", missingCols);
+
+        CompoundTag dupColA = new CompoundTag();
+        dupColA.putInt("Index", 1);
+        dupColA.putString("Biome", "minecraft:swamp");
+        ListTag dupColsA = new ListTag();
+        dupColsA.add(dupColA);
+        CompoundTag dupChunkA = new CompoundTag();
+        dupChunkA.putLong("Chunk", dupKey);
+        dupChunkA.put("Columns", dupColsA);
+
+        CompoundTag dupColB = new CompoundTag();
+        dupColB.putInt("Index", 2);
+        dupColB.putString("Biome", "minecraft:desert");
+        ListTag dupColsB = new ListTag();
+        dupColsB.add(dupColB);
+        CompoundTag dupChunkB = new CompoundTag();
+        dupChunkB.putLong("Chunk", dupKey);
+        dupChunkB.put("Columns", dupColsB);
+
+        ListTag chunks = new ListTag();
+        chunks.add(originChunk);
+        chunks.add(missingChunk);
+        chunks.add(dupChunkA);
+        chunks.add(dupChunkB);
+        CompoundTag payload = new CompoundTag();
+        payload.put("Chunks", chunks);
+
+        BiomeTintData decoded = BiomeTintData.CODEC.parse(NbtOps.INSTANCE, payload).result().orElseThrow();
+        assertEquals(CommonId.of("minecraft", "plains"), decoded.getChunk(originKey).get(0));
+        assertEquals(CommonId.of("minecraft", "swamp"), decoded.getChunk(dupKey).get(1));
+        assertEquals(CommonId.of("minecraft", "desert"), decoded.getChunk(dupKey).get(2));
+        assertEquals(2, decoded.getChunk(dupKey).size());
+    }
 }

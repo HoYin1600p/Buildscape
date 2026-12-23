@@ -43,9 +43,13 @@ public abstract class BlockEntityDataMixin implements ForgeBlockEntityData {
     private static void buildscape$mergeMissing(CompoundTag target, CompoundTag source) {
         if (source == null) return;
         for (String key : source.keySet()) {
+            var value = source.get(key);
+            if (value == null) continue;
             if (!target.contains(key)) {
-                var value = source.get(key);
-                if (value != null) target.put(key, value.copy());
+                target.put(key, value.copy());
+            } else if (target.get(key) instanceof CompoundTag targetCompound
+                    && value instanceof CompoundTag sourceCompound) {
+                buildscape$mergeMissing(targetCompound, sourceCompound);
             }
         }
     }

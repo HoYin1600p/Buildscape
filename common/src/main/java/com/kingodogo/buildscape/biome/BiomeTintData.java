@@ -135,14 +135,18 @@ public final class BiomeTintData extends SavedData {
         BiomeTintData data = new BiomeTintData();
         data.legacyImported = root.get("legacyImported").asBoolean(false);
         root.get("Chunks").asStreamOpt().result().ifPresent(chunks -> chunks.forEach(chunk -> {
-            long key = chunk.get("Chunk").asLong(0);
+            var keyOpt = chunk.get("Chunk").asNumber().result();
+            if (keyOpt.isEmpty()) {
+                return;
+            }
+            long key = keyOpt.get().longValue();
             Map<Integer, CommonId> columns = new HashMap<>();
             chunk.get("Columns").asStreamOpt().result().ifPresent(entries -> entries.forEach(entry -> {
                 int index = entry.get("Index").asInt(-1);
                 CommonId biome = CommonId.tryParse(entry.get("Biome").asString(""));
                 if (index >= 0 && index < 256 && biome != null) columns.put(index, biome);
             }));
-            if (!columns.isEmpty()) data.store.restoreChunk(key, columns);
+            if (!columns.isEmpty()) data.store.mergeChunk(key, columns);
         }));
         return data;
     }

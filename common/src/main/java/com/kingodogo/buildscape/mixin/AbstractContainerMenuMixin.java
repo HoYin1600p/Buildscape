@@ -22,9 +22,8 @@ public abstract class AbstractContainerMenuMixin {
 
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void onBeforeClicked(int slotId, int buttonId, ClickType clickType, Player player, CallbackInfo ci) {
-        if (clickType == ClickType.QUICK_MOVE
-                && com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelQuickMove(
-                        player, (AbstractContainerMenu) (Object) this, slotId)) {
+        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelLockedClick(
+                player, (AbstractContainerMenu) (Object) this, slotId, clickType != null ? clickType.name() : "")) {
             ci.cancel();
             return;
         }

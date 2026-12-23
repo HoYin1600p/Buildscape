@@ -32,7 +32,6 @@ public final class NeoForgeGameplayEvents {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((PlayerEvent.BreakSpeed event) -> event.setNewSpeed(
                 com.kingodogo.buildscape.block.LeafMiningSpeed.adjust(event.getEntity(), event.getState(), event.getNewSpeed())));
-        bus.addListener(LoaderStewRecipes::prepare);
         bus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent event) ->
                 LoaderWandererTrades.register(event.getServer()));
         bus.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent event) ->

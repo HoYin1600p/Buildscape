@@ -59,37 +59,37 @@ public final class ClientMixins {
         Block block = state.getBlock();
 
         poseStack.pushPose();
+        try {
+            if (block instanceof WallSignBlock) {
+                Direction facing = state.getValue(WallSignBlock.FACING);
+                float yRot = (facing.toYRot() + 180.0F) % 360.0F;
+                poseStack.translate(0.5D, 0.5D, 0.5D);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
+                poseStack.translate(-0.5D, -0.5D, -0.5D);
+            } else if (block instanceof StandingSignBlock) {
+                float rotation = (float) (state.getValue(StandingSignBlock.ROTATION) * 360) / 16.0F;
+                float yRot = (rotation + 180.0F) % 360.0F;
+                poseStack.translate(0.5D, 0.5D, 0.5D);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
+                poseStack.translate(0.0D, 0.3125D, -0.4375D);
+                poseStack.translate(-0.5D, -0.5D, -0.5D);
+            } else {
+                return;
+            }
 
-        if (block instanceof WallSignBlock) {
-            Direction facing = state.getValue(WallSignBlock.FACING);
-            float yRot = (facing.toYRot() + 180.0F) % 360.0F;
-            poseStack.translate(0.5D, 0.5D, 0.5D);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
-        } else if (block instanceof StandingSignBlock) {
-            float rotation = (float) (state.getValue(StandingSignBlock.ROTATION) * 360) / 16.0F;
-            float yRot = (rotation + 180.0F) % 360.0F;
-            poseStack.translate(0.5D, 0.5D, 0.5D);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
-            poseStack.translate(0.0D, 0.3125D, -0.4375D);
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
-        } else {
+            BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+            dispatcher.getModelRenderer().renderModel(
+                    poseStack.last(),
+                    bufferSource.getBuffer(RenderType.cutout()),
+                    state,
+                    frameModel,
+                    1.0F, 1.0F, 1.0F,
+                    combinedLight,
+                    combinedOverlay
+            );
+        } finally {
             poseStack.popPose();
-            return;
         }
-
-        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-        dispatcher.getModelRenderer().renderModel(
-                poseStack.last(),
-                bufferSource.getBuffer(RenderType.cutout()),
-                state,
-                frameModel,
-                1.0F, 1.0F, 1.0F,
-                combinedLight,
-                combinedOverlay
-        );
-
-        poseStack.popPose();
     }
 
     private static java.util.function.BiConsumer<Screen, AbstractWidget> widgetRegistrar;

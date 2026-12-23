@@ -185,7 +185,7 @@ import java.util.function.Supplier;
 public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft1211"; }
     /** 1.20.x lacks the vanilla 1.21 twins outside the update_1_21 experiment, so it keeps those blocks. */
-    @Override public String removalScope() { return "minecraft1201"; }
+    @Override public String removalScope() { return "minecraft1204"; }
 
     private static ItemInteractionResult toItemInteractionResult(InteractionResult result) {
         if (result == InteractionResult.SUCCESS) return ItemInteractionResult.SUCCESS;
@@ -1828,7 +1828,8 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     try {
                         return super.useWithoutItem(state, level, pos, player, hit);
                     } catch (Exception e) {
-                        return InteractionResult.sidedSuccess(level.isClientSide());
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Straw bed use failed at {}", pos, e);
+                        return InteractionResult.PASS;
                     }
                 }
             };

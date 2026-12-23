@@ -35,6 +35,8 @@ public final class FluidConduitSupply {
         for (Direction direction : Direction.values()) {
             if (direction == Direction.DOWN) continue;
             BlockPos pipePos = pos.relative(direction);
+            if (level.isOutsideBuildHeight(pipePos) || !level.hasChunkAt(pipePos)
+                    || (level instanceof net.minecraft.world.level.Level lvl && !lvl.isLoaded(pipePos))) continue;
             BlockState pipe = level.getBlockState(pipePos);
             if (pipe.getBlock() instanceof HollowLogBlock) {
                 Direction exit = direction.getOpposite();

@@ -87,11 +87,22 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        BlockState above = level.getBlockState(pos.above());
-        BlockState below = level.getBlockState(pos.below());
+        Player player = context.getPlayer();
+        if (PillarBlockEntity.isStackablePillar(this) && player != null && !canJoinColumns(level, pos, player)) {
+            if (!level.isClientSide()) {
+                PLACING_PLAYER_YAW.remove();
+            }
+            return null;
+        }
+        BlockPos abovePos = pos.above();
+        BlockPos belowPos = pos.below();
+        BlockState above = level.isLoaded(abovePos) ? level.getBlockState(abovePos) : null;
+        BlockState below = level.isLoaded(belowPos) ? level.getBlockState(belowPos) : null;
+
+        boolean hasAbove = above != null && above.getBlock() instanceof PillarBlock && !(above.getBlock() instanceof AshenKingPillarBlock);
+        boolean hasBelow = below != null && below.getBlock() instanceof PillarBlock && !(below.getBlock() instanceof AshenKingPillarBlock);
 
         if (!level.isClientSide()) {
-            Player player = context.getPlayer();
             if (player != null) {
                 float playerYaw = player.getYRot();
                 float facingYaw = (playerYaw + 180.0f) % 360.0f;
@@ -103,9 +114,6 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 PLACING_PLAYER_YAW.remove();
             }
         }
-
-        boolean hasAbove = above.getBlock() instanceof PillarBlock && !(above.getBlock() instanceof AshenKingPillarBlock);
-        boolean hasBelow = below.getBlock() instanceof PillarBlock && !(below.getBlock() instanceof AshenKingPillarBlock);
 
         PillarPart part;
         if (hasAbove && hasBelow) {
@@ -122,6 +130,25 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         return this.defaultBlockState()
                 .setValue(PART, part)
                 .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
+    }
+
+    /**
+     * A pillar placed here reshapes the columns it joins, moves or ejects their displayed items and merges their
+     * records, so the player must be able to change every pillar in them.
+     */
+    public static boolean canJoinColumns(Level level, BlockPos pos, Player player) {
+        for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN}) {
+            for (BlockPos p = pos.relative(direction); !level.isOutsideBuildHeight(p); p = p.relative(direction)) {
+                if (!level.isLoaded(p)) return false;
+                if (!PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock())) break;
+                if (!level.mayInteract(player, p)
+                        || player instanceof ServerPlayer serverPlayer
+                        && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     @Override
@@ -450,7 +477,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
             return;
         }
 
-        if (level.getBlockState(neighborPos).getBlock() instanceof AshenKingPillarBlock) {
+        if (!level.isLoaded(neighborPos) || level.getBlockState(neighborPos).getBlock() instanceof AshenKingPillarBlock) {
             return;
         }
 
@@ -514,6 +541,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         if (level.isClientSide()) {
+            if (!heldItem.isEmpty() && getDyeColorAndName(heldItem) != null
+                    && stackHasAnyItem(level, pos) && !pillarBE.canAddMoreColors()) {
+                return InteractionResult.CONSUME;
+            }
             return wouldInteract(level, pos, pillarBE, player, heldItem)
                     ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }

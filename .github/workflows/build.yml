@@ -99,82 +99,100 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 15
       matrix:
         include:
+          - name: '1.20.1 (Forge+NeoForge)'
+            cache_id: '1.20.1-forge-neoforge'
+            minecraft: '1.20.1'
+            tasks: ':forge:1.20.1:assemble :neoforge:1.20.1:assemble'
+            java: 17
+            stagger: 0
+          - name: '1.20.1 (Fabric)'
+            cache_id: '1.20.1-fabric'
+            minecraft: '1.20.1'
+            tasks: ':fabric:1.20.1:assemble'
+            java: 17
+            stagger: 1
+          - name: '1.21.1 (Forge+NeoForge)'
+            cache_id: '1.21.1-forge-neoforge'
+            minecraft: '1.21.1'
+            tasks: ':forge:1.21.1:assemble :neoforge:1.21.1:assemble'
+            java: 21
+            stagger: 2
+          - name: '1.21.1 (Fabric)'
+            cache_id: '1.21.1-fabric'
+            minecraft: '1.21.1'
+            tasks: ':fabric:1.21.1:assemble'
+            java: 21
+            stagger: 3
+          - name: '1.21.4 (Forge+NeoForge)'
+            cache_id: '1.21.4-forge-neoforge'
+            minecraft: '1.21.4'
+            tasks: ':forge:1.21.4:assemble :neoforge:1.21.4:assemble'
+            java: 21
+            stagger: 4
+          - name: '1.21.4 (Fabric)'
+            cache_id: '1.21.4-fabric'
+            minecraft: '1.21.4'
+            tasks: ':fabric:1.21.4:assemble'
+            java: 21
+            stagger: 5
           - name: '1.20.4 (Forge+NeoForge)'
             cache_id: '1.20.4-forge-neoforge'
             minecraft: '1.20.4'
             tasks: ':forge:1.20.4:assemble :neoforge:1.20.4:assemble'
             java: 17
-            stagger: 0
+            stagger: 6
           - name: '1.20.4 (Fabric)'
             cache_id: '1.20.4-fabric'
             minecraft: '1.20.4'
             tasks: ':fabric:1.20.4:assemble'
             java: 17
-            stagger: 1
+            stagger: 7
           - name: '1.20.6 (Forge+NeoForge)'
             cache_id: '1.20.6-forge-neoforge'
             minecraft: '1.20.6'
             tasks: ':forge:1.20.6:assemble :neoforge:1.20.6:assemble'
             java: 21
-            stagger: 2
+            stagger: 8
           - name: '1.20.6 (Fabric)'
             cache_id: '1.20.6-fabric'
             minecraft: '1.20.6'
             tasks: ':fabric:1.20.6:assemble'
             java: 21
-            stagger: 3
+            stagger: 9
           - name: '1.19.2'
             cache_id: '1.19.2'
             minecraft: '1.19.2'
             tasks: ':fabric:1.19.2:assemble :forge:1.19.2:assemble'
             java: 17
-            stagger: 4
-          - name: '1.20.1'
-            cache_id: '1.20.1'
-            minecraft: '1.20.1'
-            tasks: ':fabric:1.20.1:assemble :forge:1.20.1:assemble :neoforge:1.20.1:assemble'
-            java: 17
-            stagger: 5
-          - name: '1.21.4'
-            cache_id: '1.21.4'
-            minecraft: '1.21.4'
-            tasks: ':fabric:1.21.4:assemble :forge:1.21.4:assemble :neoforge:1.21.4:assemble'
-            java: 21
-            stagger: 6
+            stagger: 10
           - name: '26.3'
             cache_id: '26.3'
             minecraft: '26.3'
             tasks: ':fabric:26.3:assemble :forge:26.3:assemble :neoforge:26.3:assemble'
             java: 25
-            stagger: 7
+            stagger: 11
           - name: '1.18.2'
             cache_id: '1.18.2'
             minecraft: '1.18.2'
             tasks: ':fabric:1.18.2:assemble :forge:1.18.2:assemble'
             java: 17
-            stagger: 8
-          - name: '1.21.1'
-            cache_id: '1.21.1'
-            minecraft: '1.21.1'
-            tasks: ':fabric:1.21.1:assemble :forge:1.21.1:assemble :neoforge:1.21.1:assemble'
-            java: 21
-            stagger: 9
+            stagger: 12
           - name: '26.2'
             cache_id: '26.2'
             minecraft: '26.2'
             tasks: ':fabric:26.2:assemble :forge:26.2:assemble :neoforge:26.2:assemble'
             java: 25
-            stagger: 10
+            stagger: 13
           # 26.4 Fabric is verified; 26.4 NeoForge stays upcoming until ported to a published NeoForge 26.4 build.
           - name: '26.4'
             cache_id: '26.4'
             minecraft: '26.4'
             tasks: ':fabric:26.4:assemble'
             java: 25
-            stagger: 11
+            stagger: 14
 
     steps:
       - name: Checkout Repository
@@ -286,14 +304,19 @@ jobs:
           REF: ${{ github.ref }}
           DEV_NUMBER: ${{ needs.check.outputs.dev_number }}
           GRADLE_TASKS: ${{ matrix.tasks }}
+          CACHE_HIT: ${{ steps.mc-cache.outputs.cache-hit }}
         run: |
           suffix_flag=""
           if [ "$REF" != "refs/heads/main" ]; then
             suffix_flag="-Pbuildscape.versionSuffix=dev.${DEV_NUMBER}"
           fi
           for attempt in 1 2 3; do
+            offline_flag=""
+            if [ "$attempt" -eq 1 ] && [ "$CACHE_HIT" = "true" ]; then
+              offline_flag="--offline"
+            fi
             # shellcheck disable=SC2086
-            if ./gradlew $GRADLE_TASKS $suffix_flag --parallel --max-workers=4 --no-daemon --console=plain; then
+            if ./gradlew $GRADLE_TASKS $suffix_flag $offline_flag --parallel --max-workers=4 --no-daemon --console=plain; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then

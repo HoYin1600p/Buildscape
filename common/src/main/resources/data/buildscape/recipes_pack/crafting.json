@@ -4821,7 +4821,6 @@
     {"id":"magenta_bulb_from_inverted_magenta_bulb","ingredients":["buildscape:inverted_magenta_bulb"],"result":{"item":"buildscape:magenta_bulb","count":1}},
     {"id":"inverted_pink_bulb_from_pink_bulb","ingredients":["buildscape:pink_bulb"],"result":{"item":"buildscape:inverted_pink_bulb","count":1}},
     {"id":"pink_bulb_from_inverted_pink_bulb","ingredients":["buildscape:inverted_pink_bulb"],"result":{"item":"buildscape:pink_bulb","count":1}},
-    {"id":"classic_creeper_jar","type":"buildscape:jar_contents_copy","ingredients":["#buildscape:classic_creeper_jar_bases","minecraft:creeper_head"],"result":{"item":"buildscape:classic_creeper_jar","count":1}},
     ["BS:cut_copper_vertical_stairs",["MC:cut_copper_stairs"],1],
     ["MC:cut_copper_stairs",["BS:cut_copper_vertical_stairs"],1],
     ["MC:bamboo_mosaic_slab",["BS:bamboo_mosaic_vertical_slab"],1],

@@ -51,12 +51,6 @@
     "StonecutterMenuMixin",
     "VineBlockMixin",
     "WallBlockMixin",
-    "SlotPickupGuardMixin",
-    "ItemFrameRewardGuardMixin",
-    "CraftingMenuMixin",
-    "InventoryMenuMixin",
-    "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin",
     "EntityTypeAliasMigrationMixin",
     "CushionLegacyDataMixin"
   ],

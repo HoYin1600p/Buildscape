@@ -144,7 +144,7 @@ class TranslationKeysTest {
             itemCount++;
             if (isLightBulb(def.getId())) lightBulbItems.add(def.getId());
             boolean addedContent = def.getId().equals("ice_crystal") || def.getId().endsWith("_haze_bush")
-                    || def.getId().equals("classic_creeper_jar") || isLightBulb(def.getId());
+                    || isLightBulb(def.getId());
             if (addedContent) addedItems++;
             if (matching != null) {
                 blockItems++;
@@ -168,9 +168,9 @@ class TranslationKeysTest {
         assertEquals(expectedLightBulbs, lightBulbItems, "expected all 36 light bulb items");
         // Retained inventory after the two vanilla replacement passes. Exact counts
         // catch accidental omissions while allowing the intentionally removed items.
-        // 3565 = the 2922 retained items plus the 643 added since (vertical stairs, stacked cakes, ice variants, ...).
-        assertEquals(3565 + addedItems, itemCount, "expected the retained item list plus haze bushes, ice crystal, light bulbs and classic creeper jar");
-        assertEquals(3508 + addedBlockItems, blockItems, "expected the retained block item list plus new content");
+        // 3562 = the 2922 retained items plus the 640 added since (vertical stairs, stacked cakes, ice variants, ...; excluding removed decor_test_1..3).
+        assertEquals(3562 + addedItems, itemCount, "expected the retained item list plus haze bushes, ice crystal and light bulbs");
+        assertEquals(3505 + addedBlockItems, blockItems, "expected the retained block item list plus new content");
 
         // Trophy blocks and their items use the block key (their block is built by the loader adapter, so check the key by id)
         for (TrophyDefinition trophy : Trophies.getAll()) {

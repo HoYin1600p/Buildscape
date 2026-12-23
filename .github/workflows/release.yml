@@ -231,6 +231,9 @@ jobs:
       - name: Assemble All Targets
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         run: |
+          if [ -n "${JAVA_HOME_17_X64:-}" ]; then export JAVA_17_HOME="$JAVA_HOME_17_X64"; fi
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then export JAVA_21_HOME="$JAVA_HOME_21_X64"; fi
+          if [ -n "${JAVA_HOME_25_X64:-}" ]; then export JAVA_25_HOME="$JAVA_HOME_25_X64"; fi
           ./gradlew buildAll --parallel --no-daemon --console=plain || \
           (sleep 10 && ./gradlew buildAll --no-parallel --max-workers=1 --no-daemon --console=plain --refresh-dependencies)
 

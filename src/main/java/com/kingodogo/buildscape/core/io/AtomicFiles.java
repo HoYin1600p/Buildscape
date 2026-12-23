@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.core.io;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -70,7 +71,11 @@ public final class AtomicFiles {
         // Null where the file system has no POSIX permissions, such as on Windows.
         PosixFileAttributeView existing = Files.getFileAttributeView(target, PosixFileAttributeView.class);
         if (existing != null) {
-            Files.setPosixFilePermissions(temporary, existing.readAttributes().permissions());
+            try {
+                Files.setPosixFilePermissions(temporary, existing.readAttributes().permissions());
+            } catch (IOException | UnsupportedOperationException e) {
+                BuildscapeCommon.LOGGER.debug("Could not preserve POSIX permissions for {}", target, e);
+            }
         }
     }
 

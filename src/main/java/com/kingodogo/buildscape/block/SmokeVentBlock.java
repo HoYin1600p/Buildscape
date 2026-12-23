@@ -100,7 +100,7 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     }
 
     /** A new vent shares color and on/off state with the stacks it joins, so every vent in them must be changeable. */
-    private static boolean canJoinStacks(Level level, BlockPos pos, Player player) {
+    public static boolean canJoinStacks(Level level, BlockPos pos, Player player) {
         for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN}) {
             for (BlockPos p = pos.relative(direction);
                     level.getBlockState(p).getBlock() instanceof SmokeVentBlock;

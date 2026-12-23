@@ -179,7 +179,22 @@ public class HollowLogBlockEntityRenderer {
         }
     }
 
-    private record FailedDisplay(int generation, int fingerprint, ItemStack[] stacks) {}
+    private static final class FailedDisplay {
+        private final int generation;
+        private final int fingerprint;
+        private final ItemStack[] stacks;
+
+        private FailedDisplay(int generation, int fingerprint, ItemStack[] stacks) {
+            this.generation = generation;
+            this.fingerprint = fingerprint;
+            this.stacks = HollowLogDisplayClient.copyStacks(stacks);
+        }
+
+        private boolean matches(int generation, int fingerprint, ItemStack[] stacks) {
+            return this.generation == generation && this.fingerprint == fingerprint
+                    && HollowLogDisplayClient.sameStacks(this.stacks, stacks);
+        }
+    }
 
     private static final int MAX_FAILED_CACHE_SIZE = 512;
     private static final ItemStack[] NO_STACKS = new ItemStack[0];
@@ -204,9 +219,7 @@ public class HollowLogBlockEntityRenderer {
         if (FAILED_ENTITY_RENDERS.isEmpty()) return false;
         FailedDisplay failed = FAILED_ENTITY_RENDERS.get(posLong);
         if (failed == null) return false;
-        int gen = ClientBlockColorCatalog.generation();
-        if (failed.generation() == gen && failed.fingerprint() == fingerprint
-                && HollowLogDisplayClient.sameStacks(failed.stacks(), stacks)) {
+        if (failed.matches(ClientBlockColorCatalog.generation(), fingerprint, stacks)) {
             return true;
         }
         FAILED_ENTITY_RENDERS.remove(posLong, failed);
@@ -218,9 +231,8 @@ public class HollowLogBlockEntityRenderer {
         if (FAILED_ENTITY_RENDERS.size() >= MAX_FAILED_CACHE_SIZE && !FAILED_ENTITY_RENDERS.containsKey(posLong)) {
             FAILED_ENTITY_RENDERS.clear();
         }
-        FailedDisplay entry = new FailedDisplay(gen, fingerprint, HollowLogDisplayClient.copyStacks(stacks));
-        FailedDisplay prev = FAILED_ENTITY_RENDERS.put(posLong, entry);
-        if (!entry.equals(prev)) {
+        FailedDisplay prev = FAILED_ENTITY_RENDERS.put(posLong, new FailedDisplay(gen, fingerprint, stacks));
+        if (prev == null || !prev.matches(gen, fingerprint, stacks)) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
         }
     }

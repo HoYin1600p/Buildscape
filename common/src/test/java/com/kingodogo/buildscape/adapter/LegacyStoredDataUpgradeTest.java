@@ -143,6 +143,56 @@ class LegacyStoredDataUpgradeTest {
         assertEquals(128, recipe.getCompound("sell").getInt("count"));
     }
 
+    @Test
+    void editedCountWithStaleRealCountUsesEditedCount() {
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        CompoundTag modern = new CompoundTag();
+        modern.putString("id", "minecraft:apple");
+        modern.putInt("count", 4);
+        modern.putInt("RealCount", 12);
+        CompoundTag modernRoot = new CompoundTag();
+        modernRoot.put("StoredItem", modern);
+
+        CompoundTag legacy = legacyStack("minecraft:apple", 4);
+        legacy.putInt("RealCount", 12);
+        CompoundTag legacyRoot = new CompoundTag();
+        legacyRoot.put("StoredItem", legacy);
+
+        assertEquals(4, new CompoundTagData(modernRoot, registries).getItemOrEmpty("StoredItem").getCount());
+        assertEquals(4, new CompoundTagData(legacyRoot, registries).getItemOrEmpty("StoredItem").getCount());
+    }
+
+    @Test
+    void legacyCountWithMatchingRealCountRestoresRealCount() {
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        CompoundTag item = legacyStack("minecraft:apple", 300);
+        item.putInt("RealCount", 300);
+        CompoundTag root = new CompoundTag();
+        root.put("StoredItem", item);
+
+        ItemStack stack = new CompoundTagData(root, registries).getItemOrEmpty("StoredItem");
+        assertEquals(300, stack.getCount());
+    }
+
+    @Test
+    void nonPositiveRealCountDoesNotOverrideValidCount() {
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        CompoundTag modernZero = new CompoundTag();
+        modernZero.putString("id", "minecraft:apple");
+        modernZero.putInt("count", 5);
+        modernZero.putInt("RealCount", 0);
+        CompoundTag modernZeroRoot = new CompoundTag();
+        modernZeroRoot.put("StoredItem", modernZero);
+
+        CompoundTag legacyNeg = legacyStack("minecraft:apple", 5);
+        legacyNeg.putInt("RealCount", -251);
+        CompoundTag legacyNegRoot = new CompoundTag();
+        legacyNegRoot.put("StoredItem", legacyNeg);
+
+        assertEquals(5, new CompoundTagData(modernZeroRoot, registries).getItemOrEmpty("StoredItem").getCount());
+        assertEquals(5, new CompoundTagData(legacyNegRoot, registries).getItemOrEmpty("StoredItem").getCount());
+    }
+
     private static CompoundTag entityWithOffer(CompoundTag recipe) {
         ListTag recipes = new ListTag();
         recipes.add(recipe);

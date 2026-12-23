@@ -32,9 +32,13 @@ public abstract class FluidContainmentMixin {
             at = @At("RETURN"), cancellable = true)
     private void buildscape$supplyFluidFromConduit(ServerLevel level, BlockPos pos, BlockState state,
                                                    CallbackInfoReturnable<FluidState> cir) {
-        cir.setReturnValue(FluidConduitSupply.augment((FlowingFluid) (Object) this, level, pos, state,
-                cir.getReturnValue(), (direction, fromPos, fromState, toPos, toState) ->
-                        canPassThroughWall(direction, level, fromPos, fromState, toPos, toState)));
+        FluidState vanilla = cir.getReturnValue();
+        FluidState augmented = FluidConduitSupply.augment((FlowingFluid) (Object) this, level, pos, state,
+                vanilla, (direction, fromPos, fromState, toPos, toState) ->
+                        canPassThroughWall(direction, level, fromPos, fromState, toPos, toState));
+        if (augmented != vanilla) {
+            cir.setReturnValue(augmented);
+        }
     }
 
     // 1.21.2+ split canSpreadTo into canMaybePassThrough (walls and the target's fluid) and canHoldSpecificFluid;

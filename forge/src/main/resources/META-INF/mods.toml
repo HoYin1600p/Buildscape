@@ -5,6 +5,7 @@ license = "All Rights Reserved"
 modId = "buildscape"
 version = "${mod_version}"
 displayName = "Buildscape"
+logoFile = "buildscape.png"
 displayURL = "https://buildscape.online"
 authors = "Kingodogo"
 description = '''Welcome to Buildscape the ultimate expansion for builders, architects, and creators!'''

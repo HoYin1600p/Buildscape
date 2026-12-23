@@ -109,6 +109,14 @@ public class HammerReplacePacket implements CommonPacket {
                 && com.kingodogo.buildscape.item.HazeBushItem.isDrained(offhandStack)) {
             newState = newState.setValue(com.kingodogo.buildscape.block.HazeBushBlock.HAS_HAZE, false);
         }
+        var starShape = Services.PLATFORM.getStarItemShape(offhandStack);
+        if (starShape != null && newState.hasProperty(com.kingodogo.buildscape.block.StarBlock.SHAPE)) {
+            newState = newState.setValue(com.kingodogo.buildscape.block.StarBlock.SHAPE, starShape);
+        }
+        var stringLightShape = Services.PLATFORM.getStringLightItemShape(offhandStack);
+        if (stringLightShape != null && newState.hasProperty(com.kingodogo.buildscape.block.StringLightBlock.SHAPE)) {
+            newState = newState.setValue(com.kingodogo.buildscape.block.StringLightBlock.SHAPE, stringLightShape);
+        }
         if (newState.hasProperty(BlockStateProperties.PERSISTENT)) {
             newState = newState.setValue(BlockStateProperties.PERSISTENT, true);
         }

@@ -226,9 +226,8 @@ public final class ModCommonEvents {
         BlockState state = level.getBlockState(pos);
         Block block = state.getBlock();
         if (block instanceof com.kingodogo.buildscape.block.PetalBlock
-                || block instanceof com.kingodogo.buildscape.block.CloverBlock
-                || block instanceof com.kingodogo.buildscape.block.RoseVinesBlock) {
-            CustomSoundType soundType = CustomSoundType.of(state, level);
+                || block instanceof com.kingodogo.buildscape.block.CloverBlock) {
+            CustomSoundType soundType = com.kingodogo.buildscape.sound.ModSounds.FLOWER_BED_SOUNDS();
             level.playSound(
                     null,
                     pos,
@@ -628,6 +627,7 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());
+        com.kingodogo.buildscape.network.RequestPillarIdsPacket.onPlayerDisconnect(player.getUUID());
         com.kingodogo.buildscape.item.BiomeBrushItem.clearCooldown(player.getUUID());
     }
 

@@ -35,7 +35,6 @@ import com.kingodogo.buildscape.block.FestiveStockingBlock;
 import com.kingodogo.buildscape.block.FroglightBlock;
 import com.kingodogo.buildscape.block.FrostRoseBlock;
 import com.kingodogo.buildscape.block.GlassJarBlock;
-import com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 import com.kingodogo.buildscape.block.LightBulbBlock;
 import com.kingodogo.buildscape.block.GlazedGlassBlock;
 import com.kingodogo.buildscape.block.GlowLightsBlock;
@@ -775,24 +774,6 @@ public class BlockFactory implements IBlockFactory {
                         onBlockRemoved(level, pos, state);
                         super.onRemove(state, level, pos, newState, isMoving);
                     }
-                }
-            };
-        } else if (def.isClassicCreeperJar()) {
-            return new ClassicCreeperJarBlock(props) {
-                @Override
-                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
-                    super.onRemove(state, level, pos, newState, isMoving);
-                }
-                @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, Random random) { onScheduledTick(level, pos); }
-                @Override
-                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-                    if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
-                    return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
-                }
-                @Override
-                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, hand, hit);
                 }
             };
         } else if (def.isLightBulb()) {

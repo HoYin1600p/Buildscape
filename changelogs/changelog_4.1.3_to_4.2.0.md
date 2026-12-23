@@ -23,11 +23,6 @@
 - Added **String Light shape variants**, **Iron / Diamond / Netherite Saws** (using a unified 3-saw sprite sheet), **Shape Templates**, an in-world **Saw HUD preview**, crafting-grid template swapping and removal preserving tool durability, drops/tooltips, and JEI integration by @KyroXova
 - Added a dedicated `DEFAULT` (`#060606`) string color for String Lights without affecting Ornament `BLACK` by @KyroXova
 
-### Buildscape Insider Rewards & Classic Creeper Jar
-- Added the **Buildscape Insider Rewards** system with Mojang session verification, dynamic rewards catalog, live GUI-open sync, single-line code redemption card with auto-clearing status feedback, per-dev `ALL` vs `Claimed Only` access, and server/client enforcement across placement, containers, item frames, creative tabs, and action-bar feedback by @KyroXova & @HoYin1600p
-- Re-registered **Classic Creeper Jar** (`classic_creeper_jar`) as an API-gated Insider Reward craftable from `#buildscape:classic_creeper_jar_bases` + `creeper_head` with contents-preserving crafting (preserving stored jar items/data and preventing self-crafting) by @KyroXova & @HoYin1600p
-- Restored all **19 Creeper backgrounds** from `1.18.2` by @KyroXova
-
 ### Hollow Logs, Confetti, Biome Brush & World Rules
 - Expanded **Hollow Logs** with miniature armor stands, spawn-egg entities with unified bounding-box scaling, ender and modded chest display with 45-degree rotation, multi-stage sea pickles and petals, full-block interior scaling, directional Wrench rotation, Sneak + Arrow Up/Down sizing, glass covers without fluid, fluid outflow/spilling, floating hologram overlays, and interior lighting by @KyroXova
 - Added **Customizable Confetti** supporting up to 5 weighted RGB colors, square swatch tooltips, particle tinting, and Wandering Homemaker preset trades by @KyroXova
@@ -41,6 +36,7 @@
 - Added a **`0%`-`100%` translucent placement preview opacity slider** with an eased opacity curve and half-pixel inset for vertical slabs and vertical stairs by @KyroXova
 - Added **Wrench action-bar holograms**, theme-matched **Saw / Wrench / Pillar HUD panels**, and inline line-2 container tooltip previews (including Glass Jar stored items/liquids and Infinite Phoenix star explosions) by @KyroXova
 - Renamed the pause-screen config button shortcut to `B` and preserved out-of-range particle settings until confirmed and the client's last-applied preset preference by @KyroXova
+- Restored all **19 Creeper backgrounds** from `1.18.2` by @KyroXova
 
 ## Removed & Remapped to Vanilla
 
@@ -116,7 +112,7 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 ## Improvements
 
 - Split overlay blocks into flat (`moss_overlay`, `snow_overlay`) and shaped (`*_overlay_shaped`) blocks, reducing overlay BlockStates from **`73,728` down to `3,168`** while preserving full flush, stair, and slab visuals by @KyroXova & @HoYin1600p
-- Standardized **Creative Tab ordering**: placed `sculk_pillar`, `snowy_leaves`, and sculk slabs/stairs/vertical slabs/walls after `bedrock_pane`; interleaved all 36 light bulbs after `gold_ornament_trophy`; grouped `classic_creeper_jar` with jars; and ordered saws, templates, trophies, glow string light, and ice blocks consistently by @KyroXova
+- Standardized **Creative Tab ordering**: placed `sculk_pillar`, `snowy_leaves`, and sculk slabs/stairs/vertical slabs/walls after `bedrock_pane`; interleaved all 36 light bulbs after `gold_ornament_trophy`; and ordered saws, templates, trophies, glow string light, and ice blocks consistently by @KyroXova
 - Reduced UI item-grid fill calls by 40%, closed the 1px right-bevel gap on the inline Presets tab to match `4.1.3` metallic gradients, and matched Saw, Wrench, and Pillar HUD panels to active light/dark config themes by @KyroXova
 - Improved saw preview layout across variable-width shape labels and used 1:1 un-squashed UVs on slab/stair overlay templates by @KyroXova
 - Updated textures for White String Light, saw overlay, string light template, Wrench, and config screen sun/moon icons by @KyroXova
@@ -133,20 +129,16 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - Added missing crafting recipes for `exposed_copper_bulb`, `weathered_copper_bulb`, and `oxidized_copper_bulb` and changed the `copper_trapdoor` crafting ingredient from `6x copper_block` to `6x copper_ingot` across `1.18.2`-`1.20.6` by @KyroXova
 - Fixed `copper_wall_torch` dropping a vanilla torch instead of `copper_torch` across `1.20.4`-`1.21.4` by @KyroXova
 - Fixed bamboo signs and wall signs dropping nothing on Fabric `1.18.2` and `1.19.2`, and mangrove signs and wall signs dropping nothing on Fabric `1.18.2` by @KyroXova
-- Migrated legacy persistent player data and preserved reward keys across respawn, and added pre-`26.x` flat shelf item reader compatibility by @HoYin1600p
+- Migrated legacy persistent player data and added pre-`26.x` flat shelf item reader compatibility by @HoYin1600p
 - Fixed `1.20.1` cherry `dirt_provider` and swamp `minecraft:mud` worldgen features and removed obsolete `buildscape:mud*` tag/loot references by @KyroXova
 - Fixed `26.3` and `26.4` `glow_string_light` drops and kept the pale moss planter in `26.3` composter loot by @KyroXova & @HoYin1600p
 - Fixed `1.21.1` hollow log crawling and `1.21.4` block/item registration IDs and empty tag checks by @KyroXova
 
-### Rewards, Security & Exploit Prevention
-- Replaced manual survival locked-reward refund with clean pre-shrink placement cancellation across Fabric, Forge, and NeoForge, preventing ghost blocks, item or NBT/component loss, and FakePlayer/dispenser minting while keeping chest and door right-clicks unblocked by @KyroXova & @HoYin1600p
-- Guarded chests, item frames, item pickups, `/give`, inventory transfers, and crafting slots against locked Insider Rewards by @KyroXova & @HoYin1600p
+### Security & Exploit Prevention
 - Fixed anvil shift-click duplication and restored 1-item output count for festive glint shard anvil conversion (instead of glinting a full stack with one shard) by @KyroXova
 - Enforced claim protection before hollow-log scaling and gated hammer replacement like normal placement, preventing replacement with filled items and requiring game-master status for test blocks by @HoYin1600p
 - Blocked shift-clicking hidden or non-pickup Builder's Workbench slots and prevented generated previews from dropping out of the workbench container by @HoYin1600p
 - Prevented gainful runtime stonecutting cycles across categories and fixed durability recipe damage overflow by @KyroXova & @HoYin1600p
-- Preserved core-dev offline fallback while preventing DEV unlocks from satisfying normal rewards after an API refusal, and fixed the `Claimed Only` DEV badge by @HoYin1600p & @KyroXova
-- Hardened Insider Rewards API outage handling so connected players retain positive claims during temporary outages while clearing claim prompt flags cleanly on screen close or disconnect by @HoYin1600p
 
 ### Blocks, Lighting & Transparency
 - Fixed `1%`-`99%` translucent placement preview rendering across all supported versions by @KyroXova
@@ -169,7 +161,7 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 ### Tools, Recipes & Gameplay
 - Fixed strawbed right-click crashes, planter soil/plant survival, clover loot dropping one clover per `flower_amount`, creaking heart cooldowns, and decorated pot shattering tool checks by @KyroXova & @HoYin1600p
 - Fixed decorative sculk blocks dropping without silk touch, restored the vanilla bone meal pool in composter loot tables with `explosion_decay`, and honored `survives_explosion` in string light drops by @KyroXova & @HoYin1600p
-- Fixed shaped recipe collisions, steel pipe recipes, `decor_test_1..3` shaped recipes, early `saw_template_attach` return, and `jar_contents_copy` empty/unreadable input handling by @KyroXova & @HoYin1600p
+- Fixed shaped recipe collisions, steel pipe recipes, early `saw_template_attach` return, and `jar_contents_copy` empty/unreadable input handling by @KyroXova & @HoYin1600p
 - Fixed duplicate firework explosion tooltips on the Infinite Phoenix star and deduplicated Forge/NeoForge tooltips by @HoYin1600p & @KyroXova
 - Fixed `26.2`-`26.4` Escape key closing config screens, screen resize/scale transitions, and item icon scaling by @KyroXova
 - Fixed custom firework stars/rockets, custom froglights, music discs, packed icicle cauldron production, haze clipping/dyeing, cascade hydration/particles, firefly night detection, shears leaf speed, sculk catalyst parity, copper weathering/chains, and mob chains ported from `4.1.x` by @KyroXova & @ItzDGA

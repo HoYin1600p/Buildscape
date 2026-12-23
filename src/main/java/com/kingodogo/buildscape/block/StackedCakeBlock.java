@@ -5,6 +5,7 @@ import com.kingodogo.buildscape.util.CommonId;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -190,6 +191,9 @@ public class StackedCakeBlock extends Block
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
                 return InteractionResult.PASS;
             }
+            if (!canModify(level, player, above)) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(PART, Part.TRIPLE_LOWER).setValue(BITES, 0), FLAG_UPDATE_ALL);
                 level.setBlock(above, this.defaultBlockState().setValue(PART, Part.TRIPLE_UPPER).setValue(BITES, 0), FLAG_UPDATE_ALL);
@@ -245,6 +249,9 @@ public class StackedCakeBlock extends Block
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
                 return InteractionResult.PASS;
             }
+            if (!canModify(level, player, above)) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(PART, Part.DOUBLE_CANDLED).setValue(BITES, 0), FLAG_UPDATE_ALL);
                 level.setBlock(
@@ -272,6 +279,12 @@ public class StackedCakeBlock extends Block
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return Services.PLATFORM.sidedSuccess(level.isClientSide());
+    }
+
+    /** The clicked block is already checked; the tier above can sit across a protection boundary. */
+    private static boolean canModify(Level level, Player player, BlockPos pos) {
+        return level.isLoaded(pos) && level.mayInteract(player, pos)
+                && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos));
     }
 
     @Override

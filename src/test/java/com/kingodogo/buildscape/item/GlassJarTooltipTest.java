@@ -90,6 +90,7 @@ class GlassJarTooltipTest {
     void appendsStoredItemCountAndXpLiquidLevelInGray() {
         CompoundTag root = new CompoundTag();
         CompoundTag itemTag = nonEmptyTag("item");
+        itemTag.putInt("count", 32);
         CompoundTag liquidTag = nonEmptyTag("liquid");
 
         Map<CompoundTag, Map<String, Boolean>> booleans = identityMap();
@@ -97,7 +98,7 @@ class GlassJarTooltipTest {
         Map<CompoundTag, Map<String, CompoundTag>> compounds = identityMap();
         compounds.put(root, Map.of("StoredItem", itemTag, "StoredLiquidItem", liquidTag));
         Map<CompoundTag, Map<String, Integer>> ints = identityMap();
-        ints.put(itemTag, Map.of("RealCount", 32));
+        ints.put(itemTag, Map.of("RealCount", 32, "count", 32));
         ints.put(root, Map.of("LiquidLevel", 2));
         Map<CompoundTag, ItemStack> items = identityMap();
         items.put(itemTag, new ItemStack(Items.APPLE));

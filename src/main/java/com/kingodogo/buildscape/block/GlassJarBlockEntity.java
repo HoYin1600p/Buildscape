@@ -283,6 +283,17 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
         return true;
     }
 
+    /**
+     * The jar count, 1 to 64. RealCount only extends the saved count, so it applies only while it still matches the
+     * {@code count} or legacy byte {@code Count} tag; otherwise it is stale (data merge) and {@code savedCount} wins.
+     */
+    public static int resolveRealCount(int savedCount, int realCount, Integer count, Integer legacyCount) {
+        boolean current = realCount > 0 && (count != null
+                ? count == Math.min(realCount, 99) || count == realCount
+                : legacyCount != null && (byte) realCount == legacyCount.byteValue());
+        return Math.max(1, Math.min(64, current ? realCount : savedCount));
+    }
+
     /** Splits {@code total} items into stack sizes no larger than {@code maxStack}; the sizes add up to {@code total}. */
     static int[] splitStackSizes(int total, int maxStack) {
         if (total <= 0) return new int[0];
@@ -369,12 +380,17 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
             this.liquidLevel = 0;
         } else {
             this.storedItem = data.getItemOrEmpty("StoredItem");
-            // Jar saves use RealCount as the authoritative quantity, including legacy item tags.
+            // Jar saves may carry the quantity in RealCount, including legacy item tags.
             var storedItemData = data.getSubData("StoredItem");
             // setCount on ItemStack.EMPTY would mutate the shared instance.
             if (!this.storedItem.isEmpty() && storedItemData.isPresent()) {
-                int realCount = storedItemData.get().getIntOr("RealCount", this.storedItem.getCount());
-                this.storedItem.setCount(Math.max(1, Math.min(64, realCount)));
+                var itemData = storedItemData.get();
+                int savedCount = this.storedItem.getCount();
+                // The 1.x adapters read only int tags, so a byte Count falls back to the loaded stack's count.
+                this.storedItem.setCount(resolveRealCount(savedCount,
+                        itemData.getIntOr("RealCount", 0),
+                        itemData.contains("count") ? itemData.getIntOr("count", savedCount) : null,
+                        itemData.contains("Count") ? itemData.getIntOr("Count", savedCount) : null));
             }
             this.storedLiquidItem = data.getItemOrEmpty("StoredLiquidItem");
             if (this.storedLiquidItem.getItem() instanceof BucketItem

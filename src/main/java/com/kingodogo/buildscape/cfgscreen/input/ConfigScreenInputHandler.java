@@ -13,6 +13,7 @@ import com.kingodogo.buildscape.cfgscreen.tabs.WorldTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.client.screen.ConfigThemes;
 import com.kingodogo.buildscape.config.BuildscapeClientConfig;
+import com.kingodogo.buildscape.network.ClaimCodeCommandPacket;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.client.Minecraft;
 
@@ -436,7 +437,8 @@ public final class ConfigScreenInputHandler {
                 s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
                 String base = s.rewardCodeSelected ? "" : s.rewardCodeUndo;
                 String combined = base + paste;
-                s.rewardCodeInput = combined.length() > 64 ? combined.substring(0, 64) : combined;
+                s.rewardCodeInput = combined.length() > ClaimCodeCommandPacket.MAX_CODE_LENGTH
+                        ? combined.substring(0, ClaimCodeCommandPacket.MAX_CODE_LENGTH) : combined;
                 s.rewardCodeSelected = false;
                 return true;
             }
@@ -600,7 +602,7 @@ public final class ConfigScreenInputHandler {
                 s.rewardCodeUndo = cur;
             }
             String next = s.rewardCodeSelected ? "" : cur;
-            if (next.length() < 64) {
+            if (next.length() < ClaimCodeCommandPacket.MAX_CODE_LENGTH) {
                 s.rewardCodeInput = next + codePoint;
                 s.rewardCodeSelected = false;
             }

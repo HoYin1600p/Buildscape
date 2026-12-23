@@ -199,7 +199,7 @@ public class CosmeticsConfig {
             if (nbt != null) {
                 if (playerUuid != null && Services.PLATFORM.hasTagUUID(nbt, "player_uuid")) {
                     UUID storedUuid = Services.PLATFORM.getTagUUID(nbt, "player_uuid");
-                    if (!storedUuid.equals(playerUuid)) {
+                    if (storedUuid == null || !storedUuid.equals(playerUuid)) {
                         BuildscapeCommon.logError("CosmeticsConfig: SECURITY MISMATCH for " + file.getName());
                         unreadablePlayers.add(uuidStr);
                         playerCosmetics.putIfAbsent(uuidStr, null);

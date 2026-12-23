@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -217,7 +218,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
             if (refusesLockedRetrieval(player, drops)) return true;
             hollowBe.getArmorStandData().clear();
             for (ItemStack drop : drops) {
-                popResource(level, pos, drop);
+                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
             }
             hollowBe.getRenderConfig().reset();
             hollowBe.syncDecorationChange();
@@ -540,7 +541,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                         if (targetPos) hollowBe.setGlassCoverPos(Blocks.AIR.defaultBlockState());
                         else hollowBe.setGlassCoverNeg(Blocks.AIR.defaultBlockState());
                         hollowBe.setChanged();
-                        popResource(level, pos, cover);
+                        Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, cover);
                     }
                     Services.PLATFORM.playGlassBreak(level, pos);
                     HollowPipeTransportManager.markDirty(level, pos);
@@ -565,7 +566,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     if (hollowBe != null) {
                         hollowBe.clearAllDecorations();
                         for (ItemStack drop : drops) {
-                            popResource(level, pos, drop);
+                            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
                         }
                     }
                     Services.PLATFORM.playGrassBreak(level, pos);
@@ -735,7 +736,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         if (!level.isClientSide()) {
             if (be instanceof HollowLogBlockEntity hollowBe) {
                 for (ItemStack drop : hollowBe.takeStoredContents()) {
-                    popResource(level, pos, drop);
+                    Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
                 }
             }
             HollowPipeTransportManager.onBlockRemoved(level, pos, state);

@@ -59,6 +59,7 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
         if (experience < 0) return -1;
         net.minecraftforge.common.util.BlockSnapshot snapshot = net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
         net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event = new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(snapshot, level.getBlockState(pos.below()), player) {
+            @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
         boolean canceled;

@@ -10,7 +10,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * Vanilla 1.19 catalyst charging for 1.18.2. The death's experience is read when the mob dies, so
@@ -54,7 +53,6 @@ public final class SculkCatalystHandler {
         DeathCharge death = new DeathCharge(entity);
         ACTIVE_DEATH.set(death);
         try {
-            entity.gameEvent(GameEvent.ENTITY_DIE);
             BlockPos deathPos = entity.blockPosition();
             for (BlockPos pos : BlockPos.betweenClosed(deathPos.offset(-8, -8, -8), deathPos.offset(8, 8, 8))) {
                 if (!SculkDeathRules.isInRange(pos.distSqr(deathPos)) || !level.hasChunkAt(pos)) {

@@ -54,9 +54,17 @@ public final class GlassJarSpecialRenderer implements SpecialModelRenderer<Glass
             return new CacheKey(block, generation, null, 0, null, 0);
         }
         CompoundTag stored = tag.getCompound("StoredItem").orElse(null);
-        int count = stored == null ? 0
-                : Math.max(0, Math.min(64, stored.getIntOr("RealCount",
-                stored.getIntOr("count", stored.getIntOr("Count", 0)))));
+        int count = 0;
+        if (stored != null && !stored.isEmpty()) {
+            Integer tagCount = stored.getInt("count").orElse(null);
+            Integer legacyCount = stored.getInt("Count").orElse(null);
+            int savedCount = tagCount != null ? tagCount : (legacyCount != null ? legacyCount : 1);
+            int realCount = stored.getIntOr("RealCount", 0);
+            if (savedCount > 0 || (tagCount == null && legacyCount != null && legacyCount != 0
+                    && realCount > 0 && (byte) realCount == legacyCount.byteValue())) {
+                count = com.kingodogo.buildscape.block.GlassJarCountHelper.resolveRealCount(savedCount, realCount, tagCount, legacyCount);
+            }
+        }
         CompoundTag storedKey = count > 0 ? stored.copy() : null;
 
         CompoundTag liquid = tag.getCompound("StoredLiquidItem").orElse(null);

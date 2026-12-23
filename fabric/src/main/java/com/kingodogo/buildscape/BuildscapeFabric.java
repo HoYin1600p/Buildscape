@@ -77,7 +77,7 @@ public final class BuildscapeFabric implements ModInitializer {
                 var server = PacketFactory.getServer();
                 if (!remote && server != null && server.isRunning()) server.execute(() ->
                         com.kingodogo.buildscape.network.PacketFactory.sendToAll(new com.kingodogo.buildscape.network.SyncConfigPacket(
-                                com.kingodogo.buildscape.config.PillarParticleConfig.get())));
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
             });
         });
     }

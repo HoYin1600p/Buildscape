@@ -591,7 +591,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     ItemStack held = player.getItemInHand(hand);
-                    if (held.getItem() instanceof net.minecraft.world.item.BoneMealItem) {
+                    if (held.getItem() instanceof net.minecraft.world.item.BoneMealItem && player.mayBuild()) {
                         if (isValidBonemealTarget(level, pos, state, level.isClientSide)) {
                             if (level instanceof ServerLevel serverLevel) {
                                 if (isBonemealSuccess(level, level.getRandom(), pos, state)) {
@@ -1970,7 +1970,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     ItemStack held = player.getItemInHand(hand);
-                    if (held.getItem() instanceof net.minecraft.world.item.ShearsItem) {
+                    if (held.getItem() instanceof net.minecraft.world.item.ShearsItem && player.mayBuild()) {
                         BlockPos tipPos = findTip(level, pos, this);
                         BlockState tipState = level.getBlockState(tipPos);
                         if (tipState.hasProperty(SHEARED) && !tipState.getValue(SHEARED)) {

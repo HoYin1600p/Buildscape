@@ -83,7 +83,7 @@ class ContentRemovalPolicyTest {
     @Test
     void decoratedPotStaysRetiredFrom1204() {
         assertEquals("minecraft1204", new BlockFactory().removalScope());
-        assertTrue(ContentRemovalPolicy.removes("minecraft1211", "decorated_pot"));
+        assertTrue(ContentRemovalPolicy.removes("minecraft1204", "decorated_pot"));
     }
 
     @Test

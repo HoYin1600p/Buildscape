@@ -9,6 +9,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,10 +37,21 @@ public final class CompoundTagData implements IBlockEntityData {
         if (values != null) for (String value : values) if (value != null) list.add(StringTag.valueOf(value));
         tag.put(key, list);
     }
+    private CompoundTag saveStackCapped(ItemStack stack) {
+        int count = stack.getCount();
+        ItemStack toSave = count > Item.ABSOLUTE_MAX_STACK_SIZE
+                ? stack.copyWithCount(Item.ABSOLUTE_MAX_STACK_SIZE) : stack;
+        if (count > Item.ABSOLUTE_MAX_STACK_SIZE) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                    "Capped stack {} count from {} to {} when saving block entity data",
+                    stack.getItem(), count, Item.ABSOLUTE_MAX_STACK_SIZE);
+        }
+        return (CompoundTag) toSave.save(registries);
+    }
     @Override public void putItem(String key, ItemStack item) {
         if (item != null && !item.isEmpty()) {
-            CompoundTag itemTag = (CompoundTag) item.save(registries);
-            itemTag.putInt("RealCount", item.getCount());
+            CompoundTag itemTag = saveStackCapped(item);
+            itemTag.putInt("RealCount", Math.min(item.getCount(), Item.ABSOLUTE_MAX_STACK_SIZE));
             tag.put(key, itemTag);
         }
     }
@@ -48,7 +60,7 @@ public final class CompoundTagData implements IBlockEntityData {
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack stack = items.get(slot);
             if (stack != null && !stack.isEmpty()) {
-                CompoundTag item = (CompoundTag) stack.save(registries);
+                CompoundTag item = saveStackCapped(stack);
                 item.putByte("Slot", (byte) slot);
                 list.add(item);
             }
@@ -96,7 +108,8 @@ public final class CompoundTagData implements IBlockEntityData {
             legacy.putByte("Count", (byte) 1);
             return upgradeLegacyItemStackTag(legacy)
                     .map(fixedTag -> {
-                        fixedTag.putInt("count", count);
+                        // The codec rejects larger counts outright; getItemOrEmpty restores RealCount.
+                        fixedTag.putInt("count", Math.min(count, Item.ABSOLUTE_MAX_STACK_SIZE));
                         return ItemStack.parseOptional(registries, fixedTag);
                     })
                     .orElse(ItemStack.EMPTY);

@@ -2,7 +2,9 @@ package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.ComponentHelper;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,8 +39,8 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
     public static final double SMOKE_SPAWN_BASE = 9.0 / 16.0;
 
-    /** Set while a stack's POWERED values are being written, so the resulting neighbour updates are ignored. */
-    private static final ThreadLocal<Boolean> SYNCING_POWER = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    /** Columns whose POWERED values are being written, so only that stack's resulting neighbour updates are ignored. */
+    private static final ThreadLocal<Set<Long>> SYNCING_COLUMNS = ThreadLocal.withInitial(HashSet::new);
 
     private static final VoxelShape SHAPE_SINGLE = Shapes.or(
             Block.box(4, 0, 4, 12, 7, 12),
@@ -141,7 +143,7 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     @Override
     public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block neighborBlock, BlockPos fromPos, boolean isMoving) {
         // fromPos is not read: some versions pass null or the block's own position.
-        if (SYNCING_POWER.get()) return;
+        if (SYNCING_COLUMNS.get().contains(columnKey(pos))) return;
 
         BlockState updated = calculatePart(state, level, pos);
         if (updated != state) {
@@ -177,7 +179,9 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     }
     private void setPoweredAndSync(Level level, BlockPos pos, boolean powered) {
         BlockPos current = findBottomBlock(level, pos);
-        SYNCING_POWER.set(Boolean.TRUE);
+        Set<Long> syncing = SYNCING_COLUMNS.get();
+        long column = columnKey(pos);
+        boolean added = syncing.add(column);
         try {
             while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
                 BlockState bs = level.getBlockState(current);
@@ -187,8 +191,15 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
                 current = current.above();
             }
         } finally {
-            SYNCING_POWER.set(Boolean.FALSE);
+            if (added) {
+                syncing.remove(column);
+                if (syncing.isEmpty()) SYNCING_COLUMNS.remove();
+            }
         }
+    }
+
+    private static long columnKey(BlockPos pos) {
+        return BlockPos.asLong(pos.getX(), 0, pos.getZ());
     }
     private boolean hasRedstonePowerInStack(Level level, BlockPos pos) {
         BlockPos current = findBottomBlock(level, pos);

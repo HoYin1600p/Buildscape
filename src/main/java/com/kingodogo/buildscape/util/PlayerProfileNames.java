@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.util;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.world.entity.player.Player;
 
@@ -15,21 +16,23 @@ public final class PlayerProfileNames {
         try {
             GameProfile profile = player.getGameProfile();
             if (profile != null) {
-                try {
-                    Method getName = profile.getClass().getMethod("getName");
-                    Object res = getName.invoke(profile);
-                    if (res instanceof String s && !s.isBlank()) return s;
-                } catch (NoSuchMethodException ignored) {
-                }
-                try {
-                    Method name = profile.getClass().getMethod("name");
-                    Object res = name.invoke(profile);
-                    if (res instanceof String s && !s.isBlank()) return s;
-                } catch (NoSuchMethodException ignored) {
-                }
+                Method accessor = findNameAccessor(profile.getClass());
+                if (accessor != null && accessor.invoke(profile) instanceof String s && !s.isBlank()) return s;
             }
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            BuildscapeCommon.LOGGER.debug("Falling back to player display name: {}", e.getMessage());
         }
         return player.getName().getString();
+    }
+
+    /** The profile accessor is getName() or name() depending on the authlib version. */
+    private static Method findNameAccessor(Class<?> type) {
+        for (Method method : type.getMethods()) {
+            if (method.getParameterCount() == 0 && method.getReturnType() == String.class
+                    && ("getName".equals(method.getName()) || "name".equals(method.getName()))) {
+                return method;
+            }
+        }
+        return null;
     }
 }

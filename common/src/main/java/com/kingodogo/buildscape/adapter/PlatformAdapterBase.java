@@ -581,16 +581,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
 
     @Override
     public Entity createCushionEntity(Level level, BlockPos supportPos, double localX, double localZ, double supportHeight, net.minecraft.world.item.DyeColor color) {
-        return new CushionEntityImpl(level, supportPos, localX, localZ, supportHeight, color);
+        return null;
     }
 
     @Override
     public EntityType<?> getCushionEntityType() {
-        if (cushionType == null) {
-            cushionType = EntityType.Builder.<CushionEntityImpl>of(CushionEntityImpl::new, MobCategory.MISC)
-                    .sized(1.0F, 0.1875F).clientTrackingRange(10).updateInterval(20).build(entityKey("cushion"));
-        }
-        return cushionType;
+        return null;
     }
 
     @Override
@@ -2865,7 +2861,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         registerPot(Blocks.WILDFLOWERS, "potted_wildflowers");
         registerPot(Blocks.LEAF_LITTER, "potted_leaf_litter");
         registerPot(Blocks.CACTUS_FLOWER, "potted_cactus_flower");
-        registerPot("red_bush", "potted_red_bush");
+        registerPot(Blocks.RED_SHRUB, "potted_red_bush");
         registerPot("frost_rose", "potted_frost_rose");
         registerPot("red_monets", "potted_red_monets");
         registerPot("blue_monets", "potted_blue_monets");

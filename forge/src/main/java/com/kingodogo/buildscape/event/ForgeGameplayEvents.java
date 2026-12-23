@@ -150,15 +150,17 @@ public final class ForgeGameplayEvents {
                     event.getPlayer().getMainHandItem());
             if (experience >= 0) event.setExpToDrop(experience);
         });
-        bus.addListener((net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+        // Lowest priority: protection mods get to cancel or deny before the bush is placed.
+        bus.addListener(EventPriority.LOWEST, (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
             if (event.isCanceled() || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
-            if (event.getBlock().is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    && event.getWorld().isEmptyBlock(event.getPos().above())) {
-                if (!event.getWorld().isClientSide()) {
-                    event.getWorld().setBlock(event.getPos().above(),
-                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
-                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
-                }
+            var level = event.getWorld();
+            var above = event.getPos().above();
+            if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
+            // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+            if (level.isClientSide() || level.setBlock(above,
+                    Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
+                            "buildscape", "white_haze_bush")).defaultBlockState(), 3)) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
             }
         });

@@ -434,10 +434,11 @@ public final class RestoredCopperOxidation {
 
         BlockPos partnerPos = pos.relative(ChestBlock.getConnectedDirection(state));
         // Checked before the lookup below, which would otherwise load the partner's chunk.
-        if (player != null && !level.isLoaded(partnerPos)) return false;
+        if (!level.isLoaded(partnerPos)) return false;
         BlockState partnerState = level.getBlockState(partnerPos);
         if (partnerState.getBlock() != state.getBlock()
-                || partnerState.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
+                || partnerState.getValue(ChestBlock.TYPE) != chestType.getOpposite()
+                || partnerState.getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
             level.setBlock(pos, nextState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 3);
             return true;
         }

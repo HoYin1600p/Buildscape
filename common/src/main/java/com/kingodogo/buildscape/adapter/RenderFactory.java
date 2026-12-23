@@ -121,9 +121,12 @@ public final class RenderFactory {
                         net.minecraft.world.level.block.state.BlockState state = entity.getRenderState();
                         if (state != null && state.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL) {
                             pose.pushPose();
-                            pose.translate(-0.5D, 0.0D, -0.5D);
-                            net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-                            pose.popPose();
+                            try {
+                                pose.translate(-0.5D, 0.0D, -0.5D);
+                                net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                            } finally {
+                                pose.popPose();
+                            }
                         }
                         super.render(entity, yaw, partialTick, pose, buffers, light);
                     }
@@ -189,9 +192,6 @@ public final class RenderFactory {
         });
     }
 
-    private static final java.util.Set<Object> LOGGED_ENTITY_RENDER_FAILURES =
-            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
-
     public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks, PoseStack poseStack, Object bufferSource, int packedLight) {
         if (entity == null) return;
         // A renderer that throws mid-push must not leave the caller's stack unbalanced.
@@ -202,10 +202,6 @@ public final class RenderFactory {
         dispatcher.setRenderShadow(false);
         try {
             dispatcher.render(entity, x, y, z, yaw, partialTicks, entityPose, (MultiBufferSource) bufferSource, packedLight);
-        } catch (RuntimeException | LinkageError e) {
-            if (LOGGED_ENTITY_RENDER_FAILURES.size() < 256 && LOGGED_ENTITY_RENDER_FAILURES.add(entity.getType())) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render display entity {}", entity.getType(), e);
-            }
         } finally {
             dispatcher.setRenderShadow(true);
         }

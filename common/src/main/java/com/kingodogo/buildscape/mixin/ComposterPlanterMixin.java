@@ -59,7 +59,9 @@ public abstract class ComposterPlanterMixin {
                 return;
             }
 
-            if (state.getValue(ComposterBlock.LEVEL) == 0) {
+            // Vanilla's check against the composter itself, so Adventure CanPlaceOn tags are honored.
+            if (state.getValue(ComposterBlock.LEVEL) == 0
+                    && player.mayUseItemAt(pos.relative(hit.getDirection()), hit.getDirection(), heldItem)) {
                 if (heldItem.getItem() instanceof BlockItem blockItem) {
                     Block block = blockItem.getBlock();
                     PlanterType newType = null;

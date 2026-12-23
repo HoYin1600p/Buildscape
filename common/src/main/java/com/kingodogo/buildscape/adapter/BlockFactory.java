@@ -40,7 +40,6 @@ import com.kingodogo.buildscape.block.FestiveStockingBlock;
 import com.kingodogo.buildscape.block.FroglightBlock;
 import com.kingodogo.buildscape.block.FrostRoseBlock;
 import com.kingodogo.buildscape.block.GlassJarBlock;
-import com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 import com.kingodogo.buildscape.block.LightBulbBlock;
 import com.kingodogo.buildscape.block.GlazedGlassBlock;
 import com.kingodogo.buildscape.block.GlowLightsBlock;
@@ -632,35 +631,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     return MapCodec.unit(this);
                 }
             };
-        } else if (def.isClassicCreeperJar()) {
-            class NativeClassicCreeperJarBlock extends ClassicCreeperJarBlock {
-                public NativeClassicCreeperJarBlock(BlockBehaviour.Properties properties) {
-                    super(properties);
-                }
-
-                @Override
-                protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
-                    super.onRemove(state, level, pos, newState, isMoving);
-                }
-                @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
-                @Override
-                protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-                    if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
-                    return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
-                }
-                @Override
-                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
-                }
-                @Override
-                protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return toItemInteractionResult(onInteract(level, pos, state, player, hand, hit));
-                }
-                @Override
-                protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(p -> new NativeClassicCreeperJarBlock(p)); }
-            }
-            return new NativeClassicCreeperJarBlock(props);
         } else if (def.isLightBulb()) {
             return new LightBulbBlock(props, def.isInvertedLightBulb()) {
                 @Override

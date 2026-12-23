@@ -37,17 +37,16 @@ public final class BackportBonemealHandler {
             if (!player.getAbilities().instabuild && entry.held().getCount() >= entry.beforeCount()) continue;
             BlockPos origin = entry.origin();
             for (BlockPos check : BlockPos.betweenClosed(origin.offset(-3, -1, -3), origin.offset(3, 1, 3))) {
-                if (!level.isLoaded(check) || !level.mayInteract(player, check.above())
-                        || !level.getBlockState(check).is(Blocks.MOSS_BLOCK)
-                        || !level.isEmptyBlock(check.above())
-                        || player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, check.above())) continue;
+                if (!level.isLoaded(check) || !level.getBlockState(check).is(Blocks.MOSS_BLOCK)
+                        || !level.isEmptyBlock(check.above())) continue;
                 float roll = level.getRandom().nextFloat();
                 String plant = roll < .15F ? "cherry_sapling"
                         : roll < .20F ? "mangrove_propagule" : null;
                 if (plant != null) {
                     Block candidate = vanillaOrBackport(plant);
                     if (candidate != null && candidate != Blocks.AIR
-                            && candidate.defaultBlockState().canSurvive(level, check.above())) {
+                            && candidate.defaultBlockState().canSurvive(level, check.above())
+                            && canGrowAt(level, player, check.above())) {
                         level.setBlock(check.above(), candidate.defaultBlockState(), 3);
                     }
                 }
@@ -103,8 +102,8 @@ public final class BackportBonemealHandler {
             } else for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
                 BlockPos ground = pos.offset(dx, 0, dz);
-                if (canGrowAt(level, player, ground.above())
-                        && level.getBlockState(ground).is(Blocks.PODZOL) && level.isEmptyBlock(ground.above())) {
+                if (level.isLoaded(ground) && level.getBlockState(ground).is(Blocks.PODZOL)
+                        && level.isEmptyBlock(ground.above()) && canGrowAt(level, player, ground.above())) {
                     positions.add(ground.above());
                 }
             }
@@ -128,7 +127,7 @@ public final class BackportBonemealHandler {
             BlockPos target = pos.below();
             while (is(level.getBlockState(target), "pale_hanging_moss")) target = target.below();
             Block moss = block("pale_hanging_moss");
-            if (canGrowAt(level, player, target) && level.isEmptyBlock(target) && moss != null && moss != Blocks.AIR) {
+            if (moss != null && moss != Blocks.AIR && level.isEmptyBlock(target) && canGrowAt(level, player, target)) {
                 boolean placed = true;
                 if (!level.isClientSide()) {
                     BlockState newState = moss.defaultBlockState();
@@ -139,6 +138,7 @@ public final class BackportBonemealHandler {
             }
         }
         if (is(state, "creaking_heart")) {
+            if (!canGrowAt(level, player, pos)) return InteractionResult.PASS;
             // Both sides decide from the same synced state, so the client never predicts a use the server refuses.
             boolean canActivate = state.hasProperty(CreakingHeartBlock.ACTIVE) && !state.getValue(CreakingHeartBlock.ACTIVE);
             var targets = new java.util.ArrayList<Direction>();
@@ -157,7 +157,8 @@ public final class BackportBonemealHandler {
                 java.util.Collections.shuffle(targets, new java.util.Random(level.getRandom().nextLong()));
                 int spawned = 0;
                 for (Direction direction : targets) {
-                    BlockState resinState = resinFace(level, player, pos, direction, resin);
+                    // Already probed while collecting targets; only the block state is read again.
+                    BlockState resinState = resinState(level, pos, direction, resin);
                     if (resinState != null && level.setBlock(pos.relative(direction), resinState, 3) && ++spawned >= 2) break;
                 }
             }
@@ -168,8 +169,14 @@ public final class BackportBonemealHandler {
 
     /** The resin state that would grow beside {@code pos} in {@code direction}, or null when none fits. */
     private static BlockState resinFace(Level level, Player player, BlockPos pos, Direction direction, Block resin) {
+        BlockState resinState = resinState(level, pos, direction, resin);
+        return resinState != null && canGrowAt(level, player, pos.relative(direction)) ? resinState : null;
+    }
+
+    /** {@link #resinFace} without the permission checks. */
+    private static BlockState resinState(Level level, BlockPos pos, Direction direction, Block resin) {
         BlockPos adjacent = pos.relative(direction);
-        if (!canGrowAt(level, player, adjacent)) return null;
+        if (!level.isLoaded(adjacent)) return null;
         BlockState adjacentState = level.getBlockState(adjacent);
         boolean existing = is(adjacentState, "resin_clump");
         if (!existing && !adjacentState.isAir()) return null;

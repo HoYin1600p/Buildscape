@@ -9,6 +9,7 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -51,6 +52,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Set;
 public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock, EntityBlock, ICommonNeighborAware, ICommonEntityInside, ICommonInteractable, ICommonPlayerDestroy {
     public static final ThreadLocal<Fluid> PLACED_FLUID = new ThreadLocal<>();
@@ -455,12 +457,17 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         BlockState target = spillState(level, neighborPos, fluid, amount, falling);
         if (target == null) return false;
         BlockState prev = level.getBlockState(neighborPos);
-        BlockEntity prevEntity = level instanceof Level && prev.hasBlockEntity()
-                ? level.getBlockEntity(neighborPos) : null;
+        // Washed-away blocks (redstone, rails, torches, crops) drop their loot; lava destroys them, as in vanilla.
+        // Loot is rolled before the write, while the other half of a double plant still exists.
+        List<ItemStack> drops = List.of();
+        if (level instanceof ServerLevel serverLevel && !prev.isAir() && !(prev.getBlock() instanceof LiquidBlock)
+                && !target.getFluidState().is(FluidTags.LAVA)) {
+            BlockEntity prevEntity = prev.hasBlockEntity() ? serverLevel.getBlockEntity(neighborPos) : null;
+            drops = Block.getDrops(prev, serverLevel, neighborPos, prevEntity);
+        }
         if (!level.setBlock(neighborPos, target, 3)) return false;
-        // Washed-away blocks (redstone, rails, torches, crops) drop their loot as with vanilla fluids.
-        if (!prev.isAir() && !(prev.getBlock() instanceof LiquidBlock) && level instanceof Level world) {
-            Block.dropResources(prev, world, neighborPos, prevEntity);
+        if (level instanceof ServerLevel serverLevel) {
+            for (ItemStack drop : drops) Block.popResource(serverLevel, neighborPos, drop);
         }
         Fluid placedFluid = target.getFluidState().getType();
         level.scheduleTick(neighborPos, placedFluid, placedFluid.getTickDelay(level));

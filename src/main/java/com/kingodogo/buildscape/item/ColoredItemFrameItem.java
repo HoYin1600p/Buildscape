@@ -30,9 +30,16 @@ public class ColoredItemFrameItem extends Item {
     /** Build height, world protection and claim checks for the position an item spawns its entity in. */
     static boolean canSpawnAt(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
                               net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face, ItemStack stack) {
-        if (level.isOutsideBuildHeight(pos)) return false;
+        return canSpawnAt(level, player, pos, pos, face, stack);
+    }
+
+    /** As above, with {@code usePos} one {@code face} step from the block Adventure CanPlaceOn must match. */
+    static boolean canSpawnAt(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+                              net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos usePos,
+                              net.minecraft.core.Direction face, ItemStack stack) {
+        if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos)) return false;
         if (player == null) return true;
-        return level.mayInteract(player, pos) && player.mayUseItemAt(pos, face, stack)
+        return level.mayInteract(player, pos) && player.mayUseItemAt(usePos, face, stack)
                 && (!(player instanceof net.minecraft.server.level.ServerPlayer sp)
                 || com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(sp, pos));
     }

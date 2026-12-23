@@ -2,9 +2,7 @@ package com.kingodogo.buildscape.mixin;
 
 import com.kingodogo.buildscape.block.HollowLogBlock;
 import com.kingodogo.buildscape.block.HollowPipeBlock;
-import com.kingodogo.buildscape.block.HollowLogBlockEntity;
-import com.kingodogo.buildscape.pipe.transport.PipeOutletWater;
-import com.kingodogo.buildscape.pipe.transport.WorldPipeTopologyAccess;
+import com.kingodogo.buildscape.mixinsupport.FluidConduitSupply;
 import com.kingodogo.buildscape.fluid.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,32 +33,9 @@ public abstract class FluidContainmentMixin {
             at = @At("RETURN"), cancellable = true)
     private void buildscape$supplyFluidFromConduit(Level level, BlockPos pos, BlockState state,
                                                    CallbackInfoReturnable<FluidState> cir) {
-        FlowingFluid flowingFluid = (FlowingFluid) (Object) this;
-        if (!WorldPipeTopologyAccess.isTransportFluid(flowingFluid)
-                || state.getBlock() instanceof HollowPipeBlock || state.getBlock() instanceof HollowLogBlock) return;
-        FluidState vanilla = cir.getReturnValue();
-        if (vanilla.isSource() || (!vanilla.isEmpty() && vanilla.getValue(FlowingFluid.FALLING))) return;
-
-        int amount = vanilla.getAmount();
-        for (Direction direction : Direction.values()) {
-            if (direction == Direction.DOWN) continue;
-            BlockPos pipePos = pos.relative(direction);
-            BlockState pipe = level.getBlockState(pipePos);
-            if (!(pipe.getBlock() instanceof HollowPipeBlock)
-                    || !(level.getBlockEntity(pipePos) instanceof HollowLogBlockEntity entity)) continue;
-            var flow = entity.getPipeFlowState();
-            if (flow == null || !flow.hasFluid()) continue;
-            Fluid suppliedFluid = WorldPipeTopologyAccess.fluidById(flow.getFluidId());
-            if (!flowingFluid.isSame(suppliedFluid) && !(ModFluids.isExperience(flowingFluid) && ModFluids.isExperience(suppliedFluid))) continue;
-            int supply = PipeOutletWater.amount(pipe, flow, direction.getOpposite());
-            if (supply == 0 || !canPassThroughWall(direction, level, pos, state, pipePos, pipe)) continue;
-            if (direction == Direction.UP) {
-                cir.setReturnValue(flowingFluid.getFlowing(8, true));
-                return;
-            }
-            amount = Math.max(amount, supply);
-        }
-        if (amount > vanilla.getAmount()) cir.setReturnValue(flowingFluid.getFlowing(amount, false));
+        cir.setReturnValue(FluidConduitSupply.augment((FlowingFluid) (Object) this, level, pos, state,
+                cir.getReturnValue(), (direction, fromPos, fromState, toPos, toState) ->
+                        canPassThroughWall(direction, level, fromPos, fromState, toPos, toState)));
     }
 
     @Dynamic

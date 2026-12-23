@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.block.entity;
 
+import com.kingodogo.buildscape.block.GlassJarCountHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ByteTag;
@@ -39,10 +40,21 @@ public final class CompoundTagData implements IBlockEntityData {
         if (values != null) for (String value : values) if (value != null) list.add(StringTag.valueOf(value));
         tag.put(key, list);
     }
+    private CompoundTag saveStackCapped(ItemStack stack) {
+        int count = stack.getCount();
+        ItemStack toSave = count > Item.ABSOLUTE_MAX_STACK_SIZE
+                ? stack.copyWithCount(Item.ABSOLUTE_MAX_STACK_SIZE) : stack;
+        if (count > Item.ABSOLUTE_MAX_STACK_SIZE) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                    "Capped stack {} count from {} to {} when saving block entity data",
+                    stack.getItem(), count, Item.ABSOLUTE_MAX_STACK_SIZE);
+        }
+        return (CompoundTag) toSave.save(registries);
+    }
     @Override public void putItem(String key, ItemStack item) {
         if (item != null && !item.isEmpty()) {
-            CompoundTag itemTag = (CompoundTag) item.save(registries);
-            itemTag.putInt("RealCount", item.getCount());
+            CompoundTag itemTag = saveStackCapped(item);
+            itemTag.putInt("RealCount", Math.min(item.getCount(), Item.ABSOLUTE_MAX_STACK_SIZE));
             tag.put(key, itemTag);
         }
     }
@@ -51,7 +63,7 @@ public final class CompoundTagData implements IBlockEntityData {
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack stack = items.get(slot);
             if (stack != null && !stack.isEmpty()) {
-                CompoundTag item = (CompoundTag) stack.save(registries);
+                CompoundTag item = saveStackCapped(stack);
                 item.putByte("Slot", (byte) slot);
                 list.add(item);
             }
@@ -90,10 +102,12 @@ public final class CompoundTagData implements IBlockEntityData {
         if (!isLegacyStack(itemTag)) {
             return ItemStack.parseOptional(registries, upgradeNumericCustomModelData(itemTag).orElse(itemTag));
         }
-        if (legacyCount(itemTag) <= 0) return ItemStack.EMPTY;
+        int count = GlassJarCountHelper.resolveUnboundedRealCount(legacyCount(itemTag), itemTag.getInt("RealCount"),
+                null, (int) itemTag.getByte("Count"));
+        if (count <= 0) return ItemStack.EMPTY;
         return upgradeLegacyItemStackTag(itemTag).map(upgraded -> {
-            // The codec rejects larger counts outright; callers restore the real count from RealCount.
-            upgraded.putInt("count", Math.min(upgraded.getInt("count"), Item.ABSOLUTE_MAX_STACK_SIZE));
+            // The codec rejects larger counts outright; getItemOrEmpty restores RealCount.
+            upgraded.putInt("count", Math.min(count, Item.ABSOLUTE_MAX_STACK_SIZE));
             return ItemStack.parseOptional(registries, upgraded);
         }).orElse(ItemStack.EMPTY);
     }
@@ -173,23 +187,15 @@ public final class CompoundTagData implements IBlockEntityData {
             }
         }
     }
-    /**
-     * RealCount only extends the saved count; a count edited afterwards (data merge) makes it stale.
-     * 1.21.4's ItemStack.save enforces counts in 1-99 rather than capping larger values on save, so a
-     * larger RealCount only pairs with a pre-capped count (Item.ABSOLUTE_MAX_STACK_SIZE).
-     */
-    private static boolean isRealCountCurrent(CompoundTag itemTag) {
-        int realCount = itemTag.getInt("RealCount");
-        if (realCount <= 0) return false;
-        if (itemTag.contains("count")) return itemTag.getInt("count") == Math.min(realCount, Item.ABSOLUTE_MAX_STACK_SIZE);
-        return itemTag.contains("Count", Tag.TAG_ANY_NUMERIC) && (byte) realCount == itemTag.getByte("Count");
-    }
     @Override public ItemStack getItemOrEmpty(String key) {
         if (!tag.contains(key, Tag.TAG_COMPOUND)) return ItemStack.EMPTY;
         CompoundTag itemTag = tag.getCompound(key);
         ItemStack stack = parseStoredItem(itemTag, registries);
-        if (!stack.isEmpty() && itemTag.contains("RealCount", Tag.TAG_INT) && isRealCountCurrent(itemTag)) {
-            stack.setCount(itemTag.getInt("RealCount"));
+        if (!stack.isEmpty() && itemTag.contains("RealCount", Tag.TAG_INT)) {
+            // RealCount only extends the saved count; a count edited afterwards (data merge) makes it stale.
+            stack.setCount(GlassJarCountHelper.resolveUnboundedRealCount(stack.getCount(), itemTag.getInt("RealCount"),
+                    itemTag.contains("count") ? itemTag.getInt("count") : null,
+                    itemTag.contains("Count", Tag.TAG_ANY_NUMERIC) ? (int) itemTag.getByte("Count") : null));
         }
         return stack;
     }

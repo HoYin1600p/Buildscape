@@ -64,7 +64,13 @@ public final class CopperWeathering {
                     if (distance == 0 || distance > RADIUS) {
                         continue;
                     }
-                    int neighbor = age(level.getBlockState(cursor.setWithOffset(pos, dx, dy, dz)));
+                    cursor.setWithOffset(pos, dx, dy, dz);
+                    // Unseen copper could hold this block back, so wait. Chunk check only: isLoaded would also
+                    // refuse positions outside the build height and stop weathering near the world limits.
+                    if (!level.hasChunkAt(cursor)) {
+                        return false;
+                    }
+                    int neighbor = age(level.getBlockState(cursor));
                     if (neighbor < 0) {
                         continue;
                     }

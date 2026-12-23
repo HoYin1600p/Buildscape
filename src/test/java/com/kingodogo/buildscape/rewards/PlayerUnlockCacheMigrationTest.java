@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -85,6 +86,53 @@ class PlayerUnlockCacheMigrationTest {
         assertKept(file, first);
         assertKept(file, second);
         assertKept(file, newcomer);
+    }
+
+    @Test
+    void anUnsavedKeyNeverRewritesTheCacheAndIsRetried() throws Exception {
+        Path file = writeLegacyCache();
+        String before = Files.readString(file, StandardCharsets.UTF_8);
+        UUID newcomer = UUID.randomUUID();
+        PlayerUnlockState state = new PlayerUnlockState(Set.of("decor_test_1"), Set.of(), false, 43L);
+
+        PlayerUnlockManager.KeyWriter working = PlayerUnlockManager.keyWriter;
+        try {
+            PlayerUnlockManager.keyWriter = (keyFile, data) -> {
+                throw new IOException("read-only");
+            };
+            PlayerUnlockManager.saveSignedCacheEntry(file, "", newcomer, state);
+            assertEquals(before, Files.readString(file, StandardCharsets.UTF_8));
+        } finally {
+            PlayerUnlockManager.keyWriter = working;
+        }
+
+        PlayerUnlockManager.saveSignedCacheEntry(file, "", newcomer, state);
+        PlayerUnlockManager.forgetCacheKey();
+
+        assertKept(file, first);
+        assertKept(file, second);
+        assertKept(file, newcomer);
+    }
+
+    @Test
+    void anUnreadableKeyFileIsNotReplaced() throws Exception {
+        Path file = writeLegacyCache();
+        assertKept(file, first);
+        String before = Files.readString(file, StandardCharsets.UTF_8);
+        Path keyFile = dir.resolve("rewards_unlocks_cache.key");
+        Path aside = dir.resolve("key.aside");
+        Files.move(keyFile, aside);
+        // A directory in its place makes the key file exist but fail to read.
+        Files.createDirectory(keyFile);
+        PlayerUnlockManager.forgetCacheKey();
+
+        PlayerUnlockManager.saveSignedCacheEntry(file, "", UUID.randomUUID(),
+                new PlayerUnlockState(Set.of("decor_test_1"), Set.of(), false, 43L));
+        assertEquals(before, Files.readString(file, StandardCharsets.UTF_8));
+
+        Files.delete(keyFile);
+        Files.move(aside, keyFile);
+        assertKept(file, first);
     }
 
     @Test

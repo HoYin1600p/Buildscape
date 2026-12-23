@@ -20,17 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 public class FestiveStockingBlockEntity extends DataBlockEntity implements WorldlyContainer, IDataSerializable {
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
-    private boolean contentsHandled = false;
     private static final int[] SLOTS = new int[]{0};
 
     public FestiveStockingBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
         super(ModBlockEntities.FESTIVE_STOCKING_TYPE, worldPosition, blockState);
-    }
-    public void markContentsHandled() {
-        this.contentsHandled = true;
-    }
-    public boolean areContentsHandled() {
-        return contentsHandled;
     }
     public ItemStack getStoredItem() {
         return items.get(0);
@@ -158,7 +151,7 @@ public class FestiveStockingBlockEntity extends DataBlockEntity implements World
     }
 
     public void dropContents(BlockPos pos) {
-        if (this.level != null && !this.level.isClientSide() && !this.isEmpty() && !this.contentsHandled) {
+        if (this.level != null && !this.level.isClientSide() && !this.isEmpty()) {
             Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.getStoredItem().copy());
             // Emptied so a later removal hook or container drop cannot hand the item out again.
             this.items.set(0, ItemStack.EMPTY);

@@ -174,8 +174,9 @@ public class BuildscapeClientConfig {
         if (!file.exists()) save();
     }
 
-    public synchronized void save() {
-        if (readOnly) return;
+    /** Returns whether the settings are on disk; false when the file is read-only or could not be written. */
+    public synchronized boolean save() {
+        if (readOnly) return false;
         try {
             boolean moveState = client && saveUiState();
             StringBuilder text = new StringBuilder("# BuildScape Configuration\n# Changes take effect on the next game launch.\n");
@@ -192,14 +193,22 @@ public class BuildscapeClientConfig {
                 if (!body.isEmpty()) text.append("\n# --- ").append(section).append(" ---\n").append(body);
             }
             if (source != null && !hasStaleDescription(source) && ConfigLayoutIO.readEntries(source)
-                    .equals(ConfigLayoutIO.readEntries(text.toString()))) return;
+                    .equals(ConfigLayoutIO.readEntries(text.toString()))) return true;
             String retained = source == null ? null : withoutGeneratedComments(source);
             String output = ConfigLayoutIO.retainComments(retained, text.toString(), false);
             ConfigLayoutIO.write(getConfigFile().toPath(), output, source, true);
             source = output;
+            return true;
         } catch (IOException e) {
             BuildscapeCommon.LOGGER.warn("BuildscapeClientConfig: Failed to write config", e);
+            return false;
         }
+    }
+
+    public synchronized String getSaveFailureReason() {
+        return readOnly
+                ? "the config file is protected because it could not be read safely"
+                : "the config file changed on disk or could not be written; check the server log";
     }
 
     private boolean saveUiState() {
@@ -342,27 +351,27 @@ public class BuildscapeClientConfig {
         return Math.max(16, Math.min(1024, getInt(KEY_MAX_PIPE_NETWORK_SIZE, DEFAULT_MAX_PIPE_NETWORK_SIZE)));
     }
 
-    public synchronized void setMaxPipeNetworkSize(int size) {
+    public synchronized boolean setMaxPipeNetworkSize(int size) {
         values.put(KEY_MAX_PIPE_NETWORK_SIZE, String.valueOf(Math.max(16, Math.min(1024, size))));
-        save();
+        return save();
     }
 
     public int getHomemakerCooldownMinutes() {
         return Math.max(0, Math.min(240, getInt(KEY_HOMEMAKER_COOLDOWN_MINUTES, DEFAULT_HOMEMAKER_COOLDOWN_MINUTES)));
     }
 
-    public synchronized void setHomemakerCooldownMinutes(int minutes) {
+    public synchronized boolean setHomemakerCooldownMinutes(int minutes) {
         values.put(KEY_HOMEMAKER_COOLDOWN_MINUTES, String.valueOf(Math.max(0, Math.min(240, minutes))));
-        save();
+        return save();
     }
 
     public int getHomemakerDespawnDelayMinutes() {
         return Math.max(1, Math.min(60, getInt(KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES, DEFAULT_HOMEMAKER_DESPAWN_DELAY_MINUTES)));
     }
 
-    public synchronized void setHomemakerDespawnDelayMinutes(int minutes) {
+    public synchronized boolean setHomemakerDespawnDelayMinutes(int minutes) {
         values.put(KEY_HOMEMAKER_DESPAWN_DELAY_MINUTES, String.valueOf(Math.max(1, Math.min(60, minutes))));
-        save();
+        return save();
     }
 
     public boolean isCakeStackingEnabled() {

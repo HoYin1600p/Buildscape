@@ -21,14 +21,20 @@ class ContentRemovalScopeTest {
         assertEquals(53, twins.size());
         assertTrue(ids(ContentRemovalPolicy.MINECRAFT_1211).containsAll(twins));
         assertEquals(ContentRemovalPolicy.MINECRAFT_1211.stream().filter(removal -> !twins.contains(removal.id())).toList(),
+                ContentRemovalPolicy.removals("minecraft1204"));
+        assertEquals(ContentRemovalPolicy.MINECRAFT_1204.stream()
+                        .filter(removal -> !"buildscape:decorated_pot".equals(removal.id())).toList(),
                 ContentRemovalPolicy.removals("minecraft1201"));
+        assertTrue(ids(ContentRemovalPolicy.removals("minecraft1204")).contains("buildscape:decorated_pot"));
+        assertTrue(VanillaReplacementAliases.forCluster("minecraft1201").stream()
+                .noneMatch(alias -> "buildscape:decorated_pot".equals(alias.source())));
         for (String id : List.of("buildscape:tuff_bricks", "buildscape:copper_bulb", "buildscape:waxed_oxidized_copper_door",
                 "buildscape:chiseled_copper", "buildscape:polished_tuff_wall")) {
             assertTrue(twins.contains(id), id);
         }
         // Vanilla 1.20.1 already has the 1.19/1.20 content, so those duplicates stay retired on 1.20.x.
         for (String id : List.of("buildscape:cherry_log", "buildscape:bamboo_block", "buildscape:sculk",
-                "buildscape:pink_petal", "buildscape:decorated_pot", "buildscape:mangrove_boat")) {
+                "buildscape:pink_petal", "buildscape:mangrove_boat")) {
             assertTrue(ids(ContentRemovalPolicy.removals("minecraft1201")).contains(id), id);
         }
         var aliases = VanillaReplacementAliases.forCluster("minecraft1201");
@@ -55,7 +61,7 @@ class ContentRemovalScopeTest {
     void mudBlocksAreRetiredFrom120Onwards() {
         for (String path : List.of("mud", "packed_mud", "mud_bricks", "mud_brick_slab", "mud_brick_stairs",
                 "mud_brick_wall")) {
-            for (String cluster : List.of("minecraft1201", "minecraft1211", "minecraft1214")) {
+            for (String cluster : List.of("minecraft1201", "minecraft1204", "minecraft1211", "minecraft1214")) {
                 assertTrue(ContentRemovalPolicy.removals(cluster).contains(new ContentRemovalPolicy.Removal(
                         "buildscape:" + path, "block+item", "minecraft:" + path)), cluster + " " + path);
             }
@@ -120,8 +126,8 @@ class ContentRemovalScopeTest {
 
     @Test
     void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
-        for (String cluster : List.of("minecraft1182", "minecraft1192", "minecraft1201", "minecraft1211", "minecraft1214",
-                "minecraft262", "minecraft263", "minecraft264")) {
+        for (String cluster : List.of("minecraft1182", "minecraft1192", "minecraft1201", "minecraft1204",
+                "minecraft1211", "minecraft1214", "minecraft262", "minecraft263", "minecraft264")) {
             assertTrue(ids(ContentRemovalPolicy.removals(cluster)).contains("buildscape:copper_rod"), cluster);
             assertTrue(VanillaReplacementAliases.forCluster(cluster).contains(new VanillaReplacementAliases.Alias(
                     "buildscape:copper_rod", "minecraft:lightning_rod", true, true)), cluster);

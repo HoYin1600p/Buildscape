@@ -41,8 +41,9 @@ public class PillarParticleConfig {
     public static final int CONFIG_PERMISSION_LEVEL = 4;
 
     public static int resolveClientPermissionLevel(int syncedLevel, boolean levelTwo, boolean levelFour) {
-        return syncedLevel >= 0 ? Math.min(CONFIG_PERMISSION_LEVEL, syncedLevel)
-                : levelFour ? CONFIG_PERMISSION_LEVEL : levelTwo ? 2 : 0;
+        int liveLevel = levelFour ? CONFIG_PERMISSION_LEVEL : levelTwo ? 2 : 0;
+        // The higher value wins so a mid-session /op unlocks at once; after /deop the server refuses and resyncs.
+        return Math.min(CONFIG_PERMISSION_LEVEL, Math.max(syncedLevel, liveLevel));
     }
 
     public enum EditPermissionMode {
@@ -311,49 +312,52 @@ public class PillarParticleConfig {
             return false;
         }
 
+        // Uploads are diffed against what the client was sent, so clamping alone never counts as an edit.
+        SyncConfigPacket sent = valuesSentToClient(base);
+
         isApplyingUpload = true;
         try {
             if (groups.contains(ConfigSetting.PARTICLES)) {
-                if (Double.compare(data.particle_speed, base.particle_speed) != 0) {
+                if (Double.compare(data.particle_speed, sent.particle_speed) != 0) {
                     this.particle_speed = data.particle_speed;
                 }
-                if (Double.compare(data.particle_spread, base.particle_spread) != 0) {
+                if (Double.compare(data.particle_spread, sent.particle_spread) != 0) {
                     this.particle_spread = data.particle_spread;
                 }
-                if (data.particle_lifetime != base.particle_lifetime) {
+                if (data.particle_lifetime != sent.particle_lifetime) {
                     this.particle_lifetime = data.particle_lifetime;
                 }
-                if (data.particle_density != base.particle_density) {
+                if (data.particle_density != sent.particle_density) {
                     this.particle_density = data.particle_density;
                 }
-                if (data.use_pattern != base.use_pattern) {
+                if (data.use_pattern != sent.use_pattern) {
                     this.use_pattern = data.use_pattern;
                 }
-                if (!Objects.equals(data.pattern, base.pattern) && data.pattern != null) {
+                if (!Objects.equals(data.pattern, sent.pattern) && data.pattern != null) {
                     this.pattern = data.pattern;
                 }
-                if (Double.compare(data.pattern_speed, base.pattern_speed) != 0) {
+                if (Double.compare(data.pattern_speed, sent.pattern_speed) != 0) {
                     this.pattern_speed = data.pattern_speed;
                 }
-                if (Double.compare(data.pattern_spread, base.pattern_spread) != 0) {
+                if (Double.compare(data.pattern_spread, sent.pattern_spread) != 0) {
                     this.pattern_spread = data.pattern_spread;
                 }
-                if (Double.compare(data.pattern_intensity, base.pattern_intensity) != 0) {
+                if (Double.compare(data.pattern_intensity, sent.pattern_intensity) != 0) {
                     this.pattern_intensity = data.pattern_intensity;
                 }
             }
 
             if (groups.contains(ConfigSetting.COLORS)) {
-                if (data.max_particle_color != base.max_particle_color && data.max_particle_color > 0) {
+                if (data.max_particle_color != sent.max_particle_color && data.max_particle_color > 0) {
                     this.max_particle_color = data.max_particle_color;
                 }
                 if (data.particle_color != null) {
-                    if (data.particle_color.size() != base.particle_color.size()) {
+                    if (data.particle_color.size() != sent.particle_color.size()) {
                         this.particle_color = new ArrayList<>(data.particle_color);
                     } else {
                         List<String> merged = new ArrayList<>(this.particle_color);
                         for (int i = 0; i < data.particle_color.size(); i++) {
-                            if (!Objects.equals(data.particle_color.get(i), base.particle_color.get(i))) {
+                            if (!Objects.equals(data.particle_color.get(i), sent.particle_color.get(i))) {
                                 while (merged.size() <= i) {
                                     merged.add(DEFAULT_COLORS[Math.min(merged.size(), DEFAULT_COLORS.length - 1)]);
                                 }
@@ -402,6 +406,23 @@ public class PillarParticleConfig {
         } finally {
             isApplyingUpload = false;
         }
+    }
+
+    /** The particle and color values of {@code base} as {@link SyncConfigPacket} clamps them for clients. */
+    private SyncConfigPacket valuesSentToClient(Snapshot base) {
+        PillarParticleConfig config = new PillarParticleConfig(configDirectory);
+        config.particle_speed = base.particle_speed;
+        config.particle_spread = base.particle_spread;
+        config.particle_lifetime = base.particle_lifetime;
+        config.particle_density = base.particle_density;
+        config.use_pattern = base.use_pattern;
+        config.pattern = base.pattern;
+        config.pattern_speed = base.pattern_speed;
+        config.pattern_spread = base.pattern_spread;
+        config.pattern_intensity = base.pattern_intensity;
+        config.particle_color = new ArrayList<>(base.particle_color);
+        config.max_particle_color = base.max_particle_color;
+        return new SyncConfigPacket(config);
     }
 
     public static void addConfigReloadCallback(Consumer<Boolean> callback) {

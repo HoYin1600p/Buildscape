@@ -178,10 +178,17 @@ public class StackedCakeBlock extends Block
         if (part == Part.TRIPLE_LOWER || part == Part.DOUBLE_CANDLED) {
             BlockPos above = pos.above();
             BlockState aboveState = level.getBlockState(above);
-            if (aboveState.getBlock() instanceof ICommonInteractable interactable) {
-                return interactable.onInteract(level, above, aboveState, player, hand, hit);
+            Block partner = aboveState.getBlock();
+            if (!(partner instanceof StackedCakeBlock || partner instanceof StackedCandleCakeBlock)) {
+                return InteractionResult.PASS;
             }
-            return InteractionResult.PASS;
+            // Adventure players can only eat up there, which the rotation probe would refuse them.
+            boolean allowed = player.mayBuild() ? canModify(level, player, above)
+                    : level.isLoaded(above) && level.mayInteract(player, above);
+            if (!allowed) {
+                return InteractionResult.CONSUME;
+            }
+            return ((ICommonInteractable) partner).onInteract(level, above, aboveState, player, hand, hit);
         }
 
         // Adventure players skip the building branches but can still eat.
@@ -267,6 +274,9 @@ public class StackedCakeBlock extends Block
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
+        if (!canModify(level, player, pos)) {
+            return InteractionResult.CONSUME;
+        }
         if (!level.isClientSide()) {
             level.setBlock(
                     pos,
@@ -282,7 +292,7 @@ public class StackedCakeBlock extends Block
     }
 
     /** The clicked block is already checked; the tier above can sit across a protection boundary. */
-    private static boolean canModify(Level level, Player player, BlockPos pos) {
+    static boolean canModify(Level level, Player player, BlockPos pos) {
         return level.isLoaded(pos) && level.mayInteract(player, pos)
                 && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos));
     }

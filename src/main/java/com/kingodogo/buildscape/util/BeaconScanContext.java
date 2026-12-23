@@ -72,6 +72,7 @@ public final class BeaconScanContext {
     }
 
     public static synchronized int confirmedHeight(Level level, BlockPos beaconPos, java.util.function.Predicate<BlockState> stopper) {
+        if (level == null) return BeaconBeamScanState.UNLIMITED;
         long gameTime = level.getGameTime();
         Map<BlockPos, CachedHeight> heights = CLIENT_HEIGHTS.computeIfAbsent(level, ignored -> new HashMap<>());
         CachedHeight cached = heights.get(beaconPos);

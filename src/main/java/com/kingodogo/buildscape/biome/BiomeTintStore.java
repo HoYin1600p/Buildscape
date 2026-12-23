@@ -35,7 +35,24 @@ public final class BiomeTintStore {
         return Map.copyOf(chunks.getOrDefault(chunk, Map.of()));
     }
 
+    /** Replaces the chunk's columns; an empty map removes the chunk. */
     public void restoreChunk(long chunk, Map<Integer, CommonId> columns) {
+        validateColumns(columns);
+        if (columns.isEmpty()) chunks.remove(chunk);
+        else chunks.put(chunk, new HashMap<>(columns));
+    }
+
+    /**
+     * Adds loaded columns to the chunk, for saved data that can list a chunk more than once. A column already
+     * present wins, so a later duplicate cannot clobber it.
+     */
+    public void mergeChunk(long chunk, Map<Integer, CommonId> columns) {
+        validateColumns(columns);
+        if (columns.isEmpty()) return;
+        columns.forEach(chunks.computeIfAbsent(chunk, ignored -> new HashMap<>())::putIfAbsent);
+    }
+
+    private static void validateColumns(Map<Integer, CommonId> columns) {
         Objects.requireNonNull(columns, "columns");
         for (var entry : columns.entrySet()) {
             if (entry.getKey() == null || entry.getKey() < 0 || entry.getKey() >= 256
@@ -44,8 +61,6 @@ public final class BiomeTintStore {
                 throw new IllegalArgumentException("Invalid biome tint column");
             }
         }
-        if (columns.isEmpty()) chunks.remove(chunk);
-        else chunks.put(chunk, new HashMap<>(columns));
     }
 
     public Map<Long, Map<Integer, CommonId>> snapshot() {

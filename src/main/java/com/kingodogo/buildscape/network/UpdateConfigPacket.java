@@ -204,6 +204,13 @@ public class UpdateConfigPacket implements CommonPacket {
         return pending.get(sender);
     }
 
+    /** Why {@link #pendingAssembly} returned nothing: no edit rights, or a later chunk whose upload is gone. */
+    static String missingAssemblyReason(PillarParticleConfig.EditPermissionMode mode, int permissionLevel) {
+        return ConfigSetting.allowed(mode, permissionLevel).isEmpty()
+                ? "BuildScape: This setting is locked by the server edit policy."
+                : "BuildScape: The config upload was incomplete and was not applied. Please try again.";
+    }
+
     public static boolean hasOverrides(PillarIdManager.PillarData data) {
         return data.hasColors()
                 || data.pattern != null && !data.pattern.equals("default")
@@ -249,7 +256,7 @@ public class UpdateConfigPacket implements CommonPacket {
         ConfigAssembly assembly = pendingAssembly(ServerPendingHolder.PENDING, serverPlayer, this,
                 serverConfig.edit_permission_mode, permissionLevel);
         if (assembly == null) {
-            refuse(serverPlayer, "BuildScape: This setting is locked by the server edit policy.");
+            refuse(serverPlayer, missingAssemblyReason(serverConfig.edit_permission_mode, permissionLevel));
             return;
         }
         SyncConfigPacket data;

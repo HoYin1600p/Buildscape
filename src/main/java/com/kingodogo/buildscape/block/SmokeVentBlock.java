@@ -78,6 +78,9 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (context.getPlayer() != null && !canJoinStacks(level, pos, context.getPlayer())) {
+            return null;
+        }
         boolean hasAbove = level.getBlockState(pos.above()).getBlock() instanceof SmokeVentBlock;
         boolean hasBelow = level.getBlockState(pos.below()).getBlock() instanceof SmokeVentBlock;
 
@@ -95,6 +98,23 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         boolean powered = level.hasNeighborSignal(pos);
         return this.defaultBlockState().setValue(PART, part).setValue(POWERED, powered);
     }
+
+    /** A new vent shares color and on/off state with the stacks it joins, so every vent in them must be changeable. */
+    public static boolean canJoinStacks(Level level, BlockPos pos, Player player) {
+        for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN}) {
+            for (BlockPos p = pos.relative(direction);
+                    level.getBlockState(p).getBlock() instanceof SmokeVentBlock;
+                    p = p.relative(direction)) {
+                if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                        || player instanceof ServerPlayer serverPlayer
+                        && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     public static BlockState calculatePart(BlockState state, BlockGetter level, BlockPos pos) {
         boolean hasAbove = level.getBlockState(pos.above()).getBlock() instanceof SmokeVentBlock;
         boolean hasBelow = level.getBlockState(pos.below()).getBlock() instanceof SmokeVentBlock;

@@ -62,6 +62,8 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     public static final BooleanProperty HAS_GLASS_NEG = BooleanProperty.create("glass_neg");
     public static final BooleanProperty HAS_GLASS_POS = BooleanProperty.create("glass_pos");
     public static final BooleanProperty HAS_DECORATION = BooleanProperty.create("decoration");
+    /** Toggled when a transform swaps the ends of a double-glazed log, which the two glass flags cannot show. */
+    public static final BooleanProperty GLASS_FLIPPED = BooleanProperty.create("glass_flipped");
 
     private static final VoxelShape Y_SHAPE = Shapes.join(
             Shapes.block(),
@@ -87,7 +89,8 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 .setValue(LAVA_LOGGED, false)
                 .setValue(HAS_GLASS_NEG, false)
                 .setValue(HAS_GLASS_POS, false)
-                .setValue(HAS_DECORATION, false));
+                .setValue(HAS_DECORATION, false)
+                .setValue(GLASS_FLIPPED, false));
     }
 
     @Override
@@ -939,13 +942,16 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
         if (axis == Direction.Axis.Y) return after;
         Direction negativeEnd = axis == Direction.Axis.X ? Direction.WEST : Direction.NORTH;
         if (transform.apply(negativeEnd).getAxisDirection() == Direction.AxisDirection.NEGATIVE) return after;
-        return after.setValue(HAS_GLASS_NEG, before.getValue(HAS_GLASS_POS))
+        BlockState carried = after.setValue(HAS_GLASS_NEG, before.getValue(HAS_GLASS_POS))
                 .setValue(HAS_GLASS_POS, before.getValue(HAS_GLASS_NEG));
+        return before.getValue(HAS_GLASS_NEG) && before.getValue(HAS_GLASS_POS)
+                ? carried.setValue(GLASS_FLIPPED, !before.getValue(GLASS_FLIPPED))
+                : carried;
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(WATERLOGGED, LAVA_LOGGED, HAS_GLASS_NEG, HAS_GLASS_POS, HAS_DECORATION);
+        builder.add(WATERLOGGED, LAVA_LOGGED, HAS_GLASS_NEG, HAS_GLASS_POS, HAS_DECORATION, GLASS_FLIPPED);
     }
 }

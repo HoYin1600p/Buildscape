@@ -137,6 +137,11 @@ public class HammerReplacePacket implements CommonPacket {
         if (isGameMasterBlock(replacementBlock) && !serverPlayer.canUseGameMasterBlocks()) return;
         // Same locked-reward / DEV-only gate as the Forge and NeoForge placement event.
         if (com.kingodogo.buildscape.event.ModCommonEvents.shouldBlockPlacement(level, pos, newState, serverPlayer)) return;
+        // No placement context runs here, so the pillar column check is repeated before anything changes.
+        if (com.kingodogo.buildscape.block.PillarBlockEntity.isStackablePillar(replacementBlock)
+                && !com.kingodogo.buildscape.block.PillarBlock.canJoinColumns(level, pos, serverPlayer)) return;
+        if (replacementBlock instanceof com.kingodogo.buildscape.block.SmokeVentBlock
+                && !com.kingodogo.buildscape.block.SmokeVentBlock.canJoinStacks(level, pos, serverPlayer)) return;
 
         int experience = Services.PLATFORM.beforeHammerReplacement(serverPlayer, pos, newState);
         if (experience < 0 || level.getBlockState(pos) != targetState) return;

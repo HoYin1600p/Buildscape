@@ -51,7 +51,8 @@ public class WaterPipeTransport extends PipeFluidTransport {
         while (!queue.isEmpty() && visited.size() < maxNetworkLimit) {
             BlockPos curr = queue.poll();
             for (Direction dir : Direction.values()) {
-                if (topology.isConnected(curr, dir)) {
+                // Pipes left out here make isTruncated report the search as truncated.
+                if (visited.size() < maxNetworkLimit && topology.isConnected(curr, dir)) {
                     BlockPos neighbor = curr.relative(dir);
                     if (topology.isHollowPipe(neighbor) && visited.add(neighbor)) {
                         queue.add(neighbor);

@@ -1,10 +1,12 @@
 package com.kingodogo.buildscape.core.io;
 
+import com.kingodogo.buildscape.BuildscapeCommon;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.function.Consumer;
 
 /**
@@ -45,6 +47,7 @@ public final class AtomicFiles {
         Path temporary = Files.createTempFile(parent, tempPrefix, ".tmp");
         try {
             writer.write(temporary);
+            keepPermissions(target, temporary);
             moveReplacing(temporary, target);
         } finally {
             if (onCleanupFailure == null) {
@@ -55,6 +58,23 @@ public final class AtomicFiles {
                 } catch (IOException e) {
                     onCleanupFailure.accept(e);
                 }
+            }
+        }
+    }
+
+    /**
+     * Copies an existing target's POSIX mode onto the temporary file, which is created owner-only. New files and
+     * {@code .key} secrets stay owner-only.
+     */
+    private static void keepPermissions(Path target, Path temporary) throws IOException {
+        if (target.getFileName().toString().endsWith(".key") || !Files.exists(target)) return;
+        // Null where the file system has no POSIX permissions, such as on Windows.
+        PosixFileAttributeView existing = Files.getFileAttributeView(target, PosixFileAttributeView.class);
+        if (existing != null) {
+            try {
+                Files.setPosixFilePermissions(temporary, existing.readAttributes().permissions());
+            } catch (IOException | UnsupportedOperationException e) {
+                BuildscapeCommon.LOGGER.debug("Could not preserve POSIX permissions for {}", target, e);
             }
         }
     }

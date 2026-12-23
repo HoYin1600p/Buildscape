@@ -1816,6 +1816,8 @@
     {
       "id": "#buildscape:vertical_slabs",
       "required": false
-    }
+    },
+    {"id": "buildscape:polished_cinnabar_slab", "required": false},
+    {"id": "buildscape:polished_sulfur_slab", "required": false}
   ]
 }

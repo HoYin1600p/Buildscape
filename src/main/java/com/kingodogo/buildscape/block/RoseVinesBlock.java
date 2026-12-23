@@ -302,15 +302,7 @@ public class RoseVinesBlock extends VineBlock implements ICommonInteractable {
     }
 
     private boolean canAttachTo(BlockGetter level, BlockPos pos, Direction direction) {
-        BlockPos attachedPos = pos.relative(direction);
-        BlockState attachedState = level.getBlockState(attachedPos);
-        Block block = attachedState.getBlock();
-
-        if (attachedState.isAir()) {
-            return false;
-        }
-
-        return block instanceof RoseVinesBlock || block instanceof VineBlock || true;
+        return !level.getBlockState(pos.relative(direction)).isAir();
     }
 
     private BlockState findTopState(LevelReader level, BlockPos startPos) {

@@ -116,7 +116,7 @@ public class HollowLogBlockEntityRenderer {
         // One broken display must not stop other logs from rendering, so failures are keyed by position + state.
         if (hasArmorStand && level != null) {
             int standFingerprint = 31 + standData.stateHash();
-            if (!hasRenderFailed(posLong, standFingerprint)) {
+            if (!hasRenderFailed(posLong, standFingerprint, standData.getAllSlots())) {
                 poseStack.pushPose();
                 try {
                     ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
@@ -128,7 +128,8 @@ public class HollowLogBlockEntityRenderer {
                         Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                     }
                 } catch (Exception | LinkageError e) {
-                    logEntityRenderFailure(posLong, standFingerprint, "armor_stand@" + pos.toShortString(), e);
+                    logEntityRenderFailure(posLong, standFingerprint, standData.getAllSlots(),
+                            "armor_stand@" + pos.toShortString(), e);
                 } finally {
                     poseStack.popPose();
                 }
@@ -137,7 +138,7 @@ public class HollowLogBlockEntityRenderer {
 
         if (hasSpawnEgg && level != null) {
             int eggFingerprint = spawnEggFingerprint(displayItem);
-            if (!hasRenderFailed(posLong, eggFingerprint)) {
+            if (!hasRenderFailed(posLong, eggFingerprint, NO_STACKS)) {
                 poseStack.pushPose();
                 try {
                     Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
@@ -149,7 +150,7 @@ public class HollowLogBlockEntityRenderer {
                         Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
                     }
                 } catch (Exception | LinkageError e) {
-                    logEntityRenderFailure(posLong, eggFingerprint,
+                    logEntityRenderFailure(posLong, eggFingerprint, NO_STACKS,
                             Services.PLATFORM.getItemId(displayItem.getItem()) + "@" + pos.toShortString(), e);
                 } finally {
                     poseStack.popPose();
@@ -178,9 +179,25 @@ public class HollowLogBlockEntityRenderer {
         }
     }
 
-    private record FailedDisplay(int generation, int fingerprint) {}
+    private static final class FailedDisplay {
+        private final int generation;
+        private final int fingerprint;
+        private final ItemStack[] stacks;
+
+        private FailedDisplay(int generation, int fingerprint, ItemStack[] stacks) {
+            this.generation = generation;
+            this.fingerprint = fingerprint;
+            this.stacks = HollowLogDisplayClient.copyStacks(stacks);
+        }
+
+        private boolean matches(int generation, int fingerprint, ItemStack[] stacks) {
+            return this.generation == generation && this.fingerprint == fingerprint
+                    && HollowLogDisplayClient.sameStacks(this.stacks, stacks);
+        }
+    }
 
     private static final int MAX_FAILED_CACHE_SIZE = 512;
+    private static final ItemStack[] NO_STACKS = new ItemStack[0];
     private static final Set<CommonId> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     // Resource generation and state fingerprint of each failed display, indexed by BlockPos.asLong().
     private static final Map<Long, FailedDisplay> FAILED_ENTITY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -198,26 +215,24 @@ public class HollowLogBlockEntityRenderer {
         return h;
     }
 
-    private static boolean hasRenderFailed(long posLong, int fingerprint) {
+    private static boolean hasRenderFailed(long posLong, int fingerprint, ItemStack[] stacks) {
         if (FAILED_ENTITY_RENDERS.isEmpty()) return false;
         FailedDisplay failed = FAILED_ENTITY_RENDERS.get(posLong);
         if (failed == null) return false;
-        int gen = ClientBlockColorCatalog.generation();
-        if (failed.generation() == gen && failed.fingerprint() == fingerprint) {
+        if (failed.matches(ClientBlockColorCatalog.generation(), fingerprint, stacks)) {
             return true;
         }
         FAILED_ENTITY_RENDERS.remove(posLong, failed);
         return false;
     }
 
-    private static void logEntityRenderFailure(long posLong, int fingerprint, String what, Throwable e) {
+    private static void logEntityRenderFailure(long posLong, int fingerprint, ItemStack[] stacks, String what, Throwable e) {
         int gen = ClientBlockColorCatalog.generation();
         if (FAILED_ENTITY_RENDERS.size() >= MAX_FAILED_CACHE_SIZE && !FAILED_ENTITY_RENDERS.containsKey(posLong)) {
             FAILED_ENTITY_RENDERS.clear();
         }
-        FailedDisplay entry = new FailedDisplay(gen, fingerprint);
-        FailedDisplay prev = FAILED_ENTITY_RENDERS.put(posLong, entry);
-        if (!entry.equals(prev)) {
+        FailedDisplay prev = FAILED_ENTITY_RENDERS.put(posLong, new FailedDisplay(gen, fingerprint, stacks));
+        if (prev == null || !prev.matches(gen, fingerprint, stacks)) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
         }
     }

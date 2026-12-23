@@ -35,6 +35,7 @@ public final class FluidConduitSupply {
         for (Direction direction : Direction.values()) {
             if (direction == Direction.DOWN) continue;
             BlockPos pipePos = pos.relative(direction);
+            if (!level.hasChunkAt(pipePos)) continue;
             BlockState pipe = level.getBlockState(pipePos);
             if (pipe.getBlock() instanceof HollowLogBlock) {
                 Direction exit = direction.getOpposite();

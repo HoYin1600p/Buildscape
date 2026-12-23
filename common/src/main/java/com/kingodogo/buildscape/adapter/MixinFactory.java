@@ -144,12 +144,6 @@ public class MixinFactory implements IMixinFactory {
         StonecutterRecipe recipe = menu.getRecipes().get(recipeIndex);
         ItemStack resultPrototype = recipe.assemble(menu.container);
         if (resultPrototype.isEmpty()) return;
-        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canCraftItem(player, resultPrototype)) {
-            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                com.kingodogo.buildscape.event.ModCommonEvents.sendLockedRewardActionBar(serverPlayer, resultPrototype);
-            }
-            return;
-        }
 
         Item inputItem = inputStack.getItem();
         int totalInputCount = inputStack.getCount();

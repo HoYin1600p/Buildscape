@@ -13,7 +13,16 @@ public class NeoForgePlatformAdapter extends PlatformAdapterBase {
             @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+        Object prev = SYNTHETIC_HAMMER_EVENT.get();
+        SYNTHETIC_HAMMER_EVENT.set(event);
+        boolean canceled;
+        try {
+            canceled = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        } finally {
+            if (prev != null) SYNTHETIC_HAMMER_EVENT.set(prev);
+            else SYNTHETIC_HAMMER_EVENT.remove();
+        }
+        if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, oldState));
             return -1;
         }
@@ -37,10 +46,29 @@ public class NeoForgePlatformAdapter extends PlatformAdapterBase {
                 player.gameMode.getGameModeForPlayer(), player, pos, level.getBlockState(pos)).isCanceled();
     }
 
+    public static final ThreadLocal<Boolean> PROBING_ROTATION = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<Object> SYNTHETIC_HAMMER_EVENT = new ThreadLocal<>();
+
+    public static boolean isProbingRotation() {
+        return Boolean.TRUE.equals(PROBING_ROTATION.get());
+    }
+
+    public static boolean isSyntheticHammerEvent(Object event) {
+        return event != null && SYNTHETIC_HAMMER_EVENT.get() == event;
+    }
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
-        boolean canceled = net.neoforged.neoforge.event.EventHooks.onBlockPlace(player,
-                net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        Boolean prev = PROBING_ROTATION.get();
+        PROBING_ROTATION.set(Boolean.TRUE);
+        boolean canceled;
+        try {
+            canceled = net.neoforged.neoforge.event.EventHooks.onBlockPlace(player,
+                    net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            if (Boolean.TRUE.equals(prev)) PROBING_ROTATION.set(Boolean.TRUE);
+            else PROBING_ROTATION.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
         return !canceled;
     }
@@ -58,7 +86,7 @@ public class NeoForgePlatformAdapter extends PlatformAdapterBase {
 
     @Override
     public String getPlatformName() {
-        return "NeoForge 26.3";
+        return "NeoForge 26.4";
     }
 
     @Override

@@ -122,7 +122,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
 
         return this.defaultBlockState()
                 .setValue(LIT, false)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER))
                 .setValue(VERTICAL_DIRECTION, verticalDirection)
                 .setValue(ON_FARMLAND, verticalDirection == Direction.UP && shouldSink(level, clickedPos));
     }
@@ -152,6 +152,9 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
                 return InteractionResult.PASS;
             }
         }
+        if (player != null && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
@@ -171,7 +174,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
     }
 
     public static void appendShapeTooltip(ItemStack stack, java.util.function.Consumer<Component> tooltip) {
-        StarShape shape = com.kingodogo.buildscape.rewards.StarShapeItemHelper.getStarItemShape(stack);
+        StarShape shape = Services.PLATFORM.getStarItemShape(stack);
         if (shape != null && shape != StarShape.CLASSIC) {
             tooltip.accept(ComponentHelper.literal("Shape: " + shape.getDisplayName()).withStyle(ChatFormatting.AQUA));
         }
@@ -212,7 +215,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
         if (state != null && state.hasProperty(SHAPE)) {
             StarShape shape = state.getValue(SHAPE);
             if (shape != null && shape != StarShape.CLASSIC) {
-                com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(drop, shape);
+                Services.PLATFORM.setStarItemShape(drop, shape);
             }
         }
         return Collections.singletonList(drop);

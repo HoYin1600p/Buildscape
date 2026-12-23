@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:crossed_steel_panels_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

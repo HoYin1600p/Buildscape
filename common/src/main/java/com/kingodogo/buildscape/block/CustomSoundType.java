@@ -14,7 +14,8 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import java.util.Optional;
 
 public class CustomSoundType {
-    public static final CustomSoundType EMPTY = named(BlockSoundSets.STONE, 1f, 1f, "intentionally_empty", "intentionally_empty", "intentionally_empty", "intentionally_empty", "intentionally_empty");
+    private static final SoundEvent SILENT = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("intentionally_empty"));
+    public static final CustomSoundType EMPTY = new CustomSoundType(0f, 1f, 0f, 1f, 0f, 1f, 0f, 1f, 0f, 1f, SILENT, SILENT, SILENT, SILENT, SILENT);
     public static final CustomSoundType STONE = named(BlockSoundSets.STONE, 1f, 1f, "block.stone.break", "block.stone.step", "block.stone.place", "block.stone.hit", "block.stone.fall");
     public static final CustomSoundType WOOD = named(BlockSoundSets.WOOD, 1f, 1f, "block.wood.break", "block.wood.step", "block.wood.place", "block.wood.hit", "block.wood.fall");
     public static final CustomSoundType METAL = named(BlockSoundSets.METAL, 1f, 1.5f, "block.metal.break", "block.metal.step", "block.metal.place", "block.metal.hit", "block.metal.fall");
@@ -41,6 +42,8 @@ public class CustomSoundType {
     public static final CustomSoundType POWDER_SNOW = named(BlockSoundSets.POWDER_SNOW, 1f, 1f, "block.powder_snow.break", "block.powder_snow.step", "block.powder_snow.place", "block.powder_snow.hit", "block.powder_snow.fall");
     public static final CustomSoundType AZALEA_LEAVES = named(BlockSoundSets.AZALEA_LEAVES, 1f, 1f, "block.azalea_leaves.break", "block.azalea_leaves.step", "block.azalea_leaves.place", "block.azalea_leaves.hit", "block.azalea_leaves.fall");
     public static final CustomSoundType FLOWERING_AZALEA = named(BlockSoundSets.FLOWERING_AZALEA, 1f, 1f, "block.flowering_azalea.break", "block.flowering_azalea.step", "block.flowering_azalea.place", "block.flowering_azalea.hit", "block.flowering_azalea.fall");
+    public static final CustomSoundType DECORATED_POT = named(BlockSoundSets.DECORATED_POT, 1f, 1f, "block.decorated_pot.break", "block.decorated_pot.step", "block.decorated_pot.place", "block.decorated_pot.hit", "block.decorated_pot.fall");
+    public static final CustomSoundType PINK_PETALS = named(BlockSoundSets.PINK_PETALS, 1f, 1f, "block.pink_petals.break", "block.pink_petals.step", "block.pink_petals.place", "block.pink_petals.hit", "block.pink_petals.fall");
 
     private final ResourceKey<BlockSoundSet> soundSetKey;
     public final float volume;
@@ -115,11 +118,12 @@ public class CustomSoundType {
 
     private static SoundEvent resolve(SoundEvent direct, String id) {
         if (direct != null) return direct;
+        if ("intentionally_empty".equals(id)) return SILENT;
         if (id != null) {
             var opt = BuiltInRegistries.SOUND_EVENT.getOptional(Identifier.withDefaultNamespace(id));
             if (opt.isPresent()) return opt.get();
         }
-        return SoundEvents.AMETHYST_BLOCK_CHIME;
+        return SILENT;
     }
 
     public float getVolume() { return volume; }

@@ -1,5 +1,7 @@
 package com.kingodogo.buildscape.network;
 
+import com.kingodogo.buildscape.block.StackedCakeBlock;
+import com.kingodogo.buildscape.block.StackedCandleCakeBlock;
 import com.kingodogo.buildscape.event.AdvancementMilestoneLogic;
 import com.kingodogo.buildscape.item.HammerItem;
 import com.kingodogo.buildscape.platform.Services;
@@ -14,12 +16,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.List;
 
@@ -77,10 +84,11 @@ public class HammerReplacePacket implements CommonPacket {
         if (hammerStack.isEmpty() || !(hammerStack.getItem() instanceof HammerItem hammer)) return;
 
         ItemStack offhandStack = serverPlayer.getOffhandItem();
-        if (offhandStack.isEmpty() || !(offhandStack.getItem() instanceof BlockItem blockItem)) return;
+        if (offhandStack.isEmpty() || !(offhandStack.getItem() instanceof BlockItem blockItem)
+                || blockItem instanceof SolidBucketItem) return;
 
         BlockState targetState = level.getBlockState(pos);
-        if (targetState.isAir()) return;
+        if (targetState.isAir() || targetState.getBlock() instanceof LiquidBlock) return;
 
         float destroyTime = targetState.getDestroySpeed(level, pos);
         if (destroyTime < 0) return;
@@ -97,19 +105,60 @@ public class HammerReplacePacket implements CommonPacket {
         if (isMultiBlockPart(targetState)) return;
 
         BlockState newState = replacementBlock.defaultBlockState();
+        if (replacementBlock instanceof com.kingodogo.buildscape.block.HazeBushBlock
+                && com.kingodogo.buildscape.item.HazeBushItem.isDrained(offhandStack)) {
+            newState = newState.setValue(com.kingodogo.buildscape.block.HazeBushBlock.HAS_HAZE, false);
+        }
+        var starShape = Services.PLATFORM.getStarItemShape(offhandStack);
+        if (starShape != null && newState.hasProperty(com.kingodogo.buildscape.block.StarBlock.SHAPE)) {
+            newState = newState.setValue(com.kingodogo.buildscape.block.StarBlock.SHAPE, starShape);
+        }
+        var stringLightShape = Services.PLATFORM.getStringLightItemShape(offhandStack);
+        if (stringLightShape != null && newState.hasProperty(com.kingodogo.buildscape.block.StringLightBlock.SHAPE)) {
+            newState = newState.setValue(com.kingodogo.buildscape.block.StringLightBlock.SHAPE, stringLightShape);
+        }
+        if (newState.hasProperty(BlockStateProperties.PERSISTENT)) {
+            newState = newState.setValue(BlockStateProperties.PERSISTENT, true);
+        }
+        boolean wasWaterlogged = targetState.getFluidState().getType() == Fluids.WATER
+                && targetState.getFluidState().isSource();
+        if (newState.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            newState = newState.setValue(BlockStateProperties.WATERLOGGED, wasWaterlogged);
+            if (wasWaterlogged && replacementBlock instanceof net.minecraft.world.level.block.CampfireBlock
+                    && newState.hasProperty(BlockStateProperties.LIT)) {
+                newState = newState.setValue(BlockStateProperties.LIT, false);
+            }
+        }
         if (isMultiBlockPart(newState) || !newState.canSurvive(level, pos)) return;
+        newState = Block.updateFromNeighbourShapes(newState, level, pos);
+        if (newState.isAir() || !level.isUnobstructed(newState, pos, CollisionContext.of(serverPlayer))) return;
         // Vanilla keeps command, structure and jigsaw blocks to players who may use game-master blocks.
         if (isGameMasterBlock(replacementBlock) && !serverPlayer.canUseGameMasterBlocks()) return;
-        // Same locked-reward / DEV-only gate as the Forge and NeoForge placement event.
-        if (com.kingodogo.buildscape.event.ModCommonEvents.shouldBlockPlacement(level, pos, newState, serverPlayer)) return;
+        // No placement context runs here, so the pillar column check is repeated before anything changes.
+        if (com.kingodogo.buildscape.block.PillarBlockEntity.isStackablePillar(replacementBlock)
+                && !com.kingodogo.buildscape.block.PillarBlock.canJoinColumns(level, pos, serverPlayer)) return;
+        if (replacementBlock instanceof com.kingodogo.buildscape.block.SmokeVentBlock
+                && !com.kingodogo.buildscape.block.SmokeVentBlock.canJoinStacks(level, pos, serverPlayer)) return;
 
         int experience = Services.PLATFORM.beforeHammerReplacement(serverPlayer, pos, newState);
         if (experience < 0 || level.getBlockState(pos) != targetState) return;
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        List<ItemStack> drops = Services.PLATFORM.hammerDrops(level, pos, targetState, blockEntity, serverPlayer, hammerStack, tier);
+        // As in vanilla, Creative yields no loot, except that a filled shulker box keeps its contents.
+        boolean dropsLoot = !serverPlayer.isCreative()
+                || (blockEntity instanceof ShulkerBoxBlockEntity shulker && !shulker.isEmpty());
+        List<ItemStack> drops = dropsLoot
+                ? Services.PLATFORM.hammerDrops(level, pos, targetState, blockEntity, serverPlayer, hammerStack, tier)
+                : List.of();
+        ItemStack placedFrom = offhandStack.copy();
 
         if (!level.setBlock(pos, newState, 3)) return;
+        com.kingodogo.buildscape.block.HollowPipeBlock.PLACED_FLUID.remove();
+        try {
+            newState.getBlock().setPlacedBy(level, pos, newState, serverPlayer, placedFrom);
+        } finally {
+            com.kingodogo.buildscape.block.HollowPipeBlock.PLACED_FLUID.remove();
+        }
         Services.PLATFORM.afterPlayerBlockBreak(serverPlayer, pos, targetState, blockEntity);
         Services.PLATFORM.afterHammerReplacement(serverPlayer, pos, targetState, hammerStack, tier);
         AdvancementMilestoneLogic.onHammerReplace(serverPlayer);
@@ -121,7 +170,9 @@ public class HammerReplacePacket implements CommonPacket {
         for (ItemStack drop : drops) {
             Block.popResource(level, pos, drop);
         }
-        Services.PLATFORM.awardHammerExperience(serverPlayer, pos, experience);
+        if (!serverPlayer.isCreative()) {
+            Services.PLATFORM.awardHammerExperience(serverPlayer, pos, experience);
+        }
 
         if (!serverPlayer.isCreative()) {
             Services.PLATFORM.hurtAndBreak(hammerStack, 1, serverPlayer, InteractionHand.MAIN_HAND);
@@ -159,7 +210,10 @@ public class HammerReplacePacket implements CommonPacket {
                 || state.getBlock() instanceof net.minecraft.world.level.block.piston.PistonHeadBlock
                 || (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED))
                 || state.hasProperty(BlockStateProperties.CHEST_TYPE)
-                || state.hasProperty(BlockStateProperties.DOOR_HINGE);
+                || state.hasProperty(BlockStateProperties.DOOR_HINGE)
+                || state.getBlock() instanceof StackedCandleCakeBlock
+                || (state.getBlock() instanceof StackedCakeBlock
+                        && state.getValue(StackedCakeBlock.PART) != StackedCakeBlock.Part.DOUBLE);
     }
 
     public BlockPos getPos() {

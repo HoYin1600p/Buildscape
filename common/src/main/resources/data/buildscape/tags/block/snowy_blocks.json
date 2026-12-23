@@ -1,7 +1,20 @@
 {
   "values": [
-    "buildscape:snow_bricks_stairs",
-    "buildscape:snow_bricks_slab",
-    "buildscape:snow_bricks_wall"
+    {
+      "id": "minecraft:snow_bricks",
+      "required": false
+    },
+    {
+      "id": "minecraft:snow_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "minecraft:snow_brick_slab",
+      "required": false
+    },
+    {
+      "id": "minecraft:snow_brick_wall",
+      "required": false
+    }
   ]
 }

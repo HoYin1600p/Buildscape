@@ -88,14 +88,14 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
                     .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                     .setValue(LIT, false)
                     .setValue(FACING, clickedFace.getOpposite())
-                    .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                    .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
         }
 
         return this.defaultBlockState()
                 .setValue(STRING_COLOR, OrnamentBlock.StringColor.DEFAULT)
                 .setValue(LIT, false)
                 .setValue(FACING, context.getHorizontalDirection())
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     public BlockState onUpdateShape(BlockState state, Direction direction, BlockState neighborState, LevelReader level, BlockPos pos, BlockPos neighborPos) {
@@ -132,18 +132,24 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
-
         ItemStack heldItem = player.getItemInHand(hand);
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.SawItem) {
             return InteractionResult.PASS;
         }
+        if (!player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+
         if (!heldItem.isEmpty()) {
             DyeColor dyeColor = Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {
                 OrnamentBlock.StringColor color = OrnamentBlock.StringColor.valueOf(dyeColor.getName().toUpperCase(Locale.ROOT));
+                if (state.getValue(STRING_COLOR) == color) {
+                    return InteractionResult.CONSUME;
+                }
                 BlockState newState = state.setValue(STRING_COLOR, color);
                 level.setBlock(pos, newState, 3);
                 if (!player.getAbilities().instabuild) {

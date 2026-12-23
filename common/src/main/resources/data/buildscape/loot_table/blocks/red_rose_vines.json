@@ -3,10 +3,18 @@
   "pools": [
     {
       "rolls": 1,
-      "bonus_rolls": 0,
       "entries": [
         {
           "type": "minecraft:item",
+          "modifier": [
+            { "type": "minecraft:set_count", "count": 0 },
+            { "type": "minecraft:set_count", "count": 1, "add": true, "condition": { "type": "minecraft:match_block", "blocks": "buildscape:red_rose_vines", "state": { "north": "true" } } },
+            { "type": "minecraft:set_count", "count": 1, "add": true, "condition": { "type": "minecraft:match_block", "blocks": "buildscape:red_rose_vines", "state": { "east": "true" } } },
+            { "type": "minecraft:set_count", "count": 1, "add": true, "condition": { "type": "minecraft:match_block", "blocks": "buildscape:red_rose_vines", "state": { "south": "true" } } },
+            { "type": "minecraft:set_count", "count": 1, "add": true, "condition": { "type": "minecraft:match_block", "blocks": "buildscape:red_rose_vines", "state": { "west": "true" } } },
+            { "type": "minecraft:set_count", "count": 1, "add": true, "condition": { "type": "minecraft:match_block", "blocks": "buildscape:red_rose_vines", "state": { "up": "true" } } },
+            { "type": "minecraft:set_count", "count": 1, "add": true, "condition": { "type": "minecraft:match_block", "blocks": "buildscape:red_rose_vines", "state": { "down": "true" } } }
+          ],
           "name": "buildscape:red_rose_vines"
         }
       ],

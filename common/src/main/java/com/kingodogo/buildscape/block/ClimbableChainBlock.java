@@ -50,7 +50,7 @@ public class ClimbableChainBlock extends RotatedPillarBlock implements SimpleWat
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         FluidState fluidstate = context.getLevel().getFluidState(context.getClickedPos());
         BlockState state = super.getStateForPlacement(context);
-        return state != null ? state.setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER) : null;
+        return state != null ? state.setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER)) : null;
     }
 
 

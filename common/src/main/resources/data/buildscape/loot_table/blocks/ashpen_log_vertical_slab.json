@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:ashpen_log_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

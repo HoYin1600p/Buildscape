@@ -72,10 +72,8 @@ public final class ClientPillarEntities {
 
     public static Entity createMob(ItemStack egg, Level level, BlockPos pos, Object argument) {
         MobState state = (MobState) argument;
-        EntityType<?> eggType = null;
-        for (EntityType<?> candidate : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
-            if (SpawnEggItem.spawnsEntity(egg, candidate)) { eggType = candidate; break; }
-        }
+        if (!com.kingodogo.buildscape.adapter.PlatformAdapterBase.isSpawnEggStack(egg)) return null;
+        EntityType<?> eggType = net.minecraft.world.item.component.TypedEntityData.getType(egg);
         if (eggType == null) return null;
         EntityType<?> displayType = state.parsedStates.contains("giant")
                 && (eggType == EntityTypes.ZOMBIE || eggType == EntityTypes.HUSK || eggType == EntityTypes.DROWNED)
@@ -110,7 +108,7 @@ public final class ClientPillarEntities {
         boolean horns = !state.parsedStates.contains("no_horns") && !state.parsedStates.contains("nohorns");
         data.putBoolean("HasLeftHorn", horns);
         data.putBoolean("HasRightHorn", horns);
-        data.putBoolean("Pumpkin", !state.parsedStates.contains("no_pumpkin"));
+        data.putBoolean("Pumpkin", !state.parsedStates.contains("no_pumpkin") && !state.parsedStates.contains("nopumpkin"));
         data.putByte("Peek", (byte) (state.parsedStates.contains("open") ? 100 : 0));
         data.putInt("PuffState", state.parsedStates.contains("full") || state.parsedStates.contains("puff")
                 ? 2 : state.parsedStates.contains("half") ? 1 : 0);

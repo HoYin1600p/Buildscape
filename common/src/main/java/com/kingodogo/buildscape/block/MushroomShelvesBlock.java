@@ -71,12 +71,12 @@ public class MushroomShelvesBlock extends Block implements SimpleWaterloggedBloc
         if (clickedFace.getAxis().isHorizontal()) {
             return this.defaultBlockState()
                     .setValue(FACING, clickedFace.getOpposite())
-                    .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+                    .setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
         }
 
         return this.defaultBlockState()
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
     }
 
     @Override

@@ -24,6 +24,12 @@ final class BuildscapeNeoForgeClient {
                 net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 () -> (container, parent) -> com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.createConfigScreen(parent));
         bus.addListener(BuildscapeNeoForgeClient::keys);
+        bus.addListener((net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) ->
+                event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", "client_caches"),
+                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                            com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                            com.kingodogo.buildscape.particle.FireflyTracker.clear();
+                        }));
         bus.addListener(BuildscapeNeoForgeClient::fluidModels);
         bus.addListener(BuildscapeNeoForgeClient::fluidExtensions);
         bus.addListener(BuildscapeNeoForgeClient::setup);
@@ -33,6 +39,7 @@ final class BuildscapeNeoForgeClient {
         bus.addListener(BuildscapeNeoForgeClient::specialModels);
         bus.addListener(BuildscapeNeoForgeClient::guiLayers);
         bus.addListener(BuildscapeNeoForgeClient::blockColors);
+        bus.addListener(BuildscapeNeoForgeClient::itemTintSources);
         bus.addListener(BuildscapeNeoForgeClient::itemColors);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::tick);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForgeClient::worldOverlays);
@@ -59,6 +66,9 @@ final class BuildscapeNeoForgeClient {
     private static void blockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources event) {
         com.kingodogo.buildscape.client.FoliageColors.register(event.getBlockColors());
     }
+    private static void itemTintSources(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.ItemTintSources event) {
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.register(event::register);
+    }
     private static void itemColors(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
         event.getBakingResult().itemStackModels().replaceAll(
                 com.kingodogo.buildscape.client.FoliageColors::tintItem);
@@ -70,7 +80,7 @@ final class BuildscapeNeoForgeClient {
         com.kingodogo.buildscape.client.ClientEvents.onKeyInput(event.getKey(), event.getAction());
     }
     private static void mouseInput(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Post event) {
-        if (event.getButton() == 1 && event.getAction() == 1) com.kingodogo.buildscape.client.ClientEvents.onRightClick();
+        if (event.getButton() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && event.getAction() == 1) com.kingodogo.buildscape.client.ClientEvents.onRightClick();
     }
     private static void interaction(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         var mc = net.minecraft.client.Minecraft.getInstance();
@@ -87,12 +97,16 @@ final class BuildscapeNeoForgeClient {
     }
     private static void disconnect(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.kingodogo.buildscape.client.ClientEvents.onClientDisconnect();
+        com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+        com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
         com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
         com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
     }
     private static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             com.kingodogo.buildscape.client.ClientEvents.onClientWorldUnload();
+            com.kingodogo.buildscape.adapter.client.HollowLogRenderer.clearFailedRenderCache();
+            com.kingodogo.buildscape.adapter.client.PillarRenderer.clearFailedRenderCache();
             com.kingodogo.buildscape.client.particle.HazeBushParticleHandler.clear();
             com.kingodogo.buildscape.adapter.client.ClientPlatformHooks.clearInputRenderState();
         }

@@ -186,6 +186,9 @@ public abstract class PetalBlock extends BushBlock implements SinksOnFarmland, I
     }
 
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        if (player != null && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         ItemStack itemStack = player.getItemInHand(hand);
 
         if (itemStack.is(this.asItem())) {

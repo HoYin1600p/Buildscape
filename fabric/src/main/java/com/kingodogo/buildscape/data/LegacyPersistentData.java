@@ -6,4 +6,9 @@ import net.minecraft.nbt.CompoundTag;
 public interface LegacyPersistentData {
     /** Returns the ForgeData tag read on load (null if none) and forgets it, so the migration runs at most once. */
     CompoundTag buildscape$takeLegacyPersistentData();
+
+    /** Returns the pending ForgeData tag read on load (null if none) without clearing it. */
+    default CompoundTag buildscape$peekLegacyPersistentData() {
+        return null;
+    }
 }

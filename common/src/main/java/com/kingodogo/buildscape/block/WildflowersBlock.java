@@ -78,6 +78,9 @@ public abstract class WildflowersBlock extends BushBlock implements ICommonInter
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() == this.asItem()) {
             int currentAmount = state.getValue(FLOWER_AMOUNT);

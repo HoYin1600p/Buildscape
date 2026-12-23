@@ -6,6 +6,7 @@ import com.kingodogo.buildscape.block.HollowPipeBlock;
 import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
 import com.kingodogo.buildscape.block.hollow.HollowLogDisplayHandler;
 import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
+import com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog;
 import com.kingodogo.buildscape.pipe.transport.BubbleColumnState;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
 import com.kingodogo.buildscape.platform.Services;
@@ -25,9 +26,64 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
+import java.util.Map;
 import java.util.Set;
 
 public class HollowLogBlockEntityRenderer {
+    private static final class FailedDisplay {
+        private final int generation;
+        private final int fingerprint;
+        private final ItemStack[] stacks;
+
+        private FailedDisplay(int generation, int fingerprint, ItemStack[] stacks) {
+            this.generation = generation;
+            this.fingerprint = fingerprint;
+            this.stacks = HollowLogDisplayClient.copyStacks(stacks);
+        }
+
+        private boolean matches(int generation, int fingerprint, ItemStack[] stacks) {
+            return this.generation == generation && this.fingerprint == fingerprint
+                    && HollowLogDisplayClient.sameStacks(this.stacks, stacks);
+        }
+    }
+
+    private static final int MAX_FAILED_CACHE_SIZE = 512;
+    private static final ItemStack[] NO_STACKS = new ItemStack[0];
+    private static final CommonId MISSINGNO_ID = new CommonId("minecraft", "missingno");
+    private static final Set<CommonId> MISSING_SPRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    // Resource generation and state fingerprint of each failed display, indexed by BlockPos.asLong().
+    private static final Map<Long, FailedDisplay> FAILED_ENTITY_RENDERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int spawnEggFingerprint(ItemStack displayItem) {
+        int h = 17;
+        h = 31 * h + System.identityHashCode(displayItem.getItem());
+        h = 31 * h + displayItem.getCount();
+        net.minecraft.nbt.CompoundTag customData = Services.PLATFORM.getCustomData(displayItem, false);
+        h = 31 * h + (customData == null ? 0 : customData.hashCode());
+        return h;
+    }
+
+    private static boolean hasRenderFailed(long posLong, int fingerprint, ItemStack[] stacks) {
+        if (FAILED_ENTITY_RENDERS.isEmpty()) return false;
+        FailedDisplay failed = FAILED_ENTITY_RENDERS.get(posLong);
+        if (failed == null) return false;
+        if (failed.matches(ClientBlockColorCatalog.generation(), fingerprint, stacks)) {
+            return true;
+        }
+        FAILED_ENTITY_RENDERS.remove(posLong, failed);
+        return false;
+    }
+
+    private static void logEntityRenderFailure(long posLong, int fingerprint, ItemStack[] stacks, String what, Throwable e) {
+        int gen = ClientBlockColorCatalog.generation();
+        if (FAILED_ENTITY_RENDERS.size() >= MAX_FAILED_CACHE_SIZE && !FAILED_ENTITY_RENDERS.containsKey(posLong)) {
+            FAILED_ENTITY_RENDERS.clear();
+        }
+        FailedDisplay prev = FAILED_ENTITY_RENDERS.put(posLong, new FailedDisplay(gen, fingerprint, stacks));
+        if (prev == null || !prev.matches(gen, fingerprint, stacks)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to render {} in a hollow log", what, e);
+        }
+    }
 
     public static int getViewDistance() {
         return 48;
@@ -64,6 +120,15 @@ public class HollowLogBlockEntityRenderer {
         boolean hasGlassPos = (glassPos != null && !glassPos.isAir())
                 || (blockState.hasProperty(HollowLogBlock.HAS_GLASS_POS) && blockState.getValue(HollowLogBlock.HAS_GLASS_POS));
 
+        // Contents can change in place, so drop cached entities that are no longer shown.
+        long posLong = pos.asLong();
+        if (!hasArmorStand) HollowLogDisplayClient.removeArmorStand(pos);
+        boolean hasSpawnEgg = hasDisplayItem && Services.PLATFORM.isSpawnEgg(displayItem);
+        if (!hasSpawnEgg) HollowLogDisplayClient.removeDisplayEntity(pos);
+        if (!hasArmorStand && !hasSpawnEgg && !FAILED_ENTITY_RENDERS.isEmpty()) {
+            FAILED_ENTITY_RENDERS.remove(posLong);
+        }
+
         if (blockState.getBlock() instanceof HollowPipeBlock) {
             renderPipeFluid(level, pos, blockState, blockEntity, poseStack, bufferSource, light, combinedOverlay);
         } else if (blockState.getBlock() instanceof HollowLogBlock) {
@@ -79,58 +144,109 @@ public class HollowLogBlockEntityRenderer {
         int displayLight = renderConfig.resolveLight(interiorLight);
 
         if (hasBlockDec) {
-            poseStack.pushPose();
+            renderBlockDecoration(decoration, renderConfig, axis, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
+        }
+
+        // One broken display must not stop other logs from rendering, so failures are keyed by position + state.
+        if (hasArmorStand && level != null) {
+            renderArmorStand(level, pos, posLong, standData, renderConfig, partialTicks, poseStack, bufferSource, displayLight);
+        }
+
+        if (hasSpawnEgg && level != null) {
+            renderSpawnEgg(level, pos, posLong, displayItem, renderConfig, axis, partialTicks, poseStack, bufferSource, displayLight);
+        }
+
+        if (hasGlassNeg && glassNeg != null && !glassNeg.isAir()) {
+            renderGlassCover(glassNeg, axis, false, pos, level, poseStack, bufferSource, light, combinedOverlay);
+        }
+
+        if (hasGlassPos && glassPos != null && !glassPos.isAir()) {
+            renderGlassCover(glassPos, axis, true, pos, level, poseStack, bufferSource, light, combinedOverlay);
+        }
+    }
+
+    private static void renderBlockDecoration(BlockState decoration, HollowLogRenderConfig renderConfig,
+            Direction.Axis axis, BlockPos pos, Level level, PoseStack poseStack, Object bufferSource,
+            int displayLight, int combinedOverlay) {
+        poseStack.pushPose();
+        try {
             if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
                 float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-                HollowLogDisplayHandler.applyAmethystTransform(poseStack,
+                HollowLogDisplayClient.applyAmethystTransform(poseStack,
                         decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
             } else {
                 float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
                 float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
-                renderConfig.applyTransform(poseStack, axis, defaultScale, defaultBaseY, true);
+                HollowLogDisplayClient.applyTransform(renderConfig, poseStack, axis, defaultScale, defaultBaseY, true);
             }
             renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
+        } finally {
             poseStack.popPose();
         }
+    }
 
-        if (hasArmorStand && level != null) {
+    private static void renderArmorStand(Level level, BlockPos pos, long posLong, HollowLogArmorStandData standData,
+            HollowLogRenderConfig renderConfig, float partialTicks, PoseStack poseStack, Object bufferSource,
+            int displayLight) {
+        int standFingerprint = 31 + standData.stateHash();
+        if (hasRenderFailed(posLong, standFingerprint, standData.getAllSlots())) {
+            return;
+        }
+        poseStack.pushPose();
+        try {
             ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
             if (stand != null) {
-                poseStack.pushPose();
-                renderConfig.applyTransform(poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                HollowLogDisplayClient.applyTransform(renderConfig, poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
                 Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
                 HollowLogDisplayClient.zeroEntityRotations(stand);
                 Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
-                poseStack.popPose();
             }
+        } catch (Exception | LinkageError e) {
+            logEntityRenderFailure(posLong, standFingerprint, standData.getAllSlots(),
+                    "armor_stand@" + pos.toShortString(), e);
+        } finally {
+            poseStack.popPose();
         }
+    }
 
-        if (hasDisplayItem && level != null && Services.PLATFORM.isSpawnEgg(displayItem)) {
+    private static void renderSpawnEgg(Level level, BlockPos pos, long posLong, ItemStack displayItem,
+            HollowLogRenderConfig renderConfig, Direction.Axis axis, float partialTicks, PoseStack poseStack,
+            Object bufferSource, int displayLight) {
+        int eggFingerprint = spawnEggFingerprint(displayItem);
+        if (hasRenderFailed(posLong, eggFingerprint, NO_STACKS)) {
+            return;
+        }
+        poseStack.pushPose();
+        try {
             Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
             if (entity != null) {
-                poseStack.pushPose();
-                renderConfig.applyTransformWithScale(poseStack, axis,
+                HollowLogDisplayClient.applyTransformWithScale(renderConfig, poseStack, axis,
                         HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
                         HollowLogRenderConfig.INTERIOR_MIN, false);
                 HollowLogDisplayClient.zeroEntityRotations(entity);
                 Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
-                poseStack.popPose();
             }
-        }
-
-        if (hasGlassNeg && glassNeg != null && !glassNeg.isAir()) {
-            poseStack.pushPose();
-            positionGlassCover(poseStack, axis, false);
-            renderBlockState(glassNeg, pos, level, poseStack, bufferSource, light, combinedOverlay);
+        } catch (Exception | LinkageError e) {
+            logEntityRenderFailure(posLong, eggFingerprint, NO_STACKS,
+                    Services.PLATFORM.getItemId(displayItem.getItem()) + "@" + pos.toShortString(), e);
+        } finally {
             poseStack.popPose();
         }
+    }
 
-        if (hasGlassPos && glassPos != null && !glassPos.isAir()) {
-            poseStack.pushPose();
-            positionGlassCover(poseStack, axis, true);
-            renderBlockState(glassPos, pos, level, poseStack, bufferSource, light, combinedOverlay);
+    private static void renderGlassCover(BlockState glassState, Direction.Axis axis, boolean positive,
+            BlockPos pos, Level level, PoseStack poseStack, Object bufferSource, int light, int combinedOverlay) {
+        poseStack.pushPose();
+        try {
+            positionGlassCover(poseStack, axis, positive);
+            renderBlockState(glassState, pos, level, poseStack, bufferSource, light, combinedOverlay);
+        } finally {
             poseStack.popPose();
         }
+    }
+
+    public static void clearFailedRenderCache() {
+        FAILED_ENTITY_RENDERS.clear();
     }
 
     /** Immutable fluid inputs; geometry is computed at submission rather than captured as vertices. */
@@ -181,8 +297,11 @@ public class HollowLogBlockEntityRenderer {
                 : xp ? new CommonId("buildscape", flowing ? "fluid/experience_flow" : "fluid/experience_still")
                 : new CommonId("minecraft", fluid == Fluids.WATER && flowing ? "block/water_flow" : "block/water_still");
         TextureAtlasSprite sprite = Services.PLATFORM.getBlockAtlasSprite(texture);
-        if (sprite == null) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Missing hollow-log fluid sprite {}", texture);
+        // The atlas returns its missing sprite, not null, for an unknown name.
+        if (sprite == null || sprite == Services.PLATFORM.getBlockAtlasSprite(MISSINGNO_ID)) {
+            if (MISSING_SPRITES.add(texture)) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Missing hollow-log fluid sprite {}", texture);
+            }
             return null;
         }
         int color = fluid == Fluids.WATER ? 0xFF000000 | (level == null ? 0x3F76E4 : Services.PLATFORM.getWaterColor(level, pos)) : -1;
@@ -279,9 +398,9 @@ public class HollowLogBlockEntityRenderer {
                     x1, yFloor, z2,
                     r, g, b, a,
                     uZ1, vX1,
-                    uZ2, vX1,
-                    uZ2, vX2,
                     uZ1, vX2,
+                    uZ2, vX2,
+                    uZ2, vX1,
                     light, overlay, 0, -1, 0);
 
             if (!connWest && openWest && !data.hasNeighborFluid(Direction.WEST)) {
@@ -519,9 +638,7 @@ public class HollowLogBlockEntityRenderer {
 
     private static boolean isMatchingFluid(Fluid a, Fluid b) {
         if (a == null || b == null) return false;
-        if ((a == b)) return true;
-        return com.kingodogo.buildscape.fluid.ModFluids.isExperience(a)
-                && com.kingodogo.buildscape.fluid.ModFluids.isExperience(b);
+        return Services.PLATFORM.isSameFluid(a, b);
     }
 
     public static float getOwnFluidHeight(BlockGetter level, BlockState state, BlockPos pos, Fluid fluid) {
@@ -857,9 +974,9 @@ public class HollowLogBlockEntityRenderer {
                     x1, y1, z2,
                     r, g, b, a,
                     uZ1, vX1,
-                    uZ2, vX1,
-                    uZ2, vX2,
                     uZ1, vX2,
+                    uZ2, vX2,
+                    uZ2, vX1,
                     light, overlay, 0, -1, 0);
 
             if (hasGlassNeg || !data.hasNeighborFluid(Direction.WEST)) {

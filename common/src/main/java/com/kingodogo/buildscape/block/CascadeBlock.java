@@ -49,7 +49,7 @@ public class CascadeBlock extends Block implements EntityBlock, SimpleWaterlogge
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
-        return this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+        return this.defaultBlockState().setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -86,6 +86,7 @@ public class CascadeBlock extends Block implements EntityBlock, SimpleWaterlogge
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
         if (heldItem.is(Items.GLASS_BOTTLE)) {
+            if (player != null && !player.mayBuild()) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 Block noMistBlock = resolveNoMistBlock();
                 if (noMistBlock != null) {
@@ -106,6 +107,7 @@ public class CascadeBlock extends Block implements EntityBlock, SimpleWaterlogge
         }
 
         if (heldItem.isEmpty() && level.getBlockEntity(pos) instanceof CascadeBlockEntity be) {
+            if (player != null && !player.mayBuild()) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 int newLevel = be.cycleParticleLevel();
                 int percentage = newLevel * 20;

@@ -87,11 +87,22 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        BlockState above = level.getBlockState(pos.above());
-        BlockState below = level.getBlockState(pos.below());
+        Player player = context.getPlayer();
+        if (PillarBlockEntity.isStackablePillar(this) && player != null && !canJoinColumns(level, pos, player)) {
+            if (!level.isClientSide()) {
+                PLACING_PLAYER_YAW.remove();
+            }
+            return null;
+        }
+        BlockPos abovePos = pos.above();
+        BlockPos belowPos = pos.below();
+        BlockState above = level.isLoaded(abovePos) ? level.getBlockState(abovePos) : null;
+        BlockState below = level.isLoaded(belowPos) ? level.getBlockState(belowPos) : null;
+
+        boolean hasAbove = above != null && above.getBlock() instanceof PillarBlock && !(above.getBlock() instanceof AshenKingPillarBlock);
+        boolean hasBelow = below != null && below.getBlock() instanceof PillarBlock && !(below.getBlock() instanceof AshenKingPillarBlock);
 
         if (!level.isClientSide()) {
-            Player player = context.getPlayer();
             if (player != null) {
                 float playerYaw = player.getYRot();
                 float facingYaw = (playerYaw + 180.0f) % 360.0f;
@@ -100,12 +111,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                 }
                 PLACING_PLAYER_YAW.set(facingYaw);
             } else {
-                PLACING_PLAYER_YAW.set(null);
+                PLACING_PLAYER_YAW.remove();
             }
         }
-
-        boolean hasAbove = above.getBlock() instanceof PillarBlock && !(above.getBlock() instanceof AshenKingPillarBlock);
-        boolean hasBelow = below.getBlock() instanceof PillarBlock && !(below.getBlock() instanceof AshenKingPillarBlock);
 
         PillarPart part;
         if (hasAbove && hasBelow) {
@@ -121,7 +129,26 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         FluidState fluidState = context.getLevel().getFluidState(pos);
         return this.defaultBlockState()
                 .setValue(PART, part)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
+    }
+
+    /**
+     * A pillar placed here reshapes the columns it joins, moves or ejects their displayed items and merges their
+     * records, so the player must be able to change every pillar in them.
+     */
+    public static boolean canJoinColumns(Level level, BlockPos pos, Player player) {
+        for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN}) {
+            for (BlockPos p = pos.relative(direction); !level.isOutsideBuildHeight(p); p = p.relative(direction)) {
+                if (!level.isLoaded(p)) return false;
+                if (!PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock())) break;
+                if (!level.mayInteract(player, p)
+                        || player instanceof ServerPlayer serverPlayer
+                        && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     @Override
@@ -129,19 +156,17 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         super.onPlace(state, level, pos, oldState, isMoving);
 
         if (!level.isClientSide()) {
+            Float storedYaw = null;
             if (!oldState.is(state.getBlock())) {
+                storedYaw = PLACING_PLAYER_YAW.get();
+                PLACING_PLAYER_YAW.remove();
                 ejectNeighborDisplayItem(level, pos, state);
             }
             enforceSingleItemPerStack(level, pos);
             syncNewPillarWithStack(level, pos);
 
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof PillarBlockEntity pillarBE) {
-                Float storedYaw = PLACING_PLAYER_YAW.get();
-                if (storedYaw != null) {
-                    pillarBE.setFacingYaw(storedYaw);
-                    PLACING_PLAYER_YAW.set(null);
-                }
+            if (storedYaw != null && level.getBlockEntity(pos) instanceof PillarBlockEntity pillarBE) {
+                pillarBE.setFacingYaw(storedYaw);
             }
 
             BlockPos above = pos.above();
@@ -157,49 +182,72 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private void syncNewPillarWithStack(Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof PillarBlockEntity newPillarBE)) {
+        if (!(be instanceof PillarBlockEntity newPillarBE)
+                || !PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock())) {
             return;
         }
 
-        BlockPos above = pos.above();
-        BlockPos below = pos.below();
-        PillarBlockEntity existingPillar = null;
+        BlockPos bottom = findBottomBlock(level, pos);
+        BlockPos top = findTopBlock(level, pos);
+        if (bottom.equals(top)) return;
 
-        if (level.getBlockState(above).getBlock() instanceof PillarBlock) {
-            BlockEntity aboveBE = level.getBlockEntity(above);
-            if (aboveBE instanceof PillarBlockEntity pBE && pBE.hasCustomColors()) {
-                existingPillar = pBE;
-            }
+        // The part above takes priority, then the part below.
+        List<PillarBlockEntity> others = new java.util.ArrayList<>();
+        for (BlockPos p = pos.above(); p.getY() <= top.getY(); p = p.above()) {
+            if (level.getBlockEntity(p) instanceof PillarBlockEntity part) others.add(part);
         }
-        if (existingPillar == null && level.getBlockState(below).getBlock() instanceof PillarBlock) {
-            BlockEntity belowBE = level.getBlockEntity(below);
-            if (belowBE instanceof PillarBlockEntity pBE && pBE.hasCustomColors()) {
-                existingPillar = pBE;
-            }
+        for (BlockPos p = pos.below(); p.getY() >= bottom.getY(); p = p.below()) {
+            if (level.getBlockEntity(p) instanceof PillarBlockEntity part) others.add(part);
         }
 
-        if (existingPillar != null) {
-            String stackId = existingPillar.getPillarId();
-            List<String> stackColors = existingPillar.getParticleColors();
-            if (stackId != null && stackColors != null && !stackColors.isEmpty()) {
-                if (!level.isClientSide()) {
-                    PillarIdManager manager = PillarIdManager.get(level);
-                    PillarIdManager.PillarData data = manager.getPillarData(stackId);
-                    if (data != null) {
-                        BlockPos bottom = findBottomBlock(level, pos);
-                        data.x = bottom.getX();
-                        data.y = bottom.getY();
-                        data.z = bottom.getZ();
-                        manager.saveImmediate(level.getServer());
-                    }
-                }
-                newPillarBE.forceSetColors(stackColors, stackId);
+        PillarIdManager manager = PillarIdManager.get(level);
+        PillarBlockEntity colored = null;
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        for (PillarBlockEntity part : others) {
+            if (colored == null && part.hasCustomColors() && part.getPillarId() != null) colored = part;
+            // Only records sitting in this column are merged; a copied ID may belong to a pillar elsewhere.
+            if (manager.isRecordedInColumn(level, part.getPillarId(), pos, bottom.getY(), top.getY())) {
+                ids.add(part.getPillarId());
             }
+        }
+
+        String survivorId = null;
+        int best = -1;
+        for (String id : ids) {
+            PillarIdManager.PillarData data = manager.getPillarData(id);
+            if (data == null) continue;
+            int rank = data.hasColors() ? 2
+                    : com.kingodogo.buildscape.network.UpdateConfigPacket.hasOverrides(data) ? 1 : 0;
+            if (rank > best) {
+                best = rank;
+                survivorId = id;
+            }
+        }
+
+        if (survivorId == null) {
+            if (colored != null) newPillarBE.forceSetColors(colored.getParticleColors(), colored.getPillarId());
+            return;
+        }
+
+        PillarIdManager.PillarData survivor = manager.getPillarData(survivorId);
+        if (!survivor.hasColors() && colored != null) {
+            for (String color : colored.getParticleColors()) survivor.addColor(color);
+        }
+        for (String id : ids) {
+            if (!id.equals(survivorId)) manager.removePillarRecordOnly(id);
+        }
+        manager.movePillarPosition(level, survivor, survivor.getBlockPos(), bottom);
+        newPillarBE.applyManagerDataToStack(survivor);
+        if (level.getBlockEntity(top) instanceof PillarBlockEntity topPart) {
+            ItemStack displayed = topPart.getDisplayedItem();
+            manager.updateDisplayedItem(survivorId,
+                    displayed.isEmpty() ? null : Services.PLATFORM.getItemId(displayed.getItem()).toString());
         }
     }
 
     @Override
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
         if (level.getBlockEntity(pos) instanceof PillarBlockEntity droppingBE && droppingBE.hasDisplayItem()) {
             ItemStack displayed = droppingBE.getDisplayedItem().copy();
             if (!displayed.isEmpty()) {
@@ -218,61 +266,75 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
             pillarBE.clearLocalStateOnly();
         }
 
-        BlockPos bottom = findBottomBlock(level, pos);
-        BlockPos top = findTopBlock(level, pos);
-        boolean hasOtherPillars = false;
-        BlockPos firstRemainingPillar = null;
-
-        BlockPos current = bottom;
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
-            if (!current.equals(pos)) {
-                hasOtherPillars = true;
-                if (firstRemainingPillar == null) {
-                    firstRemainingPillar = current;
-                }
+        List<BlockPos> lower = new java.util.ArrayList<>();
+        List<BlockPos> upper = new java.util.ArrayList<>();
+        if (PillarBlockEntity.isStackablePillar(state.getBlock())) {
+            for (BlockPos p = pos.below(); PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock()); p = p.below()) {
+                lower.add(0, p);
             }
-            if (current.equals(top)) {
-                break;
+            for (BlockPos p = pos.above(); PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock()); p = p.above()) {
+                upper.add(p);
             }
-            current = current.above();
         }
+        int minY = pos.getY() - lower.size();
+        int maxY = pos.getY() + upper.size();
 
         PillarIdManager manager = PillarIdManager.get(level);
-        if (hasOtherPillars && firstRemainingPillar != null) {
-            BlockEntity remainingBe = level.getBlockEntity(firstRemainingPillar);
-            if (remainingBe instanceof PillarBlockEntity remainingPillarBE) {
-                if (colorsToPreserve != null && !colorsToPreserve.isEmpty() && pillarIdToPreserve != null) {
-                    remainingPillarBE.forceSetColors(colorsToPreserve, pillarIdToPreserve);
+        boolean hasId = pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty();
+        boolean hasColors = colorsToPreserve != null && !colorsToPreserve.isEmpty();
+        boolean ownsRecord = hasId && manager.isRecordedInColumn(level, pillarIdToPreserve, pos, minY, maxY);
+        List<BlockPos> kept = lower.isEmpty() ? upper : lower;
 
-                    PillarIdManager.PillarData data = manager.getPillarData(pillarIdToPreserve);
-                    if (data != null) {
-                        data.x = firstRemainingPillar.getX();
-                        data.y = firstRemainingPillar.getY();
-                        data.z = firstRemainingPillar.getZ();
-                        manager.saveImmediate(level.getServer());
+        if (!kept.isEmpty()) {
+            boolean idUsedByRemaining = false;
+            for (BlockPos current : kept) {
+                if (level.getBlockEntity(current) instanceof PillarBlockEntity part) {
+                    if (hasId && hasColors) {
+                        part.forceSetColors(colorsToPreserve, pillarIdToPreserve);
                     }
-
-                    current = bottom;
-                    while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
-                        if (!current.equals(pos)) {
-                            BlockEntity currentBe = level.getBlockEntity(current);
-                            if (currentBe instanceof PillarBlockEntity stackPillarBE && !current.equals(firstRemainingPillar)) {
-                                stackPillarBE.forceSetColors(colorsToPreserve, pillarIdToPreserve);
-                            }
-                        }
-                        if (current.equals(top)) {
-                            break;
-                        }
-                        current = current.above();
+                    if (hasId && pillarIdToPreserve.equals(part.getPillarId())) {
+                        idUsedByRemaining = true;
                     }
                 }
             }
-            manager.removePillarByPosition(level, pos);
+            if (ownsRecord) {
+                if (idUsedByRemaining) {
+                    PillarIdManager.PillarData data = manager.getPillarData(pillarIdToPreserve);
+                    if (data != null) {
+                        manager.movePillarPosition(level, data, data.getBlockPos(), kept.get(0));
+                    }
+                } else {
+                    manager.removePillarRecordOnly(pillarIdToPreserve);
+                }
+            }
+            // Breaking a middle block leaves two stacks, which must not keep sharing one ID.
+            // A foreign or stale ID must not be cloned onto the upper stack.
+            if (ownsRecord && !lower.isEmpty() && !upper.isEmpty()) {
+                String upperId = manager.splitPillarRecord(level, pillarIdToPreserve, upper);
+                for (BlockPos current : upper) {
+                    if (upperId != null && level.getBlockEntity(current) instanceof PillarBlockEntity part) {
+                        if (hasColors) {
+                            part.forceSetColors(colorsToPreserve, upperId);
+                        } else {
+                            part.setPillarId(upperId);
+                            level.sendBlockUpdated(current, level.getBlockState(current), level.getBlockState(current), 3);
+                        }
+                    }
+                }
+            }
+            manager.removePillarPositionOnly(level, pos);
+            recordSegmentDisplay(level, manager, lower);
+            recordSegmentDisplay(level, manager, upper);
         } else {
-            if (pillarIdToPreserve != null && !pillarIdToPreserve.isEmpty()) {
+            if (ownsRecord) {
                 manager.removePillar(pillarIdToPreserve);
             }
-            manager.removePillarByPosition(level, pos);
+            PillarIdManager.PillarData indexed = manager.getPillarDataByPosition(level, pos);
+            if (indexed != null && manager.isRecordedInColumn(level, indexed.id, pos, minY, maxY)) {
+                manager.removePillarByPosition(level, pos);
+            } else {
+                manager.removePillarPositionOnly(level, pos);
+            }
         }
 
         BlockPos above = pos.above();
@@ -284,6 +346,17 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
         if (belowState.getBlock() instanceof PillarBlock) {
             level.sendBlockUpdated(below, belowState, belowState, 3);
+        }
+    }
+
+    /** The record of a remaining segment (bottom first) shows what that segment's top block still holds. */
+    private static void recordSegmentDisplay(Level level, PillarIdManager manager, List<BlockPos> segment) {
+        if (segment.isEmpty()) return;
+        PillarIdManager.PillarData data = manager.getPillarDataByPosition(level, segment.get(0));
+        if (data != null && level.getBlockEntity(segment.get(segment.size() - 1)) instanceof PillarBlockEntity top) {
+            ItemStack displayed = top.getDisplayedItem();
+            manager.updateDisplayedItem(data.id,
+                    displayed.isEmpty() ? null : Services.PLATFORM.getItemId(displayed.getItem()).toString());
         }
     }
 
@@ -343,13 +416,14 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide()) {
-            PillarIdManager.get(level).getOrCreatePillarData(level, pos);
+            adoptPlacedColumnRecord(level, pos);
 
             CompoundTag customTag = Services.PLATFORM.getCustomData(stack, false);
             if (customTag != null && level.getBlockEntity(pos) instanceof PillarBlockEntity pillarBE) {
                 String itemName = Services.PLATFORM.getTagString(customTag, "ITEM", null);
                 if (itemName != null && !itemName.isEmpty()) {
-                    Item item = Services.PLATFORM.getItem(CommonId.parse(itemName));
+                    CommonId itemId = CommonId.tryParse(itemName);
+                    Item item = itemId == null ? null : Services.PLATFORM.getItem(itemId);
                     if (item != null && item != Items.AIR) {
                         pillarBE.setDisplayedItem(new ItemStack(item));
                     }
@@ -364,7 +438,35 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
     }
 
+    /**
+     * A Ctrl+picked stack restores its source pillar's ID and colors after onPlace has already joined the column.
+     * The column's record owns the block; a record with nothing of its own takes the stack's appearance.
+     */
+    private static void adoptPlacedColumnRecord(Level level, BlockPos pos) {
+        PillarIdManager manager = PillarIdManager.get(level);
+        PillarIdManager.PillarData data = manager.getOrCreatePillarData(level, pos);
+        if (!(level.getBlockEntity(pos) instanceof PillarBlockEntity placed) || data.id.equals(placed.getPillarId())) {
+            return;
+        }
+        if (!com.kingodogo.buildscape.network.UpdateConfigPacket.hasOverrides(data)) {
+            String savedType = data.pillarType;
+            Float savedYaw = data.itemYaw;
+            boolean isRootPos = pos.equals(data.getBlockPos());
+            manager.syncPatternSettingsFromNBT(placed, data);
+            if (!isRootPos) {
+                data.pillarType = savedType;
+                data.itemYaw = savedYaw;
+            }
+            if (placed.hasCustomColors()) {
+                for (String color : placed.getParticleColors()) data.addColor(color);
+            }
+            manager.requestSave();
+        }
+        placed.applyManagerDataToStack(data);
+    }
+
     private static void ejectNeighborDisplayItem(Level level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof AshenKingPillarBlock) return;
         PillarPart part = state.getValue(PART);
         BlockPos neighborPos;
         if (part == PillarPart.TOP) {
@@ -375,7 +477,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
             return;
         }
 
-        if (level.getBlockState(neighborPos).getBlock() instanceof AshenKingPillarBlock) {
+        if (!level.isLoaded(neighborPos) || level.getBlockState(neighborPos).getBlock() instanceof AshenKingPillarBlock) {
             return;
         }
 
@@ -433,13 +535,18 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof PillarBlockEntity pillarBE) || !player.mayBuild()) {
+            return InteractionResult.PASS;
         }
 
-        BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof PillarBlockEntity pillarBE)) {
-            return InteractionResult.PASS;
+        if (level.isClientSide()) {
+            if (!heldItem.isEmpty() && getDyeColorAndName(heldItem) != null
+                    && stackHasAnyItem(level, pos) && !pillarBE.canAddMoreColors()) {
+                return InteractionResult.CONSUME;
+            }
+            return wouldInteract(level, pos, pillarBE, player, heldItem)
+                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         if (!heldItem.isEmpty()) {
@@ -455,6 +562,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                                 ComponentHelper.literal("Pillar already has " + PillarBlockEntity.MAX_DYE_COLORS + " colors! Break and replace to reset.")
                                         .withStyle(ChatFormatting.RED)
                         );
+                        return InteractionResult.CONSUME;
+                    }
+
+                    if (!canModifyColumn(level, pos, player)) {
                         return InteractionResult.CONSUME;
                     }
 
@@ -486,26 +597,16 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
-            BlockPos targetPos = findTopBlock(level, pos);
-            BlockEntity targetEntity = level.getBlockEntity(targetPos);
-            PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
-                    ? topBE
-                    : pillarBE;
-            ItemStack displayed = targetBE.getDisplayedItem();
-            if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) {
-                targetBE.rotateFacing();
-                float facingYaw = targetBE.getFacingYaw();
-                String direction = getDirectionName(facingYaw);
-                Services.PLATFORM.sendActionBarMessage(
-                        player,
-                        ComponentHelper.literal("Mob facing: " + direction).withStyle(ChatFormatting.GREEN)
-                );
-                Services.PLATFORM.playButtonClick(level, pos);
-                return InteractionResult.SUCCESS;
+            InteractionResult wrenchResult = handleWrenchInteract(level, pos, pillarBE, player);
+            if (wrenchResult != null) {
+                return wrenchResult;
             }
         }
 
         if (player.isShiftKeyDown()) {
+            if (!canModifyColumn(level, pos, player)) {
+                return InteractionResult.CONSUME;
+            }
             pillarBE.cycleParticlePattern();
             String pattern = pillarBE.getParticlePattern();
             if (pattern == null) {
@@ -522,39 +623,116 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
         BlockPos topBlockPos = findTopBlock(level, pos);
         if (!topBlockPos.equals(pos)) {
-            BlockEntity topEntity = level.getBlockEntity(topBlockPos);
-            if (topEntity instanceof PillarBlockEntity topPillarBE) {
-                if (heldItem.isEmpty() && topPillarBE.hasDisplayItem()) {
-                    ItemStack displayedItem = topPillarBE.getDisplayedItem();
-                    if (!displayedItem.isEmpty()) {
-                        topPillarBE.setDisplayedItem(ItemStack.EMPTY);
-                        level.sendBlockUpdated(topBlockPos, level.getBlockState(topBlockPos), level.getBlockState(topBlockPos), 3);
-                        ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());
-                        itemEntity.setDefaultPickUpDelay();
-                        level.addFreshEntity(itemEntity);
-                        Services.PLATFORM.playItemFrameRemove(level, pos);
-                        return InteractionResult.SUCCESS;
-                    }
-                }
-                return handleItemInteraction(topPillarBE, level, topBlockPos, player, hand);
-            }
-            return InteractionResult.PASS;
+            return handleTopBlockInteract(level, pos, topBlockPos, player, hand, heldItem);
         }
 
-        if (heldItem.isEmpty() && pillarBE.hasDisplayItem()) {
-            ItemStack displayedItem = pillarBE.getDisplayedItem();
-            if (!displayedItem.isEmpty()) {
-                pillarBE.setDisplayedItem(ItemStack.EMPTY);
-                level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
-                ItemEntity itemEntity = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, displayedItem.copy());
-                itemEntity.setDefaultPickUpDelay();
-                level.addFreshEntity(itemEntity);
-                Services.PLATFORM.playItemFrameRemove(level, pos);
-                return InteractionResult.SUCCESS;
+        if (heldItem.isEmpty()) {
+            InteractionResult retrieved = tryRetrieveOrDropItem(pillarBE, level, pos, pos, player);
+            if (retrieved != null) {
+                return retrieved;
             }
         }
 
         return handleItemInteraction(pillarBE, level, pos, player, hand);
+    }
+
+    /** Dye and pattern changes rewrite the whole stack, which can reach past a protection boundary. */
+    private boolean canModifyColumn(Level level, BlockPos pos, Player player) {
+        int topY = findTopBlock(level, pos).getY();
+        for (BlockPos p = findBottomBlock(level, pos); p.getY() <= topY; p = p.above()) {
+            if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                    || (!p.equals(pos) && player instanceof ServerPlayer serverPlayer
+                            && !Services.PLATFORM.canRotateBlock(serverPlayer, p))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean canModifyTargetBlock(Level level, BlockPos targetPos, BlockPos originPos, Player player) {
+        return level.isLoaded(targetPos)
+                && level.mayInteract(player, targetPos)
+                && (targetPos.equals(originPos)
+                        || !(player instanceof ServerPlayer serverPlayer)
+                        || com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, targetPos));
+    }
+
+    private InteractionResult handleWrenchInteract(Level level, BlockPos pos, PillarBlockEntity pillarBE, Player player) {
+        BlockPos targetPos = findTopBlock(level, pos);
+        if (!canModifyTargetBlock(level, targetPos, pos, player)) {
+            return InteractionResult.CONSUME;
+        }
+        BlockEntity targetEntity = level.getBlockEntity(targetPos);
+        PillarBlockEntity targetBE = (targetEntity instanceof PillarBlockEntity topBE && topBE.hasDisplayItem())
+                ? topBE
+                : pillarBE;
+        ItemStack displayed = targetBE.getDisplayedItem();
+        if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) {
+            targetBE.rotateFacing();
+            float facingYaw = targetBE.getFacingYaw();
+            String direction = getDirectionName(facingYaw);
+            Services.PLATFORM.sendActionBarMessage(
+                    player,
+                    ComponentHelper.literal("Mob facing: " + direction).withStyle(ChatFormatting.GREEN)
+            );
+            Services.PLATFORM.playButtonClick(level, pos);
+            return InteractionResult.SUCCESS;
+        }
+        return null;
+    }
+
+    private InteractionResult handleTopBlockInteract(Level level, BlockPos pos, BlockPos topBlockPos,
+            Player player, InteractionHand hand, ItemStack heldItem) {
+        if (!canModifyTargetBlock(level, topBlockPos, pos, player)) {
+            return InteractionResult.CONSUME;
+        }
+        BlockEntity topEntity = level.getBlockEntity(topBlockPos);
+        if (topEntity instanceof PillarBlockEntity topPillarBE) {
+            if (heldItem.isEmpty()) {
+                InteractionResult retrieved = tryRetrieveOrDropItem(topPillarBE, level, topBlockPos, pos, player);
+                if (retrieved != null) {
+                    return retrieved;
+                }
+            }
+            return handleItemInteraction(topPillarBE, level, topBlockPos, player, hand);
+        }
+        return InteractionResult.PASS;
+    }
+
+    private InteractionResult tryRetrieveOrDropItem(PillarBlockEntity targetBE, Level level,
+            BlockPos targetPos, BlockPos dropPos, Player player) {
+        if (!targetBE.hasDisplayItem()) {
+            return null;
+        }
+        ItemStack displayedItem = targetBE.getDisplayedItem();
+        if (displayedItem.isEmpty()) {
+            return null;
+        }
+        targetBE.setDisplayedItem(ItemStack.EMPTY);
+        BlockState targetState = level.getBlockState(targetPos);
+        level.sendBlockUpdated(targetPos, targetState, targetState, 3);
+        ItemEntity itemEntity = new ItemEntity(level, dropPos.getX() + 0.5D, dropPos.getY() + 1.0D,
+                dropPos.getZ() + 0.5D, displayedItem.copy());
+        itemEntity.setDefaultPickUpDelay();
+        level.addFreshEntity(itemEntity);
+        Services.PLATFORM.playItemFrameRemove(level, dropPos);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Client mirror of the server branches in onInteract: true when the server would act on the click. */
+    private boolean wouldInteract(Level level, BlockPos pos, PillarBlockEntity pillarBE, Player player, ItemStack heldItem) {
+        if (player.isShiftKeyDown()) return true;
+        if (!heldItem.isEmpty()) {
+            if (getDyeColorAndName(heldItem) != null && stackHasAnyItem(level, pos) && pillarBE.canAddMoreColors()) return true;
+            if (heldItem.getItem() instanceof com.kingodogo.buildscape.item.WrenchItem) {
+                PillarBlockEntity target = level.getBlockEntity(findTopBlock(level, pos)) instanceof PillarBlockEntity top
+                        && top.hasDisplayItem() ? top : pillarBE;
+                ItemStack displayed = target.getDisplayedItem();
+                if (!displayed.isEmpty() && Services.PLATFORM.isSpawnEgg(displayed)) return true;
+            }
+        }
+        if (!(level.getBlockEntity(findTopBlock(level, pos)) instanceof PillarBlockEntity topBE)) return false;
+        return heldItem.isEmpty() ? topBE.hasDisplayItem() : !stackHasAnyItem(level, pos);
     }
 
     private InteractionResult handleItemInteraction(PillarBlockEntity be, Level level, BlockPos pos, Player player, InteractionHand hand) {
@@ -593,9 +771,13 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     }
 
     private boolean stackHasAnyItem(Level level, BlockPos pos) {
+        if (!PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock())) {
+            BlockEntity be = level.getBlockEntity(pos);
+            return be instanceof PillarBlockEntity pillarBE && pillarBE.hasDisplayItem();
+        }
         BlockPos bottom = findBottomBlock(level, pos);
         BlockPos current = bottom;
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock) {
+        while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
             BlockEntity be = level.getBlockEntity(current);
             if (be instanceof PillarBlockEntity pillarBE && pillarBE.hasDisplayItem()) {
                 return true;
@@ -611,27 +793,35 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private void enforceSingleItemPerStack(Level level, BlockPos anyPosInStack) {
         if (level.isClientSide()) return;
+        if (!PillarBlockEntity.isStackablePillar(level.getBlockState(anyPosInStack).getBlock())) return;
         BlockPos top = findTopBlock(level, anyPosInStack);
         BlockPos bottom = findBottomBlock(level, anyPosInStack);
         if (!(level.getBlockEntity(top) instanceof PillarBlockEntity topBE)) return;
         ItemStack retained = topBE.getDisplayedItem().copy();
+        boolean movedUp = false;
         BlockPos current = bottom;
-        while (level.getBlockState(current).getBlock() instanceof PillarBlock &&
-                !(level.getBlockState(current).getBlock() instanceof AshenKingPillarBlock)) {
+        while (PillarBlockEntity.isStackablePillar(level.getBlockState(current).getBlock())) {
             if (!current.equals(top) && level.getBlockEntity(current) instanceof PillarBlockEntity pillarBE
                     && pillarBE.hasDisplayItem()) {
                 ItemStack displaced = pillarBE.getDisplayedItem().copy();
                 pillarBE.setDisplayedItem(ItemStack.EMPTY);
-                if (retained.isEmpty()) retained = displaced;
-                else Block.popResource(level, current, displaced);
+                if (retained.isEmpty()) {
+                    retained = displaced;
+                    movedUp = true;
+                } else {
+                    net.minecraft.world.Containers.dropItemStack(level, current.getX() + 0.5, current.getY() + 0.5, current.getZ() + 0.5, displaced);
+                }
             }
             current = current.above();
         }
-        topBE.setDisplayedItem(retained);
+        if (movedUp) {
+            topBE.setDisplayedItem(retained);
+        }
     }
 
     private BlockPos findBottomBlock(Level level, BlockPos pos) {
         BlockPos current = pos;
+        if (level.getBlockState(pos).getBlock() instanceof AshenKingPillarBlock) return pos;
         while (level.getBlockState(current.below()).getBlock() instanceof PillarBlock &&
                 !(level.getBlockState(current.below()).getBlock() instanceof AshenKingPillarBlock)) {
             current = current.below();
@@ -641,6 +831,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
 
     private BlockPos findTopBlock(Level level, BlockPos pos) {
         BlockPos current = pos;
+        if (level.getBlockState(pos).getBlock() instanceof AshenKingPillarBlock) return pos;
         while (level.getBlockState(current.above()).getBlock() instanceof PillarBlock &&
                 !(level.getBlockState(current.above()).getBlock() instanceof AshenKingPillarBlock)) {
             current = current.above();

@@ -1,0 +1,157 @@
+{
+  "replace": false,
+  "values": [
+    "buildscape:potted_bush",
+    "buildscape:potted_dry_grass",
+    "buildscape:potted_red_bush",
+    "buildscape:potted_tall_dry_grass",
+    "buildscape:potted_firefly_bush",
+    "buildscape:potted_wildflowers",
+    "buildscape:potted_leaf_litter",
+    "buildscape:potted_cactus_flower",
+    {
+      "id": "buildscape:potted_white_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_orange_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_magenta_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_light_blue_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_yellow_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_lime_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_pink_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_gray_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_light_gray_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_cyan_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_purple_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_blue_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_brown_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_green_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_red_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_black_haze_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_red_monets",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_blue_monets",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_purple_monets",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_light_blue_monets",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_pink_monets",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_yellow_monets",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_closed_eyeblossom",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_open_eyeblossom",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_golden_dandelion",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_frost_rose",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_poplar_sapling",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_pale_oak_sapling",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_cherry_sapling",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_mangrove_propagule",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_clover",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_snowy_bush",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_snowy_short_grass",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_snowy_tall_grass",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_snowy_fern",
+      "required": false
+    },
+    {
+      "id": "buildscape:potted_snowy_large_fern",
+      "required": false
+    }
+  ]
+}

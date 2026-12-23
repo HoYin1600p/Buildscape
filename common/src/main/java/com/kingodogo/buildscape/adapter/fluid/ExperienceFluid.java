@@ -8,8 +8,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -25,7 +29,17 @@ import java.util.Optional;
 
 /** Loader-neutral 26.2 equivalent of the reference ForgeFlowingFluid. */
 public abstract class ExperienceFluid extends FlowingFluid {
-    protected ExperienceFluid() { super(Fluid.Properties.of().bucketItem(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", "experience_bucket")))); }
+    protected ExperienceFluid() {
+        super(Fluid.Properties.of()
+                .bucketItem(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.ITEM,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", "experience_bucket")))
+                .drag(0.8F)
+                .fogType(net.minecraft.world.level.material.FogType.WATER)
+                .useCameraPositionForFogDetection()
+                .pathfindable());
+    }
+    @Override public double getFlowScale(net.minecraft.world.level.Level level) { return 0.014D; }
     public boolean isSame(Fluid other) { return other == ExperienceFluids.still() || other == ExperienceFluids.flowing(); }
     @Override protected boolean canConvertToSource(ServerLevel level) { return ExperienceFluidProperties.CONVERTS_TO_SOURCE; }
     @Override public int getSlopeFindDistance(LevelReader level) { return ExperienceFluidProperties.SLOPE_FIND_DISTANCE; }
@@ -33,6 +47,11 @@ public abstract class ExperienceFluid extends FlowingFluid {
     @Override public int getTickDelay(LevelReader level) { return ExperienceFluidProperties.TICK_DELAY; }
     @Override public float getExplosionResistance() { return ExperienceFluidProperties.EXPLOSION_RESISTANCE; }
     @Override public Optional<SoundEvent> getPickupSound() { return Optional.of(SoundEvents.BUCKET_FILL); }
+
+    @Override
+    protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier applier) {
+        applier.apply(InsideBlockEffectType.EXTINGUISH);
+    }
 
     @Override
     protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state) {
@@ -61,12 +80,10 @@ public abstract class ExperienceFluid extends FlowingFluid {
     }
 
     public static class Source extends ExperienceFluid {
-        @Override public int getAmount(FluidState state) { return 8; }
-        @Override public boolean isSource(FluidState state) { return true; }
     }
 
     public static class Flowing extends ExperienceFluid {
-        public Flowing() { registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7)); }
+        public Flowing() { registerDefaultState(getStateDefinition().any().setValue(SOURCE, false).setValue(LEVEL, 7)); }
 
         @Override public int getAmount(FluidState state) { return state.getValue(LEVEL); }
         @Override public boolean isSource(FluidState state) { return false; }

@@ -60,7 +60,7 @@ public class MixinFactory implements IMixinFactory {
         } else {
             // The rewritten vanilla ID makes the nested call bypass migration.
             result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state,
-                    migration.tag(), (net.minecraft.core.HolderLookup.Provider) lookup));
+                    migration.tag(), (net.minecraft.core.HolderGetter.Provider) lookup));
         }
         return true;
     }
@@ -141,7 +141,8 @@ public class MixinFactory implements IMixinFactory {
         int totalInputCount = inputStack.getCount();
         List<Integer> playerInvSlots = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        // Main inventory only; armour and offhand slots are never consumed.
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && Services.PLATFORM.isSameItemSameComponents(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();
@@ -323,8 +324,8 @@ public class MixinFactory implements IMixinFactory {
     @Override public boolean renderStatsEntry(Object stat, PoseStack pose, int left, int top, int width) { return renderStatsEntry(stat, (Object) com.kingodogo.buildscape.adapter.client.ClientGuiHooks.current(), left, top, width); }
     @Override public boolean renderStatsEntry(Object stat, Object graphics, int left, int top, int width) { return com.kingodogo.buildscape.adapter.client.ClientMixinHooks.renderStatsEntry(stat, graphics, left, top, width); }
     @Override public void registerFixedRenderBuffers(Object buffers) { com.kingodogo.buildscape.adapter.client.ClientMixinHooks.registerFixedRenderBuffers(buffers); }
-    @Override public void renderCustomScreenTooltip(net.minecraft.client.gui.screens.Screen screen, PoseStack pose, List<?> components, int x, int y, ItemStack stack, net.minecraft.client.gui.Font font, Object renderer, int width, int height) { renderCustomScreenTooltip((Object) com.kingodogo.buildscape.adapter.client.ClientGuiHooks.current(), components, x, y, stack, font); }
-    @Override public void renderCustomScreenTooltip(Object graphics, List<?> components, int x, int y, ItemStack stack, net.minecraft.client.gui.Font font) { com.kingodogo.buildscape.adapter.client.ClientMixinHooks.renderCustomScreenTooltip(graphics, components, x, y, stack, font); }
+    @Override public void renderCustomScreenTooltip(net.minecraft.client.gui.screens.Screen screen, PoseStack pose, List<?> components, int x, int y, ItemStack stack, net.minecraft.client.gui.Font font, Object renderer, int width, int height) { }
+    @Override public void renderCustomScreenTooltip(Object graphics, List<?> components, int x, int y, ItemStack stack, net.minecraft.client.gui.Font font) { }
     @Override public List<Component> prepareCustomTooltipText(ItemStack stack, List<Component> text) { return com.kingodogo.buildscape.adapter.client.ClientMixinHooks.prepareCustomTooltipText(stack, text); }
     @Override public Object createClientTooltipComponent(Object data) { return com.kingodogo.buildscape.adapter.client.ClientMixinHooks.createClientTooltipComponent(data); }
     @Override public void handleFireworkStarterTick(Object starter) { com.kingodogo.buildscape.adapter.client.ClientMixinHooks.handleFireworkStarterTick(starter); }

@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:blue_smooth_sandstone_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

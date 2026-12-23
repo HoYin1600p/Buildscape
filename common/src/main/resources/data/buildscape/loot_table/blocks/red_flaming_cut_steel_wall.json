@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:red_flaming_cut_steel"
+          "name": "buildscape:red_flaming_cut_steel_wall"
         }
       ],
       "condition": {

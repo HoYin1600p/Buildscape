@@ -5,7 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -43,6 +42,7 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     );
 
     private final Block baseBlock;
+    private Boolean cachedGlassLike;
 
     public VerticalStairBlock(Block baseBlock, BlockBehaviour.Properties properties) {
         super(properties);
@@ -57,9 +57,14 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     }
 
     private boolean isGlassLike() {
-        if (this.baseBlock == null) return false;
-        String name = this.baseBlock.getClass().getSimpleName();
-        return (name.contains("Glass") || name.contains("Transparent")) && this.baseBlock != Blocks.TINTED_GLASS;
+        Boolean cached = this.cachedGlassLike;
+        if (cached != null) return cached;
+        com.kingodogo.buildscape.util.CommonId id =
+                com.kingodogo.buildscape.platform.Services.PLATFORM.getBlockId(this);
+        boolean result = VerticalSlabBlock.isGlass(id == null ? "" : id.getPath(), this.baseBlock);
+        // Before registration the id reads as air, so that answer is not kept.
+        if (id != null && !"air".equals(id.getPath())) this.cachedGlassLike = result;
+        return result;
     }
 
     @Override
@@ -105,7 +110,7 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
         Direction facing = getPlacementFacing(context.getClickedPos(), context.getClickedFace(), context.getClickLocation());
         return this.defaultBlockState()
                 .setValue(FACING, facing)
-                .setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluid.isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -120,7 +125,28 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        if (mirror == Mirror.NONE) {
+            return state;
+        }
+        Direction facing = state.getValue(FACING);
+        Direction mirrored = switch (mirror) {
+            case LEFT_RIGHT -> switch (facing) {
+                case NORTH -> Direction.WEST;
+                case WEST -> Direction.NORTH;
+                case EAST -> Direction.SOUTH;
+                case SOUTH -> Direction.EAST;
+                default -> facing;
+            };
+            case FRONT_BACK -> switch (facing) {
+                case NORTH -> Direction.EAST;
+                case EAST -> Direction.NORTH;
+                case SOUTH -> Direction.WEST;
+                case WEST -> Direction.SOUTH;
+                default -> facing;
+            };
+            default -> facing;
+        };
+        return state.setValue(FACING, mirrored);
     }
 
     @Override
@@ -140,7 +166,15 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
-        return (this.isGlassLike() && (adjacentBlockState.is(this) || (this.baseBlock != null && adjacentBlockState.is(this.baseBlock))))
-                || super.skipRendering(state, adjacentBlockState, side);
+        if (this.isGlassLike()) {
+            if (adjacentBlockState.is(this) && VerticalSlabBlock.coversFace(getShapeForFacing(state.getValue(FACING)),
+                    getShapeForFacing(adjacentBlockState.getValue(FACING)), side)) {
+                return true;
+            }
+            if (this.baseBlock != null && adjacentBlockState.is(this.baseBlock)) {
+                return true;
+            }
+        }
+        return super.skipRendering(state, adjacentBlockState, side);
     }
 }

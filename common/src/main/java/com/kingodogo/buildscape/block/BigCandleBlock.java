@@ -13,6 +13,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -74,13 +75,13 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
             if (context.getLevel().getBlockState(placePos).canBeReplaced(context)) {
                 return this.defaultBlockState()
                         .setValue(LIT, false)
-                        .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                        .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
             }
         }
 
         return this.defaultBlockState()
                 .setValue(LIT, false)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -94,34 +95,48 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
     }
 
     @Override
-    public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
+        if (state.getValue(WATERLOGGED) || !fluidState.isSourceOfType(Fluids.WATER)) return false;
+        if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(WATERLOGGED, true).setValue(LIT, false), 3);
+            level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
         }
+        return true;
+    }
 
+    @Override
+    public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!player.mayBuild()) return InteractionResult.PASS;
         ItemStack heldItem = player.getItemInHand(hand);
         boolean currentlyLit = state.getValue(LIT);
         boolean isWaterlogged = state.getValue(WATERLOGGED);
 
         if (heldItem.is(Items.FLINT_AND_STEEL) || heldItem.is(Items.FIRE_CHARGE)) {
             if (!currentlyLit && !isWaterlogged) {
-                if (!level.setBlock(pos, state.setValue(LIT, true), 3)) return InteractionResult.PASS;
-                if (!player.getAbilities().instabuild) {
-                    if (heldItem.is(Items.FLINT_AND_STEEL)) {
-                        Services.PLATFORM.hurtAndBreak(heldItem, 1, player, hand);
-                    } else {
-                        heldItem.shrink(1);
+                if (!level.isClientSide()) {
+                    if (!level.setBlock(pos, state.setValue(LIT, true), 3)) return InteractionResult.PASS;
+                    if (!player.getAbilities().instabuild) {
+                        if (heldItem.is(Items.FLINT_AND_STEEL)) {
+                            Services.PLATFORM.hurtAndBreak(heldItem, 1, player, hand);
+                        } else {
+                            heldItem.shrink(1);
+                        }
                     }
+                    Services.PLATFORM.playFlintAndSteelSound(level, pos);
                 }
-                Services.PLATFORM.playFlintAndSteelSound(level, pos);
-                return InteractionResult.SUCCESS;
+                return Services.PLATFORM.sidedSuccess(level.isClientSide());
             }
+            return InteractionResult.PASS;
         } else if (heldItem.isEmpty() || heldItem.is(Items.WATER_BUCKET)) {
             if (currentlyLit) {
-                level.setBlock(pos, state.setValue(LIT, false), 3);
-                Services.PLATFORM.playCandleExtinguishSound(level, pos);
-                return InteractionResult.SUCCESS;
+                boolean passForWaterlog = heldItem.is(Items.WATER_BUCKET) && !isWaterlogged;
+                if (!level.isClientSide()) {
+                    level.setBlock(pos, state.setValue(LIT, false), 3);
+                    Services.PLATFORM.playCandleExtinguishSound(level, pos);
+                }
+                return passForWaterlog ? InteractionResult.PASS : Services.PLATFORM.sidedSuccess(level.isClientSide());
             }
+            return InteractionResult.PASS;
         }
 
         return InteractionResult.PASS;

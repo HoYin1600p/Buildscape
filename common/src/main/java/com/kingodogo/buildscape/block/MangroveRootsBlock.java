@@ -36,7 +36,7 @@ public class MangroveRootsBlock extends RotatedPillarBlock implements SimpleWate
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         FluidState fluidstate = context.getLevel().getFluidState(context.getClickedPos());
-        return super.getStateForPlacement(context).setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+        return super.getStateForPlacement(context).setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
     }
 
     @Override

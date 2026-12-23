@@ -94,6 +94,18 @@ public final class ClientPlatformHooks {
     private static final java.util.Map<String, double[]> spriteCache = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Identifier BIRCH_PLANKS_26 = Identifier.parse("minecraft:textures/block/birch_planks.png");
 
+    public static void clearSpriteCache() {
+        spriteCache.clear();
+    }
+
+    public static net.minecraft.core.RegistryAccess getClientRegistryAccess(boolean requireLevel) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || !mc.isSameThread()) return null;
+        if (mc.level != null) return mc.level.registryAccess();
+        if (!requireLevel && mc.getConnection() != null) return mc.getConnection().registryAccess();
+        return null;
+    }
+
     public static int getClientParticleSetting() {
         return net.minecraft.client.Minecraft.getInstance().options.particles().get().ordinal();
     }
@@ -114,9 +126,57 @@ public final class ClientPlatformHooks {
         return net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
     }
 
+    private static int toSdlMouseButton(int legacyButton) {
+        if (legacyButton == 0) return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+        if (legacyButton == 1) return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
+        if (legacyButton == 2) return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE;
+        return legacyButton;
+    }
+
+    private static int toSdlKeyCode(int legacyKey) {
+        return switch (legacyKey) {
+            case 256 -> com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE;
+            case 257 -> com.mojang.blaze3d.platform.InputConstants.KEY_RETURN;
+            case 335 -> com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER;
+            case 258 -> com.mojang.blaze3d.platform.InputConstants.KEY_TAB;
+            case 259 -> com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE;
+            case 261 -> com.mojang.blaze3d.platform.InputConstants.KEY_DELETE;
+            case 262 -> com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT;
+            case 263 -> com.mojang.blaze3d.platform.InputConstants.KEY_LEFT;
+            case 264 -> com.mojang.blaze3d.platform.InputConstants.KEY_DOWN;
+            case 265 -> com.mojang.blaze3d.platform.InputConstants.KEY_UP;
+            case 268 -> com.mojang.blaze3d.platform.InputConstants.KEY_HOME;
+            case 269 -> com.mojang.blaze3d.platform.InputConstants.KEY_END;
+            case 32 -> com.mojang.blaze3d.platform.InputConstants.KEY_SPACE;
+            case 44 -> com.mojang.blaze3d.platform.InputConstants.KEY_COMMA;
+            case 45 -> com.mojang.blaze3d.platform.InputConstants.KEY_MINUS;
+            case 46 -> com.mojang.blaze3d.platform.InputConstants.KEY_PERIOD;
+            case 47 -> com.mojang.blaze3d.platform.InputConstants.KEY_SLASH;
+            case 61 -> com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS;
+            case 48 -> com.mojang.blaze3d.platform.InputConstants.KEY_0;
+            default -> {
+                if (legacyKey >= 49 && legacyKey <= 57) {
+                    yield com.mojang.blaze3d.platform.InputConstants.KEY_1 + (legacyKey - 49);
+                }
+                if (legacyKey >= 65 && legacyKey <= 90) {
+                    yield com.mojang.blaze3d.platform.InputConstants.KEY_A + (legacyKey - 65);
+                }
+                yield legacyKey;
+            }
+        };
+    }
+
+    private static int toSdlModifiers(int legacyMods) {
+        int sdl = 0;
+        if ((legacyMods & 1) != 0) sdl |= 1;
+        if ((legacyMods & 2) != 0) sdl |= 64;
+        if ((legacyMods & 4) != 0) sdl |= 256;
+        return sdl;
+    }
+
     private static net.minecraft.client.input.MouseButtonEvent mouseEvent(double mouseX, double mouseY, int button) {
         return new net.minecraft.client.input.MouseButtonEvent(mouseX, mouseY,
-                new net.minecraft.client.input.MouseButtonInfo(button, 0));
+                new net.minecraft.client.input.MouseButtonInfo(toSdlMouseButton(button), 0));
     }
 
     public static boolean widgetMouseClicked(net.minecraft.client.gui.components.AbstractWidget widget, double mouseX, double mouseY, int button) {
@@ -124,7 +184,12 @@ public final class ClientPlatformHooks {
     }
 
     public static boolean widgetKeyPressed(net.minecraft.client.gui.components.AbstractWidget widget, int keyCode, int scanCode, int modifiers) {
-        return widget != null && widget.keyPressed(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, modifiers, false));
+        if (widget == null) return false;
+        net.minecraft.client.input.KeyEvent active = com.kingodogo.buildscape.adapter.GuiProvider.activeKeyEvent();
+        net.minecraft.client.input.KeyEvent event = active != null
+                ? active
+                : new net.minecraft.client.input.KeyEvent(toSdlKeyCode(keyCode), scanCode, toSdlModifiers(modifiers), false);
+        return widget.keyPressed(event);
     }
 
     public static boolean widgetCharTyped(net.minecraft.client.gui.components.AbstractWidget widget, char codePoint, int modifiers) {
@@ -132,16 +197,7 @@ public final class ClientPlatformHooks {
     }
 
     public static void setEditBoxFilter(net.minecraft.client.gui.components.EditBox editBox, java.util.function.Predicate<String> filter) {
-        editBox.setResponder(value -> {
-            if (!filter.test(value)) {
-                StringBuilder accepted = new StringBuilder(value.length());
-                for (int i = 0; i < value.length(); i++) {
-                    String candidate = accepted.toString() + value.charAt(i);
-                    if (filter.test(candidate)) accepted.append(value.charAt(i));
-                }
-                if (!accepted.toString().equals(value)) editBox.setValue(accepted.toString());
-            }
-        });
+        ((FilteredEditBox) editBox).buildscape$setFilter(filter);
     }
 
     public static void enableScissor(Object graphics, int x, int y, int width, int height) {
@@ -150,7 +206,14 @@ public final class ClientPlatformHooks {
             // The extractor expects GUI coordinates with a top-left origin.
             var window = net.minecraft.client.Minecraft.getInstance().getWindow();
             var clip = FramebufferScissor.toGui(x, y, width, height, window.getHeight(), window.getGuiScale());
-            extractor.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
+            var pose = extractor.pose();
+            pose.pushMatrix();
+            pose.identity();
+            try {
+                extractor.enableScissor(clip.left(), clip.top(), clip.right(), clip.bottom());
+            } finally {
+                pose.popMatrix();
+            }
         }
     }
 
@@ -158,24 +221,61 @@ public final class ClientPlatformHooks {
         if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor) extractor.disableScissor();
     }
 
+    private static final java.util.Map<net.minecraft.resources.Identifier, DynamicTextureCompat> DYNAMIC_TEXTURES =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     public static CommonId registerDynamicTexture(String name, DynamicTextureCompat texture) {
         net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("buildscape", name);
-        texture.attachId(id);
-        texture.upload();
+        DynamicTextureCompat previous = DYNAMIC_TEXTURES.put(id, texture);
+        boolean hasPrevious = previous != null && previous != texture;
+        try {
+            texture.attachId(id);
+            texture.upload();
+        } catch (Throwable error) {
+            if (hasPrevious) {
+                DYNAMIC_TEXTURES.replace(id, texture, previous);
+                if (texture.isRegisteredInManager()) {
+                    previous.attachId(id);
+                    try {
+                        previous.upload();
+                    } catch (Throwable restoreError) {
+                        error.addSuppressed(restoreError);
+                    }
+                }
+            } else {
+                DYNAMIC_TEXTURES.remove(id, texture);
+            }
+            if (DynamicTextureCompat.shouldReleaseIdOnFailedUpload(texture.isRegisteredInManager(), hasPrevious)) {
+                texture.close();
+            } else {
+                texture.closeWithoutReleasingId();
+            }
+            throw error;
+        }
+        if (hasPrevious) {
+            previous.detachId();
+            previous.closeWithoutReleasingId();
+        }
         return CommonId.of(id.getNamespace(), id.getPath());
     }
 
     public static CommonId registerExternalTexture(String name, java.io.InputStream stream) {
+        com.mojang.blaze3d.platform.NativeImage image = null;
+        boolean ownershipTransferred = false;
         try {
-            com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(stream);
+            image = com.mojang.blaze3d.platform.NativeImage.read(stream);
             if (com.kingodogo.buildscape.client.screen.BackgroundImageLimits.oversized(image.getWidth(), image.getHeight())) {
-                image.close();
                 return null;
             }
             var texture = new DynamicTextureCompat(name, image);
+            ownershipTransferred = true;
             return registerDynamicTexture(name, texture);
         } catch (Throwable error) {
             return null;
+        } finally {
+            if (!ownershipTransferred && image != null) {
+                image.close();
+            }
         }
     }
 
@@ -247,7 +347,7 @@ public final class ClientPlatformHooks {
     public static void collectBlockHighlight(com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.SubmitNodeCollector collector,
             net.minecraft.client.renderer.state.level.LevelRenderState state) {
-        var outlines = HIGHLIGHTS.get(state);
+        var outlines = HIGHLIGHTS.remove(state);
         if (outlines != null) outlines.submit(pose, collector);
     }
 
@@ -406,17 +506,17 @@ public final class ClientPlatformHooks {
 
     public static void playButtonClick() {
         net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
-                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 1.0F));
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
     }
 
     public static void playNoteBlockBell() {
         net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
-                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0F, 1.0F));
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0F, 0.25F));
     }
 
     public static void playNoteBlockDidgeridoo() {
         net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
-                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_DIDGERIDOO, 1.0F, 1.0F));
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_DIDGERIDOO, 1.0F, 0.25F));
     }
 
     public static void renderModelPart(net.minecraft.client.model.geom.ModelPart part, com.mojang.blaze3d.vertex.PoseStack poseStack, com.mojang.blaze3d.vertex.VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
@@ -448,6 +548,10 @@ public final class ClientPlatformHooks {
 
     public static net.minecraft.world.phys.Vec3 getCameraPosition(net.minecraft.client.Camera camera) {
         return camera != null ? camera.position() : net.minecraft.world.phys.Vec3.ZERO;
+    }
+
+    public static net.minecraft.world.phys.Vec3 getMainCameraPosition() {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
     }
 
     public static void renderFallingIcicleBlock(net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState blockState, net.minecraft.core.BlockPos blockPos, net.minecraft.core.BlockPos startPos, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource) {
@@ -563,7 +667,7 @@ public final class ClientPlatformHooks {
                     poseStack.scale(1.0F / 128, 1.0F / 128, 1.0F / 128);
                     poseStack.translate(-64, -64, 0);
                     poseStack.translate(0, 0, -1);
-                    renderer.render(map, poseStack, collector, true, packedLight);
+                    renderer.submit(map, poseStack, collector, true, packedLight);
                 }
             } else {
                 poseStack.scale(0.5F, 0.5F, 0.5F);
@@ -745,21 +849,24 @@ public final class ClientPlatformHooks {
 
     public static void renderWobblyBlock(net.minecraft.world.level.block.state.BlockState state, long currentTick, long wobbleStartTick, boolean hasWobble, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int light, int overlay) {
         poseStack.pushPose();
-        if (hasWobble && wobbleStartTick > 0) {
-            float ticksSinceWobble = (float) (currentTick - wobbleStartTick) + partialTicks;
-            if (ticksSinceWobble < 10.0F) {
-                float wobbleProgress = ticksSinceWobble / 10.0F;
-                float dampening = 1.0F - wobbleProgress;
-                float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
-                float rotationAngle = 8.0F * dampening * oscillation;
+        try {
+            if (hasWobble && wobbleStartTick > 0) {
+                float ticksSinceWobble = (float) (currentTick - wobbleStartTick) + partialTicks;
+                if (ticksSinceWobble < 10.0F) {
+                    float wobbleProgress = ticksSinceWobble / 10.0F;
+                    float dampening = 1.0F - wobbleProgress;
+                    float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
+                    float rotationAngle = 8.0F * dampening * oscillation;
 
-                poseStack.translate(0.5D, 0.0D, 0.5D);
-                poseStack.rotate(com.mojang.math.Axis.YP.rotationDegrees(rotationAngle));
-                poseStack.translate(-0.5D, 0.0D, -0.5D);
+                    poseStack.translate(0.5D, 0.0D, 0.5D);
+                    poseStack.rotate(com.mojang.math.Axis.YP.rotationDegrees(rotationAngle));
+                    poseStack.translate(-0.5D, 0.0D, -0.5D);
+                }
             }
+            renderBlockModel(state, poseStack, bufferSource, light, overlay);
+        } finally {
+            poseStack.popPose();
         }
-        renderBlockModel(state, poseStack, bufferSource, light, overlay);
-        poseStack.popPose();
     }
 
 
@@ -824,6 +931,12 @@ public final class ClientPlatformHooks {
                 .getSprite(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath()));
     }
 
+    private static final net.minecraft.core.Direction[] MODEL_QUAD_SIDES = {
+            net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP,
+            net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
+            net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST, null
+    };
+
     public static boolean isTranslucent(net.minecraft.world.level.block.state.BlockState state) {
         if (state == null) return false;
         try {
@@ -833,7 +946,7 @@ public final class ClientPlatformHooks {
             model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
             for (net.minecraft.client.renderer.block.dispatch.BlockStateModelPart part : parts) {
                 if (part.particleMaterial().forceTranslucent()) return true;
-                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                for (net.minecraft.core.Direction side : MODEL_QUAD_SIDES) {
                     for (net.minecraft.client.resources.model.geometry.BakedQuad quad : part.getQuads(side)) {
                         if (quad.materialInfo().layer().translucent()) return true;
                     }
@@ -857,7 +970,7 @@ public final class ClientPlatformHooks {
             boolean transparent = false;
             java.util.Set<String> textures = new java.util.HashSet<>();
             for (net.minecraft.client.renderer.block.dispatch.BlockStateModelPart part : parts) {
-                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                for (net.minecraft.core.Direction side : MODEL_QUAD_SIDES) {
                     for (net.minecraft.client.resources.model.geometry.BakedQuad quad : part.getQuads(side)) {
                         net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = quad.materialInfo().sprite();
                         String spriteName = sprite.contents().name().toString();
@@ -943,6 +1056,23 @@ public final class ClientPlatformHooks {
 
     public static void renderGuiItem(Object poseStackOrGraphics, net.minecraft.world.item.ItemStack stack, int x, int y) {
         com.kingodogo.buildscape.adapter.GuiProvider.renderGuiItem(poseStackOrGraphics, stack, x, y);
+    }
+
+    public static void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            renderGuiItem(graphics, stack, x, y);
+            return;
+        }
+        if (graphics instanceof net.minecraft.client.gui.GuiGraphicsExtractor extractor && stack != null && !stack.isEmpty()) {
+            extractor.pose().pushMatrix();
+            extractor.pose().translate(x, y);
+            extractor.pose().scale(scale, scale);
+            try {
+                extractor.item(stack, 0, 0);
+            } finally {
+                extractor.pose().popMatrix();
+            }
+        }
     }
 
     public static void renderGuiItemDecorations(Object poseStackOrGraphics, net.minecraft.client.gui.Font font, net.minecraft.world.item.ItemStack stack, int x, int y) {

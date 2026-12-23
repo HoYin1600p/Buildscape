@@ -51,7 +51,7 @@ public class LargeChainBlock extends RotatedPillarBlock implements SimpleWaterlo
         FluidState fluidstate = context.getLevel().getFluidState(context.getClickedPos());
         BlockState state = super.getStateForPlacement(context);
         if (state != null) {
-            state = state.setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+            state = state.setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
         }
 
         Direction clickedFace = context.getClickedFace();
@@ -108,7 +108,9 @@ public class LargeChainBlock extends RotatedPillarBlock implements SimpleWaterlo
         return Shapes.empty();
     }
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
-        return entity instanceof Player && state.getValue(AXIS) == Direction.Axis.Y;
+        return com.kingodogo.buildscape.world.ModGameRules.isChainClimbingEnabled()
+                && entity instanceof Player
+                && state.getValue(AXIS) == Direction.Axis.Y;
     }
 
     @Override

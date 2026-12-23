@@ -12,10 +12,7 @@
           },
           "name": "buildscape:lime_terracotta_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

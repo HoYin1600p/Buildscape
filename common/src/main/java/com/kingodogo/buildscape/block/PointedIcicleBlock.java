@@ -226,7 +226,7 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
             }
         }
 
-        boolean isWater = level.getFluidState(pos).getType() == Fluids.WATER;
+        boolean isWater = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
         BlockState state = this.defaultBlockState()
                 .setValue(VERTICAL_DIRECTION, verticalDirection)
                 .setValue(WATERLOGGED, isWater)
@@ -292,13 +292,15 @@ public class PointedIcicleBlock extends Block implements ICommonShapeUpdate, Sim
     }
 
     private void makeIcicleFall(Level level, BlockPos pos, BlockState state) {
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        BlockState left = state.getValue(WATERLOGGED)
+                ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+        level.setBlock(pos, left, 3);
         Entity falling = Services.PLATFORM.createFallingIcicleEntity(
                 level,
                 (double) pos.getX() + 0.5D,
                 (double) pos.getY(),
                 (double) pos.getZ() + 0.5D,
-                state.setValue(ATTACHED, false).setValue(SIDELESS, false)
+                state.setValue(ATTACHED, false).setValue(SIDELESS, false).setValue(WATERLOGGED, false)
         );
         if (falling != null) {
             level.addFreshEntity(falling);

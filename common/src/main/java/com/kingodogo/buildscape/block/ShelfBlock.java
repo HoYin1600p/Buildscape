@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
@@ -16,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -123,7 +123,7 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
         return this.defaultBlockState()
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
                 .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()))
-                .setValue(WATERLOGGED, replacedFluidState.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, replacedFluidState.isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -133,7 +133,18 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
 
     @Override
     public BlockState mirror(final BlockState state, final Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        if (mirror == Mirror.NONE) {
+            return state;
+        }
+        BlockState mirrored = state.rotate(mirror.getRotation(state.getValue(FACING)));
+        SideChainPart part = mirrored.getValue(SIDE_CHAIN_PART);
+        if (part == SideChainPart.LEFT) {
+            return mirrored.setValue(SIDE_CHAIN_PART, SideChainPart.RIGHT);
+        }
+        if (part == SideChainPart.RIGHT) {
+            return mirrored.setValue(SIDE_CHAIN_PART, SideChainPart.LEFT);
+        }
+        return mirrored;
     }
 
     @Override
@@ -187,7 +198,7 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
                 return InteractionResult.CONSUME;
             }
 
-            boolean anySwapped = this.swapHotbar(level, pos, inventory);
+            boolean anySwapped = this.swapHotbar(level, pos, player, inventory);
             if (!anySwapped) {
                 return InteractionResult.CONSUME;
             }
@@ -206,7 +217,8 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
         shelfBlockEntity.setChanged();
         return !removedItem.isEmpty();
     }
-    private boolean swapHotbar(final Level level, final BlockPos pos, final Inventory inventory) {
+
+    private boolean swapHotbar(final Level level, final BlockPos pos, final Player player, final Inventory inventory) {
         List<BlockPos> connectedBlocks = this.getAllBlocksConnectedTo(level, pos);
         if (connectedBlocks.isEmpty()) {
             return false;
@@ -214,7 +226,13 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
             boolean anySwapped = false;
 
             for (int shelfPartIndex = 0; shelfPartIndex < connectedBlocks.size(); ++shelfPartIndex) {
-                BlockEntity be = level.getBlockEntity(connectedBlocks.get(shelfPartIndex));
+                BlockPos partPos = connectedBlocks.get(shelfPartIndex);
+                if (!level.isLoaded(partPos) || !level.mayInteract(player, partPos)
+                        || (!partPos.equals(pos) && player instanceof ServerPlayer serverPlayer
+                                && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, partPos))) {
+                    continue;
+                }
+                BlockEntity be = level.getBlockEntity(partPos);
                 if (be instanceof ShelfBlockEntity shelfPart) {
                     for (int slot = 0; slot < shelfPart.getContainerSize(); ++slot) {
                         int inventorySlot = 9 - (connectedBlocks.size() - shelfPartIndex) * shelfPart.getContainerSize() + slot;
@@ -299,9 +317,11 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
 
     @Override
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
         BlockEntity blockentity = level.getBlockEntity(pos);
         if (blockentity instanceof ShelfBlockEntity shelfBlockEntity) {
             Containers.dropContents(level, pos, shelfBlockEntity);
+            shelfBlockEntity.clearContent();
             level.updateNeighbourForOutputSignal(pos, this);
         }
     }

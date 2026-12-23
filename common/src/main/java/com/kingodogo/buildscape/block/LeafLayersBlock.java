@@ -86,11 +86,11 @@ public class LeafLayersBlock extends SnowLayerBlock implements SimpleWaterlogged
         if (blockState.is(this)) {
             int i = blockState.getValue(LAYERS);
             return blockState.setValue(LAYERS, Math.min(8, i + 1))
-                    .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+                    .setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER));
         } else {
             BlockState state = super.getStateForPlacement(context);
             return state != null
-                    ? state.setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER)
+                    ? state.setValue(WATERLOGGED, fluidstate.isSourceOfType(Fluids.WATER))
                     : null;
         }
     }

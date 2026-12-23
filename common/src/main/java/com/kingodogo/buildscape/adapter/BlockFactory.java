@@ -43,7 +43,6 @@ import com.kingodogo.buildscape.block.FestiveStockingBlock;
 import com.kingodogo.buildscape.block.FroglightBlock;
 import com.kingodogo.buildscape.block.FrostRoseBlock;
 import com.kingodogo.buildscape.block.GlassJarBlock;
-import com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 import com.kingodogo.buildscape.block.LightBulbBlock;
 import com.kingodogo.buildscape.block.GlazedGlassBlock;
 import com.kingodogo.buildscape.block.GlowLightsBlock;
@@ -188,8 +187,9 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
-public class BlockFactory implements IBlockFactory {
+public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft263"; }
+    @Override public String removalScope() { return "minecraft264"; }
     private static final java.util.Set<String> CONSTRUCTING_BASES = new java.util.HashSet<>();
 
     @Override
@@ -208,6 +208,7 @@ public class BlockFactory implements IBlockFactory {
             case "potted_wildflowers" -> Blocks.WILDFLOWERS;
             case "potted_leaf_litter" -> Blocks.LEAF_LITTER;
             case "potted_cactus_flower" -> Blocks.CACTUS_FLOWER;
+            case "potted_red_bush" -> Blocks.RED_SHRUB;
             default -> null;
         };
         if (vanillaPotPlant != null) {
@@ -218,6 +219,18 @@ public class BlockFactory implements IBlockFactory {
                 props.lightLevel(state -> def.getProperties().getLightLevel());
             }
             return new net.minecraft.world.level.block.FlowerPotBlock(vanillaPotPlant, props) {
+            };
+        }
+        if ("FlowerPotBlock".equals(def.getBlockType()) && def.getId().startsWith("potted_")) {
+            Block pottedPlant = registeredReferenceBlock(def.getId().substring(7));
+            props = BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_POPPY).setId(
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                            Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, def.getId())));
+            if (def.getProperties().getLightLevel() > 0) {
+                final int light = def.getProperties().getLightLevel();
+                props.lightLevel(state -> light);
+            }
+            return new net.minecraft.world.level.block.FlowerPotBlock(pottedPlant, props) {
             };
         }
 
@@ -350,10 +363,24 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
+                @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    if (state.getValue(WATERLOGGED)) {
+                        tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+                    }
+                    if (direction.getOpposite() == state.getValue(FACING) && !state.canSurvive(level, pos)) {
+                        return Blocks.AIR.defaultBlockState();
+                    }
+                    return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random);
+                }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringLargeChain()) {
             return new WeatheringLargeChainBlock(props) {
+                @Override protected int getLightDampening(BlockState state) { return state.getValue(WeatheringLargeChainBlock.WATERLOGGED) ? 1 : 0; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return !state.getValue(WeatheringLargeChainBlock.WATERLOGGED); }
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+                @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringBlock()) {
@@ -362,12 +389,16 @@ public class BlockFactory implements IBlockFactory {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isWeatheringButton()) {
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(BlockSoundSets.COPPER);
             return new ButtonBlock(BlockSetType.STONE, 20, props.randomTicks().sound(BlockSoundSets.COPPER)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isWeatheringPressurePlate()) {
-            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(WeatheringBlockLogic.PRESSURE_PLATE_MAX_WEIGHT, BlockSetType.STONE, props.randomTicks().sound(BlockSoundSets.COPPER)) {
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(BlockSoundSets.COPPER);
+            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(WeatheringBlockLogic.PRESSURE_PLATE_MAX_WEIGHT, BlockSetType.DEFAULT_WOOD, props.randomTicks().sound(BlockSoundSets.COPPER)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
                     WeatheringBlockLogic.randomTick(state, level, pos);
@@ -395,16 +426,42 @@ public class BlockFactory implements IBlockFactory {
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isStair()) {
-            return new ModStairBlock(getBaseState(def), props);
+            Block base = getBaseBlock(def);
+            if (isTintedGlassBase(def, base)) {
+                return new ModStairBlock(base.defaultBlockState(), props) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new ModStairBlock(base.defaultBlockState(), props);
         } else if (def.isVerticalSlab()) {
-            return new VerticalSlabBlock(getBaseBlock(def), props);
+            Block base = getBaseBlock(def);
+            if (isTintedGlassBase(def, base)) {
+                return new VerticalSlabBlock(base, props) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                };
+            }
+            return new VerticalSlabBlock(base, props);
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
             };
         } else if (def.isVerticalStair()) {
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
+            Block base = getBaseBlock(def);
+            BlockBehaviour.Properties stairProps = def.getId().contains("glass") ? props.noOcclusion() : props;
+            if (isTintedGlassBase(def, base)) {
+                return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps) {
+                    @Override protected int getLightDampening(BlockState state) { return 15; }
+                    @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
+                    @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+                };
+            }
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(base, stairProps) {
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+            };
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");
@@ -474,7 +531,7 @@ public class BlockFactory implements IBlockFactory {
 
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    if (stack.getItem() instanceof net.minecraft.world.item.BoneMealItem) {
+                    if (stack.getItem() instanceof net.minecraft.world.item.BoneMealItem && player.mayBuild()) {
                         if (isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION)) {
                             if (level instanceof ServerLevel serverLevel) {
                                 if (isBonemealSuccess(level, serverLevel.getRandom(), pos, state, BonemealSource.INTERACTION)) {
@@ -581,28 +638,55 @@ public class BlockFactory implements IBlockFactory {
                 @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(state, level, pos); }
             };
         } else if (def.isCopperDoor()) {
-            return new DoorBlock(BlockSetType.COPPER, props.sound(def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            ResourceKey<BlockSoundSet> sound = def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER;
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new DoorBlock(BlockSetType.COPPER, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isDoor()) {
-            return new DoorBlock(BlockSetType.STONE, props) {};
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new DoorBlock(BlockSetType.DEFAULT_WOOD, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isCopperTrapdoor()) {
-            return new TrapDoorBlock(BlockSetType.COPPER, props.sound(def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            ResourceKey<BlockSoundSet> sound = def.getId().startsWith("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER;
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new TrapDoorBlock(BlockSetType.COPPER, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isTrapdoor()) {
-            return new TrapDoorBlock(BlockSetType.STONE, props) {};
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new TrapDoorBlock(BlockSetType.DEFAULT_WOOD, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isButton()) {
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
             if (def.getBlockType().equals("ModButtonBlock")) {
-                return new ButtonBlock(BlockSetType.STONE, 20, props) {};
+                return new ButtonBlock(BlockSetType.STONE, 20, props) {
+                    @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+                };
             }
-            return new ButtonBlock(BlockSetType.STONE, 30, props) {};
+            return new ButtonBlock(BlockSetType.DEFAULT_WOOD, 30, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isWeightedPressurePlate()) {
             // 1.18.2 ModPressurePlateBlock: a weighted plate (max weight 150) with the 'power' property.
-            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.STONE, props.sound(def.getId().contains("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER));
+            ResourceKey<BlockSoundSet> sound = def.getId().contains("flaming_steel") ? BlockSoundSets.NETHERITE_BLOCK : BlockSoundSets.COPPER;
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new net.minecraft.world.level.block.WeightedPressurePlateBlock(150, BlockSetType.DEFAULT_WOOD, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isRedstoneLamp()) {
             return new net.minecraft.world.level.block.RedstoneLampBlock(props.lightLevel(
                     state -> state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 15 : 0));
         } else if (def.isLightningRod()) {
             return new net.minecraft.world.level.block.LightningRodBlock(props);
         } else if (def.isPressurePlate()) {
-            return new PressurePlateBlock(BlockSetType.STONE, props.sound(referenceControlSound(def)));
+            ResourceKey<BlockSoundSet> sound = referenceControlSound(def);
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(sound);
+            return new PressurePlateBlock(BlockSetType.DEFAULT_WOOD, props.sound(sound)) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isMushroomShelves()) {
             return new MushroomShelvesBlock(props) {
                 @Override
@@ -657,23 +741,6 @@ public class BlockFactory implements IBlockFactory {
                 protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
                     onBlockRemoved(level, pos, state);
                     super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
-                }
-            };
-        } else if (def.isClassicCreeperJar()) {
-            return new ClassicCreeperJarBlock(props) {
-                @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
-                @Override
-                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
-                    if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
-                    return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random);
-                }
-                @Override
-                protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, hand, hit);
-                }
-                @Override
-                protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
             };
         } else if (def.isLightBulb()) {
@@ -733,7 +800,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
-                    onNeighborUpdate(level, pos, state, block, null, isMoving);
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
                 @Override
                 public boolean hasAnalogOutputSignal(BlockState state) {
@@ -756,11 +823,14 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
-                    onNeighborUpdate(level, pos, state, block, null, isMoving);
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
             };
         } else if (def.isFenceGate()) {
-            return new FenceGateBlock(WoodType.OAK, props);
+            final java.util.Optional<ResourceKey<BlockSoundSet>> customSounds = java.util.Optional.of(referenceControlSound(def));
+            return new FenceGateBlock(WoodType.OAK, props) {
+                @Override protected java.util.Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) { return customSounds; }
+            };
         } else if (def.isFence()) {
             return new FenceBlock(props);
         } else if (def.isIronBars()) {
@@ -981,6 +1051,17 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isAshenKingPillar()) {
             return new AshenKingPillarBlock(props) {
                 @Override
+                protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
+                    if (state.getValue(PillarBlock.WATERLOGGED)) {
+                        tickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+                    }
+                    // Reconcile only placed pillars after a vertical neighbor change.
+                    if ((direction == Direction.UP || direction == Direction.DOWN) && level instanceof Level realLevel && !realLevel.isClientSide() && level.getBlockState(pos).is(state.getBlock())) {
+                        reconcileStackDisplays(realLevel, pos);
+                    }
+                    return onUpdateShape(state, direction, adjacentState, level, pos, adjacentPos);
+                }
+                @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     return onInteract(level, pos, state, player, hand, hit);
                 }
@@ -1097,7 +1178,13 @@ public class BlockFactory implements IBlockFactory {
                     }
                 }
                 @Override
-                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) { return canPlaceLiquid(level, pos, state, fluid.getType()); }
+                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+                    return fluid.isSourceOfType(Fluids.WATER) && canPlaceLiquid(level, pos, state, fluid.getType());
+                }
+                @Override
+                public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluidState) {
+                    return fluidState.isSourceOfType(Fluids.WATER) && super.placeLiquid(level, pos, state, fluidState);
+                }
                 @Override
                 public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos, BlockState state) {
                     return pickupBlock(level, pos, state);
@@ -1147,7 +1234,9 @@ public class BlockFactory implements IBlockFactory {
                     onBlockTick(level, pos, state);
                 }
                 @Override
-                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) { return canPlaceLiquid(level, pos, state, fluid.getType()); }
+                public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+                    return canPlaceLiquid(level, pos, state, fluid.getType());
+                }
                 @Override
                 public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos, BlockState state) {
                     return pickupBlock(level, pos, state);
@@ -1169,7 +1258,7 @@ public class BlockFactory implements IBlockFactory {
                 }
                 @Override
                 protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
-                    onNeighborUpdate(level, pos, state, block, null, isMoving);
+                    onNeighborUpdate(level, pos, state, block, pos, isMoving);
                 }
                 @Override
                 protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
@@ -1204,7 +1293,7 @@ public class BlockFactory implements IBlockFactory {
         } else if (def.isRotatedPillar() || def.isLog() || def.isWood() || def.isCautionBlock() || def.isBambooBlock()) {
             return new RotatedPillarBlock(props);
         } else if (def.isTrappedDecoratedPot()) {
-            props.strength(0.0F).sound(com.kingodogo.buildscape.sound.ModSounds.DECORATED_POT_SOUNDS().soundSetKey()).noOcclusion();
+            props.strength(0.0F).sound(com.kingodogo.buildscape.block.CustomSoundType.DECORATED_POT.soundSetKey()).noOcclusion();
             return new TrappedDecoratedPotBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
@@ -1235,7 +1324,7 @@ public class BlockFactory implements IBlockFactory {
                 }
             };
         } else if (def.isDecoratedPot()) {
-            props.strength(0.0F).sound(com.kingodogo.buildscape.sound.ModSounds.DECORATED_POT_SOUNDS().soundSetKey()).noOcclusion();
+            props.strength(0.0F).sound(com.kingodogo.buildscape.block.CustomSoundType.DECORATED_POT.soundSetKey()).noOcclusion();
             return new DecoratedPotBlock(props) {
                 @Override
                 protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) {
@@ -1378,6 +1467,11 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
                     return getAnalogOutput(state, level, pos);
+                }
+                @Override
+                protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+                    onBlockRemoved(level, pos, state);
+                    super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
                 }
             };
         } else if (def.isStar()) {
@@ -1657,6 +1751,7 @@ public class BlockFactory implements IBlockFactory {
                 public Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) { return getBeaconColor(state, level, pos, beaconPos); }
                 @Override protected int getLightDampening(BlockState state) { return isTinted() ? 0 : super.getLightDampening(state); }
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos, Direction direction, BlockPos adjacentPos, BlockState adjacentState, RandomSource random) { if (state.getValue(WATERLOGGED)) tickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); if (!canSurvive(state, level, pos)) tickAccess.scheduleTick(pos, this, 1); return super.updateShape(state, level, tickAccess, pos, direction, adjacentPos, adjacentState, random); }
+                @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { if (!state.canSurvive(level, pos)) level.destroyBlock(pos, true); }
                 @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return onInteract(level, pos, state, player, hand, hit); }
                 @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit); }
             };
@@ -1789,7 +1884,9 @@ public class BlockFactory implements IBlockFactory {
                     try {
                         return super.useWithoutItem(state, level, pos, player, hit);
                     } catch (Exception e) {
-                        return com.kingodogo.buildscape.platform.Services.PLATFORM.sidedSuccess(level.isClientSide());
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                                "Straw bed interaction failed at {}", pos, e);
+                        return InteractionResult.PASS;
                     }
                 }
             };
@@ -1832,7 +1929,7 @@ public class BlockFactory implements IBlockFactory {
 
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    if (stack.getItem() instanceof net.minecraft.world.item.ShearsItem) {
+                    if (stack.getItem() instanceof net.minecraft.world.item.ShearsItem && player.mayBuild()) {
                         BlockPos tipPos = findTip(level, pos, this);
                         BlockState tipState = level.getBlockState(tipPos);
                         if (tipState.hasProperty(SHEARED) && !tipState.getValue(SHEARED)) {
@@ -1886,7 +1983,7 @@ public class BlockFactory implements IBlockFactory {
             }
             return new NativeHangingMossBlock(props);
         } else if (def.isClover()) {
-            props.instabreak().sound(com.kingodogo.buildscape.sound.ModSounds.FLOWER_BED_SOUNDS().soundSetKey());
+            props.instabreak().sound(com.kingodogo.buildscape.block.CustomSoundType.PINK_PETALS.soundSetKey());
             class NativeCloverBlock extends CloverBlock implements BonemealableBlock {
                 public NativeCloverBlock(BlockBehaviour.Properties properties) {
                     super(properties);
@@ -1927,7 +2024,7 @@ public class BlockFactory implements IBlockFactory {
             }
             return new NativeCloverBlock(props);
         } else if (def.isPetal()) {
-            props.instabreak().sound(com.kingodogo.buildscape.sound.ModSounds.FLOWER_BED_SOUNDS().soundSetKey());
+            props.instabreak().sound(com.kingodogo.buildscape.block.CustomSoundType.PINK_PETALS.soundSetKey());
             class NativePetalBlock extends PetalBlock implements BonemealableBlock {
                 public NativePetalBlock(BlockBehaviour.Properties properties) {
                     super(properties);
@@ -2294,7 +2391,7 @@ public class BlockFactory implements IBlockFactory {
                 }
 
             }
-            return new NativeSnowyGrassBlock(props);
+            return new NativeSnowyGrassBlock(props.randomTicks());
         } else if (def.isExperienceFluid()) {
             return new ExperienceFluidBlock(com.kingodogo.buildscape.adapter.fluid.ExperienceFluids::still,
                     props.noLootTable().replaceable().noOcclusion()) {
@@ -2317,7 +2414,7 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 public Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-                    return state.getMapColor(level, pos).col;
+                    return 0xFF000000 | (state.getMapColor(level, pos).col & 0x00FFFFFF);
                 }
             };
         } else if (def.isSilkTouchOnlyPane()) {
@@ -2331,7 +2428,7 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 public Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-                    return state.getMapColor(level, pos).col;
+                    return 0xFF000000 | (state.getMapColor(level, pos).col & 0x00FFFFFF);
                 }
             };
         } else if (def.isResinClump()) {
@@ -2407,7 +2504,7 @@ public class BlockFactory implements IBlockFactory {
         if (reference != null) return reference;
         String parentId = def.getParentBlockId();
         if (parentId != null) {
-            String cleanId = parentId.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
+            String cleanId = parentId.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
             cleanId = cleanId.replace(")", "").trim();
             String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
             if (!cleanId.contains(":") || cleanId.startsWith("buildscape:")) {
@@ -2449,13 +2546,19 @@ public class BlockFactory implements IBlockFactory {
         }
         // Bases replaced by vanilla in this cluster are no longer in the shared catalog.
         Block block = resolveBlockSupplier(id).get();
+        if (block == null && id.contains("bricks_")) {
+            block = resolveBlockSupplier(id.replace("bricks_", "brick_")).get();
+        }
+        if (block == null && id.endsWith("_slab")) {
+            block = resolveBlockSupplier(id.substring(0, id.length() - 5)).get();
+        }
         if (block == null) throw new IllegalStateException("Missing block dependency: " + id);
         return block;
     }
 
     private Supplier<Block> resolveBlockSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2471,7 +2574,7 @@ public class BlockFactory implements IBlockFactory {
 
     private Supplier<Item> resolveItemSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2487,7 +2590,7 @@ public class BlockFactory implements IBlockFactory {
 
     private FlowingFluid resolveFlowingFluid(String id) {
         if (id == null) return (FlowingFluid) Fluids.WATER;
-        String cleanId = id.toLowerCase().replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         Identifier rl = Identifier.fromNamespaceAndPath(namespace, path);
@@ -2497,6 +2600,10 @@ public class BlockFactory implements IBlockFactory {
         }
         return (FlowingFluid) Fluids.WATER;
     }
+    private static boolean isTintedGlassBase(BlockDefinition def, Block baseBlock) {
+        return baseBlock == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass");
+    }
+
     private BlockState getBaseState(BlockDefinition def) {
         return getBaseBlock(def).defaultBlockState();
     }
@@ -2515,14 +2622,40 @@ public class BlockFactory implements IBlockFactory {
             props.isSuffocating((state, reader, pos) -> false);
             props.isViewBlocking((state, reader, pos, aabb) -> false);
         }
+        if (id.contains("glass") || id.contains("grate") || id.contains("bulb") || id.equals("icicle_block") || id.equals("packed_icicle_block")) {
+            props.isRedstoneConductor((state, reader, pos) -> false);
+        }
+        if ((id.contains("glass") && (id.contains("slab") || id.contains("stairs") || id.contains("vertical_slab")))
+                || def.isTrapdoor()) {
+            props.isValidSpawn((state, reader, pos, entityType) -> false);
+        }
         return props;
     }
 
     private BlockBehaviour.Properties buildProperties(BlockDefinition def) {
-        CommonBlockProperties cp = def.getProperties();
-        BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(
+        net.minecraft.resources.ResourceKey<Block> blockKey =
                 net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,
-                        Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, def.getId())));
+                        Identifier.fromNamespaceAndPath(com.kingodogo.buildscape.BuildscapeCommon.MOD_ID, def.getId()));
+        BlockBehaviour.Properties reference = ReferenceBlockProperties.create(def.getId(), this::registeredReferenceBlock);
+        if (reference != null) {
+            return applyTransparentOcclusion(def, reference.setId(blockKey));
+        }
+        CommonBlockProperties cp = def.getProperties();
+        if (cp.getCopyFrom() != null && !cp.getCopyFrom().isBlank()) {
+            Block copied = resolveBlockSupplier(cp.getCopyFrom()).get();
+            if (copied != null && copied != Blocks.AIR) {
+                BlockBehaviour.Properties copiedProps = BlockBehaviour.Properties.ofFullCopy(copied).mapColor(copied.defaultMapColor()).setId(blockKey);
+                if (cp.requiresCorrectTool()) copiedProps.requiresCorrectToolForDrops();
+                if (cp.isNoCollision()) copiedProps.noCollision();
+                if (cp.getLightLevel() > 0) {
+                    final int light = cp.getLightLevel();
+                    copiedProps.lightLevel(state -> light);
+                }
+                if (cp.getFriction() != 0.6f) copiedProps.friction(cp.getFriction());
+                return applyTransparentOcclusion(def, copiedProps);
+            }
+        }
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(blockKey);
         props.strength(cp.getHardness(), cp.getResistance());
         if (cp.requiresCorrectTool()) {
             props.requiresCorrectToolForDrops();
@@ -2556,7 +2689,7 @@ public class BlockFactory implements IBlockFactory {
     }
     private ResourceKey<BlockSoundSet> resolveSoundType(String sound) {
         if (sound == null) return BlockSoundSets.STONE;
-        return switch (sound.toUpperCase()) {
+        return switch (sound.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> BlockSoundSets.WOOD;
             case "GRAVEL" -> BlockSoundSets.GRAVEL;
             case "GRASS" -> BlockSoundSets.GRASS;
@@ -2570,17 +2703,43 @@ public class BlockFactory implements IBlockFactory {
             case "SLIME", "SLIME_BLOCK" -> BlockSoundSets.SLIME_BLOCK;
             case "HONEY" -> BlockSoundSets.HONEY_BLOCK;
             case "COPPER" -> BlockSoundSets.COPPER;
+            case "COPPER_BULB" -> BlockSoundSets.COPPER_BULB;
+            case "COPPER_GRATE" -> BlockSoundSets.COPPER_GRATE;
             case "BAMBOO" -> BlockSoundSets.BAMBOO;
-            case "BONE" -> BlockSoundSets.BONE_BLOCK;
+            case "BAMBOO_WOOD" -> BlockSoundSets.BAMBOO_WOOD;
+            case "NETHER_WOOD" -> BlockSoundSets.NETHER_WOOD;
+            case "NETHER_BRICKS" -> BlockSoundSets.NETHER_BRICKS;
+            case "NETHERRACK" -> BlockSoundSets.NETHERRACK;
+            case "DEEPSLATE" -> BlockSoundSets.DEEPSLATE;
+            case "BONE", "BONE_BLOCK" -> BlockSoundSets.BONE_BLOCK;
+            case "NETHERITE", "NETHERITE_BLOCK" -> BlockSoundSets.NETHERITE_BLOCK;
+            case "BASALT" -> BlockSoundSets.BASALT;
+            case "TUFF" -> BlockSoundSets.TUFF;
+            case "MOSS" -> BlockSoundSets.MOSS;
+            case "MUD" -> BlockSoundSets.MUD;
+            case "MUD_BRICKS" -> BlockSoundSets.MUD_BRICKS;
+            case "PACKED_MUD" -> BlockSoundSets.PACKED_MUD;
+            case "DRIPSTONE", "DRIPSTONE_BLOCK" -> BlockSoundSets.DRIPSTONE_BLOCK;
+            case "STEM" -> BlockSoundSets.STEM;
             case "CHAIN" -> BlockSoundSets.CHAIN;
             case "CANDLE" -> BlockSoundSets.CANDLE;
             case "CALCITE" -> BlockSoundSets.CALCITE;
+            case "AMETHYST" -> BlockSoundSets.AMETHYST_BLOCK;
+            case "AMETHYST_CLUSTER" -> BlockSoundSets.AMETHYST_CLUSTER;
+            case "CORAL_BLOCK" -> BlockSoundSets.CORAL_BLOCK;
+            case "SCULK_SENSOR" -> BlockSoundSets.SCULK_SENSOR;
+            case "SPORE_BLOSSOM" -> BlockSoundSets.SPORE_BLOSSOM;
+            case "AZALEA" -> BlockSoundSets.AZALEA;
+            case "VINE" -> BlockSoundSets.VINE;
+            case "DECORATED_POT" -> BlockSoundSets.DECORATED_POT;
+            case "MANGROVE_ROOTS" -> BlockSoundSets.MANGROVE_ROOTS;
+            case "MUDDY_MANGROVE_ROOTS" -> BlockSoundSets.MUDDY_MANGROVE_ROOTS;
             default -> BlockSoundSets.STONE;
         };
     }
     private MapColor resolveMapColor(String color) {
         if (color == null) return MapColor.NONE;
-        return switch (color.toUpperCase()) {
+        return switch (color.toUpperCase(java.util.Locale.ROOT)) {
             case "COLOR_BLACK", "BLACK" -> MapColor.COLOR_BLACK;
             case "COLOR_BLUE", "BLUE" -> MapColor.COLOR_BLUE;
             case "COLOR_BROWN", "BROWN" -> MapColor.COLOR_BROWN;
@@ -2596,12 +2755,32 @@ public class BlockFactory implements IBlockFactory {
             case "COLOR_PURPLE", "PURPLE" -> MapColor.COLOR_PURPLE;
             case "COLOR_RED", "RED" -> MapColor.COLOR_RED;
             case "COLOR_YELLOW", "YELLOW" -> MapColor.COLOR_YELLOW;
-            case "WOOD", "DIRT" -> MapColor.WOOD;
+            case "WOOD" -> MapColor.WOOD;
+            case "DIRT" -> MapColor.DIRT;
             case "STONE" -> MapColor.STONE;
             case "METAL" -> MapColor.METAL;
             case "WATER" -> MapColor.WATER;
             case "SAND" -> MapColor.SAND;
             case "SNOW", "WHITE" -> MapColor.SNOW;
+            case "CLAY" -> MapColor.CLAY;
+            case "DIAMOND" -> MapColor.DIAMOND;
+            case "EMERALD" -> MapColor.EMERALD;
+            case "GOLD" -> MapColor.GOLD;
+            case "GRASS" -> MapColor.GRASS;
+            case "ICE" -> MapColor.ICE;
+            case "NETHER" -> MapColor.NETHER;
+            case "PLANT" -> MapColor.PLANT;
+            case "PODZOL" -> MapColor.PODZOL;
+            case "QUARTZ" -> MapColor.QUARTZ;
+            case "TERRACOTTA_BROWN" -> MapColor.TERRACOTTA_BROWN;
+            case "TERRACOTTA_GRAY" -> MapColor.TERRACOTTA_GRAY;
+            case "TERRACOTTA_LIGHT_BLUE" -> MapColor.TERRACOTTA_LIGHT_BLUE;
+            case "TERRACOTTA_LIGHT_GRAY" -> MapColor.TERRACOTTA_LIGHT_GRAY;
+            case "TERRACOTTA_ORANGE" -> MapColor.TERRACOTTA_ORANGE;
+            case "TERRACOTTA_WHITE" -> MapColor.TERRACOTTA_WHITE;
+            case "WARPED_NYLIUM" -> MapColor.WARPED_NYLIUM;
+            case "WARPED_STEM" -> MapColor.WARPED_STEM;
+            case "WARPED_WART_BLOCK" -> MapColor.WARPED_WART_BLOCK;
             default -> MapColor.NONE;
         };
     }

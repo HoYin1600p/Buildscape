@@ -22,6 +22,18 @@ public final class GuiProvider {
     }
     private static Registrar registrar;
     private static boolean registered;
+    private static net.minecraft.client.input.KeyEvent activeKeyEvent;
+
+    public static net.minecraft.client.input.KeyEvent activeKeyEvent() {
+        return activeKeyEvent;
+    }
+
+    private static int toLegacyMouseButton(int sdlButton) {
+        if (sdlButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return 0;
+        if (sdlButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) return 1;
+        if (sdlButton == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE) return 2;
+        return sdlButton;
+    }
 
     public static void registerMenuScreens(Registrar target) {
         registrar = java.util.Objects.requireNonNull(target);
@@ -59,6 +71,7 @@ public final class GuiProvider {
                                 this.inventoryLabelX = -9999;
                                 this.inventoryLabelY = -9999;
                                 this.leftPos = (this.width - com.kingodogo.buildscape.client.screen.BuildersWorkbenchScreen.COLOR_WIDTH) / 2;
+                                this.updateScreenPositions();
                                 delegate.init(delegateLeft(), this.topPos, this.width, this.height);
                             }
 
@@ -78,18 +91,27 @@ public final class GuiProvider {
                                 int mouseY = extractor.mouseY();
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderBg(extractor, 0.0f, mouseX, mouseY, delegateLeft(), this.topPos));
+                                // First writer wins on GuiGraphicsExtractor's deferred tooltip, so custom/reroll tooltips suppress slot tooltips.
+                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                                 super.extractContents(extractor);
                                 com.kingodogo.buildscape.adapter.client.ClientGuiHooks.withGraphics(extractor,
                                         () -> delegate.renderRerollControls(extractor, mouseX, mouseY, delegateLeft(), this.topPos));
-                                delegate.renderCustomTooltip(extractor, mouseX, mouseY, delegateLeft(), this.topPos);
                             }
 
                             @Override
                             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-                                if (delegate.mouseClicked(event.x(), event.y(), event.button(), delegateLeft(), this.topPos)) {
+                                if (delegate.mouseClicked(event.x(), event.y(), toLegacyMouseButton(event.button()), delegateLeft(), this.topPos)) {
                                     return true;
                                 }
                                 return super.mouseClicked(event, doubleClick);
+                            }
+
+                            @Override
+                            protected boolean hasClickedOutside(double mouseX, double mouseY) {
+                                if (delegate.isInsideGui(mouseX, mouseY, delegateLeft(), this.topPos)) {
+                                    return false;
+                                }
+                                return super.hasClickedOutside(mouseX, mouseY);
                             }
                         };
     }
@@ -150,19 +172,19 @@ public final class GuiProvider {
 
             @Override
             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-                if (delegate.mouseClicked(event.x(), event.y(), event.button())) return true;
+                if (delegate.mouseClicked(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseClicked(event, doubleClick);
             }
 
             @Override
             public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-                if (delegate.mouseReleased(event.x(), event.y(), event.button())) return true;
+                if (delegate.mouseReleased(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseReleased(event);
             }
 
             @Override
             public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
-                if (delegate.mouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) return true;
+                if (delegate.mouseDragged(event.x(), event.y(), toLegacyMouseButton(event.button()), dragX, dragY)) return true;
                 return super.mouseDragged(event, dragX, dragY);
             }
 
@@ -174,7 +196,13 @@ public final class GuiProvider {
 
             @Override
             public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                if (delegate.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                net.minecraft.client.input.KeyEvent prev = activeKeyEvent;
+                activeKeyEvent = event;
+                try {
+                    if (delegate.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                } finally {
+                    activeKeyEvent = prev;
+                }
                 return super.keyPressed(event);
             }
 
@@ -189,6 +217,7 @@ public final class GuiProvider {
                 if (this.minecraft != null) {
                     this.minecraft.textInputManager().stopTextInput(this);
                 }
+                delegate.removed();
                 super.removed();
             }
 
@@ -216,6 +245,11 @@ public final class GuiProvider {
             @Override
             public boolean isPauseScreen() {
                 return delegate.isPauseScreen();
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component getNarrationMessage() {
+                return delegate.getNarrationMessage();
             }
         };
         delegate.setWrapperScreen(screen);
@@ -282,19 +316,19 @@ public final class GuiProvider {
 
             @Override
             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-                if (customWidget.mouseClicked(event.x(), event.y(), event.button())) return true;
+                if (customWidget.mouseClicked(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseClicked(event, doubleClick);
             }
 
             @Override
             public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-                if (customWidget.mouseReleased(event.x(), event.y(), event.button())) return true;
+                if (customWidget.mouseReleased(event.x(), event.y(), toLegacyMouseButton(event.button()))) return true;
                 return super.mouseReleased(event);
             }
 
             @Override
             public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
-                if (customWidget.mouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) return true;
+                if (customWidget.mouseDragged(event.x(), event.y(), toLegacyMouseButton(event.button()), dragX, dragY)) return true;
                 return super.mouseDragged(event, dragX, dragY);
             }
 
@@ -306,7 +340,13 @@ public final class GuiProvider {
 
             @Override
             public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-                if (customWidget.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                net.minecraft.client.input.KeyEvent prev = activeKeyEvent;
+                activeKeyEvent = event;
+                try {
+                    if (customWidget.keyPressed(toLegacyKeyCode(event), event.keycode(), toLegacyModifiers(event))) return true;
+                } finally {
+                    activeKeyEvent = prev;
+                }
                 return super.keyPressed(event);
             }
 
@@ -343,9 +383,19 @@ public final class GuiProvider {
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_UP) return 265;
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_HOME) return 268;
         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_END) return 269;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE) return 32;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_COMMA) return 44;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_MINUS) return 45;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_PERIOD) return 46;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_SLASH) return 47;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_EQUALS) return 61;
+        if (k == com.mojang.blaze3d.platform.InputConstants.KEY_0) return 48;
+        if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_1 && k <= com.mojang.blaze3d.platform.InputConstants.KEY_9) {
+            return 49 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_1);
+        }
         if (k >= com.mojang.blaze3d.platform.InputConstants.KEY_A && k <= com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
             return 65 + (k - com.mojang.blaze3d.platform.InputConstants.KEY_A);
         }
-        return k;
+        return -1;
     }
 }

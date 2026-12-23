@@ -1579,11 +1579,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public boolean useShapeForLightOcclusion(BlockState state) { return false; }
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return interactStackedCake(this, level, pos, state, player, hand, hit);
+                    return onInteract(level, pos, state, player, hand, hit);
                 }
                 @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return interactStackedCake(this, level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
@@ -1629,11 +1629,11 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 public boolean useShapeForLightOcclusion(BlockState state) { return false; }
                 @Override
                 protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return interactStackedCandleCake(this, level, pos, state, player, hand, hit);
+                    return onInteract(level, pos, state, player, hand, hit);
                 }
                 @Override
                 protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-                    return interactStackedCandleCake(this, level, pos, state, player, InteractionHand.MAIN_HAND, hit);
+                    return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit);
                 }
                 @Override
                 protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
@@ -2801,159 +2801,6 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             case "WARPED_WART_BLOCK" -> MapColor.WARPED_WART_BLOCK;
             default -> MapColor.NONE;
         };
-    }
-
-    private static boolean canModifyCakePos(Level level, Player player, BlockPos targetPos) {
-        return level.isLoaded(targetPos)
-                && level.mayInteract(player, targetPos)
-                && (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                        || com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, targetPos));
-    }
-
-    private static boolean isStackedCandleHit(BlockState state, BlockPos pos, BlockHitResult hit) {
-        if (state.getValue(StackedCandleCakeBlock.TIER) == 2) {
-            return hit == null || hit.getLocation().y >= (double) pos.getY() - 1.0E-4D;
-        }
-        return hit != null && (hit.getLocation().y - (double) pos.getY()) > 0.5D;
-    }
-
-    private static InteractionResult eatStackedCakeIfAllowed(
-            StackedCakeBlock block, Level level, BlockPos pos, BlockState state, Player player) {
-        if (!player.canEat(false)) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide()) {
-            StackedCakeBlock.Part part = state.getValue(StackedCakeBlock.PART);
-            int bites = state.getValue(StackedCakeBlock.BITES);
-            player.awardStat(net.minecraft.stats.Stats.EAT_CAKE_SLICE);
-            player.getFoodData().eat(2, 0.1F);
-            level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.EAT, pos);
-            if (bites < 6) {
-                level.setBlock(pos, state.setValue(StackedCakeBlock.BITES, bites + 1), 3);
-            } else if (part == StackedCakeBlock.Part.TRIPLE_UPPER) {
-                BlockPos below = pos.below();
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-                if (level.isLoaded(below) && level.getBlockState(below).is(block)) {
-                    level.setBlock(below, block.defaultBlockState()
-                            .setValue(StackedCakeBlock.PART, StackedCakeBlock.Part.DOUBLE)
-                            .setValue(StackedCakeBlock.BITES, 0), 3);
-                }
-                level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY, pos);
-            } else {
-                level.setBlock(pos, Blocks.CAKE.defaultBlockState(), 3);
-                level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY, pos);
-            }
-        }
-        return com.kingodogo.buildscape.platform.Services.PLATFORM.sidedSuccess(level.isClientSide());
-    }
-
-    private static InteractionResult interactStackedCandleCake(
-            StackedCandleCakeBlock block, Level level, BlockPos pos, BlockState state,
-            Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player == null || level == null) {
-            return InteractionResult.PASS;
-        }
-        ItemStack held = player.getItemInHand(hand);
-        boolean lit = state.getValue(StackedCandleCakeBlock.LIT);
-        if (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE)) {
-            if (lit || !player.mayBuild()) {
-                return InteractionResult.PASS;
-            }
-            if (!canModifyCakePos(level, player, pos)) {
-                return InteractionResult.CONSUME;
-            }
-            return block.onInteract(level, pos, state, player, hand, hit);
-        }
-        if (held.isEmpty() && lit && isStackedCandleHit(state, pos, hit)) {
-            if (!player.mayBuild()) {
-                // Keep Adventure-mode eating working without extinguishing the candle in the pinned shared copy.
-                BlockHitResult eatHit = new BlockHitResult(
-                        new net.minecraft.world.phys.Vec3(pos.getX() + 0.5D, pos.getY() - 1.0D, pos.getZ() + 0.5D),
-                        hit != null ? hit.getDirection() : Direction.UP,
-                        pos,
-                        false);
-                return block.onInteract(level, pos, state, player, hand, eatHit);
-            }
-            if (!canModifyCakePos(level, player, pos)) {
-                return InteractionResult.CONSUME;
-            }
-            return block.onInteract(level, pos, state, player, hand, hit);
-        }
-        return block.onInteract(level, pos, state, player, hand, hit);
-    }
-
-    private static InteractionResult interactStackedCake(
-            StackedCakeBlock block, Level level, BlockPos pos, BlockState state,
-            Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player == null || level == null) {
-            return InteractionResult.PASS;
-        }
-        StackedCakeBlock.Part part = state.getValue(StackedCakeBlock.PART);
-        int bites = state.getValue(StackedCakeBlock.BITES);
-        ItemStack held = player.getItemInHand(hand);
-
-        if (part == StackedCakeBlock.Part.TRIPLE_LOWER || part == StackedCakeBlock.Part.DOUBLE_CANDLED) {
-            BlockPos above = pos.above();
-            if (!level.isLoaded(above)) {
-                return InteractionResult.PASS;
-            }
-            BlockState aboveState = level.getBlockState(above);
-            if (part == StackedCakeBlock.Part.DOUBLE_CANDLED) {
-                if (!(aboveState.getBlock() instanceof StackedCandleCakeBlock candleCake)
-                        || aboveState.getValue(StackedCandleCakeBlock.TIER) != 2) {
-                    return InteractionResult.PASS;
-                }
-                return interactStackedCandleCake(candleCake, level, above, aboveState, player, hand, hit);
-            }
-            if (aboveState.is(block)
-                    && aboveState.getValue(StackedCakeBlock.PART) == StackedCakeBlock.Part.TRIPLE_UPPER) {
-                return interactStackedCake(block, level, above, aboveState, player, hand, hit);
-            }
-            if (aboveState.getBlock() instanceof StackedCandleCakeBlock candleCake
-                    && aboveState.getValue(StackedCandleCakeBlock.TIER) == 3) {
-                return interactStackedCandleCake(candleCake, level, above, aboveState, player, hand, hit);
-            }
-            return InteractionResult.PASS;
-        }
-
-        if (part == StackedCakeBlock.Part.DOUBLE && bites == 0 && !player.isSecondaryUseActive()
-                && held.is(Items.CAKE)
-                && com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
-            if (!player.mayBuild()) {
-                return eatStackedCakeIfAllowed(block, level, pos, state, player);
-            }
-            BlockPos above = pos.above();
-            if (level.isOutsideBuildHeight(above) || !level.isLoaded(above) || !level.getBlockState(above).isAir()) {
-                return InteractionResult.PASS;
-            }
-            if (!canModifyCakePos(level, player, above)) {
-                return InteractionResult.CONSUME;
-            }
-            return block.onInteract(level, pos, state, player, hand, hit);
-        }
-
-        if ((part == StackedCakeBlock.Part.DOUBLE || part == StackedCakeBlock.Part.TRIPLE_UPPER)
-                && bites == 0 && held.is(net.minecraft.tags.ItemTags.CANDLES)) {
-            if (!player.mayBuild()) {
-                return eatStackedCakeIfAllowed(block, level, pos, state, player);
-            }
-            if (StackedCandleCakeBlock.forCandleItem(held.getItem()) != null) {
-                if (part == StackedCakeBlock.Part.DOUBLE) {
-                    BlockPos above = pos.above();
-                    if (level.isOutsideBuildHeight(above) || !level.isLoaded(above) || !level.getBlockState(above).isAir()) {
-                        return InteractionResult.PASS;
-                    }
-                    if (!canModifyCakePos(level, player, above)) {
-                        return InteractionResult.CONSUME;
-                    }
-                } else if (!canModifyCakePos(level, player, pos)) {
-                    return InteractionResult.CONSUME;
-                }
-            }
-            return block.onInteract(level, pos, state, player, hand, hit);
-        }
-
-        return block.onInteract(level, pos, state, player, hand, hit);
     }
 
 }

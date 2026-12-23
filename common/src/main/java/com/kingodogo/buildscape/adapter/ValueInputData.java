@@ -749,8 +749,15 @@ public class ValueInputData implements IBlockEntityReadData {
         if (result.isEmpty() && !hasLegacyCount) {
             result = input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
         }
-        if (!result.isEmpty() && useRealCount && resolvedCount != result.getCount()) {
-            result.setCount(resolvedCount);
+        if (!result.isEmpty() && useRealCount) {
+            // ItemStack.CODEC rejects counts above 99, which would drop the whole stack on the next save.
+            int capped = Math.min(resolvedCount, 99);
+            if (resolvedCount > 99) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                        "Capped restored legacy stack {} count from {} to 99 during 26.x load",
+                        result.getItem(), resolvedCount);
+            }
+            result.setCount(capped);
         }
         return result;
     }

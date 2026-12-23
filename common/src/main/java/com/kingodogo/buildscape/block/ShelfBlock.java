@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -259,49 +258,6 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
             }
 
             return anySwapped;
-        }
-    }
-
-    @Override
-    public List<BlockPos> getAllBlocksConnectedTo(final net.minecraft.world.level.LevelAccessor level, final BlockPos pos) {
-        if (!level.hasChunkAt(pos) || (level instanceof Level lvl && !lvl.isLoaded(pos))) {
-            return List.of();
-        }
-        BlockState state = level.getBlockState(pos);
-        if (!this.isConnectable(state)) {
-            return List.of();
-        }
-        Direction facing = this.getFacing(state);
-        java.util.LinkedList<BlockPos> results = new java.util.LinkedList<>();
-        results.add(pos);
-        collectConnectedShelves(level, pos, facing, facing.getClockWise(), SideChainPart.LEFT, results::addFirst);
-        collectConnectedShelves(level, pos, facing, facing.getCounterClockWise(), SideChainPart.RIGHT, results::addLast);
-        return results;
-    }
-
-    private void collectConnectedShelves(
-            final net.minecraft.world.level.LevelAccessor level,
-            final BlockPos center,
-            final Direction facing,
-            final Direction stepDir,
-            final SideChainPart endPart,
-            final java.util.function.Consumer<BlockPos> accumulator) {
-        for (int steps = 1; steps < this.getMaxChainLength(); ++steps) {
-            BlockPos neighborPos = center.relative(stepDir, steps);
-            if (!level.hasChunkAt(neighborPos) || (level instanceof Level lvl && !lvl.isLoaded(neighborPos))) {
-                break;
-            }
-            BlockState neighborState = level.getBlockState(neighborPos);
-            if (!this.isConnectable(neighborState) || this.getFacing(neighborState) != facing) {
-                break;
-            }
-            SideChainPart part = this.getSideChainPart(neighborState);
-            if (part.isConnectionTowards(endPart)) {
-                accumulator.accept(neighborPos);
-            }
-            if (part.isChainEnd()) {
-                break;
-            }
         }
     }
 

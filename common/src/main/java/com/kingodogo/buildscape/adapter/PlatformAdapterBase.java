@@ -2800,7 +2800,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
     @Override
     @SuppressWarnings("unchecked")
     public void updateGameRule(Player player, String ruleName, boolean value) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !hasPermission(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
         net.minecraft.server.MinecraftServer server = serverPlayer.level().getServer();
@@ -2955,6 +2955,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         map.put("snowy_mangrove_leaves", low);
         map.put("snowy_azalea_leaves", low);
         map.put("snowy_flowering_azalea_leaves", low);
+        map.put("snowy_leaves", low);
+        map.put("snowy_cherry_leaves", low);
+        map.put("snowy_pale_oak_leaves", low);
+        map.put("snowy_orange_poplar_leaves", low);
+        map.put("snowy_red_poplar_leaves", low);
+        map.put("snowy_yellow_poplar_leaves", low);
         map.put("brown_mushroom_shelves", medium);
         map.put("red_mushroom_shelves", medium);
         return java.util.Collections.unmodifiableMap(map);

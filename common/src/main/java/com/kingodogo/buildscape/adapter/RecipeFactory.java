@@ -985,9 +985,17 @@ public final class RecipeFactory {
         }
     }
 
+    private static final Identifier FROST_STEW_JSON_ID =
+            Identifier.fromNamespaceAndPath("buildscape", "suspicious_stew_frost");
+    private static final String FROST_STEW_PACK_ID =
+            "buildscape:buildscape_autogen/crafting/suspicious_stew_frost";
+
     public static void injectRecipes(net.minecraft.world.item.crafting.RecipeManager recipeManager,
                                      java.util.List<com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe> recipes) {
         if (recipeManager == null || recipes == null || recipes.isEmpty()) return;
+        java.util.Collection<RecipeHolder<?>> existingRecipes = recipeManager.getRecipes();
+        boolean hasDataPackFrostStew = existingRecipes.stream()
+                .anyMatch(holder -> holder != null && FROST_STEW_JSON_ID.equals(holder.id().identifier()));
         java.util.List<RecipeHolder<?>> nativeRecipes = new ArrayList<>();
         bindItemLookup(recipeManager);
         try {
@@ -996,6 +1004,9 @@ public final class RecipeFactory {
                 return;
             }
             for (com.kingodogo.buildscape.recipe.framework.parser.RecipeIR.CompiledRecipe cr : recipes) {
+                if (hasDataPackFrostStew && cr != null && FROST_STEW_PACK_ID.equals(cr.id())) {
+                    continue;
+                }
                 RecipeHolder<?> holder = createRecipe(cr);
                 if (holder != null) nativeRecipes.add(holder);
             }
@@ -1004,7 +1015,7 @@ public final class RecipeFactory {
             VANILLA_LOOKUP.remove();
         }
         var merged = com.kingodogo.buildscape.recipe.framework.integration.RecipeManagerInjector
-                .mergeById(recipeManager.getRecipes(), nativeRecipes, holder -> holder.id());
+                .mergeById(existingRecipes, nativeRecipes, holder -> holder.id());
         try {
             net.minecraft.world.item.crafting.RecipeMap map = createRecipeMap(merged.values());
             java.lang.reflect.Field field = net.minecraft.world.item.crafting.RecipeManager.class.getDeclaredField("recipes");

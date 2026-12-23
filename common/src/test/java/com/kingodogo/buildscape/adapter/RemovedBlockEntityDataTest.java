@@ -172,6 +172,27 @@ class RemovedBlockEntityDataTest {
         assertEquals(caps, overflow.get("ForgeCaps"));
     }
 
+    @Test
+    void staleRealCountIsIgnoredForLegacyAndModernStacks() {
+        CompoundTag staleLegacy = legacyStack();
+        staleLegacy.putByte("Count", (byte) 4);
+        staleLegacy.putInt("RealCount", 12);
+        RemovedBlockEntityData.UpgradedStack legacyResult = RemovedBlockEntityData.upgradeItemStack(
+                staleLegacy, 3465, (input, dv) -> ValueInputData.upgradeStackTag(
+                        input, SharedConstants.getCurrentVersion().dataVersion().version(), dv));
+        assertEquals(4, legacyResult.tag().getIntOr("count", 0));
+        assertEquals(0, legacyResult.overflowCount());
+        assertFalse(legacyResult.tag().contains("RealCount"));
+
+        CompoundTag staleModern = stack("minecraft:diamond", 4);
+        staleModern.putInt("RealCount", 12);
+        RemovedBlockEntityData.UpgradedStack modernResult = RemovedBlockEntityData.upgradeItemStack(
+                staleModern, 0, (input, dv) -> input);
+        assertEquals(4, modernResult.tag().getIntOr("count", 0));
+        assertEquals(0, modernResult.overflowCount());
+        assertFalse(modernResult.tag().contains("RealCount"));
+    }
+
     private static CompoundTag legacyStack() {
         CompoundTag display = new CompoundTag();
         display.putString("Name", "{\"text\":\"Relic\"}");

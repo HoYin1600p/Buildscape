@@ -1042,4 +1042,33 @@ class LegacyItemStackUpgradeTest {
         loadedShulker.get(DataComponents.CONTAINER).copyInto(containerItems);
         assertEquals(literalName, containerItems.get(0).get(DataComponents.CUSTOM_NAME).getString());
     }
+
+    @Test
+    void preservesModernCanBreakAndCanPlaceOnWithComponentPredicates() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+        for (String componentKey : new String[]{"minecraft:can_break", "minecraft:can_place_on"}) {
+            CompoundTag subPredicates = new CompoundTag();
+            subPredicates.putInt("minecraft:damage", 0);
+            CompoundTag singlePredicate = new CompoundTag();
+            singlePredicate.putString("blocks", "minecraft:chest");
+            singlePredicate.put("predicates", subPredicates);
+
+            CompoundTag components = new CompoundTag();
+            components.put(componentKey, singlePredicate);
+            CompoundTag stack = new CompoundTag();
+            stack.putString("id", "minecraft:diamond_pickaxe");
+            stack.putInt("count", 1);
+            stack.putInt("DataVersion", current);
+            stack.put("components", components);
+
+            assertEquals(0, ValueInputData.detectLegacyStackVersion(stack, current),
+                    "Modern " + componentKey + " single predicate with compound predicates must not be detected as legacy");
+            CompoundTag upgraded = ValueInputData.upgradeStackTag(stack, current, current);
+            CompoundTag kept = upgraded.getCompound("components").orElseThrow().getCompound(componentKey).orElseThrow();
+            assertEquals("minecraft:chest", kept.getStringOr("blocks", ""),
+                    "Modern " + componentKey + " block restriction must remain intact");
+            assertTrue(kept.get("predicates") instanceof CompoundTag,
+                    "Modern " + componentKey + " component predicates compound must remain intact");
+        }
+    }
 }

@@ -64,7 +64,7 @@ public final class ClientAccess {
             GuiProvider.renderGuiItem(graphics, stack, x, y);
             return;
         }
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
+        if (graphics(graphics) instanceof net.minecraft.client.gui.GuiGraphics gfx && stack != null && !stack.isEmpty()) {
             gfx.pose().pushPose();
             gfx.pose().translate(x, y, 0);
             gfx.pose().scale(scale, scale, 1.0f);
@@ -80,6 +80,12 @@ public final class ClientAccess {
 
     public static int getClientParticleSetting() {
         return net.minecraft.client.Minecraft.getInstance().options.particles().get().ordinal();
+    }
+
+    public static net.minecraft.core.RegistryAccess getClientRegistryAccess(boolean requireSameThread) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || (requireSameThread && !mc.isSameThread()) || mc.level == null) return null;
+        return mc.level.registryAccess();
     }
 
     public static Player getClientPlayer() {
@@ -115,12 +121,15 @@ public final class ClientAccess {
     }
 
     public static void enableScissor(Object graphics, int x, int y, int width, int height) {
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gg) gg.enableScissor(x, y, x + width, y + height);
-        else com.mojang.blaze3d.systems.RenderSystem.enableScissor(x, y, width, height);
+        if (graphics(graphics) instanceof net.minecraft.client.gui.GuiGraphics gg) {
+            com.mojang.blaze3d.platform.Window w = net.minecraft.client.Minecraft.getInstance().getWindow();
+            com.kingodogo.buildscape.client.FramebufferScissor s = com.kingodogo.buildscape.client.FramebufferScissor.toGui(x, y, width, height, w.getHeight(), w.getGuiScale());
+            gg.enableScissor(s.left(), s.top(), s.right(), s.bottom());
+        } else com.mojang.blaze3d.systems.RenderSystem.enableScissor(x, y, width, height);
     }
 
     public static void disableScissor(Object graphics) {
-        if (graphics instanceof net.minecraft.client.gui.GuiGraphics gg) gg.disableScissor();
+        if (graphics(graphics) instanceof net.minecraft.client.gui.GuiGraphics gg) gg.disableScissor();
         else com.mojang.blaze3d.systems.RenderSystem.disableScissor();
     }
 
@@ -130,16 +139,21 @@ public final class ClientAccess {
     }
 
     public static CommonId registerExternalTexture(String name, java.io.InputStream stream) {
+        com.mojang.blaze3d.platform.NativeImage image = null;
+        net.minecraft.client.renderer.texture.DynamicTexture texture = null;
         try {
-            com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(stream);
+            image = com.mojang.blaze3d.platform.NativeImage.read(stream);
             if (com.kingodogo.buildscape.client.screen.BackgroundImageLimits.oversized(image.getWidth(), image.getHeight())) {
                 image.close();
                 return null;
             }
-            net.minecraft.client.renderer.texture.DynamicTexture texture = new net.minecraft.client.renderer.texture.DynamicTexture(image);
+            texture = new net.minecraft.client.renderer.texture.DynamicTexture(image);
             texture.upload();
             return registerDynamicTexture(name, texture);
         } catch (Throwable t) {
+            // The texture owns the image once constructed.
+            if (texture != null) texture.close();
+            else if (image != null) image.close();
             return null;
         }
     }
@@ -159,27 +173,17 @@ public final class ClientAccess {
     public static void resetShaderColor() { com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F); }
 
 
-    public static net.minecraft.network.chat.Component parseComponentJson(String json) { return net.minecraft.network.chat.Component.Serializer.fromJson(json, net.minecraft.client.Minecraft.getInstance().level.registryAccess()); }
+    public static net.minecraft.network.chat.Component parseComponentJson(String json) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.core.RegistryAccess registries = mc != null && mc.level != null
+                ? mc.level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
+        return net.minecraft.network.chat.Component.Serializer.fromJson(json, registries);
+    }
 
     public static net.minecraft.client.KeyMapping createKeyMapping(String translationKey, int keyCode, String categoryTranslationKey) { return new net.minecraft.client.KeyMapping(translationKey, com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, keyCode, categoryTranslationKey); }
 
     public static boolean hasCurrentUser() {
         return net.minecraft.client.Minecraft.getInstance().getUser() != null;
-    }
-
-    public static Object getMinecraftSessionService() {
-        return net.minecraft.client.Minecraft.getInstance().getMinecraftSessionService();
-    }
-
-    /** Compiled replacement for reflecting CreativeModeTabs.CACHED_PARAMETERS (not resolvable in remapped runtimes). */
-    public static void invalidateCreativeTabsCache() {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        net.minecraft.client.multiplayer.ClientPacketListener connection = mc.getConnection();
-        if (connection == null) return;
-        boolean operator = mc.player != null && mc.player.canUseGameMasterBlocks();
-        // Rebuild with the opposite permission flag so the cached parameters no longer match; the creative screen
-        // asks for the real parameters when it opens and rebuilds the tabs (re-running their item filters) then.
-        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(connection.enabledFeatures(), !operator, connection.registryAccess());
     }
 
     public static String getCurrentUserUuid() {
@@ -249,12 +253,18 @@ public final class ClientAccess {
     public static void blitTinted(Object context, CommonId texture, int x, int y, int width, int height,
                                   int textureWidth, int textureHeight, int color) {
         if (texture == null || !(graphics(context) instanceof net.minecraft.client.gui.GuiGraphics gui)) return;
-        gui.setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f,
-                (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
+        boolean wasBlendEnabled = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         try {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+            gui.setColor(((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f,
+                    (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
             gui.blit(new ResourceLocation(texture.getNamespace(), texture.getPath()),
                     x, y, width, height, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight);
-        } finally { gui.setColor(1, 1, 1, 1); }
+        } finally {
+            gui.setColor(1, 1, 1, 1);
+            if (!wasBlendEnabled) com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        }
     }
 
     public static void renderScreen(net.minecraft.client.gui.screens.Screen screen, Object context, int mouseX, int mouseY, float partialTick) {
@@ -274,15 +284,23 @@ public final class ClientAccess {
     }
 
     public static net.minecraft.world.phys.AABB getModelBounds(Map<Object, AABB> modelBoundsCache, Object model) {
-        if (!(model instanceof net.minecraft.client.resources.model.BakedModel bakedModel)) return new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
+        // Item rendering centres the 0..1 model space on the origin, so bounds are shifted to match.
+        AABB unit = new AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
+        if (!(model instanceof net.minecraft.client.resources.model.BakedModel bakedModel)) return unit;
         return modelBoundsCache.computeIfAbsent(bakedModel, key -> {
             net.minecraft.client.resources.model.BakedModel m = (net.minecraft.client.resources.model.BakedModel) key;
             double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
             double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
             net.minecraft.util.RandomSource rand = net.minecraft.util.RandomSource.create(42L);
             for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[]{null, net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
-                java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads = m.getQuads(null, dir, rand);
+                java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads;
+                try {
+                    quads = m.getQuads(null, dir, rand);
+                } catch (RuntimeException ignored) {
+                    continue;
+                }
                 for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
+                    if (quad == null || quad.getVertices().length < 12) continue;
                     int[] vertices = quad.getVertices();
                     int step = vertices.length / 4;
                     for (int i = 0; i < 4; i++) {
@@ -298,8 +316,8 @@ public final class ClientAccess {
                     }
                 }
             }
-            if (minX == Double.MAX_VALUE) return new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
-            return new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ);
+            if (minX == Double.MAX_VALUE) return unit;
+            return new AABB(minX, minY, minZ, maxX, maxY, maxZ).move(-0.5, -0.5, -0.5);
         });
     }
 
@@ -314,7 +332,7 @@ public final class ClientAccess {
     public static void renderItemFixed(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int combinedLight, int combinedOverlay, Object model) {
         if (bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource mbs && model instanceof net.minecraft.client.resources.model.BakedModel bm) {
             net.minecraft.client.Minecraft.getInstance().getItemRenderer().render(
-                    stack, net.minecraft.world.item.ItemDisplayContext.FIXED, stack.hasFoil(), poseStack, mbs, combinedLight, combinedOverlay, bm);
+                    stack, net.minecraft.world.item.ItemDisplayContext.FIXED, false, poseStack, mbs, combinedLight, combinedOverlay, bm);
         }
     }
 
@@ -348,6 +366,50 @@ public final class ClientAccess {
 
     public static int getRenderDistanceChunks() {
         return net.minecraft.client.Minecraft.getInstance().options.renderDistance().get();
+    }
+
+    public static int getWaterColor(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos);
+    }
+
+    public static net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(com.kingodogo.buildscape.util.CommonId id) {
+        return net.minecraft.client.Minecraft.getInstance()
+                .getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+                .apply(new net.minecraft.resources.ResourceLocation(id.getNamespace(), id.getPath()));
+    }
+
+    public static void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        Object buffer = com.kingodogo.buildscape.client.PillarMarkerRenderer.currentBuffer();
+        if (level == null || buffer == null || camera == null) return;
+        var cameraPos = camera.getPosition();
+        var marks = com.kingodogo.buildscape.client.PillarMarkerManager.get()
+                .getMarkedPillars(com.kingodogo.buildscape.platform.Services.PLATFORM.getDimensionId(level).toString());
+        for (var mark : marks.values()) {
+            net.minecraft.core.BlockPos pos = mark.pos;
+            if (pos == null || !level.isLoaded(pos) || !isPillar(level, pos)
+                    || pos.distToCenterSqr(cameraPos.x, cameraPos.y, cameraPos.z) > 64 * 64) continue;
+            net.minecraft.core.BlockPos bottom = pos, top = pos;
+            for (int i = 0; i < 256; i++) {
+                net.minecraft.core.BlockPos next = bottom.below();
+                if (!level.isLoaded(next) || !isPillar(level, next)) break;
+                bottom = next;
+            }
+            for (int i = 0; i < 256; i++) {
+                net.minecraft.core.BlockPos next = top.above();
+                if (!level.isLoaded(next) || !isPillar(level, next)) break;
+                top = next;
+            }
+            float alpha = mark.getBlinkAlpha();
+            renderLineBox(poseStack, buffer,
+                    bottom.getX() - cameraPos.x, bottom.getY() - cameraPos.y, bottom.getZ() - cameraPos.z,
+                    top.getX() + 1 - cameraPos.x, top.getY() + 1 - cameraPos.y, top.getZ() + 1 - cameraPos.z,
+                    1.0f, 1.0f - mark.getGradientProgress(), 0.0f, alpha);
+        }
+    }
+
+    private static boolean isPillar(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock;
     }
 
     public static void renderLineBox(com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, float r, float g, float b, float a) {
@@ -432,6 +494,14 @@ public final class ClientAccess {
     public static void renderColoredFrame(com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int packedLight, Object backTexture, boolean hasMap) {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer && backTexture instanceof net.minecraft.resources.ResourceLocation resLoc)) return;
         poseStack.pushPose();
+        try {
+            drawColoredFrame(poseStack, buffer, packedLight, resLoc, hasMap);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    private static void drawColoredFrame(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, net.minecraft.resources.ResourceLocation resLoc, boolean hasMap) {
         poseStack.translate(-0.5D, -0.5D, -0.5D);
 
         org.joml.Matrix4f pose = poseStack.last().pose();
@@ -464,7 +534,6 @@ public final class ClientAccess {
             renderBoxFaces121(frameConsumer, pose, lastPose, packedLight, 2F / 16F, 2F / 16F, frameZ1, 3F / 16F, 14F / 16F, frameZ2);
             renderBoxFaces121(frameConsumer, pose, lastPose, packedLight, 13F / 16F, 2F / 16F, frameZ1, 14F / 16F, 14F / 16F, frameZ2);
         }
-        poseStack.popPose();
     }
 
     public static void renderColoredFrameItem(com.kingodogo.buildscape.entity.ColoredItemFrameEntity entity, ItemStack itemStack, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int packedLight, boolean isMap, boolean isInvisible) {
@@ -522,15 +591,27 @@ public final class ClientAccess {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer)) return;
         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         net.minecraft.client.resources.model.BakedModel model = dispatcher.getBlockModel(blockState);
-        net.minecraft.client.renderer.RenderType renderType = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(blockState, false);
+        net.minecraft.client.renderer.RenderType renderType = blockSheet(blockState);
         dispatcher.getModelRenderer().renderModel(poseStack.last(), buffer.getBuffer(renderType), blockState, model, 1.0F, 1.0F, 1.0F, light, overlay);
+    }
+
+    // Forge and NeoForge keep mod render layers where ItemBlockRenderTypes.getRenderType does not look.
+    private static net.minecraft.client.renderer.RenderType blockSheet(net.minecraft.world.level.block.state.BlockState state) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if ("buildscape".equals(id.getNamespace())
+                && BuildscapeRenderLayers.getRenderType(id.getPath()) == net.minecraft.client.renderer.RenderType.translucent()) {
+            return net.minecraft.client.Minecraft.useShaderTransparency()
+                    ? net.minecraft.client.renderer.Sheets.translucentItemSheet()
+                    : net.minecraft.client.renderer.Sheets.translucentCullBlockSheet();
+        }
+        return net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state, false);
     }
 
     public static void renderBlockModelWithTint(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, net.minecraft.world.level.Level level, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int light, int overlay) {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer)) return;
         net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         net.minecraft.client.resources.model.BakedModel model = dispatcher.getBlockModel(state);
-        net.minecraft.client.renderer.RenderType renderType = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderType(state, false);
+        net.minecraft.client.renderer.RenderType renderType = blockSheet(state);
         float r = 1.0F, g = 1.0F, b = 1.0F;
         int color = (level != null && pos != null)
                 ? net.minecraft.client.Minecraft.getInstance().getBlockColors().getColor(state, level, pos, 0)
@@ -586,7 +667,6 @@ public final class ClientAccess {
 
         int maxLevel = com.kingodogo.buildscape.block.GlassJarBlockEntity.isXpLiquid(liquidItem) ? com.kingodogo.buildscape.block.GlassJarBlockEntity.XP_BOTTLE_MAX : 16;
         float fillRatio = Math.min(maxLevel, level) / (float) maxLevel;
-        boolean isCreeperJar = blockEntity.getBlockState().getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 
         float r = ((color >> 16) & 0xFF) / 255.0F;
         float g = ((color >> 8) & 0xFF) / 255.0F;
@@ -598,22 +678,9 @@ public final class ClientAccess {
         org.joml.Matrix4f matrix = poseStack.last().pose();
         com.mojang.blaze3d.vertex.PoseStack.Pose lastPose = poseStack.last();
 
-        if (isCreeperJar) {
-            float torsoBottom = 0.03F;
-            float splitY = 0.502F;
-            float headTop = 0.92F;
-            float top = torsoBottom + fillRatio * (headTop - torsoBottom);
-            if (top <= splitY) {
-                emitJarFluidBox(vc, matrix, lastPose, 0.33F, 0.67F, torsoBottom, top, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-            } else {
-                emitJarFluidBox(vc, matrix, lastPose, 0.33F, 0.67F, torsoBottom, splitY, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-                emitJarFluidBox(vc, matrix, lastPose, 0.275F, 0.725F, splitY, top, 0.275F, 0.725F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-            }
-        } else {
-            float y1 = 0.07F;
-            float y2 = y1 + (fillRatio * 0.65F);
-            emitJarFluidBox(vc, matrix, lastPose, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-        }
+        float y1 = 0.07F;
+        float y2 = y1 + (fillRatio * 0.65F);
+        emitJarFluidBox(vc, matrix, lastPose, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
     }
 
     private static void emitJarFluidBox(
@@ -670,6 +737,17 @@ public final class ClientAccess {
         }
 
         poseStack.pushPose();
+        try {
+            drawGlassJar(blockEntity, poseStack, mbs, light, combinedOverlay, wobbleProgress);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    private static void drawGlassJar(com.kingodogo.buildscape.block.GlassJarBlockEntity blockEntity, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource mbs, int light, int combinedOverlay, float wobbleProgress) {
+        Level level = blockEntity.getLevel();
+        BlockPos pos = blockEntity.getBlockPos();
+        BlockState blockState = blockEntity.getBlockState();
 
         if (wobbleProgress > 0.0F && wobbleProgress < 1.0F) {
             float dampening = 1.0F - wobbleProgress;
@@ -690,49 +768,49 @@ public final class ClientAccess {
                 int count = storedItem.getCount();
                 int renderCount = Math.min(32, count);
 
-                boolean isCreeperJar = blockState.getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
-                float startY = isCreeperJar ? 0.06F : 0.07F;
-                float yStep = isCreeperJar ? 0.024F : 0.019F;
+                float startY = 0.07F;
+                float yStep = 0.019F;
                 net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
                 net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
 
                 for (int i = 0; i < renderCount; i++) {
                     poseStack.pushPose();
+                    try {
+                        long seed = (pos.getX() * 3129871L) ^ (pos.getZ() * 116129781L) ^ (pos.getY() * 9999991L) + i * 10007L;
+                        long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
+                        h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
+                        h1 = h1 ^ (h1 >>> 16);
+                        float randomAngle = (float) (Math.abs(h1 % 360));
 
-                    long seed = (pos.getX() * 3129871L) ^ (pos.getZ() * 116129781L) ^ (pos.getY() * 9999991L) + i * 10007L;
-                    long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
-                    h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
-                    h1 = h1 ^ (h1 >>> 16);
-                    float randomAngle = (float) (Math.abs(h1 % 360));
+                        long seedX = seed + 17L;
+                        long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
+                        hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
+                        hx = hx ^ (hx >>> 16);
+                        float offsetX = ((Math.floorMod(hx, 100) - 50) / 50.0F) * 0.025F;
 
-                    long seedX = seed + 17L;
-                    long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
-                    hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
-                    hx = hx ^ (hx >>> 16);
-                    float offsetX = (((hx % 100) - 50) / 50.0F) * 0.025F;
+                        long seedZ = seed + 34L;
+                        long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
+                        hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
+                        hz = hz ^ (hz >>> 16);
+                        float offsetZ = ((Math.floorMod(hz, 100) - 50) / 50.0F) * 0.025F;
 
-                    long seedZ = seed + 34L;
-                    long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
-                    hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
-                    hz = hz ^ (hz >>> 16);
-                    float offsetZ = (((hz % 100) - 50) / 50.0F) * 0.025F;
+                        float currentY = startY + (i * yStep);
 
-                    float currentY = startY + (i * yStep);
+                        poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
+                        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(randomAngle));
+                        poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90.0F));
+                        float itemScale = 0.42F;
+                        poseStack.scale(itemScale, itemScale, itemScale);
 
-                    poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
-                    poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(randomAngle));
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90.0F));
-                    float itemScale = isCreeperJar ? (currentY < 0.502F ? 0.26F : 0.32F) : 0.42F;
-                    poseStack.scale(itemScale, itemScale, itemScale);
-
-                    itemRenderer.render(storedItem, net.minecraft.world.item.ItemDisplayContext.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
-                    poseStack.popPose();
+                        itemRenderer.render(storedItem, net.minecraft.world.item.ItemDisplayContext.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
+                    } finally {
+                        poseStack.popPose();
+                    }
                 }
             }
         }
 
         renderBlockModel(blockState, poseStack, mbs, light, combinedOverlay);
-        poseStack.popPose();
     }
 
     public static boolean isTranslucent(net.minecraft.world.level.block.state.BlockState state) {

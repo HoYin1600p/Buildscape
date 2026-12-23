@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:lime_flaming_cut_steel_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

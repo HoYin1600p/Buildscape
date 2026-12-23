@@ -28,11 +28,13 @@ import net.minecraft.resources.ResourceLocation;
 /** Client bindings stay behind Fabric's client entrypoint. */
 public final class BuildscapeFabricClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(rl));
         ClientMixins.installWidgetRegistrar((screen, widget) ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.ScreenWidgetAccess) screen).buildscape$addWidget(widget));
         DryFoliageColor.installHumidityAccess(biome ->
                 ((com.kingodogo.buildscape.mixin.fabric.client.BiomeClimateAccess) (Object) biome)
                         .buildscape$climateSettings().downfall());
+        ColorResolverRegistry.register(DryFoliageColor.DRY_FOLIAGE_RESOLVER);
         FoliageColors.registerBlocks(new net.minecraft.client.color.block.BlockColors() {
             @Override public void register(net.minecraft.client.color.block.BlockColor provider,
                     net.minecraft.world.level.block.Block... blocks) {
@@ -60,8 +62,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         var flowing = com.kingodogo.buildscape.adapter.ExperienceFluids.flowing();
         BlockRenderLayerMap.INSTANCE.putFluids(net.minecraft.client.renderer.RenderType.translucent(), still, flowing);
         FluidRenderHandlerRegistry.INSTANCE.register(still, flowing, new SimpleFluidRenderHandler(
-                new ResourceLocation("block/water_still"),
-                new ResourceLocation("block/water_flow"), 0x4CFF19));
+                new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still"),
+                new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow"), 0xFFFFFFFF));
         EntityModelLayerRegistry.registerModelLayer(RenderFactory.HOMEMAKER_LAYER, RenderFactory::createBodyLayer);
         Services.PLATFORM.wrapRegistryAction(Services.PLATFORM::registerRenderers);
         Services.PLATFORM.wrapRegistryAction(com.kingodogo.buildscape.platform.client.FabricClientAccess::registerPoplarBoatRenderer);
@@ -70,8 +72,12 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             boolean chest = BuildscapeCommon.MOD_ID.equals(id.getNamespace()) && id.getPath().endsWith("copper_chest");
             if (chest || item instanceof com.kingodogo.buildscape.item.GlassJarItem) {
                 // Resolve dispatchers only after Minecraft has finished constructing them.
-                BuiltinItemRendererRegistry.INSTANCE.register(item, (stack, mode, pose, buffers, light, overlay) ->
-                        new BlockEntityItemRenderer(chest).renderByItem(stack, mode, pose, buffers, light, overlay));
+                final BlockEntityItemRenderer[] holder = new BlockEntityItemRenderer[1];
+                BuiltinItemRendererRegistry.INSTANCE.register(item, (stack, mode, pose, buffers, light, overlay) -> {
+                    BlockEntityItemRenderer renderer = holder[0];
+                    if (renderer == null) holder[0] = renderer = new BlockEntityItemRenderer(chest);
+                    renderer.renderByItem(stack, mode, pose, buffers, light, overlay);
+                });
             }
         }
         TooltipComponentCallback.EVENT.register(data -> data instanceof
@@ -92,6 +98,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             }
             public void onResourceManagerReload(ResourceManager manager) {
                 com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                com.kingodogo.buildscape.particle.FireflyTracker.clear();
                 DryFoliageColor.init();
             }
         });
@@ -103,10 +110,12 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             HazeBushParticleHandler.clientTick();
             GeyserParticleHandler.onClientTick();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
-        });
+        }));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                com.kingodogo.buildscape.event.ItemFrameParticleHandler.onEntityLeave(entity, world));
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             HazeBushParticleHandler.onChunkLoad(chunk);
             com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
@@ -119,6 +128,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
             com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
             com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
+            com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(graphics);
             var mc = Minecraft.getInstance();
             String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
             if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,

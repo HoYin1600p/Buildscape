@@ -32,6 +32,12 @@ import java.util.List;
 
 /** Client-only implementations of mixin hooks. */
 public final class ClientMixins {
+    private static java.util.function.Function<net.minecraft.resources.ResourceLocation, BakedModel> extraModelLookup;
+
+    public static void installExtraModelLookup(java.util.function.Function<net.minecraft.resources.ResourceLocation, BakedModel> lookup) {
+        extraModelLookup = lookup;
+    }
+
     private ClientMixins() {}
     public static void renderSignFrame(SignBlockEntity blockEntity, float partialTicks, PoseStack poseStack, Object bufferSourceObj, int combinedLight, int combinedOverlay) {
         if (blockEntity == null || blockEntity.getLevel() == null) return;
@@ -43,45 +49,47 @@ public final class ClientMixins {
         ModelManager modelManager = Minecraft.getInstance().getModelManager();
         com.kingodogo.buildscape.util.CommonId modelLoc = frameType.getModelLocation();
         net.minecraft.resources.ResourceLocation rl = new net.minecraft.resources.ResourceLocation(modelLoc.getNamespace(), modelLoc.getPath());
-        net.minecraft.client.resources.model.ModelResourceLocation mrl = new net.minecraft.client.resources.model.ModelResourceLocation(rl, "standalone");
-        BakedModel frameModel = modelManager.getModel(mrl);
+        BakedModel frameModel = extraModelLookup != null ? extraModelLookup.apply(rl) : null;
+        if (frameModel == null || frameModel == modelManager.getMissingModel()) {
+            frameModel = modelManager.getModel(new net.minecraft.client.resources.model.ModelResourceLocation(rl, "standalone"));
+        }
         if (frameModel == null || frameModel == modelManager.getMissingModel()) return;
 
         BlockState state = blockEntity.getBlockState();
         Block block = state.getBlock();
 
         poseStack.pushPose();
+        try {
+            if (block instanceof WallSignBlock) {
+                Direction facing = state.getValue(WallSignBlock.FACING);
+                float yRot = (facing.toYRot() + 180.0F) % 360.0F;
+                poseStack.translate(0.5D, 0.5D, 0.5D);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
+                poseStack.translate(-0.5D, -0.5D, -0.5D);
+            } else if (block instanceof StandingSignBlock) {
+                float rotation = (float) (state.getValue(StandingSignBlock.ROTATION) * 360) / 16.0F;
+                float yRot = (rotation + 180.0F) % 360.0F;
+                poseStack.translate(0.5D, 0.5D, 0.5D);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
+                poseStack.translate(0.0D, 0.3125D, -0.4375D);
+                poseStack.translate(-0.5D, -0.5D, -0.5D);
+            } else {
+                return;
+            }
 
-        if (block instanceof WallSignBlock) {
-            Direction facing = state.getValue(WallSignBlock.FACING);
-            float yRot = (facing.toYRot() + 180.0F) % 360.0F;
-            poseStack.translate(0.5D, 0.5D, 0.5D);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
-        } else if (block instanceof StandingSignBlock) {
-            float rotation = (float) (state.getValue(StandingSignBlock.ROTATION) * 360) / 16.0F;
-            float yRot = (rotation + 180.0F) % 360.0F;
-            poseStack.translate(0.5D, 0.5D, 0.5D);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-yRot));
-            poseStack.translate(0.0D, 0.3125D, -0.4375D);
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
-        } else {
+            BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+            dispatcher.getModelRenderer().renderModel(
+                    poseStack.last(),
+                    bufferSource.getBuffer(RenderType.cutout()),
+                    state,
+                    frameModel,
+                    1.0F, 1.0F, 1.0F,
+                    combinedLight,
+                    combinedOverlay
+            );
+        } finally {
             poseStack.popPose();
-            return;
         }
-
-        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-        dispatcher.getModelRenderer().renderModel(
-                poseStack.last(),
-                bufferSource.getBuffer(RenderType.cutout()),
-                state,
-                frameModel,
-                1.0F, 1.0F, 1.0F,
-                combinedLight,
-                combinedOverlay
-        );
-
-        poseStack.popPose();
     }
 
     private static java.util.function.BiConsumer<Screen, AbstractWidget> widgetRegistrar;
@@ -163,6 +171,18 @@ public final class ClientMixins {
         addWidgetToScreen(screen, button);
     }
 
+    public static void renderFilterPlaceholder(net.minecraft.world.inventory.AbstractContainerMenu menu,
+            net.minecraft.world.inventory.Slot slot, Object graphicsObject) {
+        if (!(graphicsObject instanceof net.minecraft.client.gui.GuiGraphics graphics)
+                || slot.hasItem() || !slot.isActive()
+                || !(menu instanceof com.kingodogo.buildscape.util.GhostFilterMenu filters)
+                || slot.index < 0 || slot.index >= filters.buildscape$getFilterSlotCount()) return;
+        net.minecraft.world.item.Item filter = filters.buildscape$getFilterItem(slot.index);
+        if (filter == null) return;
+        graphics.renderFakeItem(new net.minecraft.world.item.ItemStack(filter), slot.x, slot.y);
+        graphics.fill(RenderType.guiGhostRecipeOverlay(), slot.x, slot.y, slot.x + 16, slot.y + 16, 0x80C6C6C6);
+    }
+
     public static void renderAnvilZeroCostLabel(Object anvilScreen, Object graphicsObject) {
         if (!(anvilScreen instanceof net.minecraft.client.gui.screens.inventory.AnvilScreen screen)
                 || !(graphicsObject instanceof net.minecraft.client.gui.GuiGraphics graphics)) return;
@@ -194,7 +214,7 @@ public final class ClientMixins {
     private static final java.util.Map<String, List<String>> ADVANCEMENT_ICONS = java.util.Map.of(
             "one_more_block", List.of("steel_block", "scraped_steel", "rustic_scraped_steel", "stacked_steel", "steel_panels", "crossed_steel_panels", "steel_mesh_block", "pressed_steel", "cut_steel", "polished_steel", "factory_steel_panel", "steel_casing", "steel_trim", "steel_pillar", "bolted_steel_pillar", "steel_fan"),
             "okay_one_more", advancementColors("", "_tiles", true),
-            "actually_one_last", List.of("ashpen_white_planks", "orange_ashpen_planks", "magenta_ashpen_planks", "light_blue_ashpen_planks", "yellow_ashpen_planks", "lime_ashpen_planks", "pink_ashpen_planks", "gray_ashpen_planks", "light_gray_ashpen_planks", "cyan_ashpen_planks", "purple_ashpen_planks", "blue_ashpen_planks", "brown_ashpen_planks", "green_ashpen_planks", "red_ashpen_planks", "black_ashpen_planks", "ashpen_log", "stripped_ashpen_log", "ashpen_wood", "stripped_ashpen_wood"),
+            "actually_one_last", List.of("ashpen_white_planks", "ashpen_orange_planks", "ashpen_magenta_planks", "ashpen_light_blue_planks", "ashpen_yellow_planks", "ashpen_lime_planks", "ashpen_pink_planks", "ashpen_gray_planks", "ashpen_light_gray_planks", "ashpen_cyan_planks", "ashpen_purple_planks", "ashpen_blue_planks", "ashpen_brown_planks", "ashpen_green_planks", "ashpen_red_planks", "ashpen_black_planks", "ashpen_log", "stripped_ashpen_log", "ashpen_wood", "stripped_ashpen_wood"),
             "one_last_one_i_promise", List.of("bit_copper_block", "bit_cut_copper", "bit_chiseled_copper", "bit_exposed_copper_block", "bit_exposed_cut_copper", "bit_exposed_chiseled_copper", "bit_weathered_copper_block", "bit_weathered_cut_copper", "bit_weathered_chiseled_copper", "bit_oxidized_copper_block", "bit_oxidized_cut_copper", "bit_oxidized_chiseled_copper"),
             "string_me_along", advancementColors("", "_spool", false),
             "the_entire_catalogue", List.of("white_wallpaper", "orange_wallpaper", "magenta_wallpaper", "light_blue_wallpaper", "yellow_wallpaper", "lime_wallpaper", "pink_wallpaper", "cyan_wallpaper", "purple_wallpaper", "red_wallpaper"),

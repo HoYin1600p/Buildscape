@@ -20,12 +20,15 @@ public final class RemovedIdAliases {
             throw new IllegalArgumentException("Replacement aliases require the block, item or entity type registry");
         }
         Services.PLATFORM.wrapRegistryAction(() -> {
-            for (var alias : VanillaReplacementAliases.forCluster("minecraft1201")) {
+            for (var alias : VanillaReplacementAliases.forCluster("minecraft1204")) {
                 if (!(blocks ? alias.block() : items ? alias.item() : alias.entity())) continue;
                 ResourceLocation source = new ResourceLocation(alias.source());
                 if (registry.containsKey(source)) continue;
                 ResourceLocation target = new ResourceLocation(alias.target());
                 if (!registry.containsKey(target)) {
+                    if (com.kingodogo.buildscape.registry.ContentRemovalPolicy.getAutoRemovedAliases().containsKey(alias.source())) {
+                        continue;
+                    }
                     throw new IllegalStateException("Missing vanilla replacement for " + source + ": " + target);
                 }
                 install.accept(source, target);

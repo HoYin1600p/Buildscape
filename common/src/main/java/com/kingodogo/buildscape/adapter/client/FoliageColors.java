@@ -16,14 +16,7 @@ public final class FoliageColors {
                     return 0x7FA832;
                 }
                 if (tintIndex == 1) {
-                    if (reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                        return levelReader
-                                .getBiome(pos)
-                                .value()
-                                .getGrassColor(pos.getX(),
-                                        pos.getZ());
-                    }
-                    return 0x7FA832;
+                    return net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(reader, pos);
                 }
                 return -1;
             },
@@ -35,14 +28,7 @@ public final class FoliageColors {
                     return 0x7FA832;
                 }
                 if (tintIndex == 1) {
-                    if (reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                        return levelReader
-                                .getBiome(pos)
-                                .value()
-                                .getGrassColor(pos.getX(),
-                                        pos.getZ());
-                    }
-                    return 0x7FA832;
+                    return net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(reader, pos);
                 }
                 return -1;
             },
@@ -119,7 +105,8 @@ public final class FoliageColors {
             block("green_string_light"),
             block("red_string_light"),
             block("black_string_light"),
-            block("multicolor_string_light"));
+            block("multicolor_string_light"),
+            block("glow_string_light"));
 
     blockColors.register(
             (state, reader, pos, tintIndex) -> {
@@ -127,11 +114,8 @@ public final class FoliageColors {
                     return -1;
                 }
 
-                if (reader != null
-                        && pos != null
-                        && reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                    return levelReader.getBiome(pos).value()
-                            .getFoliageColor();
+                if (reader != null && pos != null) {
+                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
                 }
 
                 return 0x48B518;
@@ -153,7 +137,8 @@ public final class FoliageColors {
                 }
                 return net.minecraft.world.level.FoliageColor.getDefaultColor();
             },
-            block("bush"));
+            block("bush"),
+            block("potted_bush"));
 
     blockColors.register(
             (state, reader, pos, tintIndex) -> {
@@ -163,7 +148,8 @@ public final class FoliageColors {
                 }
                 return DryFoliageColor.getDefaultColor();
             },
-            block("leaf_litter"));
+            block("leaf_litter"),
+            block("potted_leaf_litter"));
 
     blockColors.register(
             (state, reader, pos, tintIndex) -> {
@@ -259,11 +245,8 @@ public final class FoliageColors {
                 if (tintIndex != 0) {
                     return -1;
                 }
-                if (reader != null
-                        && pos != null
-                        && reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                    return levelReader.getBiome(pos).value()
-                            .getFoliageColor();
+                if (reader != null && pos != null) {
+                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
                 }
                 return 0x92c648;
             },
@@ -275,11 +258,8 @@ public final class FoliageColors {
                 if (tintIndex != 0) {
                     return -1;
                 }
-                if (reader != null
-                        && pos != null
-                        && reader instanceof net.minecraft.world.level.LevelReader levelReader) {
-                    return levelReader.getBiome(pos).value()
-                            .getFoliageColor();
+                if (reader != null && pos != null) {
+                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
                 }
                 return 0x92c648;
             },
@@ -344,11 +324,16 @@ public final class FoliageColors {
 
     }
 
+    // Item tints are ARGB from 1.20.5 on; -1 stays the "untinted" sentinel.
+    private static int opaque(int color) {
+        return color == -1 ? -1 : color | 0xFF000000;
+    }
+
     public static void registerItems(net.minecraft.client.color.item.ItemColors itemColors) {
     net.minecraft.client.color.item.ItemColors vanillaItemColors = itemColors;
 
     itemColors.register(
-            (stack, tintIndex) -> tintIndex == 0 ? 0x3F76E4 : -1,
+            (stack, tintIndex) -> tintIndex == 0 ? 0xFF3F76E4 : -1,
             item("cascade_block")
     );
 
@@ -358,22 +343,22 @@ public final class FoliageColors {
                 var explosion = stack.get(net.minecraft.core.component.DataComponents.FIREWORK_EXPLOSION);
                 int[] colors = explosion != null ? explosion.colors().toIntArray() : null;
                 if (colors != null && colors.length > 0) {
-                    if (colors.length == 1) return colors[0];
+                    if (colors.length == 1) return opaque(colors[0]);
                     int r = 0, g = 0, b = 0;
                     for (int c : colors) {
                         r += (c >> 16) & 0xFF;
                         g += (c >> 8) & 0xFF;
                         b += c & 0xFF;
                     }
-                    return ((r / colors.length) << 16) | ((g / colors.length) << 8) | (b / colors.length);
+                    return opaque(((r / colors.length) << 16) | ((g / colors.length) << 8) | (b / colors.length));
                 }
-                return 0xFFB000;
+                return 0xFFFFB000;
             },
             item("infinite_phoenix_firework_star")
     );
 
     itemColors.register(
-            (stack, tintIndex) -> tintIndex == 0 ? 0x3F76E4 : -1,
+            (stack, tintIndex) -> tintIndex == 0 ? 0xFF3F76E4 : -1,
             item("cascade_block_no_mist")
     );
 
@@ -426,7 +411,7 @@ public final class FoliageColors {
                         color = 0x92c648;
                     }
 
-                    return color;
+                    return opaque(color);
                 }
                 return -1;
             },
@@ -485,7 +470,7 @@ public final class FoliageColors {
                                 if (registryOpt.isPresent()) {
                                     net.minecraft.world.level.biome.Biome biome = registryOpt.get().get(biomeKey);
                                     if (biome != null) {
-                                        return biome.getFoliageColor();
+                                        return opaque(biome.getFoliageColor());
                                     }
                                 }
                             }

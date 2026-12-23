@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:mossy_calcite_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

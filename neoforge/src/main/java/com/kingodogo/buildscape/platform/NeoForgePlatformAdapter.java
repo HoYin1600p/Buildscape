@@ -26,7 +26,16 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
             @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+        boolean canceled;
+        Object previous = SYNTHETIC_HAMMER_EVENT.get();
+        SYNTHETIC_HAMMER_EVENT.set(event);
+        try {
+            canceled = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        } finally {
+            if (previous != null) SYNTHETIC_HAMMER_EVENT.set(previous);
+            else SYNTHETIC_HAMMER_EVENT.remove();
+        }
+        if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, oldState));
             return -1;
         }
@@ -34,7 +43,11 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
         if (!(hammer.getItem() instanceof com.kingodogo.buildscape.item.HammerItem item)) return 0;
         net.minecraft.world.item.ItemStack tool = new net.minecraft.world.item.ItemStack(item.getHammerTier().getHarvestToolItem());
         tool.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, hammer.getEnchantments());
-        return oldState.getExpDrop(level, level.random, pos, 0, 0);
+        return oldState.getExpDrop(level, level.random, pos,
+                net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        net.minecraft.world.item.enchantment.Enchantments.FORTUNE, tool),
+                net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, tool));
     }
 
     @Override public void awardHammerExperience(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos, int experience) {
@@ -50,10 +63,29 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
                 player.gameMode.getGameModeForPlayer(), player, pos, level.getBlockState(pos)).isCanceled();
     }
 
+    /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
+    public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+    // Matched by identity, so placements a listener makes during the hammer's event still count.
+    private static final ThreadLocal<Object> SYNTHETIC_HAMMER_EVENT = new ThreadLocal<>();
+
+    public static boolean isProbingRotation() { return ROTATION_PROBE.get(); }
+
+    public static boolean isSyntheticHammerEvent(Object event) {
+        return event != null && SYNTHETIC_HAMMER_EVENT.get() == event;
+    }
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
-        boolean canceled = net.neoforged.neoforge.event.EventHooks.onBlockPlace(player,
-                net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        boolean canceled;
+        Boolean previous = ROTATION_PROBE.get();
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.neoforged.neoforge.event.EventHooks.onBlockPlace(player,
+                    net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            if (Boolean.TRUE.equals(previous)) ROTATION_PROBE.set(Boolean.TRUE);
+            else ROTATION_PROBE.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
         return !canceled;
     }
@@ -65,6 +97,16 @@ public final class NeoForgePlatformAdapter extends PlatformAdapterBase implement
     @Override public boolean isClient() { return net.neoforged.fml.loading.FMLEnvironment.dist.isClient(); }
     @Override public java.nio.file.Path getGameDir() { return net.neoforged.fml.loading.FMLPaths.GAMEDIR.get(); }
     @Override public java.nio.file.Path getConfigDir() { return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(); }
+    @Override protected void registerFlowerPotPlants() {
+        var pot = (net.minecraft.world.level.block.FlowerPotBlock) net.minecraft.world.level.block.Blocks.FLOWER_POT;
+        var blocks = ((NeoForgeRegistryAdapter) Services.REGISTRY).getModBlocks();
+        blocks.forEach((path, block) -> {
+            if (path.startsWith("potted_")) {
+                var plant = blocks.get(path.substring("potted_".length()));
+                if (plant != null) pot.addPlant(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant), () -> block);
+            }
+        });
+    }
     @Override public <V> void register(Registry<V> registry, CommonId id, V value) {
         ((NeoForgeRegistryAdapter) Services.REGISTRY).enqueue(registry, id, value);
     }

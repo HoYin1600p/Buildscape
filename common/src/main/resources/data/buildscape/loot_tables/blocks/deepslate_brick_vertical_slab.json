@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:deepslate_brick_vertical_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

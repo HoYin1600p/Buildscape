@@ -134,9 +134,6 @@ public final class ForgeGameplayEvents {
             return false;
         }
         Player placer = event.getEntity() instanceof Player player ? player : null;
-        if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-            return true;
-        }
         ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
         return false;
     }

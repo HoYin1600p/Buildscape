@@ -509,7 +509,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof PillarBlockEntity pillarBE)) {
+        if (!(be instanceof PillarBlockEntity pillarBE) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 
@@ -531,6 +531,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                                 ComponentHelper.literal("Pillar already has " + PillarBlockEntity.MAX_DYE_COLORS + " colors! Break and replace to reset.")
                                         .withStyle(ChatFormatting.RED)
                         );
+                        return InteractionResult.CONSUME;
+                    }
+
+                    if (!canModifyColumn(level, pos, player)) {
                         return InteractionResult.CONSUME;
                     }
 
@@ -569,6 +573,9 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         if (player.isShiftKeyDown()) {
+            if (!canModifyColumn(level, pos, player)) {
+                return InteractionResult.CONSUME;
+            }
             pillarBE.cycleParticlePattern();
             String pattern = pillarBE.getParticlePattern();
             if (pattern == null) {
@@ -596,6 +603,19 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         return handleItemInteraction(pillarBE, level, pos, player, hand);
+    }
+
+    /** Dye and pattern changes rewrite the whole stack, which can reach past a protection boundary. */
+    private boolean canModifyColumn(Level level, BlockPos pos, Player player) {
+        int topY = findTopBlock(level, pos).getY();
+        for (BlockPos p = findBottomBlock(level, pos); p.getY() <= topY; p = p.above()) {
+            if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                    || (!p.equals(pos) && player instanceof ServerPlayer serverPlayer
+                            && !Services.PLATFORM.canRotateBlock(serverPlayer, p))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean canModifyTargetBlock(Level level, BlockPos targetPos, BlockPos originPos, Player player) {

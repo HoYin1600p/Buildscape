@@ -7,7 +7,9 @@
     "ItemStackLimitsMixin",
     "BeaconStopperColorMixin",
     "BlockEntityLegacyDataAccessor",
-    "EntityLegacyDataAccessor"
+    "BlockEntityLegacyDataMixin",
+    "EntityLegacyDataAccessor",
+    "EntityLegacyDataMixin"
   ],
   "injectors": {
     "defaultRequire": 1

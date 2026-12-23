@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -83,7 +84,8 @@ public class HammerReplacePacket implements CommonPacket {
         if (hammerStack.isEmpty() || !(hammerStack.getItem() instanceof HammerItem hammer)) return;
 
         ItemStack offhandStack = serverPlayer.getOffhandItem();
-        if (offhandStack.isEmpty() || !(offhandStack.getItem() instanceof BlockItem blockItem)) return;
+        if (offhandStack.isEmpty() || !(offhandStack.getItem() instanceof BlockItem blockItem)
+                || blockItem instanceof SolidBucketItem) return;
 
         BlockState targetState = level.getBlockState(pos);
         if (targetState.isAir() || targetState.getBlock() instanceof LiquidBlock) return;

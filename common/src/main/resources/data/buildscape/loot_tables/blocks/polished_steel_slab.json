@@ -14,18 +14,21 @@
                 {
                   "condition": "minecraft:block_state_property",
                   "block": "buildscape:polished_steel_slab",
-                  "properties": {"type": "double"}
+                  "properties": {
+                    "type": "double"
+                  }
                 }
               ],
               "count": 2.0,
               "add": false
             },
-            {"function": "minecraft:explosion_decay"}
+            {
+              "function": "minecraft:explosion_decay"
+            }
           ],
           "name": "buildscape:polished_steel_slab"
         }
-      ],
-      "conditions": [{"condition": "minecraft:survives_explosion"}]
+      ]
     }
   ]
 }

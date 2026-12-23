@@ -25,8 +25,8 @@ public final class RecipeManagerInjectorTest {
 
         require(merged.size() == 3, "Unexpected merged recipe count");
         require(merged.get(vanilla.getId()) == vanilla, "Vanilla recipe was not preserved");
-        require(merged.get(replacementBuildscape.getId()) == replacementBuildscape,
-                "Buildscape recipe did not override the matching ID");
+        require(merged.get(originalBuildscape.getId()) == originalBuildscape,
+                "Existing datapack recipe did not take priority over bundled recipe");
         require(merged.get(addedBuildscape.getId()) == addedBuildscape, "New Buildscape recipe was not added");
 
         PlainRecipe vanillaPlain = new PlainRecipe("crafting", "minecraft:shared");
@@ -45,10 +45,10 @@ public final class RecipeManagerInjectorTest {
 
         require(indexes.byType().get("smelting").get(smelting.id()) == smelting,
                 "Unrelated recipe type was not preserved");
-        require(indexes.byType().get("crafting").get(replacementPlain.id()) == replacementPlain,
-                "Typed recipe index did not replace the matching ID");
-        require(indexes.byName().get(replacementPlain.id()) == replacementPlain,
-                "Named recipe index did not replace the matching ID");
+        require(indexes.byType().get("crafting").get(originalPlain.id()) == originalPlain,
+                "Typed recipe index did not preserve existing datapack recipe");
+        require(indexes.byName().get(originalPlain.id()) == originalPlain,
+                "Named recipe index did not preserve existing datapack recipe");
         require(indexes.byName().get(addedPlain.id()) == addedPlain,
                 "Named recipe index did not include the new recipe");
 
@@ -62,11 +62,11 @@ public final class RecipeManagerInjectorTest {
         PlainRecipe changedType = new PlainRecipe("smelting", originalPlain.id());
         var changed = RecipeManagerInjector.mergeIndexesGeneric(existingByType, existingByName,
                 java.util.Arrays.asList(null, replacementPlain, changedType), PlainRecipe::type, PlainRecipe::id);
-        require(!changed.byType().get("crafting").containsKey(originalPlain.id()),
-                "Old type retained a replaced recipe");
-        require(changed.byType().get("smelting").get(changedType.id()) == changedType
-                        && changed.byName().get(changedType.id()) == changedType,
-                "Last same-ID recipe did not win in both indexes");
+        require(changed.byType().get("crafting").get(originalPlain.id()) == originalPlain,
+                "Existing recipe was removed from its original type");
+        require(!changed.byType().get("smelting").containsKey(changedType.id())
+                        && changed.byName().get(changedType.id()) == originalPlain,
+                "Bundled recipe overrode existing datapack recipe in indexes");
         var empty = RecipeManagerInjector.<String, String, PlainRecipe>mergeIndexesGeneric(
                 null, null, null, PlainRecipe::type, PlainRecipe::id);
         require(empty.byType().isEmpty() && empty.byName().isEmpty(), "Null inputs did not yield empty indexes");

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "buildscape:bedrock_pane",
+    "buildscape:bedrock_slab",
+    "buildscape:bedrock_stairs",
+    "buildscape:bedrock_vertical_stairs",
+    "buildscape:bedrock_wall"
+  ]
+}

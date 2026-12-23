@@ -2,29 +2,96 @@
   "block_sculk_catalyst_bloom": {
     "subtitle": "subtitles.buildscape.block.sculk_catalyst.bloom",
     "sounds": [
-      { "name": "minecraft:enchant/soulspeed/soulspeed1", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed2", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed3", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed4", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed5", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed6", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed7", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed8", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed9", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed10", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed11", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed12", "volume": 0.25, "attenuation_distance": 12 },
-      { "name": "minecraft:enchant/soulspeed/soulspeed13", "volume": 0.25, "attenuation_distance": 12 }
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13",
+        "volume": 0.25,
+        "attenuation_distance": 12
+      }
     ]
   },
   "block_sculk_spread": {
     "subtitle": "subtitles.buildscape.block.sculk.spread",
     "sounds": [
-      { "name": "buildscape:block/sculk/spread1", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread2", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread3", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread4", "pitch": 0.9 },
-      { "name": "buildscape:block/sculk/spread5", "pitch": 0.9 }
+      {
+        "name": "buildscape:block/sculk/spread1",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread2",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread3",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread4",
+        "pitch": 0.9
+      },
+      {
+        "name": "buildscape:block/sculk/spread5",
+        "pitch": 0.9
+      }
     ]
   },
   "block_sculk_charge": {
@@ -38,6 +105,7 @@
     ]
   },
   "block_copper_grate_break": {
+    "subtitle": "subtitles.block.generic.break",
     "sounds": [
       "buildscape:block/copper_grate/break1",
       "buildscape:block/copper_grate/break2",
@@ -46,6 +114,7 @@
     ]
   },
   "block_copper_grate_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
     "sounds": [
       "buildscape:block/copper_grate/step1",
       "buildscape:block/copper_grate/step2",
@@ -56,6 +125,7 @@
     ]
   },
   "block_copper_bulb_break": {
+    "subtitle": "subtitles.block.generic.break",
     "sounds": [
       "buildscape:block/copper_bulb/break1",
       "buildscape:block/copper_bulb/break2",
@@ -64,6 +134,7 @@
     ]
   },
   "block_copper_bulb_place": {
+    "subtitle": "subtitles.block.generic.place",
     "sounds": [
       "buildscape:block/copper_bulb/place1",
       "buildscape:block/copper_bulb/place2",
@@ -72,6 +143,7 @@
     ]
   },
   "block_copper_bulb_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
     "sounds": [
       "buildscape:block/copper_bulb/step1",
       "buildscape:block/copper_bulb/step2",
@@ -82,11 +154,13 @@
     ]
   },
   "block_copper_bulb_toggle": {
+    "subtitle": "subtitles.buildscape.block_copper_bulb_toggle",
     "sounds": [
       "buildscape:block/copper_bulb/toggle"
     ]
   },
   "block_mud_break": {
+    "subtitle": "subtitles.block.generic.break",
     "sounds": [
       {
         "name": "buildscape:block/mud/break1",
@@ -121,6 +195,7 @@
     ]
   },
   "block_mud_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
     "sounds": [
       {
         "name": "buildscape:block/mud/step1",
@@ -155,6 +230,7 @@
     ]
   },
   "block_decorated_pot_place": {
+    "subtitle": "subtitles.block.generic.place",
     "sounds": [
       "buildscape:block/decorated_pot/break1",
       "buildscape:block/decorated_pot/break2",
@@ -163,6 +239,7 @@
     ]
   },
   "block_decorated_pot_break": {
+    "subtitle": "subtitles.block.generic.break",
     "sounds": [
       "buildscape:block/decorated_pot/break1",
       "buildscape:block/decorated_pot/break2",
@@ -171,6 +248,7 @@
     ]
   },
   "block_decorated_pot_hit": {
+    "subtitle": "subtitles.block.generic.hit",
     "sounds": [
       "buildscape:block/decorated_pot/break1",
       "buildscape:block/decorated_pot/break2",
@@ -179,6 +257,7 @@
     ]
   },
   "block_decorated_pot_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
     "sounds": [
       "buildscape:block/decorated_pot/step1",
       "buildscape:block/decorated_pot/step2",
@@ -188,6 +267,7 @@
     ]
   },
   "block_decorated_pot_fall": {
+    "subtitle": "subtitles.block.generic.fall",
     "sounds": [
       "buildscape:block/decorated_pot/break1",
       "buildscape:block/decorated_pot/break2",
@@ -196,6 +276,7 @@
     ]
   },
   "block_decorated_pot_insert_item": {
+    "subtitle": "subtitles.buildscape.block_decorated_pot_insert_item",
     "sounds": [
       "buildscape:block/decorated_pot/insert1",
       "buildscape:block/decorated_pot/insert2",
@@ -204,6 +285,7 @@
     ]
   },
   "block_decorated_pot_insert_fail": {
+    "subtitle": "subtitles.buildscape.block_decorated_pot_insert_fail",
     "sounds": [
       "buildscape:block/decorated_pot/insert_fail1",
       "buildscape:block/decorated_pot/insert_fail2",
@@ -213,6 +295,7 @@
     ]
   },
   "block_decorated_pot_shatter": {
+    "subtitle": "subtitles.buildscape.block_decorated_pot_shatter",
     "sounds": [
       "buildscape:block/decorated_pot/shatter1",
       "buildscape:block/decorated_pot/shatter2",
@@ -222,6 +305,7 @@
     ]
   },
   "block_flower_bed_break": {
+    "subtitle": "subtitles.block.generic.break",
     "sounds": [
       {
         "name": "buildscape:block/flower_bed/break1",
@@ -251,6 +335,7 @@
     ]
   },
   "block_flower_bed_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
     "sounds": [
       {
         "name": "buildscape:block/flower_bed/step1",
@@ -280,6 +365,7 @@
     ]
   },
   "block_flower_bed_place": {
+    "subtitle": "subtitles.block.generic.place",
     "sounds": [
       {
         "name": "buildscape:block/flower_bed/step1",
@@ -309,6 +395,7 @@
     ]
   },
   "block_flower_bed_hit": {
+    "subtitle": "subtitles.block.generic.hit",
     "sounds": [
       {
         "name": "buildscape:block/flower_bed/step1",
@@ -338,6 +425,7 @@
     ]
   },
   "block_flower_bed_fall": {
+    "subtitle": "subtitles.block.generic.fall",
     "sounds": [
       {
         "name": "buildscape:block/flower_bed/step1",
@@ -1066,71 +1154,8 @@
     ],
     "subtitle": "subtitles.block.generic.fall"
   },
-  "block_string_light_place": {
-    "sounds": [
-      {
-        "name": "minecraft:entity/leashknot/place1",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place2",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place3",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_connect": {
-    "sounds": [
-      {
-        "name": "minecraft:entity/leashknot/place1",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place2",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/place3",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_disconnect": {
-    "sounds": [
-      {
-        "name": "minecraft:entity/leashknot/break1",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/break2",
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity/leashknot/break3",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_turnon": {
-    "sounds": [
-      {
-        "name": "minecraft:random/click",
-        "type": "event"
-      }
-    ]
-  },
-  "block_string_light_turnoff": {
-    "sounds": [
-      {
-        "name": "minecraft:random/click",
-        "type": "event"
-      }
-    ]
-  },
   "block_geyser_continuous_start": {
+    "subtitle": "subtitles.buildscape.block_geyser_continuous_start",
     "sounds": [
       {
         "name": "block.bubble_column.whirlpool_inside",
@@ -1139,6 +1164,7 @@
     ]
   },
   "block_geyser_continuous_active": {
+    "subtitle": "subtitles.buildscape.block_geyser_continuous_active",
     "sounds": [
       {
         "name": "block.bubble_column.whirlpool_ambient",
@@ -1147,6 +1173,7 @@
     ]
   },
   "block_geyser_eruption_start": {
+    "subtitle": "subtitles.buildscape.block_geyser_eruption_start",
     "sounds": [
       {
         "name": "block.bubble_column.whirlpool_inside",
@@ -1155,6 +1182,7 @@
     ]
   },
   "block_geyser_eruption_active": {
+    "subtitle": "subtitles.buildscape.block_geyser_eruption_active",
     "sounds": [
       {
         "name": "block.bubble_column.whirlpool_ambient",
@@ -1163,9 +1191,11 @@
     ]
   },
   "block_noxious_gas": {
+    "subtitle": "subtitles.buildscape.block_noxious_gas",
     "sounds": []
   },
   "block_shelf_activate": {
+    "subtitle": "subtitles.buildscape.block_shelf_activate",
     "sounds": [
       {
         "name": "block.wooden_trapdoor.close",
@@ -1174,6 +1204,7 @@
     ]
   },
   "block_shelf_deactivate": {
+    "subtitle": "subtitles.buildscape.block_shelf_deactivate",
     "sounds": [
       {
         "name": "block.wooden_trapdoor.open",
@@ -1182,6 +1213,7 @@
     ]
   },
   "block_shelf_place_item": {
+    "subtitle": "subtitles.buildscape.block_shelf_place_item",
     "sounds": [
       {
         "name": "entity.item_frame.add_item",
@@ -1190,6 +1222,7 @@
     ]
   },
   "block_shelf_take_item": {
+    "subtitle": "subtitles.buildscape.block_shelf_take_item",
     "sounds": [
       {
         "name": "entity.item_frame.remove_item",
@@ -1198,6 +1231,7 @@
     ]
   },
   "block_shelf_single_swap": {
+    "subtitle": "subtitles.buildscape.block_shelf_single_swap",
     "sounds": [
       {
         "name": "entity.item_frame.rotate_item",
@@ -1206,6 +1240,7 @@
     ]
   },
   "block_shelf_multi_swap": {
+    "subtitle": "subtitles.buildscape.block_shelf_multi_swap",
     "sounds": [
       {
         "name": "entity.item_frame.rotate_item",
@@ -1214,6 +1249,7 @@
     ]
   },
   "music_disc_celebration": {
+    "subtitle": "subtitles.buildscape.music_disc",
     "sounds": [
       {
         "name": "buildscape:music/celebration",
@@ -1222,6 +1258,7 @@
     ]
   },
   "music_disc_snowfall": {
+    "subtitle": "subtitles.buildscape.music_disc",
     "sounds": [
       {
         "name": "buildscape:music/snowfall",
@@ -1230,6 +1267,7 @@
     ]
   },
   "music_disc_builder": {
+    "subtitle": "subtitles.buildscape.music_disc",
     "sounds": [
       {
         "name": "buildscape:music/builder",

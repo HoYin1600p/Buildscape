@@ -29,9 +29,11 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.WeatheringCopper;
 
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -168,6 +170,18 @@ public final class RestoredCopperOxidation {
         registerWaxPair(block("exposed_slit_copper_vertical_slab"), block("waxed_exposed_slit_copper_vertical_slab"));
         registerWaxPair(block("weathered_slit_copper_vertical_slab"), block("waxed_weathered_slit_copper_vertical_slab"));
         registerWaxPair(block("oxidized_slit_copper_vertical_slab"), block("waxed_oxidized_slit_copper_vertical_slab"));
+
+        registerChain(block("cut_copper_vertical_stairs"), block("exposed_cut_copper_vertical_stairs"), block("weathered_cut_copper_vertical_stairs"), block("oxidized_cut_copper_vertical_stairs"));
+        registerWaxPair(block("cut_copper_vertical_stairs"), block("waxed_cut_copper_vertical_stairs"));
+        registerWaxPair(block("exposed_cut_copper_vertical_stairs"), block("waxed_exposed_cut_copper_vertical_stairs"));
+        registerWaxPair(block("weathered_cut_copper_vertical_stairs"), block("waxed_weathered_cut_copper_vertical_stairs"));
+        registerWaxPair(block("oxidized_cut_copper_vertical_stairs"), block("waxed_oxidized_cut_copper_vertical_stairs"));
+
+        registerChain(block("slit_copper_vertical_stairs"), block("exposed_slit_copper_vertical_stairs"), block("weathered_slit_copper_vertical_stairs"), block("oxidized_slit_copper_vertical_stairs"));
+        registerWaxPair(block("slit_copper_vertical_stairs"), block("waxed_slit_copper_vertical_stairs"));
+        registerWaxPair(block("exposed_slit_copper_vertical_stairs"), block("waxed_exposed_slit_copper_vertical_stairs"));
+        registerWaxPair(block("weathered_slit_copper_vertical_stairs"), block("waxed_weathered_slit_copper_vertical_stairs"));
+        registerWaxPair(block("oxidized_slit_copper_vertical_stairs"), block("waxed_oxidized_slit_copper_vertical_stairs"));
     }
 
     private static void registerChain(Supplier<Block> b0, Supplier<Block> b1, Supplier<Block> b2, Supplier<Block> b3) {
@@ -209,7 +223,7 @@ public final class RestoredCopperOxidation {
             BlockState nextState = getNextOxidationState(state);
             if (nextState != null && nextState.getBlock() != block) {
                 if (!level.isClientSide) {
-                    setBlockStateOrDoor(level, pos, state, nextState.getBlock());
+                    if (!setBlockStateOrDoor(level, pos, state, nextState.getBlock(), player)) return InteractionResult.CONSUME;
                     // The mist is only used up when the block really changed stage.
                     if (level.getBlockState(pos).getBlock() != nextState.getBlock()) {
                         return InteractionResult.PASS;
@@ -257,7 +271,7 @@ public final class RestoredCopperOxidation {
                 if (entry.getKey().get() == block) {
                     Block targetBlock = entry.getValue().get();
                     if (!level.isClientSide) {
-                        setBlockStateOrDoor(level, pos, state, targetBlock);
+                        if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                         level.levelEvent(3003, pos, 0);
                         if (player != null && !player.getAbilities().instabuild) {
                             held.shrink(1);
@@ -287,7 +301,7 @@ public final class RestoredCopperOxidation {
                 if (entry.getKey().get() == block) {
                     Block targetBlock = entry.getValue().get();
                     if (!level.isClientSide) {
-                        setBlockStateOrDoor(level, pos, state, targetBlock);
+                        if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                         level.levelEvent(3004, pos, 0);
                         if (player != null && !player.getAbilities().instabuild) {
                             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
@@ -302,7 +316,7 @@ public final class RestoredCopperOxidation {
                 if (entry.getKey().get() == block) {
                     Block targetBlock = entry.getValue().get();
                     if (!level.isClientSide) {
-                        setBlockStateOrDoor(level, pos, state, targetBlock);
+                        if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                         level.levelEvent(3005, pos, 0);
                         if (player != null && !player.getAbilities().instabuild) {
                             held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
@@ -325,7 +339,7 @@ public final class RestoredCopperOxidation {
         Block block = state.getBlock();
         Block targetBlock = getMappedStage(block, NEXT_STAGE);
         if (targetBlock != null && com.kingodogo.buildscape.block.CopperWeathering.shouldAdvance(level, pos, age(block))) {
-            setBlockStateOrDoor(level, pos, state, targetBlock);
+            setBlockStateOrDoor(level, pos, state, targetBlock, null);
         }
     }
 
@@ -349,16 +363,33 @@ public final class RestoredCopperOxidation {
                     }
                 }
             }
+            // Vanilla lightning rods and cut copper vertical slabs do not naturally weather here;
+            // keeping them out of AGES stops them from freezing nearby BuildScape copper.
+            ages.remove(Blocks.LIGHTNING_ROD);
+            for (String id : java.util.List.of("cut_copper_vertical_slab", "exposed_cut_copper_vertical_slab",
+                    "weathered_cut_copper_vertical_slab", "oxidized_cut_copper_vertical_slab")) {
+                Block b = block(id).get();
+                if (b != null) ages.remove(b);
+            }
             AGES = ages;
         }
         return AGES;
     }
 
-    public static void setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock) {
+    /** False when {@code player} may not modify the other half; a null player skips that check. */
+    public static boolean setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock,
+            @Nullable Player player) {
         if (state.hasProperty(DoorBlock.HALF)) {
             DoubleBlockHalf half = state.getValue(DoorBlock.HALF);
             BlockPos lowerPos = half == DoubleBlockHalf.LOWER ? pos : pos.below();
             BlockPos upperPos = half == DoubleBlockHalf.LOWER ? pos.above() : pos;
+            BlockPos partnerPos = half == DoubleBlockHalf.LOWER ? upperPos : lowerPos;
+            if (!canModifyPartner(level, player, partnerPos)) return false;
+            BlockState partnerState = level.getBlockState(partnerPos);
+            if (!partnerState.is(state.getBlock()) || !partnerState.hasProperty(DoorBlock.HALF)
+                    || partnerState.getValue(DoorBlock.HALF) == half) {
+                return false;
+            }
 
             BlockState lowerState = copyStateProperties(level.getBlockState(lowerPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
             BlockState upperState = copyStateProperties(level.getBlockState(upperPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
@@ -366,7 +397,7 @@ public final class RestoredCopperOxidation {
             level.setBlock(lowerPos, lowerState, 2 | 16);
             level.setBlock(upperPos, upperState, 3);
         } else if (state.getBlock() instanceof CopperChestBlock && targetBlock instanceof CopperChestBlock) {
-            setCopperChestState(level, pos, state, targetBlock);
+            return setCopperChestState(level, pos, state, targetBlock, player);
         } else {
             BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
             // Scheduled ticks belong to a block type, so the old block's tick cannot reset its replacement.
@@ -384,24 +415,35 @@ public final class RestoredCopperOxidation {
             }
             level.setBlock(pos, nextState, 3);
         }
+        return true;
     }
 
-    private static void setCopperChestState(Level level, BlockPos pos, BlockState state, Block targetBlock) {
+    private static boolean canModifyPartner(Level level, @Nullable Player player, BlockPos partnerPos) {
+        return player == null || level.isLoaded(partnerPos) && level.mayInteract(player, partnerPos)
+                && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, partnerPos));
+    }
+
+    private static boolean setCopperChestState(Level level, BlockPos pos, BlockState state, Block targetBlock,
+            @Nullable Player player) {
         BlockState nextState = copyStateProperties(state, targetBlock.defaultBlockState());
         ChestType chestType = state.getValue(ChestBlock.TYPE);
 
         if (chestType == ChestType.SINGLE) {
             level.setBlock(pos, nextState, 3);
-            return;
+            return true;
         }
 
         BlockPos partnerPos = pos.relative(ChestBlock.getConnectedDirection(state));
+        // Checked before the lookup below, which would otherwise load the partner's chunk.
+        if (!level.isLoaded(partnerPos)) return false;
         BlockState partnerState = level.getBlockState(partnerPos);
         if (partnerState.getBlock() != state.getBlock()
-                || partnerState.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
+                || partnerState.getValue(ChestBlock.TYPE) != chestType.getOpposite()
+                || partnerState.getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
             level.setBlock(pos, nextState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 3);
-            return;
+            return true;
         }
+        if (!canModifyPartner(level, player, partnerPos)) return false;
 
         BlockState partnerNextState = copyStateProperties(partnerState, targetBlock.defaultBlockState());
 
@@ -411,6 +453,7 @@ public final class RestoredCopperOxidation {
         level.updateNeighborsAt(partnerPos, targetBlock);
         level.updateNeighbourForOutputSignal(pos, targetBlock);
         level.updateNeighbourForOutputSignal(partnerPos, targetBlock);
+        return true;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

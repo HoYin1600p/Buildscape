@@ -5,7 +5,7 @@ license = "All Rights Reserved"
 modId = "buildscape"
 version = "${mod_version}"
 displayName = "Buildscape"
-displayURL = "buildscape.online"
+displayURL = "https://buildscape.online"
 logoFile = "buildscape.png"
 authors = "Kingodogo"
 
@@ -14,7 +14,7 @@ description = '''Welcome to Buildscape the ultimate expansion for builders, arch
 [[dependencies.buildscape]]
     modId="forge"
     mandatory=true
-    versionRange="[40,)"
+    versionRange="[40.1.93,)"
     ordering="NONE"
     side="BOTH"
 

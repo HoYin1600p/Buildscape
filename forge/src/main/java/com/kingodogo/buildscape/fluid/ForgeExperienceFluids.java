@@ -40,6 +40,7 @@ public class ForgeExperienceFluids {
                     new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still"),
                     new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow")
             ).luminosity(15).density(1000).viscosity(1000)
+                    .sound(net.minecraft.sounds.SoundEvents.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)
     ).bucket(() -> (net.minecraft.world.item.BucketItem) com.kingodogo.buildscape.platform.Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", "experience_bucket")))
      .block(() -> (net.minecraft.world.level.block.LiquidBlock) com.kingodogo.buildscape.platform.Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId("buildscape", "experience_liquid")));
     private static <T> T wrapped(java.util.function.Supplier<T> factory) {

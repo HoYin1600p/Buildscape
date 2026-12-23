@@ -8,6 +8,11 @@
           "type": "minecraft:item",
           "name": "buildscape:mossy_pillar"
         }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
       ]
     }
   ]

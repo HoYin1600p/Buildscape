@@ -161,7 +161,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             return new net.minecraft.world.item.StandingAndWallBlockItem(block,
                     com.kingodogo.buildscape.block.ModBlocks.get(com.kingodogo.buildscape.block.ModBlocks.COPPER_WALL_TORCH), properties);
         }
-        if (block instanceof net.minecraft.world.level.block.DoorBlock || id.equals("tall_dry_grass")) {
+        if (block instanceof net.minecraft.world.level.block.DoorBlock) {
             return new net.minecraft.world.item.DoubleHighBlockItem(block, properties);
         }
         return IPlatformAdapter.super.createRegisteredItem(definition, block);
@@ -316,14 +316,32 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         editBox.setFilter(filter);
     }
 
+    private final java.util.Deque<int[]> scissorStack = new java.util.ArrayDeque<>();
+
     @Override
     public void enableScissor(Object graphics, int x, int y, int width, int height) {
+        int[] parent = scissorStack.peek();
+        if (parent != null) {
+            int right = Math.min(x + width, parent[0] + parent[2]);
+            int top = Math.min(y + height, parent[1] + parent[3]);
+            x = Math.max(x, parent[0]);
+            y = Math.max(y, parent[1]);
+            width = Math.max(0, right - x);
+            height = Math.max(0, top - y);
+        }
+        scissorStack.push(new int[] {x, y, width, height});
         com.mojang.blaze3d.systems.RenderSystem.enableScissor(x, y, width, height);
     }
 
     @Override
     public void disableScissor(Object graphics) {
-        com.mojang.blaze3d.systems.RenderSystem.disableScissor();
+        scissorStack.poll();
+        int[] parent = scissorStack.peek();
+        if (parent != null) {
+            com.mojang.blaze3d.systems.RenderSystem.enableScissor(parent[0], parent[1], parent[2], parent[3]);
+        } else {
+            com.mojang.blaze3d.systems.RenderSystem.disableScissor();
+        }
     }
 
     @Override
@@ -364,7 +382,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override public void renderScreen(net.minecraft.client.gui.screens.Screen screen, Object graphics, int mouseX, int mouseY, float partialTick) {
         if (graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) screen.render(pose, mouseX, mouseY, partialTick);
     }
-    @Override public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) { }
+    @Override public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) { com.kingodogo.buildscape.adapter.client.ClientAccess.renderPillarMarkers(poseStack, camera); }
     @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return player.walkDist; }
     @Override public boolean isWalkAnimationMoving(net.minecraft.world.entity.player.Player player) { return player.walkDist > player.walkDistO; }
     @Override public net.minecraft.network.chat.Component parseComponentJson(String json) { return net.minecraft.network.chat.Component.Serializer.fromJson(json); }
@@ -372,21 +390,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public boolean hasCurrentUser() {
         return net.minecraft.client.Minecraft.getInstance().getUser() != null;
-    }
-
-    @Override
-    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
-        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
-        try {
-            return input.createItemStack(1, false);
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-            return net.minecraft.world.item.ItemStack.EMPTY;
-        }
-    }
-
-    @Override
-    public Object getMinecraftSessionService() {
-        return net.minecraft.client.Minecraft.getInstance().getMinecraftSessionService();
     }
 
     @Override
@@ -453,6 +456,16 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public abstract Fluid getBucketFluid(Item item);
+
+    @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && level.dimensionType().ultraWarm();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return net.minecraft.world.level.material.Fluids.WATER.getSource(false);
+    }
 
     @Override
     public Block getFlowerPotPlant(net.minecraft.world.level.block.FlowerPotBlock pot) {
@@ -609,6 +622,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Level getEntityLevel(Entity entity) {
+        if (entity == null) return null;
         return entity.level;
     }
 
@@ -735,16 +749,20 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void blitTinted(Object graphics, CommonId texture, int x, int y, int width, int height,
                            int textureWidth, int textureHeight, int color) {
         if (!(graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) || texture == null) return;
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((color >> 16) & 255) / 255f,
-                ((color >> 8) & 255) / 255f, (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
+        boolean wasBlendEnabled = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         try {
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+            com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(((color >> 16) & 255) / 255f,
+                    ((color >> 8) & 255) / 255f, (color & 255) / 255f, ((color >>> 24) & 255) / 255f);
             bindTexture(texture);
             net.minecraft.client.gui.GuiComponent.blit(pose, x, y, width, height, 0, 0,
                     textureWidth, textureHeight, textureWidth, textureHeight);
-        } finally { resetShaderColor(); }
+        } finally {
+            resetShaderColor();
+            if (!wasBlendEnabled) com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        }
     }
 
     @Override
@@ -900,31 +918,37 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public net.minecraft.world.phys.AABB getModelBounds(Object model) {
-        if (!(model instanceof net.minecraft.client.resources.model.BakedModel bakedModel)) return new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
+        if (!(model instanceof net.minecraft.client.resources.model.BakedModel bakedModel)) return new net.minecraft.world.phys.AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
         return modelBoundsCache.computeIfAbsent(bakedModel, m -> {
             double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
             double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
             java.util.Random rand = new java.util.Random(42L);
-            for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[]{null, net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
-                java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads = m.getQuads(null, dir, rand);
-                for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
-                    int[] vertices = quad.getVertices();
-                    int step = vertices.length / 4;
-                    for (int i = 0; i < 4; i++) {
-                        float x = Float.intBitsToFloat(vertices[i * step]);
-                        float y = Float.intBitsToFloat(vertices[i * step + 1]);
-                        float z = Float.intBitsToFloat(vertices[i * step + 2]);
-                        if (x < minX) minX = x;
-                        if (y < minY) minY = y;
-                        if (z < minZ) minZ = z;
-                        if (x > maxX) maxX = x;
-                        if (y > maxY) maxY = y;
-                        if (z > maxZ) maxZ = z;
+            try {
+                for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[]{null, net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
+                    java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads = m.getQuads(null, dir, rand);
+                    for (net.minecraft.client.renderer.block.model.BakedQuad quad : quads) {
+                        if (quad == null || quad.getVertices().length < 12) continue;
+                        int[] vertices = quad.getVertices();
+                        int step = vertices.length / 4;
+                        for (int i = 0; i < 4; i++) {
+                            float x = Float.intBitsToFloat(vertices[i * step]);
+                            float y = Float.intBitsToFloat(vertices[i * step + 1]);
+                            float z = Float.intBitsToFloat(vertices[i * step + 2]);
+                            if (x < minX) minX = x;
+                            if (y < minY) minY = y;
+                            if (z < minZ) minZ = z;
+                            if (x > maxX) maxX = x;
+                            if (y > maxY) maxY = y;
+                            if (z > maxZ) maxZ = z;
+                        }
                     }
                 }
+            } catch (RuntimeException ignored) {
+                return new net.minecraft.world.phys.AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
             }
-            if (minX == Double.MAX_VALUE) return new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1);
-            return new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ);
+            if (minX == Double.MAX_VALUE) return new net.minecraft.world.phys.AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5);
+            // Item rendering offsets the 0..1 model by -0.5, so report bounds in that space.
+            return new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ).move(-0.5, -0.5, -0.5);
         });
     }
 
@@ -932,7 +956,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void renderItemFixed(ItemStack stack, com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int combinedLight, int combinedOverlay, Object model) {
         if (bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource mbs && model instanceof net.minecraft.client.resources.model.BakedModel bm) {
             net.minecraft.client.Minecraft.getInstance().getItemRenderer().render(
-                    stack, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, stack.hasFoil(), poseStack, mbs, combinedLight, combinedOverlay, bm);
+                    stack, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, combinedLight, combinedOverlay, bm);
         }
     }
 
@@ -1043,7 +1067,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.copy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.STONE)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -1668,7 +1692,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             EntityType<?> entityType = spawnEgg.getType(eggStack.getTag());
             if (entityType != null) {
                 Vec3 spawnPos = Vec3.atCenterOf(pos).add(0, 0.5, 0);
-                spawnMob(level, entityType, eggStack, new BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+                spawnMob(level, entityType, eggStack, pos.above());
                 level.sendParticles(ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
             }
         }
@@ -2740,6 +2764,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         registerCompost("snowy_mangrove_leaves", 0.3f);
         registerCompost("snowy_azalea_leaves", 0.3f);
         registerCompost("snowy_flowering_azalea_leaves", 0.3f);
+        registerCompost("snowy_leaves", 0.3f);
+        registerCompost("snowy_cherry_leaves", 0.3f);
+        registerCompost("snowy_pale_oak_leaves", 0.3f);
+        registerCompost("snowy_orange_poplar_leaves", 0.3f);
+        registerCompost("snowy_red_poplar_leaves", 0.3f);
+        registerCompost("snowy_yellow_poplar_leaves", 0.3f);
         registerCompost("brown_mushroom_shelves", 0.65f);
         registerCompost("red_mushroom_shelves", 0.65f);
     }
@@ -2899,10 +2929,17 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     public void renderColoredFrame(com.mojang.blaze3d.vertex.PoseStack poseStack, Object bufferSource, int packedLight, Object backTexture, boolean hasMap) {
         if (!(bufferSource instanceof net.minecraft.client.renderer.MultiBufferSource buffer && backTexture instanceof net.minecraft.resources.ResourceLocation resLoc)) return;
         poseStack.pushPose();
-        poseStack.translate(-0.5D, -0.5D, -0.5D);
+        try {
+            poseStack.translate(-0.5D, -0.5D, -0.5D);
+            emitColoredFrame(poseStack.last(), buffer, packedLight, resLoc, hasMap);
+        } finally {
+            poseStack.popPose();
+        }
+    }
 
-        com.mojang.math.Matrix4f pose = poseStack.last().pose();
-        com.mojang.math.Matrix3f normal = poseStack.last().normal();
+    private void emitColoredFrame(com.mojang.blaze3d.vertex.PoseStack.Pose lastPose, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight, net.minecraft.resources.ResourceLocation resLoc, boolean hasMap) {
+        com.mojang.math.Matrix4f pose = lastPose.pose();
+        com.mojang.math.Matrix3f normal = lastPose.normal();
 
         float backZ1 = hasMap ? 15.001F / 16F : 15.5F / 16F;
         float backZ2 = 1.0F;
@@ -2931,7 +2968,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             renderBoxFaces118(frameConsumer, pose, normal, packedLight, 2F / 16F, 2F / 16F, frameZ1, 3F / 16F, 14F / 16F, frameZ2);
             renderBoxFaces118(frameConsumer, pose, normal, packedLight, 13F / 16F, 2F / 16F, frameZ1, 14F / 16F, 14F / 16F, frameZ2);
         }
-        poseStack.popPose();
     }
 
     @Override
@@ -3077,7 +3113,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         int maxLevel = com.kingodogo.buildscape.block.GlassJarBlockEntity.isXpLiquid(liquidItem) ? com.kingodogo.buildscape.block.GlassJarBlockEntity.XP_BOTTLE_MAX : 16;
         float fillRatio = Math.min(maxLevel, level) / (float) maxLevel;
-        boolean isCreeperJar = blockEntity.getBlockState().getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 
         float r = ((color >> 16) & 0xFF) / 255.0F;
         float g = ((color >> 8) & 0xFF) / 255.0F;
@@ -3088,22 +3123,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
         com.mojang.math.Matrix4f matrix = poseStack.last().pose();
 
-        if (isCreeperJar) {
-            float torsoBottom = 0.03F;
-            float splitY = 0.502F;
-            float headTop = 0.92F;
-            float top = torsoBottom + fillRatio * (headTop - torsoBottom);
-            if (top <= splitY) {
-                emitJarFluidBox(vc, matrix, 0.33F, 0.67F, torsoBottom, top, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-            } else {
-                emitJarFluidBox(vc, matrix, 0.33F, 0.67F, torsoBottom, splitY, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-                emitJarFluidBox(vc, matrix, 0.275F, 0.725F, splitY, top, 0.275F, 0.725F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-            }
-        } else {
-            float y1 = 0.07F;
-            float y2 = y1 + (fillRatio * 0.65F);
-            emitJarFluidBox(vc, matrix, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-        }
+        float y1 = 0.07F;
+        float y2 = y1 + (fillRatio * 0.65F);
+        emitJarFluidBox(vc, matrix, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
     }
 
     private static void emitJarFluidBox(
@@ -3160,69 +3182,72 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
 
         poseStack.pushPose();
+        try {
+            if (wobbleProgress > 0.0F && wobbleProgress < 1.0F) {
+                float dampening = 1.0F - wobbleProgress;
+                float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
+                float rotationAngle = 8.0F * dampening * oscillation;
 
-        if (wobbleProgress > 0.0F && wobbleProgress < 1.0F) {
-            float dampening = 1.0F - wobbleProgress;
-            float oscillation = (float) Math.sin(wobbleProgress * Math.PI * 6);
-            float rotationAngle = 8.0F * dampening * oscillation;
+                poseStack.translate(0.5D, 0.0D, 0.5D);
+                poseStack.mulPose(com.mojang.math.Vector3f.ZP.rotationDegrees(rotationAngle));
+                poseStack.translate(-0.5D, 0.0D, -0.5D);
+            }
 
-            poseStack.translate(0.5D, 0.0D, 0.5D);
-            poseStack.mulPose(com.mojang.math.Vector3f.ZP.rotationDegrees(rotationAngle));
-            poseStack.translate(-0.5D, 0.0D, -0.5D);
-        }
+            if (blockEntity.hasLiquid()) {
+                renderJarFluid(blockEntity, poseStack, mbs, light, combinedOverlay);
+            } else if (!blockEntity.isEmpty()) {
+                ItemStack storedItem = blockEntity.getStoredItem();
+                if (storedItem != null && !storedItem.isEmpty()
+                        && !(storedItem.getItem() instanceof com.kingodogo.buildscape.item.GlassJarItem)) {
+                    int count = storedItem.getCount();
+                    int renderCount = Math.min(32, count);
 
-        if (blockEntity.hasLiquid()) {
-            renderJarFluid(blockEntity, poseStack, mbs, light, combinedOverlay);
-        } else if (!blockEntity.isEmpty()) {
-            ItemStack storedItem = blockEntity.getStoredItem();
-            if (storedItem != null && !storedItem.isEmpty()
-                    && !(storedItem.getItem() instanceof com.kingodogo.buildscape.item.GlassJarItem)) {
-                int count = storedItem.getCount();
-                int renderCount = Math.min(32, count);
+                    float startY = 0.07F;
+                    float yStep = 0.019F;
+                    net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
+                    net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
 
-                boolean isCreeperJar = blockState.getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
-                float startY = isCreeperJar ? 0.06F : 0.07F;
-                float yStep = isCreeperJar ? 0.024F : 0.019F;
-                net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
-                net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
+                    for (int i = 0; i < renderCount; i++) {
+                        poseStack.pushPose();
+                        try {
+                            long seed = (pos.getX() * 3129871L) ^ (pos.getZ() * 116129781L) ^ (pos.getY() * 9999991L) + i * 10007L;
+                            long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
+                            h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
+                            h1 = h1 ^ (h1 >>> 16);
+                            float randomAngle = (float) Math.floorMod(h1, 360L);
 
-                for (int i = 0; i < renderCount; i++) {
-                    poseStack.pushPose();
+                            long seedX = seed + 17L;
+                            long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
+                            hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
+                            hx = hx ^ (hx >>> 16);
+                            float offsetX = ((Math.floorMod(hx, 100L) - 50) / 50.0F) * 0.025F;
 
-                    long seed = (pos.getX() * 3129871L) ^ (pos.getZ() * 116129781L) ^ (pos.getY() * 9999991L) + i * 10007L;
-                    long h1 = (seed ^ (seed >>> 16)) * 0x45d9f3bL;
-                    h1 = (h1 ^ (h1 >>> 16)) * 0x45d9f3bL;
-                    h1 = h1 ^ (h1 >>> 16);
-                    float randomAngle = (float) (Math.abs(h1 % 360));
+                            long seedZ = seed + 34L;
+                            long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
+                            hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
+                            hz = hz ^ (hz >>> 16);
+                            float offsetZ = ((Math.floorMod(hz, 100L) - 50) / 50.0F) * 0.025F;
 
-                    long seedX = seed + 17L;
-                    long hx = (seedX ^ (seedX >>> 16)) * 0x45d9f3bL;
-                    hx = (hx ^ (hx >>> 16)) * 0x45d9f3bL;
-                    hx = hx ^ (hx >>> 16);
-                    float offsetX = (((hx % 100) - 50) / 50.0F) * 0.025F;
+                            float currentY = startY + (i * yStep);
 
-                    long seedZ = seed + 34L;
-                    long hz = (seedZ ^ (seedZ >>> 16)) * 0x45d9f3bL;
-                    hz = (hz ^ (hz >>> 16)) * 0x45d9f3bL;
-                    hz = hz ^ (hz >>> 16);
-                    float offsetZ = (((hz % 100) - 50) / 50.0F) * 0.025F;
+                            poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
+                            poseStack.mulPose(com.mojang.math.Vector3f.YP.rotationDegrees(randomAngle));
+                            poseStack.mulPose(com.mojang.math.Vector3f.XP.rotationDegrees(90.0F));
+                            float itemScale = 0.42F;
+                            poseStack.scale(itemScale, itemScale, itemScale);
 
-                    float currentY = startY + (i * yStep);
-
-                    poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
-                    poseStack.mulPose(com.mojang.math.Vector3f.YP.rotationDegrees(randomAngle));
-                    poseStack.mulPose(com.mojang.math.Vector3f.XP.rotationDegrees(90.0F));
-                    float itemScale = isCreeperJar ? (currentY < 0.502F ? 0.26F : 0.32F) : 0.42F;
-                    poseStack.scale(itemScale, itemScale, itemScale);
-
-                    itemRenderer.render(storedItem, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
-                    poseStack.popPose();
+                            itemRenderer.render(storedItem, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);
+                        } finally {
+                            poseStack.popPose();
+                        }
+                    }
                 }
             }
-        }
 
-        renderBlockModel(blockState, poseStack, mbs, light, combinedOverlay);
-        poseStack.popPose();
+            renderBlockModel(blockState, poseStack, mbs, light, combinedOverlay);
+        } finally {
+            poseStack.popPose();
+        }
     }
 
     @Override
@@ -3299,6 +3324,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static com.mojang.blaze3d.platform.NativeImage getSpriteImage(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
         var images = ((com.kingodogo.buildscape.mixin.SpriteAccessor) sprite).buildscape$getImages();
         return images != null && images.length > 0 ? images[0] : null;
+    }
+
+    @Override
+    public void clearSpriteCache() {
+        spriteCache.clear();
     }
 
     @Override
@@ -3582,6 +3612,82 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             }
         }
 
+        private final java.util.Map<java.util.UUID, Long> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Object> syncedMapIds = new java.util.HashMap<>();
+
+        @Override
+        public void remove(RemovalReason reason) {
+            this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
+            super.remove(reason);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!this.level.isClientSide && this.tickCount % 10 == 0) {
+                this.syncFramedMap();
+            }
+        }
+
+        /** Vanilla's ServerEntity only sends map data for its own item frames; track viewers separately. */
+        private void syncFramedMap() {
+            ItemStack stack = this.getItem();
+            if (!(stack.getItem() instanceof net.minecraft.world.item.MapItem)) {
+                this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
+                return;
+            }
+            Integer mapId = net.minecraft.world.item.MapItem.getMapId(stack);
+            net.minecraft.world.level.saveddata.maps.MapItemSavedData savedData = mapId == null ? null
+                    : net.minecraft.world.item.MapItem.getSavedData(stack, this.level);
+            if (savedData == null) {
+                this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
+                return;
+            }
+            java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
+            for (var decoration : savedData.getDecorations()) {
+                decorations.add(decoration);
+            }
+            int colorHash = java.util.Arrays.hashCode(savedData.colors);
+            int metaHash = 31 * decorations.hashCode() + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            long stateKey = ((long) colorHash << 32) | (metaHash & 0xFFFFFFFFL);
+            java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket fullPacket = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket decorationPacket = null;
+            for (net.minecraft.world.entity.player.Player player : this.level.players()) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                        && !serverPlayer.isRemoved()
+                        && serverPlayer.distanceToSqr(this) <= 160.0D * 160.0D) {
+                    java.util.UUID playerId = serverPlayer.getUUID();
+                    nearbyIds.add(playerId);
+                    boolean sameMap = java.util.Objects.equals(this.syncedMapIds.get(playerId), mapId);
+                    Long sent = sameMap ? this.syncedMapViewers.get(playerId) : null;
+                    if (sent != null && sent == stateKey) continue;
+                    if (sent != null && (int) (sent >>> 32) == colorHash) {
+                        if (decorationPacket == null) {
+                            decorationPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                    mapId, savedData.scale, savedData.locked, decorations, null);
+                        }
+                        serverPlayer.connection.send(decorationPacket);
+                    } else {
+                        if (fullPacket == null) {
+                            fullPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                    mapId, savedData.scale, savedData.locked, decorations,
+                                    new net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch(
+                                            0, 0, 128, 128, savedData.colors.clone()));
+                        }
+                        serverPlayer.connection.send(fullPacket);
+                    }
+                    this.syncedMapViewers.put(playerId, stateKey);
+                    this.syncedMapIds.put(playerId, mapId);
+                }
+            }
+            this.syncedMapViewers.keySet().retainAll(nearbyIds);
+            this.syncedMapIds.keySet().retainAll(nearbyIds);
+        }
+
         @Override
         public InteractionResult interact(Player player, InteractionHand hand) {
             ItemStack heldItem = player.getItemInHand(hand);
@@ -3606,7 +3712,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                 } else {
-                    this.playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
                     this.setRotation(this.getRotation() + 1);
                 }
                 return InteractionResult.CONSUME;
@@ -3859,7 +3964,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
 
         public FallingIcicleEntityImpl(Level level, double x, double y, double z, BlockState state) {
-            this(EntityType.FALLING_BLOCK, level);
+            this(Services.PLATFORM.getFallingIcicleEntityType(), level);
             this.blockState = state;
             this.setPos(x, y, z);
             this.setDeltaMovement(Vec3.ZERO);
@@ -3893,6 +3998,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
             if (!this.level.isClientSide && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -3992,8 +4098,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -4003,9 +4109,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
                 if (this.pos != null) {
@@ -4021,12 +4128,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -4042,6 +4149,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         @Override
         protected void defineSynchedData() {
             this.getEntityData().define(DATA_ITEM, ItemStack.EMPTY);
+            this.getEntityData().define(DATA_COLOR, "festive");
         }
 
         @Override
@@ -4122,31 +4230,36 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         @Override
         public void dropItem(@Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            if (!this.level.isClientSide) {
-                ItemStack storedItem = this.getItem();
-                boolean hasSilkTouch = false;
+            this.dropItem(entity, true);
+        }
 
-                if (entity instanceof Player player) {
-                    ItemStack tool = player.getMainHandItem();
-                    if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool) > 0) {
-                        hasSilkTouch = true;
-                    }
+        private void dropItem(@Nullable Entity entity, boolean dropSelf) {
+            if (this.level.isClientSide) return;
+            if (!this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
                 }
+                return;
+            }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
+            if (entity instanceof Player player && player.getAbilities().instabuild) return;
 
-                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
-
-                if (hasSilkTouch && !storedItem.isEmpty()) {
-                    CompoundTag tag = stockingItem.getOrCreateTag();
+            if (dropSelf) {
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
+                if (!storedItem.isEmpty() && entity instanceof Player player
+                        && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, player.getMainHandItem()) > 0) {
                     CompoundTag storedTag = new CompoundTag();
                     storedItem.save(storedTag);
-                    tag.put("StoredItem", storedTag);
+                    stockingItem.getOrCreateTag().put("StoredItem", storedTag);
+                    this.spawnAtLocation(stockingItem);
+                    return;
                 }
-
                 this.spawnAtLocation(stockingItem);
+            }
 
-                if (!hasSilkTouch && !storedItem.isEmpty()) {
-                    this.spawnAtLocation(storedItem);
-                }
+            if (!storedItem.isEmpty()) {
+                this.spawnAtLocation(storedItem);
             }
         }
 
@@ -4184,7 +4297,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(toTake);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -4199,7 +4312,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(canAdd);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -4244,7 +4357,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 storedItem.save(itemTag);
                 tag.put("Item", itemTag);
             }
-            tag.putString("ColorVariant", colorVariant);
+            tag.putString("ColorVariant", this.getColorVariant());
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            tag.putByte("Facing", (byte) facing.get3DDataValue());
         }
 
         @Override
@@ -4262,8 +4377,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 this.setItem(ItemStack.EMPTY, false);
             }
             if (tag.contains("ColorVariant")) {
-                this.colorVariant = tag.getString("ColorVariant");
+                this.setColorVariant(tag.getString("ColorVariant"));
             }
+            this.setDirection(tag.contains("Facing")
+                    ? Direction.from3DDataValue(tag.getByte("Facing"))
+                    : Direction.SOUTH);
         }
 
         @Override
@@ -4288,23 +4406,26 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public Packet<?> getAddEntityPacket() {
-            return new ClientboundAddEntityPacket(this);
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            return new ClientboundAddEntityPacket(this, this.getType(), facing.get3DDataValue(), this.getPos());
         }
 
         @Override
         public void recreateFromPacket(ClientboundAddEntityPacket packet) {
             super.recreateFromPacket(packet);
+            this.setDirection(Direction.from3DDataValue(packet.getData()));
         }
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.isExplosion() && !this.getItem().isEmpty()) {
+            } else if (!source.isExplosion() && !this.getItem().isEmpty()
+                    && this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)
+                    && !(source.getEntity() instanceof Player silkPlayer && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, silkPlayer.getMainHandItem()) > 0)) {
                 if (!this.level.isClientSide) {
-                    this.dropItem(source.getEntity());
+                    this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                    this.setItem(ItemStack.EMPTY);
                 }
                 return true;
             } else {
@@ -4314,7 +4435,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 CompoundTag tag = result.getOrCreateTag();
@@ -4334,13 +4455,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     public static class FestiveWanderingHomemakerEntityImpl extends WanderingTrader implements FestiveWanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public FestiveWanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveWanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(), level);
         }
 
         public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
@@ -4355,6 +4478,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             super.aiStep();
             if (!this.level.isClientSide) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4366,6 +4497,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4374,6 +4506,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4464,10 +4597,25 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public void tick() {
             super.tick();
             if (!this.level.isClientSide()) {
-                if (this.getPassengers().isEmpty()) {
+                if (this.getPassengers().isEmpty()
+                        || !com.kingodogo.buildscape.entity.SeatEntity.isSeatSupported(this.level, this)) {
+                    this.ejectPassengers();
                     this.discard();
                 }
             }
+        }
+
+        @Override
+        public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+            BlockPos pos = new BlockPos((int) Math.floor(this.getX()), (int) Math.floor(this.getY() + 0.1), (int) Math.floor(this.getZ()));
+            double topY = this.level.getBlockState(pos).getCollisionShape(this.level, pos).max(Direction.Axis.Y);
+            if (topY > 0.0D) {
+                Vec3 target = new Vec3(this.getX(), pos.getY() + topY, this.getZ());
+                if (this.level.noCollision(passenger, passenger.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(target))) {
+                    return target;
+                }
+            }
+            return super.getDismountLocationForPassenger(passenger);
         }
     }
 
@@ -4532,7 +4680,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             double supportHeight = com.kingodogo.buildscape.block.CushionSurface.topAt(
                     support.getShape(this.level, this.supportPos), this.supportLocalX, this.supportLocalZ);
             if (Double.isNaN(supportHeight)) {
-                this.dropAndDiscard();
+                this.dropAndDiscard(true);
                 return;
             }
             this.setPos(this.supportPos.getX() + 0.5, this.supportPos.getY() + supportHeight, this.supportPos.getZ() + 0.5);
@@ -4559,16 +4707,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
-            if (!this.isRemoved()) {
-                this.dropAndDiscard();
+            if (this.isInvulnerableTo(source)) return false;
+            if (!this.level.isClientSide && !this.isRemoved()) {
+                boolean creative = source.getEntity() instanceof net.minecraft.world.entity.player.Player player
+                        && player.getAbilities().instabuild;
+                this.dropAndDiscard(!creative);
             }
             return true;
         }
 
-        private void dropAndDiscard() {
+        private void dropAndDiscard(boolean drop) {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null) {
+            if (drop && item != null && this.level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) {
                 this.spawnAtLocation(new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();
@@ -4604,13 +4755,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     public static class WanderingHomemakerEntityImpl extends WanderingTrader implements WanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public WanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public WanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getWanderingHomemakerEntityType(), level);
         }
 
         public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
@@ -4625,6 +4778,14 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             super.aiStep();
             if (!this.level.isClientSide) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4636,6 +4797,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
@@ -4644,6 +4806,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4711,12 +4874,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public void renderHudScaledItem(Object graphics, net.minecraft.world.item.ItemStack stack, int x, int y, float scale) {
-        if (Math.abs(scale - 1.0f) < 0.001f) {
+        if (Math.abs(scale - 1.0f) < 0.001f && !(graphics instanceof com.mojang.blaze3d.vertex.PoseStack)) {
             renderGuiItem(graphics, stack, x, y);
             return;
         }
         com.mojang.blaze3d.vertex.PoseStack modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
         modelView.pushPose();
+        if (graphics instanceof com.mojang.blaze3d.vertex.PoseStack pose) {
+            modelView.mulPoseMatrix(pose.last().pose());
+        }
         modelView.translate(x, y, 0);
         modelView.scale(scale, scale, 1.0f);
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
@@ -4745,7 +4911,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public int getWaterColor(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
-        return (level != null && pos != null) ? net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos) : 0x3F76E4;
+        return (level != null && pos != null) ? com.kingodogo.buildscape.adapter.client.ClientAccess.getWaterColor(level, pos) : 0x3F76E4;
+    }
+
+    @Override
+    public net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(CommonId id) {
+        return com.kingodogo.buildscape.adapter.client.ClientAccess.getBlockAtlasSprite(id);
     }
 
     @Override

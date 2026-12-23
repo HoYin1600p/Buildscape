@@ -11,6 +11,7 @@
     "buildscape:sculk_stairs",
     "buildscape:sculk_wall",
     "buildscape:sculk_vertical_slab",
+    "buildscape:sculk_vertical_stairs",
     "buildscape:pale_hanging_moss",
     "buildscape:pale_moss_block_slab",
     "buildscape:pale_moss_block_stairs",
@@ -96,6 +97,12 @@
     "buildscape:snowy_leaves",
     "buildscape:snowy_mangrove_leaves",
     "buildscape:snowy_oak_leaves",
-    "buildscape:snowy_spruce_leaves"
+    "buildscape:snowy_spruce_leaves",
+    "buildscape:snowy_flowering_azalea_leaves",
+    "buildscape:moss_overlay_shaped",
+    "buildscape:orange_moss_overlay_shaped",
+    "buildscape:pale_moss_overlay_shaped",
+    "buildscape:red_moss_overlay_shaped",
+    "buildscape:yellow_moss_overlay_shaped"
   ]
 }

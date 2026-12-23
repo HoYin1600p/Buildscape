@@ -82,8 +82,8 @@ public final class MixinClientHooks {
 
     /**
      * How an extra (standalone) model registered by the loader is found in the baked model manager.
-     * Forge keeps it under a ModelResourceLocation with an empty variant; Fabric bakes it under the plain
-     * ResourceLocation, which only its BakedModelManagerHelper can read, so the Fabric client replaces this.
+     * Forge and Fabric both bake it under the plain ResourceLocation, which vanilla's getModel cannot
+     * express, so each client entrypoint replaces this with its loader's lookup.
      */
     public static java.util.function.BiFunction<ModelManager, net.minecraft.resources.ResourceLocation, BakedModel> EXTRA_MODEL_LOOKUP =
             (manager, id) -> manager.getModel(new net.minecraft.client.resources.model.ModelResourceLocation(id, ""));
@@ -107,37 +107,37 @@ public final class MixinClientHooks {
         Block block = state.getBlock();
 
         poseStack.pushPose();
+        try {
+            if (block instanceof WallSignBlock) {
+                Direction facing = state.getValue(WallSignBlock.FACING);
+                float yRot = (facing.toYRot() + 180.0F) % 360.0F;
+                poseStack.translate(0.5D, 0.5D, 0.5D);
+                poseStack.mulPose(Vector3f.YP.rotationDegrees(-yRot));
+                poseStack.translate(-0.5D, -0.5D, -0.5D);
+            } else if (block instanceof StandingSignBlock) {
+                float rotation = (float) (state.getValue(StandingSignBlock.ROTATION) * 360) / 16.0F;
+                float yRot = (rotation + 180.0F) % 360.0F;
+                poseStack.translate(0.5D, 0.5D, 0.5D);
+                poseStack.mulPose(Vector3f.YP.rotationDegrees(-yRot));
+                poseStack.translate(0.0D, 0.3125D, -0.4375D);
+                poseStack.translate(-0.5D, -0.5D, -0.5D);
+            } else {
+                return;
+            }
 
-        if (block instanceof WallSignBlock) {
-            Direction facing = state.getValue(WallSignBlock.FACING);
-            float yRot = (facing.toYRot() + 180.0F) % 360.0F;
-            poseStack.translate(0.5D, 0.5D, 0.5D);
-            poseStack.mulPose(Vector3f.YP.rotationDegrees(-yRot));
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
-        } else if (block instanceof StandingSignBlock) {
-            float rotation = (float) (state.getValue(StandingSignBlock.ROTATION) * 360) / 16.0F;
-            float yRot = (rotation + 180.0F) % 360.0F;
-            poseStack.translate(0.5D, 0.5D, 0.5D);
-            poseStack.mulPose(Vector3f.YP.rotationDegrees(-yRot));
-            poseStack.translate(0.0D, 0.3125D, -0.4375D);
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
-        } else {
+            BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+            dispatcher.getModelRenderer().renderModel(
+                    poseStack.last(),
+                    bufferSource.getBuffer(RenderType.cutout()),
+                    state,
+                    frameModel,
+                    1.0F, 1.0F, 1.0F,
+                    combinedLight,
+                    combinedOverlay
+            );
+        } finally {
             poseStack.popPose();
-            return;
         }
-
-        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-        dispatcher.getModelRenderer().renderModel(
-                poseStack.last(),
-                bufferSource.getBuffer(RenderType.cutout()),
-                state,
-                frameModel,
-                1.0F, 1.0F, 1.0F,
-                combinedLight,
-                combinedOverlay
-        );
-
-        poseStack.popPose();
     }
 
     private static void addWidgetToScreen(net.minecraft.client.gui.screens.Screen screen, AbstractWidget widget) {
@@ -370,7 +370,7 @@ public final class MixinClientHooks {
     private static final java.util.Map<String, List<String>> ADVANCEMENT_ICONS = java.util.Map.of(
             "one_more_block", List.of("steel_block", "scraped_steel", "rustic_scraped_steel", "stacked_steel", "steel_panels", "crossed_steel_panels", "steel_mesh_block", "pressed_steel", "cut_steel", "polished_steel", "factory_steel_panel", "steel_casing", "steel_trim", "steel_pillar", "bolted_steel_pillar", "steel_fan"),
             "okay_one_more", coloredNames("", "_tiles", true),
-            "actually_one_last", List.of("ashpen_white_planks", "orange_ashpen_planks", "magenta_ashpen_planks", "light_blue_ashpen_planks", "yellow_ashpen_planks", "lime_ashpen_planks", "pink_ashpen_planks", "gray_ashpen_planks", "light_gray_ashpen_planks", "cyan_ashpen_planks", "purple_ashpen_planks", "blue_ashpen_planks", "brown_ashpen_planks", "green_ashpen_planks", "red_ashpen_planks", "black_ashpen_planks", "ashpen_log", "stripped_ashpen_log", "ashpen_wood", "stripped_ashpen_wood"),
+            "actually_one_last", List.of("ashpen_white_planks", "ashpen_orange_planks", "ashpen_magenta_planks", "ashpen_light_blue_planks", "ashpen_yellow_planks", "ashpen_lime_planks", "ashpen_pink_planks", "ashpen_gray_planks", "ashpen_light_gray_planks", "ashpen_cyan_planks", "ashpen_purple_planks", "ashpen_blue_planks", "ashpen_brown_planks", "ashpen_green_planks", "ashpen_red_planks", "ashpen_black_planks", "ashpen_log", "stripped_ashpen_log", "ashpen_wood", "stripped_ashpen_wood"),
             "one_last_one_i_promise", List.of("bit_copper_block", "bit_cut_copper", "bit_chiseled_copper", "bit_exposed_copper_block", "bit_exposed_cut_copper", "bit_exposed_chiseled_copper", "bit_weathered_copper_block", "bit_weathered_cut_copper", "bit_weathered_chiseled_copper", "bit_oxidized_copper_block", "bit_oxidized_cut_copper", "bit_oxidized_chiseled_copper"),
             "string_me_along", coloredNames("", "_spool", false),
             "the_entire_catalogue", List.of("white_wallpaper", "orange_wallpaper", "magenta_wallpaper", "light_blue_wallpaper", "yellow_wallpaper", "lime_wallpaper", "pink_wallpaper", "cyan_wallpaper", "purple_wallpaper", "red_wallpaper"),
@@ -472,7 +472,8 @@ public final class MixinClientHooks {
             List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> list =
                     (List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent>) components;
             list.add(list.isEmpty() ? 0 : 1, new InlinePreviewComponent(rows, tint, filters, items));
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError e) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Cannot add the container preview to the tooltip", e);
         } finally {
             buildscape$isRenderingCustomTooltip = false;
         }
@@ -506,31 +507,34 @@ public final class MixinClientHooks {
         ResourceLocation texture = new ResourceLocation("buildscape", "textures/gui/shulker_box_tooltip.png");
 
         RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(tint[0], tint[1], tint[2], 1.0F);
         RenderSystem.setShaderTexture(0, texture);
 
-        net.minecraft.client.gui.GuiComponent.blit(poseStack, x, y, 0, 0, 7, 7, 32, 32);
-        net.minecraft.client.gui.GuiComponent.blit(poseStack, x + width - 7, y, 25, 0, 7, 7, 32, 32);
-        net.minecraft.client.gui.GuiComponent.blit(poseStack, x, y + height - 7, 0, 25, 7, 7, 32, 32);
-        net.minecraft.client.gui.GuiComponent.blit(poseStack, x + width - 7, y + height - 7, 25, 25, 7, 7, 32, 32);
+        try {
+            RenderSystem.setShaderColor(tint[0], tint[1], tint[2], 1.0F);
 
-        for (int col = 0; col < 9; col++) {
-            net.minecraft.client.gui.GuiComponent.blit(poseStack, x + 7 + col * 18, y, 7, 0, 18, 7, 32, 32);
-            net.minecraft.client.gui.GuiComponent.blit(poseStack, x + 7 + col * 18, y + height - 7, 7, 25, 18, 7, 32, 32);
-        }
+            net.minecraft.client.gui.GuiComponent.blit(poseStack, x, y, 0, 0, 7, 7, 32, 32);
+            net.minecraft.client.gui.GuiComponent.blit(poseStack, x + width - 7, y, 25, 0, 7, 7, 32, 32);
+            net.minecraft.client.gui.GuiComponent.blit(poseStack, x, y + height - 7, 0, 25, 7, 7, 32, 32);
+            net.minecraft.client.gui.GuiComponent.blit(poseStack, x + width - 7, y + height - 7, 25, 25, 7, 7, 32, 32);
 
-        for (int row = 0; row < rows; row++) {
-            net.minecraft.client.gui.GuiComponent.blit(poseStack, x, y + 7 + row * 18, 0, 7, 7, 18, 32, 32);
-            net.minecraft.client.gui.GuiComponent.blit(poseStack, x + width - 7, y + 7 + row * 18, 25, 7, 7, 18, 32, 32);
-        }
-
-        for (int row = 0; row < rows; row++) {
             for (int col = 0; col < 9; col++) {
-                net.minecraft.client.gui.GuiComponent.blit(poseStack, x + 7 + col * 18, y + 7 + row * 18, 7, 7, 18, 18, 32, 32);
+                net.minecraft.client.gui.GuiComponent.blit(poseStack, x + 7 + col * 18, y, 7, 0, 18, 7, 32, 32);
+                net.minecraft.client.gui.GuiComponent.blit(poseStack, x + 7 + col * 18, y + height - 7, 7, 25, 18, 7, 32, 32);
             }
-        }
 
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            for (int row = 0; row < rows; row++) {
+                net.minecraft.client.gui.GuiComponent.blit(poseStack, x, y + 7 + row * 18, 0, 7, 7, 18, 32, 32);
+                net.minecraft.client.gui.GuiComponent.blit(poseStack, x + width - 7, y + 7 + row * 18, 25, 7, 7, 18, 32, 32);
+            }
+
+            for (int row = 0; row < rows; row++) {
+                for (int col = 0; col < 9; col++) {
+                    net.minecraft.client.gui.GuiComponent.blit(poseStack, x + 7 + col * 18, y + 7 + row * 18, 7, 7, 18, 18, 32, 32);
+                }
+            }
+        } finally {
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
 
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < 9; col++) {
@@ -544,20 +548,20 @@ public final class MixinClientHooks {
                 int itemX = slotX + 1;
                 int itemY = slotY + 1;
 
+                float prevBlit = itemRenderer.blitOffset;
                 try {
                     if (!real.isEmpty()) {
-                        float prevBlit = itemRenderer.blitOffset;
                         itemRenderer.blitOffset = blitOffset + 100.0F;
                         itemRenderer.renderAndDecorateItem(com.kingodogo.buildscape.adapter.client.ClientAccess.player(), real, itemX, itemY, index);
                         itemRenderer.renderGuiItemDecorations(font, real, itemX, itemY);
-                        itemRenderer.blitOffset = prevBlit;
                     } else if (!filter.isEmpty()) {
-                        float prevBlit = itemRenderer.blitOffset;
                         itemRenderer.blitOffset = blitOffset + 100.0F;
                         itemRenderer.renderAndDecorateItem(com.kingodogo.buildscape.adapter.client.ClientAccess.player(), filter, itemX, itemY, index);
-                        itemRenderer.blitOffset = prevBlit;
                     }
-                } catch (Throwable ignored) {
+                } catch (RuntimeException | LinkageError e) {
+                    com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Cannot draw preview slot {}", index, e);
+                } finally {
+                    itemRenderer.blitOffset = prevBlit;
                 }
             }
         }
@@ -802,7 +806,9 @@ public final class MixinClientHooks {
                                 (px, py, pz, vx, vy, vz, c, fc, tr, fl) -> {
                                     try {
                                         starter.buildscape$createParticle(px, py, pz, vx, vy, vz, c, fc, tr, fl);
-                                    } catch (Throwable ignored) {}
+                                    } catch (RuntimeException | LinkageError e) {
+                                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.debug("Cannot create a firework particle", e);
+                                    }
                                 }
                         );
                     }

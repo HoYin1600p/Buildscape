@@ -39,7 +39,7 @@ class ContentRemovalScopeTest {
 
     @Test
     void onlyTheRunningClusterUsesTheDeclaredScope() {
-        // No version rescopes the 1.18.2 cluster; version-specific rescoping is tested beside each block factory.
+        // Each version cluster maps to its own removal table and alias scope.
         assertEquals("minecraft1182", ContentRemovalPolicy.removalScope("minecraft1182"));
         assertSame(ContentRemovalPolicy.MINECRAFT_1182, ContentRemovalPolicy.removals("minecraft1182"));
         assertSame(ContentRemovalPolicy.MINECRAFT_1201, ContentRemovalPolicy.removals("minecraft1201"));
@@ -83,7 +83,7 @@ class ContentRemovalScopeTest {
         var older = ids(ContentRemovalPolicy.MINECRAFT_263);
         var newer = ids(ContentRemovalPolicy.MINECRAFT_264);
         assertEquals(newer.size(), ContentRemovalPolicy.MINECRAFT_264.size(), "Duplicate removal");
-        assertEquals(older.size() + 13, newer.size());
+        assertEquals(older.size() + 14, newer.size());
         var aliases = VanillaReplacementAliases.forCluster("minecraft264");
         var sources = new HashSet<String>();
         for (var alias : aliases) assertTrue(sources.add(alias.source()), "Duplicate alias: " + alias.source());
@@ -98,7 +98,7 @@ class ContentRemovalScopeTest {
             }
         }
         for (String path : List.of("calcite_slab", "calcite_stairs", "calcite_wall", "chiseled_packed_ice",
-                "ice_crystal", "packed_ice_bricks", "snow_bricks")) {
+                "ice_crystal", "icicle", "packed_ice_bricks", "snow_bricks")) {
             assertTrue(newer.contains("buildscape:" + path), path);
             assertFalse(older.contains("buildscape:" + path), path);
             assertTrue(aliases.contains(new VanillaReplacementAliases.Alias(
@@ -120,14 +120,14 @@ class ContentRemovalScopeTest {
 
     @Test
     void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
-        for (String cluster : List.of("minecraft1182", "minecraft1201", "minecraft1211", "minecraft1214",
+        for (String cluster : List.of("minecraft1182", "minecraft1192", "minecraft1201", "minecraft1211", "minecraft1214",
                 "minecraft262", "minecraft263", "minecraft264")) {
             assertTrue(ids(ContentRemovalPolicy.removals(cluster)).contains("buildscape:copper_rod"), cluster);
             assertTrue(VanillaReplacementAliases.forCluster(cluster).contains(new VanillaReplacementAliases.Alias(
                     "buildscape:copper_rod", "minecraft:lightning_rod", true, true)), cluster);
         }
         assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
-        // The rest of the rod family and the other 4.1.3 content stay on 1.18.2/1.19.2.
+        // The rest of the rod family and the other 4.1.3 content stay on 1.18.2.
         for (String path : List.of("waxed_copper_rod", "exposed_copper_rod", "waxed_oxidized_copper_rod", "cherry_log")) {
             assertFalse(ContentRemovalPolicy.removes("minecraft1182", path), path);
         }
@@ -165,5 +165,32 @@ class ContentRemovalScopeTest {
         assertTrue(aliases.contains(new VanillaReplacementAliases.Alias(
                 "buildscape:potted_poplar_sapling", "minecraft:potted_poplar_sapling", true, false)));
         assertFalse(sources.contains("buildscape:potted_red_bush"));
+        assertFalse(ids(ContentRemovalPolicy.MINECRAFT_263).contains("buildscape:potted_red_bush"));
+    }
+
+    @Test
+    void savedCushionEntitiesBecomeVanillaCushionsFrom263() {
+        for (String cluster : List.of("minecraft263", "minecraft264")) {
+            assertTrue(VanillaReplacementAliases.forCluster(cluster).contains(new VanillaReplacementAliases.Alias(
+                    "buildscape:cushion", "minecraft:cushion", false, false, true)), cluster);
+        }
+    }
+
+    @Test
+    void minecraft1192RetiresThe35Vanilla119BlocksAndKeeps1182Untouched() {
+        var retired = ids(ContentRemovalPolicy.MINECRAFT_1192);
+        assertEquals(36, ContentRemovalPolicy.MINECRAFT_1192.size());
+        assertEquals(36, retired.size(), "Duplicate removal");
+        assertEquals(1, ContentRemovalPolicy.MINECRAFT_1182.size());
+        assertTrue(ContentRemovalPolicy.MINECRAFT_1192.containsAll(ContentRemovalPolicy.MINECRAFT_1182));
+        assertSame(ContentRemovalPolicy.MINECRAFT_1192, ContentRemovalPolicy.removals("minecraft1192"));
+        assertTrue(retired.contains("buildscape:sculk_sensor"));
+        assertFalse(ids(ContentRemovalPolicy.MINECRAFT_1182).contains("buildscape:sculk_sensor"));
+        for (String path : List.of("calcite_pillar", "mangrove_shelf", "mud_stairs")) {
+            assertFalse(retired.contains("buildscape:" + path), path);
+            assertFalse(ContentRemovalPolicy.removes("minecraft1192", path), path);
+        }
+        assertTrue(VanillaReplacementAliases.forCluster("minecraft1192").contains(new VanillaReplacementAliases.Alias(
+                "buildscape:mangrove_boat", "minecraft:boat", false, false, true)));
     }
 }

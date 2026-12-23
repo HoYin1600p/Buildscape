@@ -84,6 +84,23 @@ class BaseRegistryAdapterClusterBlockEntitiesTest {
         assertTrue(target.containsKey("pillar_block_entity"));
     }
 
+    @Test
+    void skipsANullMangroveSignType() throws Exception {
+        BlockEntityType<?> bambooSign = allocateBlockEntityType();
+        Map<String, BlockEntityType<?>> clusterTypes = new LinkedHashMap<>();
+        clusterTypes.put("mangrove_sign_block_entity", null);
+        clusterTypes.put("bamboo_sign_block_entity", bambooSign);
+        Map<String, BlockEntityType<?>> target = new LinkedHashMap<>();
+
+        BaseRegistryAdapter.mergeClusterBlockEntity(target, clusterTypes, "mangrove_sign_block_entity");
+        BaseRegistryAdapter.mergeClusterBlockEntity(target, clusterTypes, "bamboo_sign_block_entity");
+        BaseRegistryAdapter.mergeClusterBlockEntities(target, clusterTypes);
+
+        assertFalse(target.containsKey("mangrove_sign_block_entity"));
+        assertSame(bambooSign, target.get("bamboo_sign_block_entity"));
+        assertEquals(1, target.size());
+    }
+
     private static BlockEntityType<?> allocateBlockEntityType() throws Exception {
         Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
         Field singleton = unsafeClass.getDeclaredField("theUnsafe");

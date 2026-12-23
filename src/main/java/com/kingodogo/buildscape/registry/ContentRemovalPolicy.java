@@ -443,14 +443,13 @@ public final class ContentRemovalPolicy {
                 "poplar_door", "poplar_trapdoor", "poplar_button", "poplar_pressure_plate",
                 "poplar_sapling", "potted_poplar_sapling", "poplar_shelf", "poplar_boat",
                 "orange_poplar_leaves", "red_poplar_leaves", "yellow_poplar_leaves",
-                "red_bush", "potted_red_bush", "straw_bed"
+                "red_bush", "straw_bed"
         };
         for (String id : poplarRemovals) {
             String kind = id.startsWith("potted_") ? "block" : (id.endsWith("_boat") ? "item" : "block+item");
-            // Vanilla 26.3 names the red bush "red_shrub" and has no potted form of it.
+            // Vanilla 26.3 names the red bush "red_shrub" and has no potted form, so potted_red_bush stays.
             String twin = switch (id) {
                 case "red_bush" -> "minecraft:red_shrub";
-                case "potted_red_bush" -> null;
                 default -> "minecraft:" + id;
             };
             list263.add(new Removal("buildscape:" + id, kind, twin));
@@ -480,7 +479,7 @@ public final class ContentRemovalPolicy {
             }
         }
         for (String id : new String[]{"calcite_slab", "calcite_stairs", "calcite_wall", "chiseled_packed_ice",
-                "ice_crystal", "packed_ice_bricks", "snow_bricks"}) {
+                "ice_crystal", "icicle", "packed_ice_bricks", "snow_bricks"}) {
             list264.add(new Removal("buildscape:" + id, "block+item", "minecraft:" + id));
         }
         MINECRAFT_264 = List.copyOf(list264);
@@ -507,16 +506,41 @@ public final class ContentRemovalPolicy {
     }
 
     /**
-     * 1.18.2/1.19.2 keep the 4.1.3 content and only retire the base copper rod, a duplicate of the vanilla
-     * lightning rod. Vanilla-name auto-detection does not apply to this cluster.
+     * 1.18.2 keeps the 4.1.3 content and only retires the base copper rod, a duplicate of the vanilla
+     * lightning rod. Vanilla-name auto-detection does not apply to this table or to minecraft1192.
      */
     public static final List<Removal> MINECRAFT_1182 = List.of(
             new Removal("buildscape:copper_rod", "block+item", "minecraft:lightning_rod")
     );
 
+    /** 1.19.2 shares minecraft1182 and also retires the content vanilla 1.19 ships. */
+    public static final List<Removal> MINECRAFT_1192;
+
+    static {
+        var list1192 = new java.util.ArrayList<>(MINECRAFT_1182);
+        for (String id : new String[]{
+                "mangrove_log", "stripped_mangrove_log", "mangrove_wood", "stripped_mangrove_wood",
+                "mangrove_leaves", "mangrove_roots", "muddy_mangrove_roots", "mangrove_propagule",
+                "mangrove_planks", "mangrove_stairs", "mangrove_slab", "mangrove_fence", "mangrove_fence_gate",
+                "mangrove_door", "mangrove_trapdoor", "mangrove_button", "mangrove_pressure_plate",
+                "mangrove_sign", "potted_mangrove_propagule", "mangrove_wall_sign", "mangrove_boat",
+                "mud", "packed_mud", "mud_bricks", "mud_brick_stairs", "mud_brick_slab", "mud_brick_wall",
+                "sculk", "sculk_vein", "sculk_catalyst", "sculk_shrieker", "sculk_sensor",
+                "ochre_froglight", "pearlescent_froglight", "verdant_froglight"}) {
+            String kind = switch (id) {
+                case "potted_mangrove_propagule", "mangrove_wall_sign" -> "block";
+                case "mangrove_boat" -> "item";
+                default -> "block+item";
+            };
+            list1192.add(new Removal("buildscape:" + id, kind, "minecraft:" + id));
+        }
+        MINECRAFT_1192 = List.copyOf(list1192);
+    }
+
     public static List<Removal> removals(String cluster) {
         return switch (cluster) {
             case "minecraft1182" -> MINECRAFT_1182;
+            case "minecraft1192" -> MINECRAFT_1192;
             case "minecraft1201" -> MINECRAFT_1201;
             case "minecraft1211" -> MINECRAFT_1211;
             case "minecraft1214" -> MINECRAFT_1214;
@@ -538,18 +562,16 @@ public final class ContentRemovalPolicy {
     );
 
     public static boolean removes(String cluster, String path) {
-        if ("minecraft1182".equals(cluster)) {
-            String legacyId = path.contains(":") ? path : "buildscape:" + path;
-            return MINECRAFT_1182.stream().anyMatch(removal -> removal.id().equals(legacyId));
-        }
         String rawPath = path.contains(":") ? path.substring(path.indexOf(':') + 1) : path;
         if (KEEP_CUSTOM_VANILLA_NAME_COLLISIONS.contains(rawPath)) {
             return false;
         }
         String id = path.contains(":") ? path : "buildscape:" + path;
         String scope = removalScope(cluster);
-        if (removals(scope).stream().anyMatch(removal -> removal.id().equals(id))) {
-            return true;
+        boolean listed = removals(scope).stream().anyMatch(removal -> removal.id().equals(id));
+        // 1.18.2 and 1.19.2 retire only what their tables list.
+        if (listed || "minecraft1182".equals(scope) || "minecraft1192".equals(scope)) {
+            return listed;
         }
         // 1.20.3-1.20.6 register these vanilla twins even when the update_1_21 experiment is off.
         if ("minecraft1201".equals(scope) && MINECRAFT_121_RELEASE_TWINS.contains(id)) {

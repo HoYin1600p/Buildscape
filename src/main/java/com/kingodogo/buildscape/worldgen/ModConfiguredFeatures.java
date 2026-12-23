@@ -837,7 +837,7 @@ public class ModConfiguredFeatures {
 
     private static com.kingodogo.buildscape.block.BlockDefinition vanillaBlock(String id) {
         if (Services.isVersionCluster("minecraft1182")) {
-            id = switch (id) {
+            String candidate = switch (id) {
                 case "minecraft:pink_petals" -> "buildscape:pink_petal";
                 case "minecraft:wildflowers", "minecraft:leaf_litter",
                      "minecraft:mangrove_propagule", "minecraft:pale_oak_log",
@@ -845,6 +845,10 @@ public class ModConfiguredFeatures {
                      "minecraft:cherry_leaves" -> "buildscape:" + id.substring("minecraft:".length());
                 default -> id;
             };
+            // 1.19.2 retires some of these and generates the vanilla block instead.
+            if (!com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1182", candidate)) {
+                id = candidate;
+            }
         }
         var definition = new com.kingodogo.buildscape.block.BlockDefinition(id);
         definition.setBlock(Services.PLATFORM.getBlock(com.kingodogo.buildscape.util.CommonId.parse(id)));

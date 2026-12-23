@@ -300,6 +300,8 @@ public final class VanillaReplacementAliases {
             boolean entity = removal.id().equals("buildscape:poplar_boat");
             aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), block, removal.item(), entity));
         }
+        // Saved cushion entities become vanilla cushion entities; there is no retired block or item of this name.
+        aliases.add(new Alias("buildscape:cushion", "minecraft:cushion", false, false, true));
         MINECRAFT_263 = List.copyOf(aliases);
     }
 

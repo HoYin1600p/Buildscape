@@ -1815,7 +1815,8 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                     try {
                         return super.useWithoutItem(state, level, pos, player, hit);
                     } catch (Exception e) {
-                        return InteractionResult.SUCCESS;
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Straw bed use failed at {}", pos, e);
+                        return InteractionResult.PASS;
                     }
                 }
             };

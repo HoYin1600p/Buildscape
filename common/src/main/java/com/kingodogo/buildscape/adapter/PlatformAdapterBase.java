@@ -2952,6 +2952,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         registerCompost("snowy_mangrove_leaves", 0.3f);
         registerCompost("snowy_azalea_leaves", 0.3f);
         registerCompost("snowy_flowering_azalea_leaves", 0.3f);
+        registerCompost("snowy_leaves", 0.3f);
+        registerCompost("snowy_cherry_leaves", 0.3f);
+        registerCompost("snowy_pale_oak_leaves", 0.3f);
+        registerCompost("snowy_orange_poplar_leaves", 0.3f);
+        registerCompost("snowy_red_poplar_leaves", 0.3f);
+        registerCompost("snowy_yellow_poplar_leaves", 0.3f);
         registerCompost("brown_mushroom_shelves", 0.65f);
         registerCompost("red_mushroom_shelves", 0.65f);
     }

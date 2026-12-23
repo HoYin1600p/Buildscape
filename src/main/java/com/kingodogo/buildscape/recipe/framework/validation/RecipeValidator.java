@@ -172,7 +172,8 @@ public class RecipeValidator {
             }
         }
 
-        if ("shapeless".equals(type)) {
+        if ("shapeless".equals(type) || "shapeless_durability".equals(type)
+                || "haze_bush_dye".equals(type) || "jar_contents_copy".equals(type)) {
             if (spec.ingredients() == null || spec.ingredients().isEmpty()) {
                 return false;
             }
@@ -181,7 +182,7 @@ public class RecipeValidator {
                     return false;
                 }
             }
-        } else if ("shaped".equals(type)) {
+        } else if ("shaped".equals(type) || "shaped_durability".equals(type)) {
             if (spec.pattern() == null || spec.pattern().isEmpty() || spec.keys() == null || spec.keys().isEmpty()) {
                 return false;
             }
@@ -200,6 +201,11 @@ public class RecipeValidator {
             if (!validateIngredientSpec(spec.input(), aliasResolver)) {
                 return false;
             }
+        }
+
+        if ("smithing".equals(type) && (spec.ingredients() == null || spec.ingredients().isEmpty()
+                || !validateIngredientSpec(spec.ingredients().get(0), aliasResolver))) {
+            return false;
         }
 
         return true;

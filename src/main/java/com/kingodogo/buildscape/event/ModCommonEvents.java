@@ -491,11 +491,10 @@ public final class ModCommonEvents {
 
     private static void stripUnauthorizedDevItems(ServerPlayer player) {
         if (player == null) return;
-        // Hold DEV-only items without deleting them until the API has returned a verified answer.
+        // Hold DEV-only items without deleting them until the API has returned a verified answer;
+        // a disk-cached entry may predate a grant made while the API is unreachable.
         var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
-        if (serverState == null
-                || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY
-                || serverState.isClientReported()) {
+        if (serverState == null || !serverState.isApiVerified()) {
             return;
         }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
@@ -599,6 +598,7 @@ public final class ModCommonEvents {
         TreeChopJobManager.onServerTick(server);
 
         if (server == null || !server.isRunning()) return;
+        com.kingodogo.buildscape.network.EditGuard.onServerTick(server);
         PillarIdManager manager = PillarIdManager.get();
         if (!manager.hasLoaded()) {
             if (!manager.isLoadInProgress()) manager.load(server);
@@ -618,6 +618,7 @@ public final class ModCommonEvents {
         FrostRoseDropHandler.onServerStopping();
         MudToClayHandler.onServerStopping();
         TreeChopJobManager.onServerStopping();
+        com.kingodogo.buildscape.network.EditGuard.clearPendingResyncs();
         com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager.onServerStopping();
         com.kingodogo.buildscape.block.CascadeWaterManager.onServerStopping();
         HollowLogCrawlHandler.onServerStopping();

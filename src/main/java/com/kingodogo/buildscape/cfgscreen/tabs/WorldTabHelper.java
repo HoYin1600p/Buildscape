@@ -136,9 +136,11 @@ public final class WorldTabHelper {
                     : CosmeticsConfig.get().getCushionEntities(playerUuid);
             boolean val = !cur;
             ModGameRules.clientCushionEntities = val;
-            CosmeticsConfig.get().setCushionEntities(playerUuid, val);
+            // In a world the server's game rule sync updates the saved value.
             if (level != null) {
                 PacketFactory.sendToServer(new UpdateGameRulePacket("cushionEntities", val));
+            } else {
+                CosmeticsConfig.get().setCushionEntities(playerUuid, val);
             }
             return true;
         }
@@ -280,7 +282,10 @@ public final class WorldTabHelper {
         int pipeStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
         if (pipeStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
-            int next = Math.max(64, Math.min(1024, ModGameRules.getPipeNetworkLimit() + pipeStep * 64));
+            int current = ModGameRules.getPipeNetworkLimit();
+            // Stepping up snaps to multiples of 64, so starting from the minimum of 16 does not skip them.
+            int stepped = pipeStep > 0 ? (current / 64 + 1) * 64 : current - 64;
+            int next = Math.max(16, Math.min(1024, stepped));
             if (level != null) {
                 ModGameRules.clientPipeNetworkLimit = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("pipeNetworkLimit", next));

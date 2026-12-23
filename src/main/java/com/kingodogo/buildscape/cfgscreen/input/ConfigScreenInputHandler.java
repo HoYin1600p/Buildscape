@@ -257,6 +257,8 @@ public final class ConfigScreenInputHandler {
 
         if (s.sidePanelType == SidePanelType.COLOR_PICKER && s.sidePanelProgress > 0.05f) {
             SidePanelLayout layout = s.calculateLayout();
+            // Too narrow while sliding in: the gradient width would be zero or negative.
+            if (layout.sidePanelW < 60) return false;
             SidePanelContentGeometry geometry = calculateSidePanelContentGeometry(
                     layout.sidePanelX, layout.sidePanelY, layout.sidePanelW, layout.sidePanelH);
             int sContentX = geometry.contentX();
@@ -271,6 +273,8 @@ public final class ConfigScreenInputHandler {
             int gradY = sContentY + pad;
             int hueY = gradY;
             int hueH = gradH;
+
+            if (gradW <= 0 || gradH <= 0) return false;
 
             if (s.draggingGradient) {
                 s.pickerSat = Math.max(0.0f, Math.min(1.0f, (float) (mouseX - gradX) / gradW));
@@ -367,11 +371,11 @@ public final class ConfigScreenInputHandler {
             return true;
         }
         if (s.hexColorFocused) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            if (ctrlGlobal && keyCode == 65) {
                 s.hexColorSelected = true;
                 return true;
             }
-            if ((modifiers & 2) != 0 && keyCode == 86) {
+            if (ctrlGlobal && keyCode == 86) {
                 String clipboard = Services.PLATFORM.getClipboardText();
                 String candidate = clipboard == null ? "" : clipboard.trim();
                 if (parseHexColor(candidate) >= 0) {
@@ -391,7 +395,7 @@ public final class ConfigScreenInputHandler {
                 }
                 return true;
             }
-            if (keyCode == 257) {
+            if (keyCode == 257 || keyCode == 335) {
                 if (ColorPickerModalHelper.applyHexColorInput(s)) {
                     s.hexColorFocused = false;
                     s.hexColorSelected = false;
@@ -472,11 +476,11 @@ public final class ConfigScreenInputHandler {
             }
         }
         if (s.presetNameFocused) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            if (ctrlGlobal && keyCode == 65) {
                 s.presetNameSelected = true;
                 return true;
             }
-            if ((modifiers & 2) != 0 && keyCode == 86) {
+            if (ctrlGlobal && keyCode == 86) {
                 s.presetNameInput = applyPresetNamePaste(s.presetNameInput, s.presetNameSelected, Services.PLATFORM.getClipboardText());
                 s.presetNameSelected = false;
                 return true;
@@ -486,7 +490,7 @@ public final class ConfigScreenInputHandler {
                 s.presetNameSelected = false;
                 return true;
             }
-            if (keyCode == 257) {
+            if (keyCode == 257 || keyCode == 335) {
                 if (!s.requireConfigModificationAccess()) return true;
                 SidePanelHelper.createPresetFromInput(s);
                 return true;
@@ -498,7 +502,7 @@ public final class ConfigScreenInputHandler {
             }
         }
         if (s.focusedSearchField != 0) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            if (ctrlGlobal && keyCode == 65) {
                 s.searchTextSelected = true;
                 return true;
             }
@@ -514,13 +518,13 @@ public final class ConfigScreenInputHandler {
                 s.resetSearchViewport();
                 return true;
             }
-            if (keyCode == 256 || keyCode == 257) {
+            if (keyCode == 256 || keyCode == 257 || keyCode == 335) {
                 s.focusedSearchField = 0;
                 s.searchTextSelected = false;
                 return true;
             }
         }
-        if ((modifiers & 2) != 0 && keyCode == 70 && s.selectedTabIndex == 0 && !s.showColorModal) {
+        if (ctrlGlobal && keyCode == 70 && s.selectedTabIndex == 0 && !s.showColorModal) {
             com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.focusedSearchField = s.itemsSubTab == 0 ? 1 : 2;
             return true;
@@ -552,6 +556,9 @@ public final class ConfigScreenInputHandler {
                 if (s.returnSidePanelType == SidePanelType.PILLAR_DETAIL && s.sidePanelType == SidePanelType.COLOR_PICKER) {
                     s.openSidePanel(SidePanelType.PILLAR_DETAIL);
                 } else {
+                    if (s.sidePanelType == SidePanelType.PRESETS) {
+                        BuildscapeClientConfig.get().setSidePanelExpanded(false);
+                    }
                     s.closeSidePanel();
                 }
                 return true;

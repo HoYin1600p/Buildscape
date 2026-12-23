@@ -3,7 +3,6 @@ package com.kingodogo.buildscape.block;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -54,12 +53,7 @@ public abstract class SnowyTallGrassBlock extends DoublePlantBlock implements Si
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
         Block snowBricks = snowBricksSupplier != null ? snowBricksSupplier.get() : null;
-        return (
-                state.is(BlockTags.DIRT) ||
-                state.is(Blocks.FARMLAND) ||
-                state.is(Blocks.SNOW_BLOCK) ||
-                (snowBricks != null && state.is(snowBricks))
-        );
+        return SnowyPlantSupport.test(state) || (snowBricks != null && state.is(snowBricks));
     }
 
     @Override

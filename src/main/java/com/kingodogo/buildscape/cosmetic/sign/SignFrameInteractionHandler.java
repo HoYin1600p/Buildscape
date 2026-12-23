@@ -22,11 +22,10 @@ public class SignFrameInteractionHandler {
         BlockState state = level.getBlockState(pos);
         BlockEntity be = level.getBlockEntity(pos);
 
-        if (!SignFrameAttachment.isValidSign(state, be)) {
+        if (!(be instanceof SignBlockEntity sign)) {
             return InteractionResult.PASS;
         }
 
-        SignBlockEntity sign = (SignBlockEntity) be;
         ItemStack heldItem = player.getItemInHand(hand);
 
         boolean isShears = heldItem.getItem() instanceof net.minecraft.world.item.ShearsItem
@@ -51,6 +50,11 @@ public class SignFrameInteractionHandler {
 
             Services.PLATFORM.swingPlayerHand(player, hand);
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
+        }
+
+        // Shearing above works on any sign, so a frame on a hanging sign can be recovered; attaching does not.
+        if (!SignFrameAttachment.isValidSign(state, be)) {
+            return InteractionResult.PASS;
         }
 
         if (SignFrameType.STRINGLIGHT.getItem() != null && heldItem.getItem() == SignFrameType.STRINGLIGHT.getItem()) {

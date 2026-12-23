@@ -42,10 +42,6 @@ public class TrappedDecoratedPotBlock extends DecoratedPotBlock {
         if (heldItem.isEmpty()) {
             if (player.isShiftKeyDown() && !be.isEmpty()) {
                 if (!level.isClientSide()) {
-                    if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(
-                            player, be.getStoredItem())) {
-                        return InteractionResult.CONSUME;
-                    }
                     ItemStack stored = be.getStoredItem().copy();
                     be.setStoredItem(ItemStack.EMPTY, true);
 

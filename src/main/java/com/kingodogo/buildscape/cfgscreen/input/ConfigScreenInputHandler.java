@@ -7,13 +7,11 @@ import com.kingodogo.buildscape.cfgscreen.tabs.ItemsAndTagsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ParticlesTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.PillarsTabHelper;
-import com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.SystemTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.WorldTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.client.screen.ConfigThemes;
 import com.kingodogo.buildscape.config.BuildscapeClientConfig;
-import com.kingodogo.buildscape.network.ClaimCodeCommandPacket;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.client.Minecraft;
 
@@ -190,11 +188,6 @@ public final class ConfigScreenInputHandler {
                     }
                     case "system" -> {
                         if (SystemTabHelper.handleClick(s, mouseX, mouseY, rowX, startY, rowW, gap, viewY, viewH)) {
-                            return true;
-                        }
-                    }
-                    case "rewards" -> {
-                        if (RewardsTabHelper.handleClick(s, mouseX, mouseY, rowX, startY, rowW, viewY, viewH)) {
                             return true;
                         }
                     }
@@ -410,73 +403,6 @@ public final class ConfigScreenInputHandler {
                 return true;
             }
         }
-        if (s.rewardCodeFocused) {
-            boolean ctrl = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
-            if (ctrl && keyCode == 65) { // Ctrl+A
-                s.rewardCodeSelected = true;
-                return true;
-            }
-            if (ctrl && keyCode == 67) { // Ctrl+C
-                if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
-                    Minecraft.getInstance().keyboardHandler.setClipboard(s.rewardCodeInput);
-                }
-                return true;
-            }
-            if (ctrl && keyCode == 88) { // Ctrl+X
-                if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
-                    Minecraft.getInstance().keyboardHandler.setClipboard(s.rewardCodeInput);
-                    s.rewardCodeUndo = s.rewardCodeInput;
-                    s.rewardCodeInput = "";
-                    s.rewardCodeSelected = false;
-                }
-                return true;
-            }
-            if (ctrl && keyCode == 86) { // Ctrl+V
-                String clipboard = Services.PLATFORM.getClipboardText();
-                String paste = clipboard == null ? "" : clipboard.replaceAll("[\\r\\n]+", "").trim();
-                s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-                String base = s.rewardCodeSelected ? "" : s.rewardCodeUndo;
-                String combined = base + paste;
-                s.rewardCodeInput = combined.length() > ClaimCodeCommandPacket.MAX_CODE_LENGTH
-                        ? combined.substring(0, ClaimCodeCommandPacket.MAX_CODE_LENGTH) : combined;
-                s.rewardCodeSelected = false;
-                return true;
-            }
-            if (ctrl && keyCode == 90) { // Ctrl+Z
-                String prev = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-                s.rewardCodeInput = s.rewardCodeUndo == null ? "" : s.rewardCodeUndo;
-                s.rewardCodeUndo = prev;
-                s.rewardCodeSelected = false;
-                return true;
-            }
-            if (keyCode == 259 || keyCode == 261) {
-                if (s.rewardCodeSelected) {
-                    s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-                    s.rewardCodeInput = "";
-                    s.rewardCodeSelected = false;
-                } else if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
-                    s.rewardCodeUndo = s.rewardCodeInput;
-                    s.rewardCodeInput = s.rewardCodeInput.substring(0, s.rewardCodeInput.length() - 1);
-                }
-                return true;
-            }
-            if (keyCode == 257 || keyCode == 335) {
-                RewardsTabHelper.submitClaim(s);
-                return true;
-            }
-            if (keyCode == 256) {
-                s.rewardCodeFocused = false;
-                s.rewardCodeSelected = false;
-                return true;
-            }
-            if (keyCode == 258) {
-                // Allow Tab to leave the reward code box so keyboard navigation is not trapped.
-                s.rewardCodeFocused = false;
-                s.rewardCodeSelected = false;
-            } else if (keyCode == 263 || keyCode == 262) {
-                return true;
-            }
-        }
         if (s.presetNameFocused) {
             if (ctrlGlobal && keyCode == 65) {
                 s.presetNameSelected = true;
@@ -544,7 +470,7 @@ public final class ConfigScreenInputHandler {
             return true;
         }
         if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
-            if (s.focusedSearchField != 0 || s.presetNameFocused || s.rewardCodeFocused || s.showColorModal
+            if (s.focusedSearchField != 0 || s.presetNameFocused || s.showColorModal
                     || s.hexColorFocused) {
                 return false;
             }
@@ -589,22 +515,6 @@ public final class ConfigScreenInputHandler {
                         ColorPickerModalHelper.applyHexColorInput(s);
                     }
                 }
-            }
-            return true;
-        }
-        boolean onRewardsTab = s.selectedTabIndex >= 0 && s.selectedTabIndex < s.navItems.size()
-                && "rewards".equals(s.navItems.get(s.selectedTabIndex).id);
-        if ((s.rewardCodeFocused || (onRewardsTab && !s.showColorModal && !s.presetNameFocused && s.focusedSearchField == 0))
-                && !Character.isISOControl(codePoint)) {
-            s.rewardCodeFocused = true;
-            String cur = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-            if (s.rewardCodeSelected) {
-                s.rewardCodeUndo = cur;
-            }
-            String next = s.rewardCodeSelected ? "" : cur;
-            if (next.length() < ClaimCodeCommandPacket.MAX_CODE_LENGTH) {
-                s.rewardCodeInput = next + codePoint;
-                s.rewardCodeSelected = false;
             }
             return true;
         }

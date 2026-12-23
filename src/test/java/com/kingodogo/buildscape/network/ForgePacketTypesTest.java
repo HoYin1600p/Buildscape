@@ -15,7 +15,7 @@ class ForgePacketTypesTest {
     @Test
     void everyPacketTypeCarriesItsOwnIdAndTheHandshakePacketsAreListed() throws Exception {
         Map<CommonId, Class<? extends CommonPacket>> types = ModPackets.packetTypes();
-        assertTrue(types.size() >= 27, "packet table looks truncated: " + types.size());
+        assertTrue(types.size() >= 23, "packet table looks truncated: " + types.size());
         assertTrue(types.containsKey(ProtocolHelloPacket.ID));
         assertTrue(types.containsKey(ProtocolReplyPacket.ID));
         for (Map.Entry<CommonId, Class<? extends CommonPacket>> entry : types.entrySet()) {

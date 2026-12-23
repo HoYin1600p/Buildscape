@@ -1,12 +1,8 @@
 package com.kingodogo.buildscape.cfgscreen.panels;
 
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
-import com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.platform.Services;
-import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
-import com.kingodogo.buildscape.rewards.RewardDefinition;
-import com.kingodogo.buildscape.rewards.RewardRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
@@ -35,8 +31,7 @@ public final class UniversalSearchHelper {
             String description,
             int scrollYOffset,
             int itemsSubTab,
-            boolean openPresets,
-            boolean focusRewardInput
+            boolean openPresets
     ) {}
 
     private UniversalSearchHelper() {}
@@ -242,16 +237,15 @@ public final class UniversalSearchHelper {
         int rowStep = 26 + 3;
         int sysStep = getSystemSettingRowHeight() + 3;
 
-        entries.add(new SearchEntry("items", "Items & Tags", "Items & Tags", "Display items, tags, and presets", 0, 0, false, false));
-        entries.add(new SearchEntry("items", "Items & Tags", "Items Browser", "Browse and toggle active pillar display items", 0, 0, false, false));
-        entries.add(new SearchEntry("items", "Items & Tags", "Tags Browser", "Browse and toggle item tags for pillars", 0, 1, false, false));
-        entries.add(new SearchEntry("items", "Items & Tags", "Item Presets", "Open and manage saved item/tag presets", 0, 0, true, false));
-        entries.add(new SearchEntry("particles", "Particles", "Particles", "Particle speed, patterns, and colors", 0, -1, false, false));
-        entries.add(new SearchEntry("pillars", "Pillar IDs", "Pillar IDs", "List and customize placed pillar blocks", 0, -1, false, false));
-        entries.add(new SearchEntry("world", "World", "World Settings", "Griefing rules, tree felling, and stacking", 0, -1, false, false));
-        entries.add(new SearchEntry("system", "System", "System Settings", "Client preferences, theme, and permissions", 0, -1, false, false));
-        entries.add(new SearchEntry("rewards", "Rewards", "Buildscape Insider Rewards", "Redeem Insider Reward codes and view unlocked decor", 0, -1, false, true));
-        entries.add(new SearchEntry("links", "Links", "Links", "Buildscape resources, releases, and support", 0, -1, false, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Items & Tags", "Display items, tags, and presets", 0, 0, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Items Browser", "Browse and toggle active pillar display items", 0, 0, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Tags Browser", "Browse and toggle item tags for pillars", 0, 1, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Item Presets", "Open and manage saved item/tag presets", 0, 0, true));
+        entries.add(new SearchEntry("particles", "Particles", "Particles", "Particle speed, patterns, and colors", 0, -1, false));
+        entries.add(new SearchEntry("pillars", "Pillar IDs", "Pillar IDs", "List and customize placed pillar blocks", 0, -1, false));
+        entries.add(new SearchEntry("world", "World", "World Settings", "Griefing rules, tree felling, and stacking", 0, -1, false));
+        entries.add(new SearchEntry("system", "System", "System Settings", "Client preferences, theme, and permissions", 0, -1, false));
+        entries.add(new SearchEntry("links", "Links", "Links", "Buildscape resources, releases, and support", 0, -1, false));
 
         String[][] particleRows = {
                 {"Use Particle Pattern", "Enable animated particle patterns"},
@@ -269,7 +263,7 @@ public final class UniversalSearchHelper {
         };
         for (int i = 0; i < particleRows.length; i++) {
             entries.add(new SearchEntry("particles", "Particles", particleRows[i][0], particleRows[i][1],
-                    Math.max(0, i * rowStep - 12), -1, false, false));
+                    Math.max(0, i * rowStep - 12), -1, false));
         }
 
         String[][] playerRows = {
@@ -278,7 +272,7 @@ public final class UniversalSearchHelper {
         };
         for (int i = 0; i < playerRows.length; i++) {
             entries.add(new SearchEntry("world", "World", playerRows[i][0], playerRows[i][1],
-                    Math.max(0, 14 + i * rowStep - 12), -1, false, false));
+                    Math.max(0, 14 + i * rowStep - 12), -1, false));
         }
         String[][] worldRules = {
                 {"Cushion Entities", "Place cushions as seating entities on shaped surfaces."},
@@ -298,7 +292,7 @@ public final class UniversalSearchHelper {
         int worldRuleBaseY = 14 + 2 * rowStep + 14;
         for (int i = 0; i < worldRules.length; i++) {
             entries.add(new SearchEntry("world", "World", worldRules[i][0], worldRules[i][1],
-                    Math.max(0, worldRuleBaseY + i * rowStep - 12), -1, false, false));
+                    Math.max(0, worldRuleBaseY + i * rowStep - 12), -1, false));
         }
 
         String[][] systemRows = {
@@ -310,23 +304,13 @@ public final class UniversalSearchHelper {
         };
         for (int i = 0; i < systemRows.length; i++) {
             entries.add(new SearchEntry("system", "System", systemRows[i][0], systemRows[i][1],
-                    Math.max(0, i * sysStep - 12), -1, false, false));
-        }
-
-        boolean isDev = PlayerUnlockManager.clientHasDevAccess();
-        List<RewardDefinition> rewards = RewardRegistry.getVisibleRewards(isDev);
-        int rewardsBaseY = RewardsTabHelper.REDEMPTION_CARD_H + RewardsTabHelper.SECTION_GAP;
-        int rewardStep = RewardsTabHelper.REWARD_ROW_H + 3;
-        for (int i = 0; i < rewards.size(); i++) {
-            RewardDefinition def = rewards.get(i);
-            entries.add(new SearchEntry("rewards", "Rewards", def.displayName(), def.description(),
-                    Math.max(0, rewardsBaseY + i * rewardStep - 12), -1, false, false));
+                    Math.max(0, i * sysStep - 12), -1, false));
         }
 
         for (int i = 0; i < LinksTabHelper.LINKS.size(); i++) {
             LinksTabHelper.ConfigLink link = LinksTabHelper.LINKS.get(i);
             entries.add(new SearchEntry("links", "Links", link.title(), link.description(),
-                    Math.max(0, i * rowStep - 12), -1, false, false));
+                    Math.max(0, i * rowStep - 12), -1, false));
         }
 
         return entries;
@@ -561,9 +545,6 @@ public final class UniversalSearchHelper {
             if (entry.openPresets()) {
                 s.openSidePanel(SidePanelType.PRESETS);
             }
-        }
-        if (entry.focusRewardInput()) {
-            s.rewardCodeFocused = true;
         }
         // An unvisited tab has no scroll range until it is drawn, which would clamp the jump to the top.
         s.maxScroll = Math.max(s.maxScroll, entry.scrollYOffset());

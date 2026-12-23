@@ -141,7 +141,6 @@ block buildscape:chiseled_blue_ice
 block buildscape:chiseled_blue_ice_bricks
 block buildscape:chiseled_packed_ice
 block buildscape:chiseled_packed_ice_bricks
-block buildscape:classic_creeper_jar
 block buildscape:cobbled_deepslate_vertical_stairs
 block buildscape:cobblestone_vertical_stairs
 block buildscape:crimson_hyphae_vertical_stairs
@@ -172,9 +171,6 @@ block buildscape:dark_oak_log_vertical_stairs
 block buildscape:dark_oak_vertical_stairs
 block buildscape:dark_oak_wood_vertical_stairs
 block buildscape:dark_prismarine_vertical_stairs
-block buildscape:decor_test_1
-block buildscape:decor_test_2
-block buildscape:decor_test_3
 block buildscape:deepslate_brick_vertical_stairs
 block buildscape:deepslate_tile_vertical_stairs
 block buildscape:diorite_vertical_stairs
@@ -808,7 +804,6 @@ item buildscape:chiseled_blue_ice
 item buildscape:chiseled_blue_ice_bricks
 item buildscape:chiseled_packed_ice
 item buildscape:chiseled_packed_ice_bricks
-item buildscape:classic_creeper_jar
 item buildscape:cobbled_deepslate_vertical_stairs
 item buildscape:cobblestone_vertical_stairs
 item buildscape:crimson_hyphae_vertical_stairs
@@ -839,9 +834,6 @@ item buildscape:dark_oak_log_vertical_stairs
 item buildscape:dark_oak_vertical_stairs
 item buildscape:dark_oak_wood_vertical_stairs
 item buildscape:dark_prismarine_vertical_stairs
-item buildscape:decor_test_1
-item buildscape:decor_test_2
-item buildscape:decor_test_3
 item buildscape:deepslate_brick_vertical_stairs
 item buildscape:deepslate_tile_vertical_stairs
 item buildscape:diamond_saw

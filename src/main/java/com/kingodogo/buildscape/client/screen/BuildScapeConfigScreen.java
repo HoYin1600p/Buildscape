@@ -250,10 +250,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public double targetScrollOffset = 0.0;
     public double maxScroll = 0.0;
     public boolean isDraggingScrollbar = false;
-    public String rewardCodeInput = "";
-    public String rewardCodeUndo = "";
-    public boolean rewardCodeFocused = false;
-    public boolean rewardCodeSelected = false;
     public boolean universalSearchOpen = false;
     public boolean universalSearchFocused = false;
     public String universalSearchQuery = "";
@@ -540,10 +536,9 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             ConfigBackgrounds.setBackgroundById(cfg.getUiBackground());
             animSpeedIndex = Math.max(0, Math.min(ANIM_SPEEDS.length - 1, cfg.getAnimationSpeedIndex()));
             int savedTab = cfg.getLastActiveTab();
-            if (savedTab >= 0 && savedTab < 7) {
+            if (savedTab >= 0 && savedTab < 6) {
                 this.selectedTabIndex = savedTab;
             }
-            this.rewardCodeFocused = (this.selectedTabIndex == 5);
             if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()
                     && hasEditAccess(PillarParticleConfig.EditScope.LIMITED)) {
                 this.sidePanelType = SidePanelType.PRESETS;
@@ -563,7 +558,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         navItems.add(new NavItem("pillars", "▲", "Pillar IDs", "List and customize placed pillar blocks"));
         navItems.add(new NavItem("world", "⚙", "World Settings", "Griefing rules, tree felling, and stacking"));
         navItems.add(new NavItem("system", "ℹ", "System", "Client preferences and mod updates"));
-        navItems.add(new NavItem("rewards", "★", "Rewards", "Redeem Buildscape Insider Reward codes and view unlocked decor"));
         navItems.add(new NavItem("links", "↗", "Links", "Buildscape resources, releases, and support"));
     }
 
@@ -613,7 +607,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     @Override
     public void init(Minecraft mc, int width, int height, Consumer<AbstractWidget> addWidget, Consumer<GuiEventListener> removeWidget) {
         ConfigScreenDataManager.resetTagCacheIfLevelChanged(this, mc.level);
-        com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesOnUiOpen();
         currentInstance = this;
         if (this.isOpening || this.openProgress < 0.99f) {
             this.openStartTime = 0L;

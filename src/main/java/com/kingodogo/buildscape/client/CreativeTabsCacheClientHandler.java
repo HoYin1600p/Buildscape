@@ -5,8 +5,7 @@ import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.client.Minecraft;
 
 /**
- * Client-only half of {@code PlayerUnlockManager.invalidateCreativeTabsCache()}. Kept out of the common class so
- * dedicated servers never have to load or verify {@code net.minecraft.client} types.
+ * Client-only helper to invalidate Minecraft's creative tabs cache so dedicated servers never load client types.
  */
 public final class CreativeTabsCacheClientHandler {
 

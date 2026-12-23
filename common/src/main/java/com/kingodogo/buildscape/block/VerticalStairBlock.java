@@ -5,7 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -17,6 +16,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -58,21 +58,14 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     }
 
     private boolean isGlassLike() {
-        if (this.baseBlock == null || this.baseBlock == Blocks.TINTED_GLASS) return false;
         Boolean cached = this.cachedGlassLike;
         if (cached != null) return cached;
-        if (com.kingodogo.buildscape.platform.Services.PLATFORM.isGlassBlock(this.baseBlock)
-                || com.kingodogo.buildscape.platform.Services.PLATFORM.isGlassBaseBlock(this.baseBlock)) {
-            this.cachedGlassLike = Boolean.TRUE;
-            return true;
-        }
         com.kingodogo.buildscape.util.CommonId id =
-                com.kingodogo.buildscape.platform.Services.PLATFORM.getBlockId(this.baseBlock);
-        if (id == null) return false;
-        String path = id.getPath();
-        boolean glass = path.contains("glass") && !path.contains("tinted_glass");
-        this.cachedGlassLike = glass;
-        return glass;
+                com.kingodogo.buildscape.platform.Services.PLATFORM.getBlockId(this);
+        boolean result = VerticalSlabBlock.isGlass(id == null ? "" : id.getPath(), this.baseBlock);
+        // Before registration the id reads as air, so that answer is not kept.
+        if (id != null && !"air".equals(id.getPath())) this.cachedGlassLike = result;
+        return result;
     }
 
     @Override
@@ -153,7 +146,16 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
-        return (this.isGlassLike() && (adjacentBlockState.is(this) || (this.baseBlock != null && adjacentBlockState.is(this.baseBlock))))
-                || super.skipRendering(state, adjacentBlockState, side);
+        if (this.isGlassLike()) {
+            if (adjacentBlockState.is(this)) {
+                VoxelShape ownFace = getShapeForFacing(state.getValue(FACING)).getFaceShape(side);
+                VoxelShape adjFace = getShapeForFacing(adjacentBlockState.getValue(FACING)).getFaceShape(side.getOpposite());
+                return !ownFace.isEmpty() && !Shapes.joinIsNotEmpty(ownFace, adjFace, BooleanOp.ONLY_FIRST);
+            }
+            if (this.baseBlock != null && adjacentBlockState.is(this.baseBlock)) {
+                return true;
+            }
+        }
+        return super.skipRendering(state, adjacentBlockState, side);
     }
 }

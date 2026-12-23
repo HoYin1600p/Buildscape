@@ -82,8 +82,10 @@ public class BuildscapeCommands {
                                         Services.PLATFORM.sendCommandFailure(source, "Please provide a code.");
                                         return 0;
                                     }
-                                    if (code.length() > 128 || code.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 128) {
-                                        Services.PLATFORM.sendCommandFailure(source, "Code is too long (max 128 UTF-8 bytes).");
+                                    if (code.length() > ClaimCodeCommandPacket.MAX_CODE_LENGTH
+                                            || code.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > ClaimCodeCommandPacket.MAX_CODE_LENGTH) {
+                                        Services.PLATFORM.sendCommandFailure(source, "Code is too long (max "
+                                                + ClaimCodeCommandPacket.MAX_CODE_LENGTH + " UTF-8 bytes).");
                                         return 0;
                                     }
                                     PacketFactory.sendToPlayer(player, new ClaimCodeCommandPacket(code));

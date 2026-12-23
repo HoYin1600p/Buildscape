@@ -153,7 +153,7 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
         return handleShelfInteraction(stack, state, level, pos, player, hand, hit);
     }
     private InteractionResult handleShelfInteraction(ItemStack handStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild()) {
+        if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
 

@@ -687,6 +687,13 @@ public class ValueInputData implements IBlockEntityReadData {
         return readSavedItem(input, 0);
     }
 
+    static int readLegacyCount(net.minecraft.nbt.CompoundTag tag) {
+        if (tag.get("Count") instanceof net.minecraft.nbt.ByteTag) {
+            return tag.getByteOr("Count", (byte) 0) & 0xFF;
+        }
+        return tag.getIntOr("Count", 0);
+    }
+
     public static ItemStack readSavedItem(ValueInput input, int parentDataVersion) {
         int fromVersion = detectLegacyStackVersion(input, parentDataVersion);
         if (fromVersion <= 0) {
@@ -710,24 +717,24 @@ public class ValueInputData implements IBlockEntityReadData {
         }
         int realCount = raw.getIntOr("RealCount", 0);
         Integer modernCount = raw.contains("count") ? raw.getIntOr("count", 0) : null;
-        Integer legacyCount = raw.contains("Count") ? (int) raw.getByteOr("Count", (byte) 0) : null;
+        Integer legacyCount = raw.contains("Count") ? readLegacyCount(raw) : null;
         int rawSavedCount = modernCount != null ? modernCount : (legacyCount != null ? legacyCount : 0);
         int resolvedCount = realCount > 0
                 ? com.kingodogo.buildscape.block.GlassJarCountHelper.resolveUnboundedRealCount(
                         rawSavedCount, realCount, modernCount, legacyCount)
                 : rawSavedCount;
         boolean useRealCount = realCount > 0 && resolvedCount == realCount;
-        if (useRealCount) {
-            if (hasLegacyCount) {
-                raw.putByte("Count", (byte) Math.min(resolvedCount, 64));
-            } else if (modernCount != null) {
-                raw.putInt("count", Math.min(resolvedCount, 99));
-            }
+        if (hasLegacyCount && modernCount == null && (useRealCount || resolvedCount > 64)) {
+            raw.putByte("Count", (byte) Math.min(resolvedCount, 64));
+        } else if (modernCount != null && (useRealCount || modernCount > 99)) {
+            raw.putInt("count", Math.min(resolvedCount, 99));
         }
         raw.remove("RealCount");
         int effectiveDv = resolveEffectiveDataVersion(input.getIntOr("DataVersion", 0), parentDataVersion);
         net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(raw, currentDataVersion(), effectiveDv);
-        if (upgraded.getIntOr("count", 0) > 99) {
+        int postUpgradeCount = upgraded.getIntOr("count", 0);
+        int uncappedCount = Math.max(resolvedCount, postUpgradeCount);
+        if (postUpgradeCount > 99) {
             upgraded = upgraded.copy();
             upgraded.putInt("count", 99);
         }
@@ -737,13 +744,13 @@ public class ValueInputData implements IBlockEntityReadData {
         if (result.isEmpty() && !hasLegacyCount) {
             result = input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
         }
-        if (!result.isEmpty() && useRealCount) {
+        if (!result.isEmpty() && (useRealCount || resolvedCount > 64 || postUpgradeCount > 99)) {
             // ItemStack.CODEC rejects counts above 99, which would drop the whole stack on the next save.
-            int capped = Math.min(resolvedCount, 99);
-            if (resolvedCount > 99) {
+            int capped = Math.min(uncappedCount, 99);
+            if (uncappedCount > 99) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
                         "Capped restored legacy stack {} count from {} to 99 during 26.x load",
-                        result.getItem(), resolvedCount);
+                        result.getItem(), uncappedCount);
             }
             result.setCount(capped);
         }

@@ -233,6 +233,27 @@ class LegacyItemStackUpgradeTest {
     }
 
     @Test
+    void restoresUnsignedAndOversizedLegacyByteCountWithoutRealCount() {
+        var lookup = createLookup();
+
+        CompoundTag unsigned128 = legacyCountItem("minecraft:stone", -128);
+        ItemStack loaded128 = readItem(lookup, unsigned128);
+        assertEquals(Items.STONE, loaded128.getItem());
+        assertEquals(99, loaded128.getCount());
+
+        CompoundTag over120 = legacyCountItem("minecraft:stone", 120);
+        ItemStack loaded120 = readItem(lookup, over120);
+        assertEquals(Items.STONE, loaded120.getItem());
+        assertEquals(99, loaded120.getCount());
+
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, lookup);
+        new ValueOutputData(out).putItem("item", loaded128);
+        ItemStack reloaded = readerFor(lookup, out.buildResult(), 0).getItemOrEmpty("item");
+        assertEquals(Items.STONE, reloaded.getItem());
+        assertEquals(99, reloaded.getCount());
+    }
+
+    @Test
     void restoresCurrentRealCountAndIgnoresStaleRealCount() {
         assertRealCountSurvivesResave(64, 80, 80);
         assertRealCountSurvivesResave(4, 12, 4);

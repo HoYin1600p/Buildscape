@@ -116,14 +116,14 @@ public class CopperRodHandler {
         if (block == Services.PLATFORM.getBlock(new CommonId("buildscape", "exposed_copper_rod"))
                 || block == Services.PLATFORM.getBlock(new CommonId("buildscape", "weathered_copper_rod"))
                 || block == Services.PLATFORM.getBlock(new CommonId("buildscape", "oxidized_copper_rod"))) {
-            com.kingodogo.buildscape.adapter.RestoredCopperOxidation.setBlockStateOrDoor(level, pos, state, cleanRod);
+            com.kingodogo.buildscape.adapter.RestoredCopperOxidation.setBlockStateOrDoor(level, pos, state, cleanRod, null);
         }
     }
 
     private static void deoxidizeBuildscapeCopperFirst(Level level, BlockPos pos, BlockState state) {
         Block firstStage = com.kingodogo.buildscape.adapter.RestoredCopperOxidation.getFirstStage(state.getBlock());
         if (firstStage != null) {
-            com.kingodogo.buildscape.adapter.RestoredCopperOxidation.setBlockStateOrDoor(level, pos, state, firstStage);
+            com.kingodogo.buildscape.adapter.RestoredCopperOxidation.setBlockStateOrDoor(level, pos, state, firstStage, null);
         }
     }
 
@@ -147,7 +147,7 @@ public class CopperRodHandler {
                 } else {
                     Block prev = com.kingodogo.buildscape.adapter.RestoredCopperOxidation.getPrevStage(testState.getBlock());
                     if (prev != null) {
-                        com.kingodogo.buildscape.adapter.RestoredCopperOxidation.setBlockStateOrDoor(level, testPos, testState, prev);
+                        com.kingodogo.buildscape.adapter.RestoredCopperOxidation.setBlockStateOrDoor(level, testPos, testState, prev, null);
                     }
                 }
                 level.levelEvent(3002, testPos, -1);

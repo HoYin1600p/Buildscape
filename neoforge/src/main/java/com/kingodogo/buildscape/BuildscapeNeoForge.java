@@ -76,7 +76,7 @@ public class BuildscapeNeoForge {
             var server = com.kingodogo.buildscape.adapter.PacketFactory.getServer();
             if (!remote && server != null && server.isRunning()) server.execute(() ->
                     com.kingodogo.buildscape.network.PacketFactory.sendToAll(new com.kingodogo.buildscape.network.SyncConfigPacket(
-                            com.kingodogo.buildscape.config.PillarParticleConfig.get())));
+                            com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
         });
     }
     private void registerServerRecipeReloading() {

@@ -136,7 +136,7 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
         if (!heldItem.isEmpty() && heldItem.getItem() instanceof com.kingodogo.buildscape.item.SawItem) {
             return InteractionResult.PASS;
         }
-        if (!player.mayBuild() && !heldItem.isEmpty() && Services.PLATFORM.getDyeColor(heldItem) != null) {
+        if (!player.mayBuild()) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {

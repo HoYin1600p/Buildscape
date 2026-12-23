@@ -97,6 +97,24 @@ public final class NeoForgeGameplayEvents {
                 event.setCanGrief(false);
             }
         });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled()) return;
+            Level level = event.getLevel();
+            net.minecraft.core.BlockPos above = event.getPos().above();
+            if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
+            if (level.isClientSide() || level.setBlock(above,
+                    com.kingodogo.buildscape.block.ModBlocks.WHITE_HAZE_BUSH.get().defaultBlockState(), 3)) {
+                // setSuccessful cancels the event, which skips vanilla consumption (dispensers included).
+                if (!level.isClientSide()) {
+                    Player player = event.getPlayer();
+                    if (player == null || !player.getAbilities().instabuild) {
+                        event.getStack().shrink(1);
+                    }
+                }
+                event.setSuccessful(true);
+            }
+        });
         bus.addListener(NeoForgeGameplayEvents::anvilUpdate);
         bus.addListener((EntityJoinLevelEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item

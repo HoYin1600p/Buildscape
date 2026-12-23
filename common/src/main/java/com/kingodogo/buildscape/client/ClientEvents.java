@@ -249,7 +249,6 @@ public class ClientEvents {
 
     public static void onClientTick() {
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.expireClientState();
-        com.kingodogo.buildscape.rewards.RewardClaimService.refreshClientCacheOnce();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.isItemsCached()) {
             com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
@@ -326,7 +325,6 @@ public class ClientEvents {
         PillarParticleConfig.clearServerConfig();
         com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.clearClientState();
-        com.kingodogo.buildscape.rewards.PlayerUnlockManager.clearClientState();
         com.kingodogo.buildscape.cfgscreen.ConfigScreenDataManager.lastPillarsSyncTime = 0L;
         HomemakerCooldownTracker.cooldownEndTime = 0L;
         MuffBlockManager.clear();

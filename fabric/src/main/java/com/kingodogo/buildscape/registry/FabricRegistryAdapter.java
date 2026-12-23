@@ -41,9 +41,10 @@ public final class FabricRegistryAdapter extends BaseRegistryAdapter {
     /** Saved ids of retired buildscape blocks and items resolve to their vanilla replacements. */
     private static void installRemovedIdAliases() {
         try {
-            for (var alias : VanillaReplacementAliases.forCluster("minecraft1182")) {
+            for (var alias : VanillaReplacementAliases.forCluster("minecraft1192")) {
                 if (alias.block()) installAlias(Registry.BLOCK, alias);
                 if (alias.item()) installAlias(Registry.ITEM, alias);
+                if (alias.entity()) installAlias(Registry.ENTITY_TYPE, alias);
             }
         } catch (RuntimeException | LinkageError exception) {
             BuildscapeCommon.LOGGER.error("Could not install saved-id aliases for retired Buildscape ids", exception);

@@ -17,11 +17,31 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     public boolean isAxeItem(net.minecraft.world.item.ItemStack stack) {
         return super.isAxeItem(stack) || (stack != null && !stack.isEmpty() && stack.canPerformAction(net.minecraftforge.common.ToolActions.AXE_STRIP));
     }
+    /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
+    public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+    // Matched by identity, so placements a listener makes during the hammer's event still count.
+    private static final ThreadLocal<Object> SYNTHETIC_HAMMER_EVENT = new ThreadLocal<>();
+
+    public static boolean isProbingRotation() { return ROTATION_PROBE.get(); }
+
+    public static boolean isSyntheticHammerEvent(Object event) {
+        return event != null && SYNTHETIC_HAMMER_EVENT.get() == event;
+    }
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = player.getLevel();
-        boolean canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
-                net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
-        if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
+        boolean canceled;
+        Boolean previous = ROTATION_PROBE.get();
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
+                    net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            if (Boolean.TRUE.equals(previous)) ROTATION_PROBE.set(Boolean.TRUE);
+            else ROTATION_PROBE.remove();
+        }
+        // Forge's fake players (dispenser bone meal) have no connection here.
+        if (canceled && player.connection != null) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
         return !canceled;
     }
 
@@ -37,9 +57,19 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
         if (experience < 0) return -1;
         net.minecraftforge.common.util.BlockSnapshot snapshot = net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
         net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event = new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(snapshot, level.getBlockState(pos.below()), player) {
+            @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+        boolean canceled;
+        Object previous = SYNTHETIC_HAMMER_EVENT.get();
+        SYNTHETIC_HAMMER_EVENT.set(event);
+        try {
+            canceled = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        } finally {
+            if (previous != null) SYNTHETIC_HAMMER_EVENT.set(previous);
+            else SYNTHETIC_HAMMER_EVENT.remove();
+        }
+        if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
             return -1;
         }
@@ -80,6 +110,24 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
             }
         });
     }
+    @Override
+    public net.minecraft.world.item.Item createMusicDiscItem(String id, net.minecraft.world.item.Item.Properties properties) {
+        int analog = switch (id) {
+            case "music_disc_celebration" -> 13;
+            case "music_disc_snowfall" -> 14;
+            default -> 15;
+        };
+        int lengthTicks = switch (id) {
+            case "music_disc_celebration" -> 184 * 20;
+            case "music_disc_snowfall" -> 156 * 20;
+            default -> 42 * 20;
+        };
+        ResourceLocation soundId = new ResourceLocation("buildscape", id);
+        return new net.minecraft.world.item.RecordItem(analog,
+                () -> net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(soundId),
+                properties.stacksTo(1), lengthTicks);
+    }
+
     @Override public <T extends net.minecraft.world.inventory.AbstractContainerMenu>
     net.minecraft.world.inventory.MenuType<T> createMenuType(com.kingodogo.buildscape.menu.MenuTypeBridge.MenuFactory<T> factory) {
         return net.minecraftforge.common.extensions.IForgeMenuType.create((id, inventory, buffer) -> factory.create(id, inventory));
@@ -211,6 +259,17 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
                         : net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState());
                 level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
                 exchange(player, hand, stack, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE));
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        });
+        interactions.put(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE, (state, level, pos, player, hand, stack) -> {
+            int amount = state.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
+            // A full cauldron still consumes the click so the bottle is not thrown.
+            if (!level.isClientSide && amount < 3) {
+                player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
+                level.setBlockAndUpdate(pos, state.setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, amount + 1));
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                exchange(player, hand, stack, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         });

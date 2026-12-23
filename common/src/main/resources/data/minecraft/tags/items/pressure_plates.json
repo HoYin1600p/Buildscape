@@ -19,7 +19,6 @@
     "buildscape:tinted_cardboard_pressure_plate",
     "buildscape:washed_cardboard_pressure_plate",
     "buildscape:cherry_pressure_plate",
-    "buildscape:mangrove_pressure_plate",
     "buildscape:pale_oak_pressure_plate",
     "buildscape:poplar_pressure_plate",
     "buildscape:stripped_bamboo_block_pressure_plate",
@@ -32,6 +31,23 @@
     "buildscape:waxed_copper_pressure_plate",
     "buildscape:waxed_exposed_copper_pressure_plate",
     "buildscape:waxed_weathered_copper_pressure_plate",
-    "buildscape:waxed_oxidized_copper_pressure_plate"
+    "buildscape:waxed_oxidized_copper_pressure_plate",
+    "buildscape:ashpen_white_pressure_plate",
+    "buildscape:ashpen_orange_pressure_plate",
+    "buildscape:ashpen_magenta_pressure_plate",
+    "buildscape:ashpen_light_blue_pressure_plate",
+    "buildscape:ashpen_yellow_pressure_plate",
+    "buildscape:ashpen_lime_pressure_plate",
+    "buildscape:ashpen_pink_pressure_plate",
+    "buildscape:ashpen_gray_pressure_plate",
+    "buildscape:ashpen_light_gray_pressure_plate",
+    "buildscape:ashpen_cyan_pressure_plate",
+    "buildscape:ashpen_purple_pressure_plate",
+    "buildscape:ashpen_blue_pressure_plate",
+    "buildscape:ashpen_brown_pressure_plate",
+    "buildscape:ashpen_green_pressure_plate",
+    "buildscape:ashpen_red_pressure_plate",
+    "buildscape:ashpen_black_pressure_plate",
+    "buildscape:bamboo_block_pressure_plate"
   ]
 }

@@ -90,16 +90,22 @@ public final class RenderFactory {
         registrar.registerBlockEntity(ModBlockEntities.TRAPPED_DECORATED_POT_TYPE, context -> TrappedDecoratedPotBlockEntityRenderer::render);
         registrar.registerBlockEntity(RestoredContentTypes.<com.kingodogo.buildscape.block.CopperChestBlockEntity>blockEntity("copper_chest"),
                 com.kingodogo.buildscape.client.renderer.CopperChestRenderer::new);
-        registrar.registerBlockEntity(RestoredContentTypes.<net.minecraft.world.level.block.entity.SignBlockEntity>blockEntity("mangrove_sign_block_entity"),
-                net.minecraft.client.renderer.blockentity.SignRenderer::new);
+        if (net.minecraft.core.Registry.BLOCK_ENTITY_TYPE.containsKey(
+                new ResourceLocation(BuildscapeCommon.MOD_ID, "mangrove_sign_block_entity"))) {
+            registrar.registerBlockEntity(RestoredContentTypes.<net.minecraft.world.level.block.entity.SignBlockEntity>blockEntity("mangrove_sign_block_entity"),
+                    net.minecraft.client.renderer.blockentity.SignRenderer::new);
+        }
         registrar.registerBlockEntity(RestoredContentTypes.<net.minecraft.world.level.block.entity.SignBlockEntity>blockEntity("bamboo_sign_block_entity"),
                 net.minecraft.client.renderer.blockentity.SignRenderer::new);
         registrar.registerEntity((EntityType<WanderingTrader>) Services.PLATFORM.getWanderingHomemakerEntityType(),
                 context -> homemakerRenderer(context, HOMEMAKER_TEXTURE));
         registrar.registerEntity((EntityType<WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(),
                 context -> homemakerRenderer(context, FESTIVE_HOMEMAKER_TEXTURE));
-        registrar.registerEntity(RestoredContentTypes.<net.minecraft.world.entity.vehicle.Boat>entity("mangrove_boat"),
-                com.kingodogo.buildscape.client.renderer.MangroveBoatRenderer::new);
+        // Not a registry check: the saved-id alias makes the retired boat id answer with minecraft:boat.
+        if (com.kingodogo.buildscape.item.ModItems.MANGROVE_BOAT != null) {
+            registrar.registerEntity(RestoredContentTypes.<net.minecraft.world.entity.vehicle.Boat>entity("mangrove_boat"),
+                    com.kingodogo.buildscape.client.renderer.MangroveBoatRenderer::new);
+        }
         registrar.registerEntity((EntityType<net.minecraft.world.entity.vehicle.Boat>) Services.PLATFORM.getPoplarBoatEntityType(),
                 context -> new com.kingodogo.buildscape.client.renderer.MangroveBoatRenderer(context,
                         new ResourceLocation(BuildscapeCommon.MOD_ID, "textures/entity/boat/poplar.png")));
@@ -115,9 +121,12 @@ public final class RenderFactory {
                         net.minecraft.world.level.block.state.BlockState state = entity.getRenderState();
                         if (state != null && state.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL) {
                             pose.pushPose();
-                            pose.translate(-0.5D, 0.0D, -0.5D);
-                            net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-                            pose.popPose();
+                            try {
+                                pose.translate(-0.5D, 0.0D, -0.5D);
+                                net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                            } finally {
+                                pose.popPose();
+                            }
                         }
                         super.render(entity, yaw, partialTick, pose, buffers, light);
                     }
@@ -185,15 +194,17 @@ public final class RenderFactory {
 
     public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks, PoseStack poseStack, Object bufferSource, int packedLight) {
         if (entity == null) return;
+        // A renderer that throws mid-push must not leave the caller's stack unbalanced.
+        PoseStack entityPose = new PoseStack();
+        entityPose.last().pose().load(poseStack.last().pose());
+        entityPose.last().normal().load(poseStack.last().normal());
+        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        dispatcher.setRenderShadow(false);
         try {
-            var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-            dispatcher.setRenderShadow(false);
-            try {
-                dispatcher.render(entity, x, y, z, yaw, partialTicks, poseStack, (MultiBufferSource) bufferSource, packedLight);
-            } finally {
-                dispatcher.setRenderShadow(true);
-            }
-        } catch (Throwable ignored) {}
+            dispatcher.render(entity, x, y, z, yaw, partialTicks, entityPose, (MultiBufferSource) bufferSource, packedLight);
+        } finally {
+            dispatcher.setRenderShadow(true);
+        }
     }
 
     public static VertexConsumer getTranslucentBuffer(Object bufferSource) {

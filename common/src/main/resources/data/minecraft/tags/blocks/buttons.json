@@ -7,7 +7,6 @@
     "minecraft:jungle_button",
     "minecraft:acacia_button",
     "minecraft:dark_oak_button",
-    "buildscape:mangrove_button",
     "buildscape:cherry_button",
     "minecraft:crimson_button",
     "minecraft:warped_button",
@@ -43,6 +42,10 @@
     "buildscape:ashpen_purple_button",
     "buildscape:ashpen_red_button",
     "buildscape:ashpen_white_button",
-    "buildscape:ashpen_yellow_button"
+    "buildscape:ashpen_yellow_button",
+    {
+      "id": "buildscape:pale_oak_button",
+      "required": false
+    }
   ]
 }

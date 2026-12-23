@@ -281,6 +281,17 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         });
+        interactions.put(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE, (state, level, pos, player, hand, stack) -> {
+            int amount = state.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
+            // A full cauldron still consumes the click so the bottle is not thrown.
+            if (!level.isClientSide && amount < 3) {
+                player.awardStat(net.minecraft.stats.Stats.FILL_CAULDRON);
+                level.setBlockAndUpdate(pos, state.setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, amount + 1));
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                exchange(player, hand, stack, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        });
         interactions.put(xpBucket, (state, level, pos, player, hand, stack) -> {
             if (state.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL) >= 3) return net.minecraft.world.InteractionResult.PASS;
             if (!level.isClientSide) {

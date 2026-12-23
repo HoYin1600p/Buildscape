@@ -40,7 +40,7 @@ public final class ForgeClientEvents {
     public static void keys(InputEvent.Key event) { ClientEvents.onKeyInput(event.getKey(), event.getAction()); }
 
     @SubscribeEvent
-    public static void mouse(InputEvent.MouseButton event) {
+    public static void mouse(InputEvent.MouseButton.Post event) {
         if (event.getButton() == 1 && event.getAction() == 1) ClientEvents.onRightClick();
     }
 
@@ -49,9 +49,11 @@ public final class ForgeClientEvents {
         if (event.getScreen() instanceof net.minecraft.client.gui.screens.advancements.AdvancementsScreen screen) {
             net.minecraft.client.gui.screens.advancements.AdvancementTab tab =
                     net.minecraftforge.fml.util.ObfuscationReflectionHelper.getPrivateValue(
-                            net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class, screen, "f_97316_");
-            ClientAdvancementEvents.pan(tab, 0.0D, event.getScrollDelta());
-            event.setCanceled(true);
+                            net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class, screen, "f_97336_");
+            if (tab != null) {
+                ClientAdvancementEvents.pan(tab, 0.0D, event.getScrollDelta());
+                event.setCanceled(true);
+            }
         }
     }
 
@@ -90,6 +92,7 @@ public final class ForgeClientEvents {
                 .isExperience(mc.level.getFluidState(event.getCamera().getBlockPosition()).getType())) {
             event.setFarPlaneDistance(12.0F);
             event.setNearPlaneDistance(0.5F);
+            event.setCanceled(true);
         }
     }
 
@@ -99,6 +102,7 @@ public final class ForgeClientEvents {
         ClientEvents.renderOverlay(event.getPoseStack(), event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight());
         PillarOverlayHandler.renderOverlay(event.getPoseStack());
         com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(event.getPoseStack());
+        com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(event.getPoseStack());
         Minecraft mc = Minecraft.getInstance();
         String text = TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
         if (text != null && !text.isEmpty()) {

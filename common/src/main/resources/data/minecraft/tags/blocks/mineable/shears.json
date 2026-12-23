@@ -279,7 +279,6 @@
     "buildscape:black_layered_wool_carpet",
     "buildscape:black_layered_wool_wall",
     "buildscape:black_layered_wool_vertical_slab",
-    "buildscape:mangrove_leaves",
     "buildscape:cherry_leaves",
     "buildscape:pale_oak_leaves",
     "buildscape:orange_poplar_leaves",
@@ -330,6 +329,7 @@
     "buildscape:brown_layered_wool_vertical_stairs",
     "buildscape:green_layered_wool_vertical_stairs",
     "buildscape:red_layered_wool_vertical_stairs",
-    "buildscape:black_layered_wool_vertical_stairs"
+    "buildscape:black_layered_wool_vertical_stairs",
+    "buildscape:snowy_flowering_azalea_leaves"
   ]
 }

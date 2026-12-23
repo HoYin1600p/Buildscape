@@ -33,6 +33,8 @@ public final class BiomeTintData extends SavedData {
         ListTag chunks = tag.getList("Chunks", Tag.TAG_COMPOUND);
         for (int i = 0; i < chunks.size(); i++) {
             CompoundTag chunk = chunks.getCompound(i);
+            // A record without its key would otherwise be applied to chunk 0,0.
+            if (!chunk.contains("Chunk", Tag.TAG_LONG)) continue;
             ListTag columns = chunk.getList("Columns", Tag.TAG_COMPOUND);
             Map<Integer, CommonId> entries = new HashMap<>();
             for (int j = 0; j < columns.size(); j++) {
@@ -41,7 +43,7 @@ public final class BiomeTintData extends SavedData {
                 CommonId biome = CommonId.tryParse(column.getString("Biome"));
                 if (index >= 0 && index < 256 && biome != null) entries.put(index, biome);
             }
-            if (!entries.isEmpty()) data.store.restoreChunk(chunk.getLong("Chunk"), entries);
+            data.store.mergeChunk(chunk.getLong("Chunk"), entries);
         }
         return data;
     }

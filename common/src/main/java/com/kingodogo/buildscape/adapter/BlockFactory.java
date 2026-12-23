@@ -35,7 +35,6 @@ import com.kingodogo.buildscape.block.FestiveStockingBlock;
 import com.kingodogo.buildscape.block.FroglightBlock;
 import com.kingodogo.buildscape.block.FrostRoseBlock;
 import com.kingodogo.buildscape.block.GlassJarBlock;
-import com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 import com.kingodogo.buildscape.block.LightBulbBlock;
 import com.kingodogo.buildscape.block.GlazedGlassBlock;
 import com.kingodogo.buildscape.block.GlowLightsBlock;
@@ -173,8 +172,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 import net.minecraft.util.RandomSource;
 import java.util.function.Supplier;
-public class BlockFactory implements IBlockFactory {
+public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.registry.ContentRemovalPolicy.ScopedRemovals {
     @Override public String versionCluster() { return "minecraft1182"; }
+    @Override public String removalScope() { return "minecraft1192"; }
     private static java.util.function.BiFunction<Supplier<FlowingFluid>, BlockBehaviour.Properties, Block> experienceFluidFactory;
 
     public static void installExperienceFluidFactory(
@@ -439,10 +439,18 @@ public class BlockFactory implements IBlockFactory {
             };
         } else if (def.isWeatheringBolt()) {
             return new WeatheringBoltBlock(props) {
+                @Override
+                public BlockState updateShape(BlockState state, Direction direction, BlockState adjacentState, LevelAccessor level, BlockPos pos, BlockPos adjacentPos) {
+                    return onUpdateShape(super.updateShape(state, direction, adjacentState, level, pos, adjacentPos), direction, adjacentState, level, pos, adjacentPos);
+                }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringLargeChain()) {
             return new WeatheringLargeChainBlock(props) {
+                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
+                @Override public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.pathfinder.PathComputationType type) { return false; }
+                @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(WATERLOGGED) ? 1 : 0; }
+                @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !state.getValue(WATERLOGGED); }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
             };
         } else if (def.isWeatheringBlock()) {
@@ -492,14 +500,24 @@ public class BlockFactory implements IBlockFactory {
                 @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? 15 : super.getLightBlock(state, level, pos); }
             };
         } else if (def.isVerticalSlab()) {
-            return new VerticalSlabBlock(getBaseBlock(def), props);
+            return new VerticalSlabBlock(getBaseBlock(def), props) {
+                private boolean isTintedBase() { return getBaseBlock() == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass"); }
+                @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && super.propagatesSkylightDown(state, level, pos); }
+                @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos); }
+            };
         } else if (def.isWeatheringVerticalStair()) {
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
+                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
             };
         } else if (def.isVerticalStair()) {
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props) {
+                private boolean isTintedBase() { return getBaseBlock() == Blocks.TINTED_GLASS || def.getId().contains("tinted_glass"); }
+                @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !isTintedBase() && super.propagatesSkylightDown(state, level, pos); }
+                @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTintedBase() ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos); }
+                @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
+            };
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");
@@ -573,7 +591,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     ItemStack held = player.getItemInHand(hand);
-                    if (held.getItem() instanceof net.minecraft.world.item.BoneMealItem) {
+                    if (held.getItem() instanceof net.minecraft.world.item.BoneMealItem && player.mayBuild()) {
                         if (isValidBonemealTarget(level, pos, state, level.isClientSide)) {
                             if (level instanceof ServerLevel serverLevel) {
                                 if (isBonemealSuccess(level, level.getRandom(), pos, state)) {
@@ -757,24 +775,6 @@ public class BlockFactory implements IBlockFactory {
                         onBlockRemoved(level, pos, state);
                         super.onRemove(state, level, pos, newState, isMoving);
                     }
-                }
-            };
-        } else if (def.isClassicCreeperJar()) {
-            return new ClassicCreeperJarBlock(props) {
-                @Override
-                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
-                    super.onRemove(state, level, pos, newState, isMoving);
-                }
-                @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onScheduledTick(level, pos); }
-                @Override
-                public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-                    if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
-                    return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
-                }
-                @Override
-                public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    return onInteract(level, pos, state, player, hand, hit);
                 }
             };
         } else if (def.isLightBulb()) {
@@ -1548,6 +1548,11 @@ public class BlockFactory implements IBlockFactory {
                     return onInteract(level, pos, state, player, hand, hit);
                 }
                 @Override
+                public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+                    if (!state.is(newState.getBlock())) onBlockRemoved(level, pos, state);
+                    super.onRemove(state, level, pos, newState, isMoving);
+                }
+                @Override
                 public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
                     return getAnalogOutput(state, level, pos);
                 }
@@ -1794,6 +1799,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return isTinted() ? 0 : super.getLightBlock(state, level, pos); }
                 public float[] getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) { int color = getBeaconColor(state, level, pos, beaconPos); return new float[]{((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F}; }
                 @Override public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) { if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); if (!canSurvive(state, level, pos) && level instanceof ServerLevel) level.scheduleTick(pos, this, 1); return super.updateShape(state, direction, neighborState, level, pos, neighborPos); }
+                @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { if (!state.canSurvive(level, pos)) level.destroyBlock(pos, true); }
                 @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return onInteract(level, pos, state, player, hand, hit); }
             };
         } else if (def.isStringLight()) {
@@ -1902,7 +1908,8 @@ public class BlockFactory implements IBlockFactory {
                     try {
                         return super.use(state, level, pos, player, hand, hit);
                     } catch (Exception e) {
-                        return InteractionResult.sidedSuccess(level.isClientSide());
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Straw bed use failed at {}", pos, e);
+                        return InteractionResult.PASS;
                     }
                 }
             };
@@ -1946,7 +1953,7 @@ public class BlockFactory implements IBlockFactory {
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                     ItemStack held = player.getItemInHand(hand);
-                    if (held.getItem() instanceof net.minecraft.world.item.ShearsItem) {
+                    if (held.getItem() instanceof net.minecraft.world.item.ShearsItem && player.mayBuild()) {
                         BlockPos tipPos = findTip(level, pos, this);
                         BlockState tipState = level.getBlockState(tipPos);
                         if (tipState.hasProperty(SHEARED) && !tipState.getValue(SHEARED)) {
@@ -2553,6 +2560,8 @@ public class BlockFactory implements IBlockFactory {
 
     private Block restoredBlock(String path) {
         Block block = findDefinedBlock(path);
+        // Retired content is supplied by the vanilla block of the same name.
+        if (block == null) block = Registry.BLOCK.getOptional(new ResourceLocation("minecraft", path)).orElse(null);
         if (block == null) throw new IllegalStateException("Missing restored block dependency: " + path);
         return block;
     }
@@ -2562,7 +2571,7 @@ public class BlockFactory implements IBlockFactory {
         if (reference != null) return reference;
         String parentId = def.getParentBlockId();
         if (parentId != null) {
-            String cleanId = parentId.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
+            String cleanId = parentId.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "");
             Block defined = findDefinedBlock(cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(':') + 1) : cleanId);
             if (defined != null) return defined;
             ResourceLocation rl = ResourceLocation.tryParse(cleanId.contains(":") ? cleanId : "buildscape:" + cleanId);
@@ -2579,7 +2588,7 @@ public class BlockFactory implements IBlockFactory {
 
     private Supplier<Block> resolveBlockSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("blocks.", "").replace("modblocks.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2596,7 +2605,7 @@ public class BlockFactory implements IBlockFactory {
 
     private Supplier<Item> resolveItemSupplier(String id) {
         if (id == null) return () -> null;
-        String cleanId = id.toLowerCase().replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("items.", "").replace("moditems.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         return () -> {
@@ -2611,7 +2620,7 @@ public class BlockFactory implements IBlockFactory {
 
     private FlowingFluid resolveFlowingFluid(String id) {
         if (id == null) return (FlowingFluid) Fluids.WATER;
-        String cleanId = id.toLowerCase().replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
+        String cleanId = id.toLowerCase(java.util.Locale.ROOT).replace("fluids.", "").replace("modfluids.", "").replace(".get(", "").replace(")", "").trim();
         String namespace = cleanId.contains(":") ? cleanId.substring(0, cleanId.indexOf(":")) : "buildscape";
         String path = cleanId.contains(":") ? cleanId.substring(cleanId.indexOf(":") + 1) : cleanId;
         ResourceLocation rl = new ResourceLocation(namespace, path);
@@ -2941,7 +2950,7 @@ public class BlockFactory implements IBlockFactory {
 
     private net.minecraft.world.level.material.Material mapMaterial(String mat) {
         if (mat == null) return net.minecraft.world.level.material.Material.STONE;
-        return switch (mat.toUpperCase()) {
+        return switch (mat.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> net.minecraft.world.level.material.Material.WOOD;
             case "METAL", "IRON", "HEAVY_METAL" -> net.minecraft.world.level.material.Material.METAL;
             case "SAND" -> net.minecraft.world.level.material.Material.SAND;
@@ -2961,7 +2970,7 @@ public class BlockFactory implements IBlockFactory {
 
     private SoundType mapSound(String sound) {
         if (sound == null) return SoundType.STONE;
-        return switch (sound.toUpperCase()) {
+        return switch (sound.toUpperCase(java.util.Locale.ROOT)) {
             case "WOOD" -> SoundType.WOOD;
             case "GRAVEL" -> SoundType.GRAVEL;
             case "GRASS" -> SoundType.GRASS;
@@ -2980,13 +2989,30 @@ public class BlockFactory implements IBlockFactory {
             case "CHAIN" -> SoundType.CHAIN;
             case "CANDLE" -> SoundType.CANDLE;
             case "CALCITE" -> SoundType.CALCITE;
+            case "DEEPSLATE" -> SoundType.DEEPSLATE;
+            case "NETHER_BRICKS" -> SoundType.NETHER_BRICKS;
+            case "NETHERITE_BLOCK" -> SoundType.NETHERITE_BLOCK;
+            case "NETHER_WOOD", "BAMBOO_WOOD", "CHERRY_WOOD" -> SoundType.WOOD;
+            case "STEM" -> SoundType.STEM;
+            case "AMETHYST" -> SoundType.AMETHYST;
+            case "AMETHYST_CLUSTER" -> SoundType.AMETHYST_CLUSTER;
+            case "SCULK" -> SoundType.SCULK;
+            case "SCULK_SENSOR" -> SoundType.SCULK_SENSOR;
+            case "MOSS" -> SoundType.MOSS;
+            case "TUFF" -> SoundType.TUFF;
+            case "BASALT" -> SoundType.BASALT;
+            case "MUD" -> SoundType.MUD;
+            case "MUD_BRICKS" -> SoundType.MUD_BRICKS;
+            case "DRIPSTONE_BLOCK" -> SoundType.DRIPSTONE_BLOCK;
+            case "SPORE_BLOSSOM" -> SoundType.SPORE_BLOSSOM;
+            case "CORAL_BLOCK" -> SoundType.CORAL_BLOCK;
             default -> SoundType.STONE;
         };
     }
 
     private MaterialColor mapColor(String color) {
         if (color == null) return MaterialColor.NONE;
-        return switch (color.toUpperCase()) {
+        return switch (color.toUpperCase(java.util.Locale.ROOT)) {
             case "COLOR_BLACK", "BLACK" -> MaterialColor.COLOR_BLACK;
             case "COLOR_BLUE", "BLUE" -> MaterialColor.COLOR_BLUE;
             case "COLOR_BROWN", "BROWN" -> MaterialColor.COLOR_BROWN;

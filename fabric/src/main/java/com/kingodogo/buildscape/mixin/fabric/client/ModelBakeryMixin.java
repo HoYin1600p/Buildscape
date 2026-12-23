@@ -19,7 +19,7 @@ public abstract class ModelBakeryMixin {
         BakedModel model = cir.getReturnValue();
         if (model == null || model instanceof TintedLeafHedgeModel || !BuildscapeCommon.MOD_ID.equals(id.getNamespace())) return;
         String path = id.getPath();
-        for (String wood : java.util.List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "azalea", "flowering_azalea")) {
+        for (String wood : java.util.List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "azalea", "flowering_azalea")) {
             String block = "block/" + wood + "_leaf_hedge_";
             if (path.equals("item/" + wood + "_leaf_hedge") || path.equals(block + "post")
                     || path.equals(block + "side") || path.equals(block + "side_tall") || path.equals(block + "inventory")) {

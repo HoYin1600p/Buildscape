@@ -23,8 +23,11 @@ class RegistrationOrderTest {
         assertFalse(itemIds.isEmpty(), "Registration order item IDs should not be empty");
         assertEquals(new LinkedHashSet<>(itemIds).size(), itemIds.size(), "Registration order item IDs contain duplicates");
         // Verify key initial and trophy items are present in expected relative order
-        assertTrue(itemIds.contains("mangrove_sign"));
-        assertTrue(itemIds.contains("mangrove_boat"));
+        assertTrue(itemIds.contains("bamboo_sign"));
+        assertTrue(itemIds.contains("poplar_boat"));
+        // Minecraft 1.19 ships these, so 1.19.2 no longer registers its own.
+        assertFalse(itemIds.contains("mangrove_sign"));
+        assertFalse(itemIds.contains("mangrove_boat"));
     }
 
     @Test

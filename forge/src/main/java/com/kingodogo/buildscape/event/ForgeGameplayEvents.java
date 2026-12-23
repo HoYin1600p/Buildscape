@@ -52,14 +52,10 @@ public final class ForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
+            if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.isProbingRotation()
+                    || com.kingodogo.buildscape.platform.ForgePlatformAdapter.isSyntheticHammerEvent(event)) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
-                // Cancel instead of removing the block: the loader then restores the replaced blocks and
-                // the exact held stack (count and data), so a locked reward costs the player nothing.
-                if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-                    event.setCanceled(true);
-                    return;
-                }
                 ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
             }
         });
@@ -95,7 +91,9 @@ public final class ForgeGameplayEvents {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);
         });
         bus.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity == null) return;
+            if (ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
             }
         });
@@ -146,14 +144,20 @@ public final class ForgeGameplayEvents {
                     event.getPlayer().getMainHandItem());
             if (experience >= 0) event.setExpToDrop(experience);
         });
-        bus.addListener((net.minecraftforge.event.entity.player.BonemealEvent event) -> {
-            if (event.getBlock().is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    && event.getLevel().isEmptyBlock(event.getPos().above())) {
-                if (!event.getLevel().isClientSide()) {
-                    event.getLevel().setBlock(event.getPos().above(),
-                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
-                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
-                }
+        // Lowest priority: protection mods get to cancel or deny before the bush is placed.
+        bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled() || event.getResult() != net.minecraftforge.eventbus.api.Event.Result.DEFAULT) return;
+            var level = event.getLevel();
+            var above = event.getPos().above();
+            if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    || !level.isInWorldBounds(above) || !level.isLoaded(above) || !level.isEmptyBlock(above)) return;
+            var player = event.getEntity();
+            if (player != null && (!level.mayInteract(player, above)
+                    || player instanceof ServerPlayer serverPlayer && !Services.PLATFORM.canRotateBlock(serverPlayer, above))) return;
+            // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+            if (level.isClientSide() || level.setBlock(above,
+                    Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
+                            "buildscape", "white_haze_bush")).defaultBlockState(), 3)) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
             }
         });
@@ -201,6 +205,8 @@ public final class ForgeGameplayEvents {
     }
 
     private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        // Only intercept ArmorStand here; other entities proceed through EntityInteract.
+        if (!(event.getTarget() instanceof net.minecraft.world.entity.decoration.ArmorStand)) return;
         InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);

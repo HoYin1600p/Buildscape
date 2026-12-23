@@ -3,6 +3,7 @@ package com.kingodogo.buildscape.registry;
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.adapter.RegistrationOrder;
 import com.kingodogo.buildscape.item.ModCreativeTabs;
+import com.kingodogo.buildscape.mixin.ForgeRegistryAliasAccessor;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.Registry;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** Prepare each common batch before Forge consumes its deferred entries. */
 public final class ForgeRegistryAdapter extends BaseRegistryAdapter {
@@ -78,22 +80,45 @@ public final class ForgeRegistryAdapter extends BaseRegistryAdapter {
         bind(bus, TrunkPlacerType.class, Registry.TRUNK_PLACER_TYPES, null);
         // Saved ids of retired Buildscape blocks and items load as their vanilla replacements.
         MinecraftForge.EVENT_BUS.addListener((MissingMappingsEvent event) -> {
-            remapRetired(event.getAllMappings(Registry.BLOCK_REGISTRY), Registry.BLOCK, true);
-            remapRetired(event.getAllMappings(Registry.ITEM_REGISTRY), Registry.ITEM, false);
+            remapRetired(event.getAllMappings(Registry.BLOCK_REGISTRY), Registry.BLOCK, VanillaReplacementAliases.Alias::block);
+            remapRetired(event.getAllMappings(Registry.ITEM_REGISTRY), Registry.ITEM, VanillaReplacementAliases.Alias::item);
+            remapRetired(event.getAllMappings(Registry.ENTITY_TYPE_REGISTRY), Registry.ENTITY_TYPE,
+                    VanillaReplacementAliases.Alias::entity);
         });
+        // Registry aliases also cover saved ids that never reach the missing-mappings event.
+        bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, ForgeRegistryAdapter::installRetiredAliases);
+    }
+
+    private static void installRetiredAliases(RegisterEvent event) {
+        var key = event.getRegistryKey();
+        Predicate<VanillaReplacementAliases.Alias> applies;
+        if (key.equals(Registry.BLOCK_REGISTRY)) applies = VanillaReplacementAliases.Alias::block;
+        else if (key.equals(Registry.ITEM_REGISTRY)) applies = VanillaReplacementAliases.Alias::item;
+        else if (key.equals(Registry.ENTITY_TYPE_REGISTRY)) applies = VanillaReplacementAliases.Alias::entity;
+        else return;
+        if (!(event.getForgeRegistry() instanceof ForgeRegistryAliasAccessor accessor)) return;
+        var registry = event.getForgeRegistry();
+        for (var alias : VanillaReplacementAliases.forCluster("minecraft1192")) {
+            if (!applies.test(alias)) continue;
+            ResourceLocation source = new ResourceLocation(alias.source());
+            // A still-registered ID keeps its meaning.
+            if (registry.containsKey(source)) continue;
+            accessor.buildscape$addAlias(source, new ResourceLocation(alias.target()));
+        }
     }
 
     private static <T> void remapRetired(List<MissingMappingsEvent.Mapping<T>> mappings, Registry<T> registry,
-                                         boolean blocks) {
+                                         Predicate<VanillaReplacementAliases.Alias> applies) {
         for (var mapping : mappings) {
-            T target = retiredReplacement(mapping.getKey(), registry, blocks);
+            T target = retiredReplacement(mapping.getKey(), registry, applies);
             if (target != null) mapping.remap(target);
         }
     }
 
-    private static <T> T retiredReplacement(ResourceLocation key, Registry<T> registry, boolean blocks) {
-        for (var alias : VanillaReplacementAliases.forCluster("minecraft1182")) {
-            if (!(blocks ? alias.block() : alias.item()) || !alias.source().equals(key.toString())) continue;
+    private static <T> T retiredReplacement(ResourceLocation key, Registry<T> registry,
+                                            Predicate<VanillaReplacementAliases.Alias> applies) {
+        for (var alias : VanillaReplacementAliases.forCluster("minecraft1192")) {
+            if (!applies.test(alias) || !alias.source().equals(key.toString())) continue;
             ResourceLocation target = new ResourceLocation(alias.target());
             return registry.containsKey(target) ? registry.get(target) : null;
         }

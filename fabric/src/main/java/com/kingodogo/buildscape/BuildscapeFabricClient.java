@@ -91,8 +91,8 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putFluids(RenderType.translucent(),
                 FabricExperienceFluid.STILL, FabricExperienceFluid.FLOWING);
         FluidRenderHandlerRegistry.INSTANCE.register(FabricExperienceFluid.STILL, FabricExperienceFluid.FLOWING,
-                new SimpleFluidRenderHandler(new ResourceLocation("minecraft", "block/water_still"),
-                        new ResourceLocation("minecraft", "block/water_flow"), 0x4CFF19));
+                new SimpleFluidRenderHandler(new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still"),
+                        new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow"), 0xFFFFFFFF));
         EntityModelLayerRegistry.registerModelLayer(RenderFactory.HOMEMAKER_LAYER, RenderFactory::createBodyLayer);
         Services.PLATFORM.wrapRegistryAction(() -> RenderFactory.registerRenderers(new RenderFactory.Registrar() {
             public <T extends BlockEntity> void registerBlockEntity(BlockEntityType<T> type,
@@ -152,6 +152,12 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
         // The copper chest sprites belong to the chest atlas, not the block atlas.
         ClientSpriteRegistryCallback.event(net.minecraft.client.renderer.Sheets.CHEST_SHEET)
                 .register((atlas, registry) -> CopperChestClientEvents.onTextureStitch(atlas.location(), registry::register));
+        // Jars and pipes draw these directly; before 1.19.3 nothing else stitches them.
+        ClientSpriteRegistryCallback.event(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+                .register((atlas, registry) -> {
+                    registry.register(new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still"));
+                    registry.register(new ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow"));
+                });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 new SimpleSynchronousResourceReloadListener() {
                     public ResourceLocation getFabricId() {
@@ -159,6 +165,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
                     }
                     public void onResourceManagerReload(ResourceManager manager) {
                         com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                        com.kingodogo.buildscape.particle.FireflyTracker.clear();
                         DryFoliageColor.init();
                     }
                 });
@@ -172,10 +179,13 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             HazeBushParticleHandler.clientTick();
             GeyserParticleHandler.onClientTick();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        // Fired on the network thread; the handlers clear maps the client thread is using.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             ClientEvents.onClientDisconnect();
             HazeBushParticleHandler.clear();
-        });
+        }));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
+                com.kingodogo.buildscape.event.ItemFrameParticleHandler.onEntityLeave(entity, world));
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             HazeBushParticleHandler.onChunkLoad(chunk);
             com.kingodogo.buildscape.client.AuroraSkyManager.onChunkLoad(chunk);
@@ -189,6 +199,7 @@ public final class BuildscapeFabricClient implements ClientModInitializer {
             ClientEvents.renderOverlay(pose, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
             PillarOverlayHandler.renderOverlay(pose);
             com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(pose);
+            com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(pose);
             String text = TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
             if (text != null && !text.isEmpty()) {
                 net.minecraft.client.gui.GuiComponent.drawCenteredString(pose, mc.font, text,

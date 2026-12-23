@@ -18,7 +18,6 @@
     "buildscape:red_glass_jar",
     "buildscape:black_glass_jar",
     "buildscape:tinted_glass_jar",
-    "buildscape:golden_jar",
-    "buildscape:classic_creeper_jar"
+    "buildscape:golden_jar"
   ]
 }

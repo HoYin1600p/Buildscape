@@ -52,13 +52,7 @@
     "PoiTypeAccessor",
     "RecipeManagerAccessor",
     "ServerRecipeBookMixin",
-    "SlotPickupGuardMixin",
-    "ItemFrameRewardGuardMixin",
-    "CraftingMenuMixin",
-    "CraftingResultPreparationMixin",
-    "InventoryMenuMixin",
-    "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "CraftingResultPreparationMixin"
   ],
   "client": [
     "BiomeColorsMixin",

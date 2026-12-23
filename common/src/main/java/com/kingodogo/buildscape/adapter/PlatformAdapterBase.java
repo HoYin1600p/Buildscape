@@ -3128,7 +3128,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
         int maxLevel = com.kingodogo.buildscape.block.GlassJarBlockEntity.isXpLiquid(liquidItem) ? com.kingodogo.buildscape.block.GlassJarBlockEntity.XP_BOTTLE_MAX : 16;
         float fillRatio = Math.min(maxLevel, level) / (float) maxLevel;
-        boolean isCreeperJar = blockEntity.getBlockState().getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
 
         float r = ((color >> 16) & 0xFF) / 255.0F;
         float g = ((color >> 8) & 0xFF) / 255.0F;
@@ -3139,22 +3138,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
         com.mojang.math.Matrix4f matrix = poseStack.last().pose();
 
-        if (isCreeperJar) {
-            float torsoBottom = 0.03F;
-            float splitY = 0.502F;
-            float headTop = 0.92F;
-            float top = torsoBottom + fillRatio * (headTop - torsoBottom);
-            if (top <= splitY) {
-                emitJarFluidBox(vc, matrix, 0.33F, 0.67F, torsoBottom, top, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-            } else {
-                emitJarFluidBox(vc, matrix, 0.33F, 0.67F, torsoBottom, splitY, 0.33F, 0.67F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-                emitJarFluidBox(vc, matrix, 0.275F, 0.725F, splitY, top, 0.275F, 0.725F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-            }
-        } else {
-            float y1 = 0.07F;
-            float y2 = y1 + (fillRatio * 0.65F);
-            emitJarFluidBox(vc, matrix, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
-        }
+        float y1 = 0.07F;
+        float y2 = y1 + (fillRatio * 0.65F);
+        emitJarFluidBox(vc, matrix, 0.27F, 0.73F, y1, y2, 0.27F, 0.73F, r, g, b, a, u0, u1, v0, v1, light, overlay);
     }
 
     private static void emitJarFluidBox(
@@ -3231,9 +3217,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                     int count = storedItem.getCount();
                     int renderCount = Math.min(32, count);
 
-                    boolean isCreeperJar = blockState.getBlock() instanceof com.kingodogo.buildscape.block.ClassicCreeperJarBlock;
-                    float startY = isCreeperJar ? 0.06F : 0.07F;
-                    float yStep = isCreeperJar ? 0.024F : 0.019F;
+                    float startY = 0.07F;
+                    float yStep = 0.019F;
                     net.minecraft.client.renderer.entity.ItemRenderer itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();
                     net.minecraft.client.resources.model.BakedModel itemModel = itemRenderer.getModel(storedItem, level, null, 0);
 
@@ -3263,7 +3248,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                             poseStack.translate(0.5D + offsetX, currentY, 0.5D + offsetZ);
                             poseStack.mulPose(com.mojang.math.Vector3f.YP.rotationDegrees(randomAngle));
                             poseStack.mulPose(com.mojang.math.Vector3f.XP.rotationDegrees(90.0F));
-                            float itemScale = isCreeperJar ? (currentY < 0.502F ? 0.26F : 0.32F) : 0.42F;
+                            float itemScale = 0.42F;
                             poseStack.scale(itemScale, itemScale, itemScale);
 
                             itemRenderer.render(storedItem, net.minecraft.client.renderer.block.model.ItemTransforms.TransformType.FIXED, false, poseStack, mbs, light, combinedOverlay, itemModel);

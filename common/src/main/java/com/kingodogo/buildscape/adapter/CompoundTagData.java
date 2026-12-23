@@ -95,7 +95,22 @@ public final class CompoundTagData implements IBlockEntityData {
      * vanilla's data fixer schema, so run them through the ITEM_STACK fixer first (data version 3465 = 1.18.2 when
      * the save does not record one) instead of letting the 1.20.5+ codec drop their count and tag.
      */
-    private ItemStack parseStoredItem(CompoundTag itemTag, boolean callerRestoresRealCount) {
+    private static final java.util.Set<String> WARNED_LOAD_CAPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void warnLoadCapOnce(ItemStack stack, int count) {
+        if (WARNED_LOAD_CAPS.size() < 64 && WARNED_LOAD_CAPS.add(stack.getItem() + ":" + count)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                    "Capped legacy stack {} count from {} to {} when loading block entity data",
+                    stack.getItem(), count, Item.ABSOLUTE_MAX_STACK_SIZE);
+        }
+    }
+
+    public static ItemStack parseStoredItem(CompoundTag itemTag, HolderLookup.Provider registries) {
+        return parseStoredItem(itemTag, registries, false);
+    }
+
+    private static ItemStack parseStoredItem(CompoundTag itemTag, HolderLookup.Provider registries,
+            boolean callerRestoresRealCount) {
         if (itemTag.contains("Count", Tag.TAG_ANY_NUMERIC) && !itemTag.contains("count")) {
             // Byte counts are unsigned, so (byte) -128 means 128.
             int savedCount = itemTag.get("Count") instanceof ByteTag byteCount
@@ -115,9 +130,7 @@ public final class CompoundTagData implements IBlockEntityData {
                         fixedTag.putInt("count", Math.min(count, Item.ABSOLUTE_MAX_STACK_SIZE));
                         ItemStack stack = ItemStack.parseOptional(registries, fixedTag);
                         if (!stack.isEmpty() && count > Item.ABSOLUTE_MAX_STACK_SIZE && !willRestoreRealCount) {
-                            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
-                                    "Capped legacy stack {} count from {} to {} when loading block entity data",
-                                    stack.getItem(), count, Item.ABSOLUTE_MAX_STACK_SIZE);
+                            warnLoadCapOnce(stack, count);
                         }
                         return stack;
                     })
@@ -158,7 +171,7 @@ public final class CompoundTagData implements IBlockEntityData {
     @Override public ItemStack getItemOrEmpty(String key) {
         if (!tag.contains(key, Tag.TAG_COMPOUND)) return ItemStack.EMPTY;
         CompoundTag itemTag = tag.getCompound(key);
-        ItemStack stack = parseStoredItem(itemTag, true);
+        ItemStack stack = parseStoredItem(itemTag, registries, true);
         if (!stack.isEmpty() && itemTag.contains("RealCount", Tag.TAG_INT)) {
             // RealCount only extends the saved count; a count edited afterwards (data merge) makes it stale.
             stack.setCount(GlassJarCountHelper.resolveUnboundedRealCount(stack.getCount(), itemTag.getInt("RealCount"),
@@ -174,7 +187,7 @@ public final class CompoundTagData implements IBlockEntityData {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag item = list.getCompound(i);
             int slot = item.getByte("Slot") & 255;
-            if (slot < size) items.set(slot, parseStoredItem(item, false));
+            if (slot < size) items.set(slot, parseStoredItem(item, registries, false));
         }
         return items;
     }

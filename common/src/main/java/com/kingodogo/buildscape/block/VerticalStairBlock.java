@@ -43,6 +43,7 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     );
 
     private final Block baseBlock;
+    private Boolean cachedGlassLike;
 
     public VerticalStairBlock(Block baseBlock, BlockBehaviour.Properties properties) {
         super(properties);
@@ -57,9 +58,21 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     }
 
     private boolean isGlassLike() {
-        if (this.baseBlock == null) return false;
-        String name = this.baseBlock.getClass().getSimpleName();
-        return (name.contains("Glass") || name.contains("Transparent")) && this.baseBlock != Blocks.TINTED_GLASS;
+        if (this.baseBlock == null || this.baseBlock == Blocks.TINTED_GLASS) return false;
+        Boolean cached = this.cachedGlassLike;
+        if (cached != null) return cached;
+        if (com.kingodogo.buildscape.platform.Services.PLATFORM.isGlassBlock(this.baseBlock)
+                || com.kingodogo.buildscape.platform.Services.PLATFORM.isGlassBaseBlock(this.baseBlock)) {
+            this.cachedGlassLike = Boolean.TRUE;
+            return true;
+        }
+        com.kingodogo.buildscape.util.CommonId id =
+                com.kingodogo.buildscape.platform.Services.PLATFORM.getBlockId(this.baseBlock);
+        if (id == null) return false;
+        String path = id.getPath();
+        boolean glass = path.contains("glass") && !path.contains("tinted_glass");
+        this.cachedGlassLike = glass;
+        return glass;
     }
 
     @Override

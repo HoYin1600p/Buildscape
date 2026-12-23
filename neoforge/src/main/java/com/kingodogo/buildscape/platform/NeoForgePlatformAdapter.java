@@ -13,7 +13,14 @@ public class NeoForgePlatformAdapter extends PlatformAdapterBase {
             @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+        PROBING_ROTATION.set(Boolean.TRUE);
+        boolean canceled;
+        try {
+            canceled = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        } finally {
+            PROBING_ROTATION.remove();
+        }
+        if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, oldState));
             return -1;
         }

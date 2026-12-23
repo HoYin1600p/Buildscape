@@ -153,7 +153,7 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
         return handleShelfInteraction(stack, state, level, pos, player, hand, hit);
     }
     private InteractionResult handleShelfInteraction(ItemStack handStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (hand != InteractionHand.MAIN_HAND) {
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 
@@ -313,9 +313,11 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
 
     @Override
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
         BlockEntity blockentity = level.getBlockEntity(pos);
         if (blockentity instanceof ShelfBlockEntity shelfBlockEntity) {
             Containers.dropContents(level, pos, shelfBlockEntity);
+            shelfBlockEntity.clearContent();
             level.updateNeighbourForOutputSignal(pos, this);
         }
     }

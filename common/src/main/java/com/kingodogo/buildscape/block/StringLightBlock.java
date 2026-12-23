@@ -144,6 +144,9 @@ public class StringLightBlock extends Block implements SimpleWaterloggedBlock, I
             DyeColor dyeColor = Services.PLATFORM.getDyeColor(heldItem);
             if (dyeColor != null) {
                 OrnamentBlock.StringColor color = OrnamentBlock.StringColor.valueOf(dyeColor.getName().toUpperCase(Locale.ROOT));
+                if (state.getValue(STRING_COLOR) == color) {
+                    return InteractionResult.PASS;
+                }
                 BlockState newState = state.setValue(STRING_COLOR, color);
                 level.setBlock(pos, newState, 3);
                 if (!player.getAbilities().instabuild) {

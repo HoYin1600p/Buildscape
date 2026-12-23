@@ -96,13 +96,14 @@ public final class ForgeRegistryAdapter extends BaseRegistryAdapter {
         else if (key.equals(Registry.ITEM_REGISTRY)) applies = VanillaReplacementAliases.Alias::item;
         else if (key.equals(Registry.ENTITY_TYPE_REGISTRY)) applies = VanillaReplacementAliases.Alias::entity;
         else return;
+        if (!(event.getForgeRegistry() instanceof ForgeRegistryAliasAccessor accessor)) return;
         var registry = event.getForgeRegistry();
         for (var alias : VanillaReplacementAliases.forCluster("minecraft1192")) {
             if (!applies.test(alias)) continue;
             ResourceLocation source = new ResourceLocation(alias.source());
             // A still-registered ID keeps its meaning.
             if (registry.containsKey(source)) continue;
-            ((ForgeRegistryAliasAccessor) registry).buildscape$addAlias(source, new ResourceLocation(alias.target()));
+            accessor.buildscape$addAlias(source, new ResourceLocation(alias.target()));
         }
     }
 

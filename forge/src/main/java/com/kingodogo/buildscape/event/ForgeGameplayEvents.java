@@ -94,6 +94,20 @@ public final class ForgeGameplayEvents {
                 event.setResult(net.minecraftforge.common.util.Result.DENY);
             }
         });
+        net.minecraftforge.event.entity.player.BonemealEvent.BUS.addListener(
+                net.minecraftforge.eventbus.api.listener.Priority.LOWEST,
+                (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+                    if (event.getResult() == net.minecraftforge.common.util.Result.DENY) return;
+                    Level level = event.getLevel();
+                    net.minecraft.core.BlockPos above = event.getPos().above();
+                    if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                            || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
+                    // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+                    if (level.isClientSide() || level.setBlock(above,
+                            com.kingodogo.buildscape.block.ModBlocks.WHITE_HAZE_BUSH.get().defaultBlockState(), 3)) {
+                        event.setResult(net.minecraftforge.common.util.Result.ALLOW);
+                    }
+                });
         AnvilUpdateEvent.BUS.addListener(ForgeGameplayEvents::anvilUpdate);
         EntityJoinLevelEvent.BUS.addListener((EntityJoinLevelEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item

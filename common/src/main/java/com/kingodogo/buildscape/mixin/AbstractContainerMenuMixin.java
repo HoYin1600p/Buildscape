@@ -24,6 +24,13 @@ public abstract class AbstractContainerMenuMixin {
         AbstractContainerMenu containerMenu = (AbstractContainerMenu) (Object) this;
         String clickTypeName = clickType != null ? clickType.name() : "";
 
+        if ("QUICK_MOVE".equals(clickTypeName)
+                && com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelQuickMove(
+                        player, containerMenu, slotId)) {
+            ci.cancel();
+            return;
+        }
+
         if ((Object) this instanceof net.minecraft.world.inventory.ShulkerBoxMenu
                 && (Object) this instanceof GhostFilterMenu filterMenu) {
             if ("QUICK_MOVE".equals(clickTypeName) && slotId >= filterMenu.buildscape$getFilterSlotCount()

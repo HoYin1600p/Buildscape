@@ -13,6 +13,7 @@
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",
     "BlockEntityMigrationMixin",
+    "BlockEntityPreRemoveMixin",
     "BlockMixin",
     "BlockStatePlanterMixin",
     "BoneMealItemMixin",

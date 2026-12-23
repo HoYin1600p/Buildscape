@@ -206,6 +206,7 @@ public class BlockFactory implements IBlockFactory {
             case "potted_wildflowers" -> Blocks.WILDFLOWERS;
             case "potted_leaf_litter" -> Blocks.LEAF_LITTER;
             case "potted_cactus_flower" -> Blocks.CACTUS_FLOWER;
+            case "potted_red_bush" -> Blocks.RED_SHRUB;
             default -> null;
         };
         if (vanillaPotPlant != null) {

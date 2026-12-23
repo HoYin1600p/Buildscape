@@ -8,7 +8,8 @@
           "type": "minecraft:item",
           "name": "buildscape:tuff_wall"
         }
-      ]
+      ],
+      "conditions": [{"condition": "minecraft:survives_explosion"}]
     }
   ]
 }

@@ -22,6 +22,9 @@
               ],
               "count": 2,
               "add": false
+            },
+            {
+              "function": "minecraft:explosion_decay"
             }
           ]
         }

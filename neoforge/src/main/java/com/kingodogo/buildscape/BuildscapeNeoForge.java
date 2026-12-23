@@ -4,20 +4,53 @@ import net.neoforged.fml.common.Mod;
 
 @Mod("buildscape")
 public class BuildscapeNeoForge {
+    private static final net.neoforged.neoforge.registries.DeferredRegister<net.neoforged.neoforge.fluids.FluidType> FLUID_TYPES =
+            net.neoforged.neoforge.registries.DeferredRegister.create(
+                    net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.FLUID_TYPES, BuildscapeCommon.MOD_ID);
+    private static final net.neoforged.neoforge.registries.DeferredHolder<net.neoforged.neoforge.fluids.FluidType,
+            net.neoforged.neoforge.fluids.FluidType> EXPERIENCE_FLUID_TYPE =
+            FLUID_TYPES.register("experience", () -> new net.neoforged.neoforge.fluids.FluidType(
+                    net.neoforged.neoforge.fluids.FluidType.Properties.create()
+                            .descriptionId("block.buildscape.experience_liquid")
+                            .lightLevel(15)
+                            .density(1000)
+                            .viscosity(1000)
+                            .canSwim(true)
+                            .canExtinguish(true)
+                            .supportsBoating(true)
+                            .fallDistanceModifier(0.0F)
+                            .canHydrate(true)
+                            .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                            .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)
+                            .sound(net.neoforged.neoforge.common.SoundActions.FLUID_VAPORIZE, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH)) {
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions> consumer) {
+                    consumer.accept(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+                        @Override public net.minecraft.resources.ResourceLocation getStillTexture() {
+                            return new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_still");
+                        }
+                        @Override public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                            return new net.minecraft.resources.ResourceLocation(BuildscapeCommon.MOD_ID, "fluid/experience_flow");
+                        }
+                    });
+                }
+            });
+
     public BuildscapeNeoForge(net.neoforged.bus.api.IEventBus modEventBus) {
+        FLUID_TYPES.register(modEventBus);
         com.kingodogo.buildscape.adapter.ExperienceFluids.installFactories(
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Source() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
                             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { return false; }
                     @Override public net.neoforged.neoforge.fluids.FluidType getFluidType() {
-                        return net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
+                        return EXPERIENCE_FLUID_TYPE.get();
                     }
                 },
                 () -> new com.kingodogo.buildscape.adapter.ExperienceFluids.Flowing() {
                     @Override public boolean canConvertToSource(net.minecraft.world.level.material.FluidState state,
                             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) { return false; }
                     @Override public net.neoforged.neoforge.fluids.FluidType getFluidType() {
-                        return net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
+                        return EXPERIENCE_FLUID_TYPE.get();
                     }
                 });
         com.kingodogo.buildscape.BuildscapeCommon.prepareRegistration();
@@ -33,7 +66,17 @@ public class BuildscapeNeoForge {
             BuildscapeCommon.setServerFullyInitialized(true);
         });
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent event) ->
+                com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeNeoForgeClient.register(modEventBus);
+        com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (!remote && server != null && server.isRunning()) {
+                server.execute(() -> com.kingodogo.buildscape.network.PacketFactory.sendToAll(
+                        new com.kingodogo.buildscape.network.SyncConfigPacket(
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
+            }
+        });
     }
     private void registerServerRecipeReloading() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.AddReloadListenerEvent event) -> {
@@ -60,9 +103,12 @@ public class BuildscapeNeoForge {
                     reader.readBytes(bytes);
                     return new com.kingodogo.buildscape.adapter.PacketFactory.RawPayload(loc, bytes);
                 }, (payload, context) -> {
+                    boolean isServerbound = context.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND;
+                    boolean expectServerbound = desc.direction() == com.kingodogo.buildscape.network.PacketDirection.CLIENT_TO_SERVER;
+                    if (isServerbound != expectServerbound) return;
                     net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload.data()));
                     context.workHandler().submitAsync(() -> {
-                        if (desc.direction() == com.kingodogo.buildscape.network.PacketDirection.CLIENT_TO_SERVER) {
+                        if (expectServerbound) {
                             context.player().ifPresent(p -> {
                                 if (p instanceof net.minecraft.server.level.ServerPlayer sp) {
                                     com.kingodogo.buildscape.platform.Services.PACKET_FACTORY.handleServerbound(desc.id(), buf, sp);

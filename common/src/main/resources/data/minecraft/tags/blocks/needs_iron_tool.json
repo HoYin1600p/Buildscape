@@ -1,4 +1,11 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "buildscape:diamond_chain",
+    "buildscape:large_diamond_chain",
+    "buildscape:emerald_chain",
+    "buildscape:large_emerald_chain",
+    "buildscape:gold_chain",
+    "buildscape:large_gold_chain"
+  ]
 }

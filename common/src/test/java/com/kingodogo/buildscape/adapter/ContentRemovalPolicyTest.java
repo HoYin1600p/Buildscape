@@ -13,6 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Prevents a later vanilla release's removal policy from leaking into 1.20.x and 1.21.1. */
 class ContentRemovalPolicyTest {
+    @org.junit.jupiter.api.BeforeEach
+    void clearAutoAliases() {
+        ContentRemovalPolicy.clearAutoRemovedAliasesForTest();
+    }
+
     private static final Set<String> KINDS = Set.of("block", "item", "block+item");
 
     @Test
@@ -34,9 +39,13 @@ class ContentRemovalPolicyTest {
 
     @Test
     void clusterTablesDeriveFromEachOtherAsDocumented() {
-        // 1.20.x keeps only the blocks whose vanilla twin it lacks outside the update_1_21 experiment.
-        var expected1201 = new ArrayList<>(ContentRemovalPolicy.MINECRAFT_1211);
-        expected1201.removeIf(removal -> ContentRemovalPolicy.MINECRAFT_121_RELEASE_TWINS.contains(removal.id()));
+        // 1.20.4-1.20.6 keep only the blocks whose vanilla twin they lack outside the update_1_21 experiment.
+        var expected1204 = new ArrayList<>(ContentRemovalPolicy.MINECRAFT_1211);
+        expected1204.removeIf(removal -> ContentRemovalPolicy.MINECRAFT_121_RELEASE_TWINS.contains(removal.id()));
+        assertEquals(expected1204, ContentRemovalPolicy.removals("minecraft1204"));
+        // 1.20.1 also keeps the decorated pot.
+        var expected1201 = new ArrayList<>(expected1204);
+        expected1201.removeIf(removal -> removal.id().equals("buildscape:decorated_pot"));
         assertEquals(expected1201, ContentRemovalPolicy.removals("minecraft1201"));
         assertTrue(ContentRemovalPolicy.MINECRAFT_1211.size() > ContentRemovalPolicy.removals("minecraft1201").size());
         // 26.3 only adds to the 26.2 table.
@@ -63,11 +72,29 @@ class ContentRemovalPolicyTest {
         for (String path : List.of("pale_oak_planks", "closed_eyeblossom", "bush",
                 "oxidized_copper_rod", "copper_lantern", "copper_chest", "oak_shelf")) {
             assertFalse(ContentRemovalPolicy.removes("minecraft1211", path), path);
-            assertTrue(ContentRemovalPolicy.removes("minecraft262", path), path);
+            assertTrue(ContentRemovalPolicy.removals("minecraft262").stream()
+                    .anyMatch(removal -> removal.id().equals("buildscape:" + path)), path);
         }
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "copper_rod"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1211", "buildscape:pink_petal"));
         assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
+    }
+
+    @Test
+    void decoratedPotStaysRetiredFrom1204() {
+        assertEquals("minecraft1204", new BlockFactory().removalScope());
+        assertTrue(ContentRemovalPolicy.removes("minecraft1204", "decorated_pot"));
+    }
+
+    @Test
+    void mudBlocksAreExplicitlyRetiredInFavourOfVanillaMud() {
+        for (String cluster : List.of("minecraft1201", "minecraft1211")) {
+            for (String path : List.of("mud", "packed_mud", "mud_bricks",
+                    "mud_brick_slab", "mud_brick_stairs", "mud_brick_wall")) {
+                assertTrue(ContentRemovalPolicy.removals(cluster).stream()
+                        .anyMatch(removal -> removal.id().equals("buildscape:" + path)), cluster + " " + path);
+            }
+        }
     }
 
     @Test

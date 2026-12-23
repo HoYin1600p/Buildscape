@@ -52,14 +52,10 @@ public final class NeoForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
+            if (com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isProbingRotation()
+                    || com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isSyntheticHammerEvent(event)) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
-                // Cancel instead of removing the block: the loader then restores the replaced blocks and
-                // the exact held stack (count and data), so a locked reward costs the player nothing.
-                if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-                    event.setCanceled(true);
-                    return;
-                }
                 ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
             }
         });
@@ -82,7 +78,9 @@ public final class NeoForgeGameplayEvents {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);
         });
         bus.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity == null) return;
+            if (ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setResult(net.neoforged.bus.api.Event.Result.DENY);
             }
         });
@@ -99,8 +97,43 @@ public final class NeoForgeGameplayEvents {
         bus.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 ModCommonEvents.onLevelUnload(level);
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
             }
         });
+        bus.addListener((TickEvent.LevelTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldTick(level);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> {
+            if (event.getLevel() instanceof ServerLevel level
+                    && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkLoad(level, chunk);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, event.getChunk().getPos());
+            }
+        });
+        // Lowest priority: protection mods get to cancel or deny before the bush is placed.
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled() || event.getResult() != net.neoforged.bus.api.Event.Result.DEFAULT) return;
+            var level = event.getLevel();
+            var above = event.getPos().above();
+            if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    || !level.isInWorldBounds(above) || !level.isLoaded(above) || !level.isEmptyBlock(above)) return;
+            var player = event.getEntity();
+            if (player != null && (!level.mayInteract(player, above)
+                    || player instanceof ServerPlayer serverPlayer && !Services.PLATFORM.canRotateBlock(serverPlayer, above))) return;
+            // NeoForge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+            if (level.isClientSide() || level.setBlock(above,
+                    Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
+                            "buildscape", "white_haze_bush")).defaultBlockState(), 3)) {
+                event.setResult(net.neoforged.bus.api.Event.Result.ALLOW);
+            }
+        });
+        bus.addListener(NeoForgeGameplayEvents::entityInteractSpecific);
         bus.addListener((ServerStartedEvent event) -> ModCommonEvents.onServerStarted(event.getServer()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) -> ModCommonEvents.onServerStopping());
         bus.addListener((TickEvent.ServerTickEvent event) -> { if (event.phase == TickEvent.Phase.END) { ModCommonEvents.onServerTick(event.getServer()); com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(event.getServer().overworld()); } });
@@ -137,6 +170,16 @@ public final class NeoForgeGameplayEvents {
     private static void entityInteract(PlayerInteractEvent.EntityInteract event) {
         InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result == InteractionResult.PASS) result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result != InteractionResult.PASS) {
+            event.setCancellationResult(result);
+            event.setCanceled(true);
+        }
+    }
+
+    private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        // Only intercept ArmorStand here; other entities proceed through EntityInteract.
+        if (!(event.getTarget() instanceof net.minecraft.world.entity.decoration.ArmorStand)) return;
+        InteractionResult result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

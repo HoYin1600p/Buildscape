@@ -55,6 +55,8 @@ public final class BuildscapeFabric implements ModInitializer {
                     return delegate.reload(barrier, manager, preparationProfiler, reloadProfiler, prepareExecutor, applyExecutor);
                 }
             });
+            net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents.TAGS_LOADED.register((registries, client) ->
+                    com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
             ServerLifecycleEvents.SERVER_STARTING.register(server -> {
                 PacketFactory.setServer(server);
                 BuildScapeRecipeLoader.INSTANCE.setCurrentRecipeManager(server.getRecipeManager());
@@ -81,7 +83,7 @@ public final class BuildscapeFabric implements ModInitializer {
                 var server = PacketFactory.getServer();
                 if (!remote && server != null && server.isRunning()) server.execute(() ->
                         com.kingodogo.buildscape.network.PacketFactory.sendToAll(new com.kingodogo.buildscape.network.SyncConfigPacket(
-                                com.kingodogo.buildscape.config.PillarParticleConfig.get())));
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
             });
         });
     }

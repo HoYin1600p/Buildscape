@@ -18,10 +18,13 @@ import net.minecraft.world.item.ItemStack;
 public final class SpecialItemRenderers {
     private static final BlockEntityItemRenderer GLASS_JAR_RENDERER = new BlockEntityItemRenderer(false);
 
+    private static final BlockEntityItemRenderer COPPER_CHEST_RENDERER = new BlockEntityItemRenderer(true);
+
     private SpecialItemRenderers() {}
 
     public static void register(BiConsumer<ResourceLocation, MapCodec<? extends SpecialModelRenderer.Unbaked>> registrar) {
         registrar.accept(ResourceLocation.fromNamespaceAndPath("buildscape", "glass_jar"), GlassJarUnbaked.MAP_CODEC);
+        registrar.accept(ResourceLocation.fromNamespaceAndPath("buildscape", "copper_chest"), CopperChestUnbaked.MAP_CODEC);
     }
 
     /** Inserts directly into SpecialModelRenderers' LateBoundIdMapper by type so it works across all mappings. */
@@ -52,11 +55,26 @@ public final class SpecialItemRenderers {
 
         @Override
         public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
-            return new GlassJarSpecialRenderer();
+            return new BlockEntitySpecialRenderer(GLASS_JAR_RENDERER);
         }
     }
 
-    private static final class GlassJarSpecialRenderer implements SpecialModelRenderer<ItemStack> {
+    public record CopperChestUnbaked() implements SpecialModelRenderer.Unbaked {
+        public static final MapCodec<CopperChestUnbaked> MAP_CODEC = MapCodec.unit(new CopperChestUnbaked());
+
+        @Override
+        public MapCodec<CopperChestUnbaked> type() {
+            return MAP_CODEC;
+        }
+
+        @Override
+        public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
+            return new BlockEntitySpecialRenderer(COPPER_CHEST_RENDERER);
+        }
+    }
+
+    private record BlockEntitySpecialRenderer(BlockEntityItemRenderer renderer)
+            implements SpecialModelRenderer<ItemStack> {
         @Override
         public ItemStack extractArgument(ItemStack stack) {
             return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
@@ -66,7 +84,7 @@ public final class SpecialItemRenderers {
         public void render(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack,
                 MultiBufferSource bufferSource, int packedLight, int packedOverlay, boolean hasFoilType) {
             if (stack == null || stack.isEmpty()) return;
-            GLASS_JAR_RENDERER.renderByItem(stack, displayContext, poseStack, bufferSource, packedLight, packedOverlay);
+            renderer.renderByItem(stack, displayContext, poseStack, bufferSource, packedLight, packedOverlay);
         }
     }
 }

@@ -5,13 +5,14 @@ license = "All Rights Reserved"
 modId = "buildscape"
 version = "${mod_version}"
 displayName = "Buildscape"
-displayURL = "buildscape.online"
+logoFile = "buildscape.png"
+displayURL = "https://buildscape.online"
 authors = "Kingodogo"
 description = '''Welcome to Buildscape the ultimate expansion for builders, architects, and creators!'''
 [[dependencies.buildscape]]
     modId="neoforge"
     type="required"
-    versionRange="[21.1,)"
+    versionRange="[21.4.121,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.buildscape]]

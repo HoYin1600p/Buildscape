@@ -13,10 +13,23 @@ public final class BuildscapeForgeClient {
 
     public static void register(IEventBus bus) {
         com.kingodogo.buildscape.adapter.client.SpecialItemRenderers.registerToIdMapper();
+        com.kingodogo.buildscape.adapter.client.BiomeBrushTintSource.registerToIdMapper();
         net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
                 net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
                         (minecraft, parent) -> GuiProvider.createConfigScreen(parent)));
+        // Forge has no standalone-model event here, so the frame is loaded through its own blockstate definition.
+        com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> {
+            String path = rl.getPath().startsWith("block/") ? rl.getPath().substring("block/".length()) : rl.getPath();
+            return net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(new net.minecraft.client.resources.model.ModelResourceLocation(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(rl.getNamespace(), path), ""));
+        });
+        bus.addListener((net.minecraftforge.client.event.ModelEvent.RegisterModelStateDefinitions event) ->
+                event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "stringlight_frame"),
+                        new net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block,
+                                net.minecraft.world.level.block.state.BlockState>(net.minecraft.world.level.block.Blocks.AIR)
+                                .create(net.minecraft.world.level.block.Block::defaultBlockState,
+                                        net.minecraft.world.level.block.state.BlockState::new)));
         com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
                 (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));
         com.kingodogo.buildscape.adapter.client.DryFoliageColor.installHumidityAccess(
@@ -33,6 +46,8 @@ public final class BuildscapeForgeClient {
                         return new com.kingodogo.buildscape.client.TintedLeafHedgeModel(model);
                     return model;
                 }));
+        bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.ColorResolvers event) ->
+                event.register(com.kingodogo.buildscape.adapter.client.DryFoliageColor.DRY_FOLIAGE_RESOLVER));
         bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) ->
                 com.kingodogo.buildscape.adapter.client.FoliageColors.registerBlocks(event.getBlockColors()));
         bus.addListener((net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) ->
@@ -54,6 +69,7 @@ public final class BuildscapeForgeClient {
         bus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                    com.kingodogo.buildscape.particle.FireflyTracker.clear();
                     com.kingodogo.buildscape.adapter.client.DryFoliageColor.init();
                 }));
         bus.addListener((net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) ->
@@ -92,9 +108,11 @@ public final class BuildscapeForgeClient {
                     f.setAccessible(true);
                     selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                 } catch (Throwable ignored) {}
-                com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
-                        event.getDeltaX(), event.getDeltaY());
-                event.setCanceled(true);
+                if (selectedTab != null) {
+                    com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
+                            event.getDeltaX(), event.getDeltaY());
+                    event.setCanceled(true);
+                }
             }
         });
         gameBus.addListener((net.minecraftforge.client.event.ViewportEvent.ComputeFogColor event) -> {
@@ -115,6 +133,23 @@ public final class BuildscapeForgeClient {
                 event.setCanceled(true);
             }
         });
+        gameBus.addListener((net.minecraftforge.client.event.AddFramePassEvent event) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level == null || mc.player == null) return;
+            var pass = event.createPass(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                    BuildscapeCommon.MOD_ID, "level_overlays"));
+            var bundle = event.getBundle();
+            bundle.main = pass.readsAndWrites(bundle.main);
+            var mainTarget = bundle.main;
+            pass.executes(() -> {
+                var target = mainTarget.get();
+                if (target != null) target.bindWrite(false);
+                var buffers = mc.renderBuffers().bufferSource();
+                com.kingodogo.buildscape.client.ClientEvents.renderLevel(
+                        new com.mojang.blaze3d.vertex.PoseStack(), mc.gameRenderer.getMainCamera(), buffers);
+                buffers.endBatch();
+            });
+        });
         gameBus.addListener((net.minecraftforge.client.event.RenderHighlightEvent.Block event) -> {
             if (com.kingodogo.buildscape.client.ClientEvents.renderBlockHighlight(event.getPoseStack(),
                     event.getCamera(), event.getMultiBufferSource(), event.getTarget())) event.setCanceled(true);
@@ -128,6 +163,7 @@ public final class BuildscapeForgeClient {
                 com.kingodogo.buildscape.client.ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
                 com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
+                com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(graphics);
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
                 if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,
@@ -181,7 +217,7 @@ public final class BuildscapeForgeClient {
     private static void registerPoplarBoatRenderer(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         Services.PLATFORM.wrapRegistryAction(() -> event.registerEntityRenderer(
                 (net.minecraft.world.entity.EntityType<net.minecraft.world.entity.vehicle.Boat>) Services.PLATFORM.getPoplarBoatEntityType(),
-                context -> new net.minecraft.client.renderer.entity.BoatRenderer(context, net.minecraft.client.model.geom.ModelLayers.OAK_BOAT)));
+                context -> new net.minecraft.client.renderer.entity.BoatRenderer(context, com.kingodogo.buildscape.adapter.client.RenderFactory.POPLAR_BOAT_LAYER)));
     }
 
 }

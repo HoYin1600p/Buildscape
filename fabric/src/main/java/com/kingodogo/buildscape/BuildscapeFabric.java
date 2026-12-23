@@ -70,11 +70,13 @@ public final class BuildscapeFabric implements ModInitializer {
                 com.kingodogo.buildscape.event.ModCommonEvents.onServerTick(server);
                 com.kingodogo.buildscape.world.ModGameRules.syncIfChanged(server.overworld());
             });
+            net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents.TAGS_LOADED.register((registries, client) ->
+                    com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
             com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
                 var server = PacketFactory.getServer();
                 if (!remote && server != null && server.isRunning()) server.execute(() ->
                         com.kingodogo.buildscape.network.PacketFactory.sendToAll(new com.kingodogo.buildscape.network.SyncConfigPacket(
-                                com.kingodogo.buildscape.config.PillarParticleConfig.get())));
+                                com.kingodogo.buildscape.config.PillarParticleConfig.getServerConfig())));
             });
         });
     }

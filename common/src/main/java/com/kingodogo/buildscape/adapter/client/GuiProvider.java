@@ -92,6 +92,12 @@ public final class GuiProvider {
                             }
                             return super.mouseClicked(mouseX, mouseY, button);
                         }
+
+                        @Override
+                        protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int button) {
+                            return !delegate.isInsideGui(mouseX, mouseY, guiLeft, guiTop)
+                                    && super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button);
+                        }
                     };
                 };
         registrar.register(ModMenuTypes.BUILDERS_WORKBENCH_MENU, wbConstructor);
@@ -117,7 +123,7 @@ public final class GuiProvider {
 
                         @Override
                         protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-                            delegate.renderBg(guiGraphics.pose(), partialTick, mouseX, mouseY, this.leftPos, this.topPos);
+                            delegate.renderBg(guiGraphics, partialTick, mouseX, mouseY, this.leftPos, this.topPos);
                         }
 
                         @Override
@@ -185,6 +191,12 @@ public final class GuiProvider {
             @Override
             public void onClose() {
                 delegate.onClose();
+            }
+
+            @Override
+            public void removed() {
+                delegate.removed();
+                super.removed();
             }
 
             @Override

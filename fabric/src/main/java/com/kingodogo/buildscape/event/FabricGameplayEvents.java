@@ -49,24 +49,44 @@ public final class FabricGameplayEvents {
             if (player.isSpectator()) return InteractionResult.PASS;
             boolean confetti = held.getItem() instanceof com.kingodogo.buildscape.item.ConfettiItem;
             if (confetti && player.getCooldowns().isOnCooldown(held)) return InteractionResult.FAIL;
+            var cooldownStack = confetti ? held.copy() : null;
             var result = ModCommonEvents.onRightClickItem(player, level, hand);
-            if (confetti && result == InteractionResult.SUCCESS && !level.isClientSide()) player.getCooldowns().addCooldown(held, 10);
+            if (confetti && result == InteractionResult.SUCCESS && !level.isClientSide()) player.getCooldowns().addCooldown(cooldownStack, 10);
             return result;
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModCommonEvents.onPlayerJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ModCommonEvents.onPlayerLeave(handler.player));
+        // Fabric can fire this from the network thread.
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> server.execute(() -> ModCommonEvents.onPlayerLeave(handler.player)));
         EntitySleepEvents.ALLOW_SETTING_SPAWN.register((player, pos) -> !StrawBedHandler.shouldCancelSpawn(player, pos));
         EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
             if (entity instanceof Player player) StrawBedHandler.onPlayerWakeUp(player, pos);
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof net.minecraft.world.entity.item.ItemEntity item && FrostRoseDropHandler.shouldCancelItemSpawn(item)) {
-                item.discard();
+                item.setNeverPickUp();
+                item.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+                var server = level.getServer();
+                if (server != null) {
+                    server.schedule(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+                        if (!item.isRemoved()) {
+                            item.discard();
+                        }
+                    }));
+                }
                 return;
             }
             ItemFrameParticleHandler.onEntityJoin(entity, level);
         });
         ServerEntityEvents.ENTITY_UNLOAD.register(ItemFrameParticleHandler::onEntityLeave);
-        ServerWorldEvents.UNLOAD.register((server, level) -> ModCommonEvents.onLevelUnload(level));
+        ServerWorldEvents.UNLOAD.register((server, level) -> {
+            ModCommonEvents.onLevelUnload(level);
+            com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler::onWorldTick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler::onChunkLoad);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) ->
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, chunk.getPos()));
     }
 }

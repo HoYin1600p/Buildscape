@@ -48,6 +48,8 @@ public final class RenderFactory {
 
     public static final net.minecraft.client.model.geom.ModelLayerLocation HOMEMAKER_LAYER = new net.minecraft.client.model.geom.ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "wandering_homemaker"), "main");
+    public static final ModelLayerLocation POPLAR_BOAT_LAYER = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(BuildscapeCommon.MOD_ID, "boat/poplar"), "main");
     public interface Registrar {
         <T extends net.minecraft.world.level.block.entity.BlockEntity> void registerBlockEntity(
                 net.minecraft.world.level.block.entity.BlockEntityType<T> type,
@@ -57,6 +59,7 @@ public final class RenderFactory {
     }
     public static void registerLayerDefinitions(java.util.function.BiConsumer<Object, java.util.function.Supplier<Object>> registrar) {
         registrar.accept(HOMEMAKER_LAYER, RenderFactory::createBodyLayer);
+        registrar.accept(POPLAR_BOAT_LAYER, net.minecraft.client.model.BoatModel::createBoatModel);
     }
     private RenderFactory() {}
 
@@ -115,9 +118,12 @@ public final class RenderFactory {
                             net.minecraft.world.level.block.state.BlockState state = renderState.entity.getRenderState();
                             if (state != null && state.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL) {
                                 pose.pushPose();
-                                pose.translate(-0.5D, 0.0D, -0.5D);
-                                Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-                                pose.popPose();
+                                try {
+                                    pose.translate(-0.5D, 0.0D, -0.5D);
+                                    Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                                } finally {
+                                    pose.popPose();
+                                }
                             }
                         }
                         super.render(renderState, pose, buffers, light);
@@ -146,6 +152,10 @@ public final class RenderFactory {
                         super.extractRenderState(entity, state, partialTick);
                         state.entity = entity;
                         state.partialTick = partialTick;
+                    }
+                    @Override public net.minecraft.world.phys.Vec3 getRenderOffset(HolderState<com.kingodogo.buildscape.adapter.PlatformAdapterBase.ColoredItemFrameEntityImpl> s) {
+                        return s.entity == null ? net.minecraft.world.phys.Vec3.ZERO
+                                : com.kingodogo.buildscape.client.renderer.ColoredItemFrameRenderer.getRenderOffset(s.entity, s.partialTick);
                     }
                     @Override public void render(HolderState<com.kingodogo.buildscape.adapter.PlatformAdapterBase.ColoredItemFrameEntityImpl> renderState,
                             PoseStack pose, MultiBufferSource buffers, int light) {
@@ -209,17 +219,19 @@ public final class RenderFactory {
 
     public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks, PoseStack poseStack, Object bufferSource, int packedLight) {
         if (entity == null) return;
+        // A renderer that throws mid-push must not leave the caller's stack unbalanced.
+        PoseStack entityPose = new PoseStack();
+        entityPose.last().pose().set(poseStack.last().pose());
+        entityPose.last().normal().set(poseStack.last().normal());
+        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        dispatcher.setRenderShadow(false);
         try {
-            var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-            dispatcher.setRenderShadow(false);
-            try {
-                dispatcher.render(
-                        entity, x, y, z, partialTicks, poseStack, (MultiBufferSource) bufferSource, packedLight
-                );
-            } finally {
-                dispatcher.setRenderShadow(true);
-            }
-        } catch (Throwable ignored) {}
+            dispatcher.render(
+                    entity, x, y, z, partialTicks, entityPose, (MultiBufferSource) bufferSource, packedLight
+            );
+        } finally {
+            dispatcher.setRenderShadow(true);
+        }
     }
 
     public static VertexConsumer getTranslucentBuffer(Object bufferSource) {

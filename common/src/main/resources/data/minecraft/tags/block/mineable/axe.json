@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "buildscape:bamboo_vertical_slab",
+    "buildscape:bamboo_mosaic_vertical_slab",
     "buildscape:acacia_ladder",
     "buildscape:acacia_leaf_layers",
     "buildscape:acacia_log_slab",
@@ -324,7 +326,6 @@
     "minecraft:mangrove_fence_gate",
     "buildscape:mangrove_ladder",
     "buildscape:mangrove_leaf_layers",
-    "minecraft:mangrove_leaves",
     "minecraft:mangrove_log",
     "buildscape:mangrove_log_slab",
     "buildscape:mangrove_log_stairs",

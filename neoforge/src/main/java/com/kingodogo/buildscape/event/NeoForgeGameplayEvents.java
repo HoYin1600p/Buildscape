@@ -45,6 +45,7 @@ public final class NeoForgeGameplayEvents {
         bus.addListener(NeoForgeGameplayEvents::rightClickBlock);
         bus.addListener(NeoForgeGameplayEvents::rightClickItem);
         bus.addListener(NeoForgeGameplayEvents::entityInteract);
+        bus.addListener(NeoForgeGameplayEvents::entityInteractSpecific);
         bus.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
             InteractionResult result = ModCommonEvents.onLeftClickBlock(event.getEntity(), event.getLevel(), event.getPos());
             if (result != InteractionResult.PASS) {
@@ -52,14 +53,10 @@ public final class NeoForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
+            if (com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isProbingRotation()
+                    || com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isSyntheticHammerEvent(event)) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
-                // Cancel instead of removing the block: the loader then restores the replaced blocks and
-                // the exact held stack (count and data), so a locked reward costs the player nothing.
-                if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-                    event.setCanceled(true);
-                    return;
-                }
                 ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
             }
         });
@@ -82,8 +79,21 @@ public final class NeoForgeGameplayEvents {
             if (StrawBedHandler.shouldCancelSpawn(event.getEntity(), event.getNewSpawn())) event.setCanceled(true);
         });
         bus.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity == null) return;
+            if (ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setCanGrief(false);
+            }
+        });
+        // Lowest priority: protection mods get to cancel before the bush is placed.
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+            if (event.isCanceled()) return;
+            if (PodzolBonemealHelper.growWhiteHaze(event.getLevel(), event.getPos(), event.getPlayer())) {
+                // A cancelled event skips the vanilla consumption, dispensers included.
+                if (!event.getLevel().isClientSide()) {
+                    PodzolBonemealHelper.consumeBonemeal(event.getPlayer(), event.getStack());
+                }
+                event.setSuccessful(true);
             }
         });
         bus.addListener(NeoForgeGameplayEvents::anvilUpdate);
@@ -99,6 +109,21 @@ public final class NeoForgeGameplayEvents {
         bus.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 ModCommonEvents.onLevelUnload(level);
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level) com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldTick(level);
+        });
+        bus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> {
+            if (event.getLevel() instanceof ServerLevel level
+                    && event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkLoad(level, chunk);
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) {
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, event.getChunk().getPos());
             }
         });
         bus.addListener((ServerStartedEvent event) -> ModCommonEvents.onServerStarted(event.getServer()));
@@ -137,6 +162,19 @@ public final class NeoForgeGameplayEvents {
     private static void entityInteract(PlayerInteractEvent.EntityInteract event) {
         InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
         if (result == InteractionResult.PASS) result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result != InteractionResult.PASS) {
+            event.setCancellationResult(result);
+            event.setCanceled(true);
+        }
+    }
+
+    private static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        // Only intercept ArmorStand here; other entities proceed through EntityInteract.
+        if (!(event.getTarget() instanceof net.minecraft.world.entity.decoration.ArmorStand)) return;
+        InteractionResult result = GoldenDandelionHandler.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        if (result == InteractionResult.PASS) {
+            result = ModCommonEvents.onEntityInteract(event.getEntity(), event.getLevel(), event.getHand(), event.getTarget());
+        }
         if (result != InteractionResult.PASS) {
             event.setCancellationResult(result);
             event.setCanceled(true);

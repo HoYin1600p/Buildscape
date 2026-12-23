@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.block.hollow.HollowLogGlassCovers;
 import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
 import com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
@@ -428,29 +429,27 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         return state.hasProperty(HollowLogBlock.GLASS_FLIPPED) && state.getValue(HollowLogBlock.GLASS_FLIPPED);
     }
 
+    /** A live rotation changes the state without reloading this entity, so the covers are moved and synced here. */
+    public void followStateTransform(boolean wasFlipped) {
+        if (alignGlassCoversWithState(wasFlipped)) syncDecorationChange();
+    }
+
     /**
-     * Structure rotation and mirroring change only the block state, so the covers follow it here: a single cover by
-     * the glass flags (otherwise both ends would report glass and it could be taken twice), and two covers when the
-     * state's polarity no longer matches the saved one.
+     * Rotation and mirroring change only the block state, so the covers follow it here (otherwise both ends would
+     * report glass and it could be taken twice).
      */
-    private void alignGlassCoversWithState(boolean savedFlipped) {
+    private boolean alignGlassCoversWithState(boolean previousFlipped) {
         BlockState state = getBlockState();
-        if (!(state.getBlock() instanceof HollowLogBlock)) return;
-        boolean coverOnNeg = !glassCoverNeg.isAir();
-        boolean coverOnPos = !glassCoverPos.isAir();
-        boolean swap;
-        if (coverOnNeg && coverOnPos) {
-            swap = isGlassFlipped() != savedFlipped;
-        } else {
-            swap = (coverOnNeg || coverOnPos)
-                    && state.getValue(HollowLogBlock.HAS_GLASS_NEG) != coverOnNeg
-                    && state.getValue(HollowLogBlock.HAS_GLASS_POS) == coverOnNeg;
-        }
+        if (!(state.getBlock() instanceof HollowLogBlock)) return false;
+        boolean swap = HollowLogGlassCovers.needsSwap(!glassCoverNeg.isAir(), !glassCoverPos.isAir(),
+                state.getValue(HollowLogBlock.HAS_GLASS_NEG), state.getValue(HollowLogBlock.HAS_GLASS_POS),
+                isGlassFlipped() != previousFlipped);
         if (swap) {
             BlockState swapped = glassCoverNeg;
             glassCoverNeg = glassCoverPos;
             glassCoverPos = swapped;
         }
+        return swap;
     }
 
     @Nullable

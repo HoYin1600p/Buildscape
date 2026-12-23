@@ -133,6 +133,10 @@ public class RotateBlockPacket implements CommonPacket {
                 pipe.setAxisAndRefresh(level, pos, state, newState.getValue(BlockStateProperties.AXIS));
             } else {
                 if (!level.setBlock(pos, newState, 3)) return;
+                if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
+                        && level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity log) {
+                    log.followStateTransform(state.getValue(com.kingodogo.buildscape.block.HollowLogBlock.GLASS_FLIPPED));
+                }
                 level.updateNeighborsAt(pos, state.getBlock());
                 level.updateNeighborsAt(pos, newState.getBlock());
                 level.updateNeighbourForOutputSignal(pos, newState.getBlock());

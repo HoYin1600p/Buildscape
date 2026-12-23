@@ -123,12 +123,16 @@ public final class CompoundTagData implements IBlockEntityData {
             }
         }
     }
-    /** RealCount only extends the saved count; a count edited afterwards (data merge) makes it stale. */
+    /**
+     * RealCount only extends the saved count; a count edited afterwards (data merge) makes it stale.
+     * 1.20.6 accepts positive int counts on save (unlike 1.21+, which enforces 1-99), while legacy saves
+     * store a byte Count.
+     */
     private static boolean isRealCountCurrent(CompoundTag itemTag) {
         int realCount = itemTag.getInt("RealCount");
-        // Vanilla's absolute stack limit is 99, so a larger RealCount can sit beside a capped count.
+        if (realCount <= 0) return false;
         if (itemTag.contains("count")) return itemTag.getInt("count") == Math.min(realCount, 99);
-        return (byte) realCount == itemTag.getByte("Count");
+        return itemTag.contains("Count", Tag.TAG_ANY_NUMERIC) && (byte) realCount == itemTag.getByte("Count");
     }
     @Override public ItemStack getItemOrEmpty(String key) {
         if (!tag.contains(key, Tag.TAG_COMPOUND)) return ItemStack.EMPTY;

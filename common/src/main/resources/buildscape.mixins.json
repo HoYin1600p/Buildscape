@@ -56,7 +56,8 @@
     "CraftingMenuMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "GiveCommandGuardMixin",
+    "EntityTypeAliasMigrationMixin"
   ],
   "client": [
     "LevelParticleMixin",

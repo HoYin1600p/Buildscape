@@ -318,13 +318,14 @@ public final class RemovedBlockEntityData {
         CompoundTag copy = stackTag.copy();
         int rawRealCount = copy.getIntOr("RealCount", 0);
         Integer modernCount = copy.contains("count") ? copy.getIntOr("count", 0) : null;
-        Integer legacyCount = copy.contains("Count") ? (int) copy.getByteOr("Count", (byte) 0) : null;
+        Integer legacyCount = copy.contains("Count") ? ValueInputData.readLegacyCount(copy) : null;
         int savedCount = modernCount != null ? modernCount : (legacyCount != null ? legacyCount : 0);
         int resolvedRealCount = rawRealCount > 0
                 ? com.kingodogo.buildscape.block.GlassJarCountHelper.resolveUnboundedRealCount(
                         savedCount, rawRealCount, modernCount, legacyCount)
                 : 0;
         boolean useRealCount = rawRealCount > 0 && resolvedRealCount == rawRealCount;
+        boolean clampedLegacyCount = copy.contains("Count") && !copy.contains("count") && savedCount > 64;
         int fromVersion = ValueInputData.detectLegacyStackVersion(copy, parentDataVersion);
         CompoundTag upgraded;
         if (fromVersion <= 0) {
@@ -335,7 +336,9 @@ public final class RemovedBlockEntityData {
                 legacy.putString("id", copy.getStringOr("id", "minecraft:air"));
                 legacy.putByte("Count", useRealCount
                         ? (byte) Math.min(resolvedRealCount, 64)
-                        : copy.getByteOr("Count", (byte) 0));
+                        : clampedLegacyCount
+                                ? (byte) 64
+                                : copy.getByteOr("Count", (byte) 0));
             }
             legacy.remove("RealCount");
             legacy.remove("Slot");
@@ -355,14 +358,17 @@ public final class RemovedBlockEntityData {
                 if (slot != null) upgraded.put("Slot", slot);
             }
         }
+        int postUpgradeCount = upgraded.getIntOr("count", 0);
         int effectiveCount = useRealCount
-                ? Math.max(resolvedRealCount, upgraded.getIntOr("count", 0))
-                : upgraded.getIntOr("count", 0);
+                ? Math.max(resolvedRealCount, postUpgradeCount)
+                : clampedLegacyCount && postUpgradeCount > 0
+                        ? Math.max(savedCount, postUpgradeCount)
+                        : postUpgradeCount;
         int overflow = 0;
         if (effectiveCount > MAX_VANILLA_STACK_COUNT) {
             upgraded.putInt("count", MAX_VANILLA_STACK_COUNT);
             overflow = effectiveCount - MAX_VANILLA_STACK_COUNT;
-        } else if (useRealCount) {
+        } else if (useRealCount || (clampedLegacyCount && effectiveCount > 0)) {
             upgraded.putInt("count", effectiveCount);
         }
         upgraded.remove("RealCount");

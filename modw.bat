@@ -1,5 +1,5 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal disabledelayedexpansion
 set "ROOT_DIR=%~dp0"
 set "ROOT_DIR=%ROOT_DIR:~0,-1%"
 
@@ -9,26 +9,33 @@ set "EXTRA_ARGS="
 
 if /i "%~1"=="setup-dev" goto setup_dev
 
-:parse
-if "%~1"=="" goto run
-set "ARG=%~1"
-if /i "%ARG:~0,5%"=="-Pmc=" (
-    set "MC=%ARG:~5%"
-) else if /i "%ARG%"=="-Pmc" (
-    set "MC=%~2"
-    shift
-) else if /i "%ARG:~0,9%"=="-Ploader=" (
-    set "LOADER=%ARG:~9%"
-) else if /i "%ARG%"=="-Ploader" (
-    set "LOADER=%~2"
-    shift
-) else (
-    set "EXTRA_ARGS=!EXTRA_ARGS! %1"
+rem cmd.exe splits %%1, %%2, ... at "=", so the raw command line is split on unquoted spaces instead.
+set RAW=%*
+setlocal enabledelayedexpansion
+set QUOTE="
+set "TOKEN="
+set "IN_QUOTE="
+set "PENDING="
+
+:next_char
+if not defined RAW goto last_token
+set "CH=!RAW:~0,1!"
+set "RAW=!RAW:~1!"
+if !CH!==!QUOTE! (
+    if defined IN_QUOTE (set "IN_QUOTE=") else set "IN_QUOTE=1"
+) else if not defined IN_QUOTE if "!CH!"==" " (
+    call :add_token
+    goto next_char
 )
-shift
-goto parse
+set "TOKEN=!TOKEN!!CH!"
+goto next_char
+
+:last_token
+call :add_token
 
 :run
+rem Keeps "!" in forwarded arguments intact.
+setlocal disabledelayedexpansion
 set "JAVA_21="
 set "JAVA_25="
 if exist "%ROOT_DIR%\local.properties" (
@@ -40,22 +47,14 @@ if exist "%ROOT_DIR%\local.properties" (
 if "%JAVA_21%"=="" set "JAVA_21=%JAVA_21_HOME%"
 if "%JAVA_25%"=="" set "JAVA_25=%JAVA_25_HOME%"
 
-rem 26.x targets need Java 25, so only older Forge targets use the Java 21 toolchain.
-set "LEGACY_FORGE="
-if "%LOADER%"=="forge" if not "%MC:~0,3%"=="26." set "LEGACY_FORGE=1"
-if defined LEGACY_FORGE (
-    if not "%JAVA_21%"=="" set "JAVA_HOME=%JAVA_21%"
-    set "GRADLE_VER=8.10.2"
-    set "DAEMON_JVM=21"
-) else (
-    if not "%JAVA_25%"=="" (
-        set "JAVA_HOME=%JAVA_25%"
-    ) else if not "%JAVA_21%"=="" (
-        set "JAVA_HOME=%JAVA_21%"
-    )
-    set "GRADLE_VER=9.6.0"
-    set "DAEMON_JVM=25"
+rem Every target, Forge included, needs Java 25, so all share one Gradle and daemon JVM.
+if not "%JAVA_25%"=="" (
+    set "JAVA_HOME=%JAVA_25%"
+) else if not "%JAVA_21%"=="" (
+    set "JAVA_HOME=%JAVA_21%"
 )
+set "GRADLE_VER=9.6.0"
+set "DAEMON_JVM=25"
 
 set "TARGET_DIR=%ROOT_DIR%\.gradle\build-roots\%MC%\%LOADER%"
 if not exist "%TARGET_DIR%\gradle\wrapper" mkdir "%TARGET_DIR%\gradle\wrapper"
@@ -90,10 +89,31 @@ exit /b %errorlevel%
 echo Configuring recursive submodule updates and initializing submodules...
 git -C "%ROOT_DIR%" config submodule.recurse true
 git -C "%ROOT_DIR%" submodule update --init --recursive
-if exist "%ROOT_DIR%\scripts\hooks\prepare-commit-msg" (
-    if not exist "%ROOT_DIR%\.git\hooks" mkdir "%ROOT_DIR%\.git\hooks"
-    copy /y "%ROOT_DIR%\scripts\hooks\prepare-commit-msg" "%ROOT_DIR%\.git\hooks\prepare-commit-msg" >nul
-    echo Installed .git/hooks/prepare-commit-msg
+if exist "%ROOT_DIR%\.githooks\" (
+    git -C "%ROOT_DIR%" config --get core.hooksPath >nul 2>&1 || (
+        git -C "%ROOT_DIR%" config core.hooksPath .githooks
+        echo Configured core.hooksPath to .githooks
+    )
 )
 echo Developer setup complete.
+exit /b 0
+
+:add_token
+if not defined TOKEN exit /b 0
+set "BARE=!TOKEN:"=!"
+if defined PENDING (
+    set "!PENDING!=!BARE!"
+    set "PENDING="
+) else if /i "!BARE:~0,5!"=="-Pmc=" (
+    set "MC=!BARE:~5!"
+) else if /i "!BARE!"=="-Pmc" (
+    set "PENDING=MC"
+) else if /i "!BARE:~0,9!"=="-Ploader=" (
+    set "LOADER=!BARE:~9!"
+) else if /i "!BARE!"=="-Ploader" (
+    set "PENDING=LOADER"
+) else (
+    set "EXTRA_ARGS=!EXTRA_ARGS! !TOKEN!"
+)
+set "TOKEN="
 exit /b 0

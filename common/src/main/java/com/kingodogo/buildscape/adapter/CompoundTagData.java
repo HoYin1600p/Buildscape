@@ -87,14 +87,18 @@ public final class CompoundTagData implements IBlockEntityData {
             legacy.putString("id", itemTag.getString("id"));
             legacy.putByte("Count", itemTag.getByte("Count"));
             if (itemTag.contains("tag", Tag.TAG_COMPOUND)) legacy.put("tag", itemTag.getCompound("tag").copy());
-            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
-                    net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                    3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-            if (fixed.getValue() instanceof CompoundTag fixedTag) return ItemStack.parseOptional(registries, fixedTag);
-            return ItemStack.EMPTY;
+            return upgradeLegacyItemStackTag(legacy)
+                    .map(fixedTag -> ItemStack.parseOptional(registries, fixedTag))
+                    .orElse(ItemStack.EMPTY);
         }
         return ItemStack.parseOptional(registries, itemTag);
+    }
+    private static Optional<CompoundTag> upgradeLegacyItemStackTag(CompoundTag raw) {
+        var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, raw),
+                3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        return fixed.getValue() instanceof CompoundTag fixedTag ? Optional.of(fixedTag) : Optional.empty();
     }
     /** Mod traders are outside vanilla's entity fixer schema, so upgrade their pre-1.20.5 offer stacks here. */
     public static void upgradeLegacyOffers(CompoundTag entityTag) {
@@ -113,11 +117,8 @@ public final class CompoundTagData implements IBlockEntityData {
                 }
                 CompoundTag legacy = stack.copy();
                 legacy.putByte("Count", (byte) count);
-                var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
-                        net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                        3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-                if (fixed.getValue() instanceof CompoundTag fixedTag) recipe.put(key, fixedTag);
+                Optional<CompoundTag> fixed = upgradeLegacyItemStackTag(legacy);
+                if (fixed.isPresent()) recipe.put(key, fixed.get());
                 else if (key.equals("buyB")) recipe.remove(key);
             }
         }

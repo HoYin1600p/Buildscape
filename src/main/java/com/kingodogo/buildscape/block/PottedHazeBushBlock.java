@@ -45,6 +45,7 @@ public class PottedHazeBushBlock extends FlowerPotBlock {
     }
 
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        if (!player.mayBuild()) return InteractionResult.PASS;
         InteractionResult result = HazeBushBlock.interact(state, level, pos, player, hand, color, true);
         if (result != InteractionResult.PASS) return result;
         ItemStack held = player.getItemInHand(hand);

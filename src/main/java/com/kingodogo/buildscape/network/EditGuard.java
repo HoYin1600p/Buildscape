@@ -83,7 +83,15 @@ public final class EditGuard {
     }
 
     public static boolean requirePillarEdit(ServerPlayer player) {
-        return require(player, ConfigSetting.PILLAR_EDIT) && withinEditRate(player);
+        if (!require(player, ConfigSetting.PILLAR_EDIT)) return false;
+        if (withinEditRate(player)) return true;
+        // The client already applied the dropped edit, so send it the stored pillars again.
+        try {
+            resyncPillars(player);
+        } catch (RuntimeException exception) {
+            BuildscapeCommon.LOGGER.warn("Unable to resync after a rate-limited edit", exception);
+        }
+        return false;
     }
 
     /** Consumes one edit permit; false (after an action-bar notice) when the player is editing too fast. */

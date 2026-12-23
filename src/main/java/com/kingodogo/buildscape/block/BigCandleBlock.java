@@ -106,6 +106,7 @@ public class BigCandleBlock extends Block implements SimpleWaterloggedBlock, ICo
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!player.mayBuild()) return InteractionResult.PASS;
         ItemStack heldItem = player.getItemInHand(hand);
         boolean currentlyLit = state.getValue(LIT);
         boolean isWaterlogged = state.getValue(WATERLOGGED);

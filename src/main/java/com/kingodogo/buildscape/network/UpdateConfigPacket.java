@@ -1,6 +1,5 @@
 package com.kingodogo.buildscape.network;
 
-import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.config.ConfigSetting;
 import com.kingodogo.buildscape.config.PillarIdManager;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
@@ -258,7 +257,7 @@ public class UpdateConfigPacket implements CommonPacket {
             data = assembly.accept(this);
         } catch (RuntimeException e) {
             ServerPendingHolder.PENDING.remove(serverPlayer);
-            BuildscapeCommon.LOGGER.warn("Rejected config update from {}", serverPlayer.getUUID(), e);
+            MalformedPacketLog.decodeFailure("serverbound", ID, e);
             refuse(serverPlayer, "BuildScape: Invalid config update refused.");
             return;
         }
@@ -273,7 +272,7 @@ public class UpdateConfigPacket implements CommonPacket {
         String refusal = applyValues(serverConfig, data, permissionLevel);
         if (refusal != null) refuse(serverPlayer, refusal);
         if (data.uploadSettings.isEmpty()) {
-            if (refusal == null) PacketFactory.sendToPlayer(serverPlayer, new SyncConfigPacket(serverConfig, serverPlayer));
+            if (refusal == null) EditGuard.resyncConfig(serverPlayer);
             return;
         }
         boolean propertiesSaved = data.uploadSettings.stream().noneMatch(setting -> !setting.itemsFile)

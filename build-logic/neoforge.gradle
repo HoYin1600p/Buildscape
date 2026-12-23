@@ -122,7 +122,11 @@ def resolveFieldNotesDir = {
 
 tasks.register('syncFieldNotesMod') {
     def dir = resolveFieldNotesDir()
-    onlyIf { targetMinecraft == '26.3' && dir != null && new File(dir, 'gradlew.bat').isFile() }
+    // The build below goes through cmd and gradlew.bat.
+    onlyIf {
+        org.gradle.internal.os.OperatingSystem.current().isWindows()
+                && targetMinecraft == '26.3' && dir != null && new File(dir, 'gradlew.bat').isFile()
+    }
     doLast {
         def libsDir = new File(dir, 'build/libs')
         def existingJars = libsDir.listFiles({ f -> f.name.endsWith('.jar') } as FileFilter)

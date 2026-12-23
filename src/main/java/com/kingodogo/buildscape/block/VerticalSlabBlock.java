@@ -1,5 +1,7 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.platform.Services;
+import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +21,9 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class VerticalSlabBlock extends SlabBlock {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
@@ -40,13 +44,23 @@ public class VerticalSlabBlock extends SlabBlock {
     public Block getBaseBlock() {
         return this.baseBlock;
     }
+    private Boolean glassLike;
+
     private boolean isGlassLike() {
-        if (this.baseBlock == null) return false;
-        String name = this.baseBlock.getClass().getSimpleName();
-        return (name.contains("Glass") || name.contains("Transparent")) && !this.isTintedGlassLike();
+        Boolean cached = this.glassLike;
+        if (cached != null) return cached;
+        CommonId id = Services.PLATFORM.getBlockId(this);
+        boolean result = isGlass(id == null ? "" : id.getPath(), this.baseBlock);
+        // Before registration the id reads as air, so that answer is not kept.
+        if (id != null && !"air".equals(id.getPath())) this.glassLike = result;
+        return result;
     }
-    private boolean isTintedGlassLike() {
-        return this.baseBlock == Blocks.TINTED_GLASS;
+
+    /** By registry path and block type: class names are remapped at runtime, and some bases are null. */
+    static boolean isGlass(String path, Block baseBlock) {
+        if (path.contains("tinted_glass") || baseBlock == Blocks.TINTED_GLASS) return false;
+        return path.contains("glass") || baseBlock != null
+                && (Services.PLATFORM.isGlassBlock(baseBlock) || Services.PLATFORM.isGlassBaseBlock(baseBlock));
     }
 
     @Override
@@ -57,9 +71,13 @@ public class VerticalSlabBlock extends SlabBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return getShapeForState(state);
+    }
+
+    private static VoxelShape getShapeForState(BlockState state) {
         SlabType type = state.getValue(TYPE);
         if (type == SlabType.DOUBLE) {
-            return super.getShape(state, level, pos, context);
+            return Shapes.block();
         }
 
         Direction.Axis axis = state.getValue(AXIS);
@@ -154,6 +172,15 @@ public class VerticalSlabBlock extends SlabBlock {
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
-        return (this.isGlassLike() && adjacentBlockState.is(this)) || super.skipRendering(state, adjacentBlockState, side);
+        return (this.isGlassLike() && adjacentBlockState.is(this)
+                && coversFace(getShapeForState(state), getShapeForState(adjacentBlockState), side))
+                || super.skipRendering(state, adjacentBlockState, side);
+    }
+
+    /** True when the neighbour's touching face hides all of this block's face on {@code side}. */
+    static boolean coversFace(VoxelShape own, VoxelShape adjacent, Direction side) {
+        VoxelShape ownFace = own.getFaceShape(side);
+        VoxelShape adjacentFace = adjacent.getFaceShape(side.getOpposite());
+        return !ownFace.isEmpty() && !Shapes.joinIsNotEmpty(ownFace, adjacentFace, BooleanOp.ONLY_FIRST);
     }
 }

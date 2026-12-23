@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -43,11 +44,27 @@ public class StrawBedBlock extends BedBlock implements ICommonInteractable {
             return InteractionResult.PASS;
         }
         if (com.kingodogo.buildscape.platform.Services.PLATFORM.doesBedExplode(level)) {
+            // PASS here would reach the vanilla bed explosion.
+            if (!player.mayBuild()) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
-                BlockPos headPos = state.getValue(PART) == BedPart.HEAD ? pos : pos.relative(state.getValue(FACING));
-                BlockPos footPos = state.getValue(PART) == BedPart.HEAD ? pos.relative(state.getValue(FACING).getOpposite()) : pos;
+                boolean clickedHead = state.getValue(PART) == BedPart.HEAD;
+                BlockPos headPos = clickedHead ? pos : pos.relative(state.getValue(FACING));
+                BlockPos footPos = clickedHead ? pos.relative(state.getValue(FACING).getOpposite()) : pos;
 
-                level.destroyBlock(headPos, true);
+                // Either half can sit across a protection boundary, so both are checked before either changes.
+                if (!level.isLoaded(headPos) || !level.isLoaded(footPos)
+                        || !level.mayInteract(player, headPos) || !level.mayInteract(player, footPos)
+                        || player instanceof ServerPlayer serverPlayer
+                        && !com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(
+                                serverPlayer, clickedHead ? footPos : headPos)) {
+                    return InteractionResult.CONSUME;
+                }
+
+                if (level.getBlockState(headPos).is(this)) {
+                    level.destroyBlock(headPos, true);
+                }
 
                 if (level.getBlockState(footPos).is(this)) {
                     level.removeBlock(footPos, false);

@@ -664,6 +664,7 @@ public final class ModCommonEvents {
         com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());
+        com.kingodogo.buildscape.network.RequestPillarIdsPacket.onPlayerDisconnect(player.getUUID());
         com.kingodogo.buildscape.item.BiomeBrushItem.clearCooldown(player.getUUID());
     }
 

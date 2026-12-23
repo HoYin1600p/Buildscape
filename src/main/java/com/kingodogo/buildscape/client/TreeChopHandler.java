@@ -156,7 +156,7 @@ public class TreeChopHandler {
     }
 
     private static boolean mcPlayerNotEligible(Player player) {
-        return !player.isCreative() || !Services.PLATFORM.hasPermission(player, 2) || !player.mayBuild() || !player.isShiftKeyDown() ||
+        return !player.isCreative() || !Services.PLATFORM.hasPlayerPermissions(player, 2) || !player.mayBuild() || !player.isShiftKeyDown() ||
                 !CosmeticsConfig.get().getCreativeTreeBreaker(player.getUUID());
     }
 

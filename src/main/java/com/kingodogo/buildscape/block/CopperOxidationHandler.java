@@ -359,12 +359,14 @@ public final class CopperOxidationHandler {
         }
     }
 
-    /** False when nothing changed because the other half of a double chest is unloaded. */
+    /** False when nothing changed: a double chest's other half is unloaded, or a door half has no partner. */
     private static boolean setBlockStateOrDoor(Level level, BlockPos pos, BlockState state, Block targetBlock) {
         if (state.hasProperty(DoorBlock.HALF)) {
             DoubleBlockHalf half = state.getValue(DoorBlock.HALF);
             BlockPos lowerPos = half == DoubleBlockHalf.LOWER ? pos : pos.below();
             BlockPos upperPos = half == DoubleBlockHalf.LOWER ? pos.above() : pos;
+            BlockState partnerState = level.getBlockState(half == DoubleBlockHalf.LOWER ? upperPos : lowerPos);
+            if (partnerState.getBlock() != state.getBlock() || partnerState.getValue(DoorBlock.HALF) == half) return false;
 
             BlockState lowerState = copyStateProperties(level.getBlockState(lowerPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
             BlockState upperState = copyStateProperties(level.getBlockState(upperPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);

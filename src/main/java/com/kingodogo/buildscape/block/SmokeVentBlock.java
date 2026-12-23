@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -232,8 +233,15 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         if (!heldItem.isEmpty() && dyeInfo == null && !clearsColor) {
             return InteractionResult.PASS;
         }
+        // The empty-hand toggle stays open in Adventure mode, like a lever; color changes do not.
+        if (!heldItem.isEmpty() && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
+        }
+        if (!canModifyStack(level, pos, player)) {
+            return InteractionResult.CONSUME;
         }
 
         if (dyeInfo != null) {
@@ -275,6 +283,18 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color cleared").withStyle(ChatFormatting.GRAY));
 
         return InteractionResult.SUCCESS;
+    }
+
+    /** A stack can reach past a protection boundary, so every vent has to be changeable before any is changed. */
+    private boolean canModifyStack(Level level, BlockPos pos, Player player) {
+        for (BlockPos p = findBottomBlock(level, pos); level.getBlockState(p).getBlock() instanceof SmokeVentBlock; p = p.above()) {
+            if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                    || !p.equals(pos) && player instanceof ServerPlayer serverPlayer
+                    && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void onAnimateTick(BlockState state, Level level, BlockPos pos) {

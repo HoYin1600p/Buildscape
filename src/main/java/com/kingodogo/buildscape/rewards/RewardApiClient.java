@@ -8,11 +8,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.kingodogo.buildscape.BuildscapeCommon;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -21,6 +24,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -30,6 +35,7 @@ public final class RewardApiClient {
 
     private static final String DEFAULT_BASE_URL = "https://buildscape.kyroxova.workers.dev";
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int MAX_BODY_BYTES = 1024 * 1024;
     private static final RewardApiClient INSTANCE = new RewardApiClient();
 
     private final HttpClient httpClient;
@@ -172,7 +178,7 @@ public final class RewardApiClient {
                 .GET()
                 .build();
 
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return send(request)
                 .thenApply(res -> {
                     JsonObject obj = parseJsonObject(res.body());
                     if (res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", true)) {
@@ -192,7 +198,6 @@ public final class RewardApiClient {
                             errCode != null ? errCode : "HTTP_" + res.statusCode(),
                             errMsg != null ? errMsg : "Failed to obtain verification challenge.");
                 })
-                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /challenge failed: {}", ex.getMessage());
                     return new ChallengeResult(false, null, 0, "OFFLINE", "Could not reach Buildscape Insider Rewards API.");
@@ -229,7 +234,7 @@ public final class RewardApiClient {
                 .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
                 .build();
 
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return send(request)
                 .thenApply(res -> {
                     JsonObject obj = parseJsonObject(res.body());
                     boolean ok = res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", false);
@@ -247,7 +252,6 @@ public final class RewardApiClient {
                             errCode != null ? errCode : "HTTP_" + res.statusCode(),
                             errMsg != null ? errMsg : "Code claim failed (" + res.statusCode() + ").");
                 })
-                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.warn("Buildscape Insider Rewards /claim failed: {}", ex.getMessage());
                     return new ClaimResult(false, code, List.of(), Set.of(), Set.of(), false, null,
@@ -284,9 +288,8 @@ public final class RewardApiClient {
                 .GET()
                 .build();
 
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return send(request)
                 .thenApply(res -> classifyUnlocksResponse(res.statusCode(), res.body()))
-                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> {
                     BuildscapeCommon.LOGGER.debug("Buildscape Rewards /unlocks unavailable: {}", ex.getMessage());
                     return networkFailure(ex.getMessage());
@@ -344,7 +347,7 @@ public final class RewardApiClient {
                 .header("User-Agent", "BuildScape-Mod/1.0")
                 .GET()
                 .build();
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return send(request)
                 .thenApply(res -> {
                     JsonObject obj = parseJsonObject(res.body());
                     if (res.statusCode() >= 200 && res.statusCode() < 300 && obj != null && getBool(obj, "ok", true)) {
@@ -352,8 +355,61 @@ public final class RewardApiClient {
                     }
                     return null;
                 })
-                .orTimeout(15, TimeUnit.SECONDS)
                 .exceptionally(ex -> null);
+    }
+
+    /** Sends with a capped body, and cancels the exchange when it fails or takes too long. */
+    private CompletableFuture<HttpResponse<String>> send(HttpRequest request) {
+        CompletableFuture<HttpResponse<String>> sent = httpClient.sendAsync(request, boundedString(MAX_BODY_BYTES));
+        CompletableFuture<HttpResponse<String>> result = sent.copy().orTimeout(15, TimeUnit.SECONDS);
+        result.whenComplete((response, failure) -> {
+            if (failure != null) sent.cancel(true);
+        });
+        return result;
+    }
+
+    static HttpResponse.BodyHandler<String> boundedString(int maxBytes) {
+        return info -> new HttpResponse.BodySubscriber<String>() {
+            private final CompletableFuture<String> body = new CompletableFuture<>();
+            private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            private Flow.Subscription subscription;
+
+            @Override
+            public CompletionStage<String> getBody() {
+                return body;
+            }
+
+            @Override
+            public void onSubscribe(Flow.Subscription subscription) {
+                this.subscription = subscription;
+                subscription.request(Long.MAX_VALUE);
+            }
+
+            @Override
+            public void onNext(List<ByteBuffer> buffers) {
+                if (body.isDone()) return;
+                for (ByteBuffer buffer : buffers) {
+                    if (buffer.remaining() > maxBytes - bytes.size()) {
+                        subscription.cancel();
+                        body.completeExceptionally(new IOException("Response body exceeds " + maxBytes + " bytes"));
+                        return;
+                    }
+                    byte[] chunk = new byte[buffer.remaining()];
+                    buffer.get(chunk);
+                    bytes.write(chunk, 0, chunk.length);
+                }
+            }
+
+            @Override
+            public void onError(Throwable failure) {
+                body.completeExceptionally(failure);
+            }
+
+            @Override
+            public void onComplete() {
+                body.complete(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
+            }
+        };
     }
 
     private static String encode(String value) {

@@ -772,6 +772,40 @@ public final class PlayerUnlockManager {
     }
 
     /**
+     * Click guard for the per-version AbstractContainerMenu mixins: slot classes that override mayPickup never
+     * reach the Slot mixin. Slots backed by the player's own inventory are left alone.
+     */
+    public static boolean shouldCancelLockedClick(Player player,
+            net.minecraft.world.inventory.AbstractContainerMenu menu, int slotIndex, String clickTypeName) {
+        if (player == null || menu == null || clickTypeName == null) {
+            return false;
+        }
+        if ("PICKUP_ALL".equals(clickTypeName)) {
+            ItemStack carried = menu.getCarried();
+            if (carried.isEmpty()) return false;
+            boolean hasExternalMatch = false;
+            for (net.minecraft.world.inventory.Slot s : menu.slots) {
+                if (s != null && s.container != player.getInventory() && s.hasItem()
+                        && s.getItem().getItem() == carried.getItem()) {
+                    hasExternalMatch = true;
+                    break;
+                }
+            }
+            return hasExternalMatch && refuseLockedRetrieval(player, carried);
+        }
+        boolean takesFromSlot = switch (clickTypeName) {
+            case "QUICK_MOVE", "PICKUP", "SWAP", "THROW", "CLONE" -> true;
+            default -> false;
+        };
+        if (!takesFromSlot || slotIndex < 0 || slotIndex >= menu.slots.size()) {
+            return false;
+        }
+        net.minecraft.world.inventory.Slot slot = menu.slots.get(slotIndex);
+        if (slot == null || slot.container == player.getInventory() || !slot.hasItem()) return false;
+        return refuseLockedRetrieval(player, slot.getItem());
+    }
+
+    /**
      * DEV rewards need DEV access. A normal reward is refused only when the rewards API has positively answered for
      * this player without it: on the server, while the API is down, unreachable or has not answered yet, a live
      * connected player is not blocked; on the client, the shown state already includes this account's own cached
@@ -1010,7 +1044,7 @@ public final class PlayerUnlockManager {
                 if (parsed.isJsonObject()) {
                     int resigned = migrateLegacyEntries(parsed.getAsJsonObject(), cacheKey, LEGACY_CACHE_HMAC_KEY);
                     if (resigned > 0) {
-                        Files.writeString(file, GSON.toJson(parsed), StandardCharsets.UTF_8);
+                        com.kingodogo.buildscape.core.io.AtomicFiles.write(file, GSON.toJson(parsed).getBytes(StandardCharsets.UTF_8));
                         BuildscapeCommon.LOGGER.info("Re-signed {} DGA unlocks cache entries from an older Buildscape version with this install's key", resigned);
                     }
                 }

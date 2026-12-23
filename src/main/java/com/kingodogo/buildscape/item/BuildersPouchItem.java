@@ -22,6 +22,11 @@ public class BuildersPouchItem extends Item {
     public BuildersPouchItem(Properties properties) {
         super(properties.stacksTo(1));
     }
+    /** Keeps pouches out of shulker boxes and other containers, which would otherwise nest without limit. */
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return false;
+    }
     public static List<String> getFilters(ItemStack pouch) {
         List<String> filters = new ArrayList<>(SLOT_COUNT);
         for (int i = 0; i < SLOT_COUNT; i++) filters.add("");
@@ -42,7 +47,9 @@ public class BuildersPouchItem extends Item {
         List<String> idStrings = new ArrayList<>();
         for (int i = 0; i < SLOT_COUNT; i++) {
             ItemStack stack = i < palette.size() ? palette.get(i) : ItemStack.EMPTY;
-            CommonId id = stack.isEmpty() ? null : Services.PLATFORM.getItemId(stack.getItem());
+            // A filter for a container item could never be filled.
+            CommonId id = stack.isEmpty() || !stack.getItem().canFitInsideContainerItems()
+                    ? null : Services.PLATFORM.getItemId(stack.getItem());
             idStrings.add(id == null ? "" : id.toString());
         }
         CompoundTag data = getData(pouch, true);

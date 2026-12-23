@@ -41,8 +41,11 @@ class MixinTargetCompatibilityTest {
     private static final String CALLBACK = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
     private static final String RETURN_CALLBACK = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
     private static final Set<String> INJECTIONS = Set.of("Inject", "Redirect", "ModifyArg", "ModifyVariable");
-    // This config contains only vanilla targets; missing optional-mod classes are not accepted.
-    private static final Set<String> EXPECTED_MISSING_CLASSES = Set.of();
+    // Only the optional Sodium renderer targets may be missing; all other targets are vanilla.
+    private static final Set<String> EXPECTED_MISSING_CLASSES = Set.of(
+            "com/kingodogo/buildscape/mixin/EmbeddiumBiomeColorMixin -> me.jellysquid.mods.sodium.client.world.biome.BiomeColorCache",
+            "com/kingodogo/buildscape/mixin/EmbeddiumBiomeColorMixin -> net.caffeinemc.mods.sodium.client.world.biome.LevelColorCache"
+    );
     // Shared hooks for other VersionClusters are intentionally absent on Mojang-mapped 1.21.1.
     // Each exemption names one handler and one exact selector; callback and @At errors still fail.
     private static final Set<String> EXPECTED_MISSING_METHODS = Set.of(

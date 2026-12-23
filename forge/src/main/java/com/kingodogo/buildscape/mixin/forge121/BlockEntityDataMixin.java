@@ -16,21 +16,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BlockEntityDataMixin implements ForgeBlockEntityData {
     @Unique
     private CompoundTag buildscape$persistentData;
+    // Set on access or on loading any ForgeData tag, so cleared data keeps serializing as empty.
+    @Unique
+    private boolean buildscape$dataTracked;
 
     @Override
     public CompoundTag buildscape$getPersistentData() {
         if (buildscape$persistentData == null) buildscape$persistentData = new CompoundTag();
+        buildscape$dataTracked = true;
         return buildscape$persistentData;
     }
 
     @Inject(method = "loadAdditional(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V", at = @At("HEAD"))
     private void buildscape$loadPersistentData(CompoundTag tag, HolderLookup.Provider lookup, CallbackInfo ci) {
-        buildscape$persistentData = tag.contains("ForgeData", Tag.TAG_COMPOUND)
-                ? tag.getCompound("ForgeData").copy() : null;
+        // Partial update tags omitting ForgeData leave current data intact; explicit empty ForgeData clears it.
+        if (tag.contains("ForgeData", Tag.TAG_COMPOUND)) {
+            buildscape$persistentData = tag.getCompound("ForgeData").copy();
+            buildscape$dataTracked = true;
+        }
     }
 
     @Inject(method = "saveAdditional(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V", at = @At("HEAD"))
     private void buildscape$savePersistentData(CompoundTag tag, HolderLookup.Provider lookup, CallbackInfo ci) {
-        if (buildscape$persistentData != null) tag.put("ForgeData", buildscape$persistentData.copy());
+        if (buildscape$persistentData != null && (buildscape$dataTracked || !buildscape$persistentData.isEmpty())) {
+            tag.put("ForgeData", buildscape$persistentData.copy());
+        }
     }
 }

@@ -87,4 +87,58 @@ class LegacyBlockEntityItemReadTest {
         assertTrue(stack.is(Items.CARROT));
         assertEquals(7, stack.getCount());
     }
+
+    @Test
+    void editedCountWithStaleRealCountUsesEditedCount() {
+        CompoundTag modern = new CompoundTag();
+        modern.putString("id", "minecraft:apple");
+        modern.putInt("count", 4);
+        modern.putInt("RealCount", 12);
+        CompoundTag modernRoot = new CompoundTag();
+        modernRoot.put("StoredItem", modern);
+
+        CompoundTag legacy = new CompoundTag();
+        legacy.putString("id", "minecraft:apple");
+        legacy.putByte("Count", (byte) 4);
+        legacy.putInt("RealCount", 12);
+        CompoundTag legacyRoot = new CompoundTag();
+        legacyRoot.put("StoredItem", legacy);
+
+        assertEquals(4, data(modernRoot).getItemOrEmpty("StoredItem").getCount());
+        assertEquals(4, data(legacyRoot).getItemOrEmpty("StoredItem").getCount());
+    }
+
+    @Test
+    void legacyCountWithMatchingRealCountRestoresRealCount() {
+        CompoundTag item = new CompoundTag();
+        item.putString("id", "minecraft:apple");
+        item.putByte("Count", (byte) 300);
+        item.putInt("RealCount", 300);
+        CompoundTag root = new CompoundTag();
+        root.put("StoredItem", item);
+
+        ItemStack stack = data(root).getItemOrEmpty("StoredItem");
+        assertTrue(stack.is(Items.APPLE));
+        assertEquals(300, stack.getCount());
+    }
+
+    @Test
+    void nonPositiveRealCountDoesNotOverrideValidCount() {
+        CompoundTag modernZero = new CompoundTag();
+        modernZero.putString("id", "minecraft:apple");
+        modernZero.putInt("count", 5);
+        modernZero.putInt("RealCount", 0);
+        CompoundTag modernZeroRoot = new CompoundTag();
+        modernZeroRoot.put("StoredItem", modernZero);
+
+        CompoundTag legacyNeg = new CompoundTag();
+        legacyNeg.putString("id", "minecraft:apple");
+        legacyNeg.putByte("Count", (byte) 5);
+        legacyNeg.putInt("RealCount", -251);
+        CompoundTag legacyNegRoot = new CompoundTag();
+        legacyNegRoot.put("StoredItem", legacyNeg);
+
+        assertEquals(5, data(modernZeroRoot).getItemOrEmpty("StoredItem").getCount());
+        assertEquals(5, data(legacyNegRoot).getItemOrEmpty("StoredItem").getCount());
+    }
 }

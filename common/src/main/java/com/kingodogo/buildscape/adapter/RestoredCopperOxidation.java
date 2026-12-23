@@ -34,8 +34,12 @@ public final class RestoredCopperOxidation {
         }
         if (state.getBlock() instanceof CopperChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
             BlockPos partner = pos.relative(ChestBlock.getConnectedDirection(state));
+            // Defer rather than load the partner's chunk or split a double chest across its boundary.
+            if (!level.isLoaded(partner)) return;
             BlockState partnerState = level.getBlockState(partner);
-            if (partnerState.getBlock() == state.getBlock()) {
+            if (partnerState.getBlock() == state.getBlock()
+                    && partnerState.getValue(ChestBlock.TYPE) == state.getValue(ChestBlock.TYPE).getOpposite()
+                    && partnerState.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING)) {
                 level.setBlock(pos, replacement, 18);
                 level.setBlock(partner, copyProperties(partnerState, target.defaultBlockState()), 18);
                 level.updateNeighborsAt(pos, target);

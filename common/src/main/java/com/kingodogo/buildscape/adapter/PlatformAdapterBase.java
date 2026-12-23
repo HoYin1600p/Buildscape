@@ -189,7 +189,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         net.minecraft.world.item.component.ItemContainerContents contents = shulker.get(DataComponents.CONTAINER);
         if (contents != null) contents.copyInto(shulkerItems);
 
-        List<String> savedFilters = getTagStringList(getCustomData(shulker, true), "GhostFilters");
+        net.minecraft.world.item.component.CustomData blockEntityData = shulker.get(DataComponents.BLOCK_ENTITY_DATA);
+        CompoundTag blockEntityTag = blockEntityData != null ? blockEntityData.copyTag() : null;
+        // CUSTOM_DATA is only read to migrate shulkers that stored their filters there.
+        List<String> savedFilters = getTagStringList(blockEntityTag != null && blockEntityTag.contains("GhostFilters")
+                ? blockEntityTag : getCustomData(shulker, false), "GhostFilters");
         List<String> filters = new ArrayList<>(27);
         boolean removedGhost = false;
         for (int i = 0; i < 27; i++) {
@@ -238,14 +242,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         }
         if (!wroteAnyFilter) return false;
 
-        boolean hasFilterX = false;
-        for (String filter : filters) if (!filter.isEmpty()) hasFilterX = true;
-        final boolean hasFilter = hasFilterX;
         if (removedGhost) shulker.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(shulkerItems));
-        updateCustomData(shulker, root -> {
-            if (hasFilter) putTagStringList(root, "GhostFilters", filters);
-            else root.remove("GhostFilters");
+        net.minecraft.world.item.component.CustomData.update(DataComponents.BLOCK_ENTITY_DATA, shulker, tag -> {
+            if (!tag.contains("id", 8)) tag.putString("id", "minecraft:shulker_box");
+            putTagStringList(tag, "GhostFilters", filters);
         });
+        updateCustomData(shulker, root -> root.remove("GhostFilters"));
         return true;
     }
     @Override public boolean isSolidMaterial(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return state.isSolid(); }
@@ -359,6 +361,15 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
     @Override
     public void renderPillarMarkers(com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.Camera camera) {
+        ClientAccess.renderPillarMarkers(poseStack, camera);
+    }
+    @Override
+    public net.minecraft.client.renderer.texture.TextureAtlasSprite getBlockAtlasSprite(CommonId id) {
+        return ClientAccess.getBlockAtlasSprite(id);
+    }
+    @Override
+    public int getWaterColor(Level level, BlockPos pos) {
+        return (level != null && pos != null && level.isClientSide()) ? ClientAccess.getWaterColor(level, pos) : 0x3F76E4;
     }
     @Override public float getWalkDistance(net.minecraft.world.entity.player.Player player) { return player.walkDist; }
     @Override public boolean isWalkAnimationMoving(net.minecraft.world.entity.player.Player player) { return player.walkDist > player.walkDistO; }
@@ -373,27 +384,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     @Override
     public boolean hasCurrentUser() {
         return ClientAccess.hasCurrentUser();
-    }
-
-    @Override
-    public net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
-        if (input == null) return net.minecraft.world.item.ItemStack.EMPTY;
-        try {
-            return input.createItemStack(1, false);
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-            return net.minecraft.world.item.ItemStack.EMPTY;
-        }
-    }
-
-    @Override
-    public Object getMinecraftSessionService() {
-        return ClientAccess.getMinecraftSessionService();
-    }
-
-    @Override
-    public boolean invalidateCreativeTabsCache() {
-        ClientAccess.invalidateCreativeTabsCache();
-        return true;
     }
 
     @Override
@@ -634,6 +624,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Level getEntityLevel(Entity entity) {
+        if (entity == null) return null;
         return entity.level();
     }
 
@@ -1020,7 +1011,6 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 .displayItems((params, output) -> {
                     Set<String> added = new HashSet<>();
                     for (String id : orderedItemIds) {
-                        if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id)) continue;
                         Item item = items.get(id);
                         if (item != null && added.add(id)) {
                             output.accept(new ItemStack(item));
@@ -1031,7 +1021,8 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                         }
                     }
                     for (Map.Entry<String, Item> entry : items.entrySet()) {
-                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey()) && added.add(entry.getKey())) {
+                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(entry.getKey())
+                                && added.add(entry.getKey())) {
                             output.accept(new ItemStack(entry.getValue()));
                         }
                     }
@@ -1058,6 +1049,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 return supportsBiomeBrushEnchantment(stack, enchantment);
             }
 
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+                return ToolEnchantments.supports(enchantment, stack);
+            }
+
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
                 super.appendHoverText(stack, context, tooltip, flag);
@@ -1079,7 +1074,9 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public com.kingodogo.buildscape.trophy.TrophyBlock createTrophyBlock(com.kingodogo.buildscape.trophy.TrophyDefinition definition) {
-        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
+        return new com.kingodogo.buildscape.trophy.TrophyBlock(definition, BlockBehaviour.Properties.of()
+                .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
                 .strength(definition.getHardness(), definition.getResistance())
                 .sound(definition.getSoundType())
                 .lightLevel(state -> definition.getLightEmission())
@@ -1087,7 +1084,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 .noOcclusion()) {
             @Override
             protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() {
-                return null;
+                return simpleCodec(properties -> this);
             }
 
             @Override
@@ -1735,7 +1732,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
             EntityType<?> entityType = spawnEgg.getType(eggStack);
             if (entityType != null) {
                 Vec3 spawnPos = Vec3.atCenterOf(pos).add(0, 0.5, 0);
-                spawnMob(level, entityType, eggStack, new BlockPos((int) spawnPos.x, (int) spawnPos.y, (int) spawnPos.z));
+                spawnMob(level, entityType, eggStack, pos.above());
                 level.sendParticles(ParticleTypes.POOF, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 8, 0.3, 0.3, 0.3, 0.05);
             }
         }
@@ -1821,6 +1818,10 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
                 return supportsSawEnchantment(stack, enchantment);
             }
 
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+                return ToolEnchantments.supports(enchantment, stack);
+            }
+
             @Override
             public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
                 appendSawTooltip(stack, tooltip::add);
@@ -1854,9 +1855,27 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item createHammerItem(com.kingodogo.buildscape.item.HammerItem.HammerTier tier, Item.Properties properties) {
+        net.minecraft.world.item.component.Tool pickaxe = tier.getHarvestToolItem().components()
+                .get(net.minecraft.core.component.DataComponents.TOOL);
+        // No durability cost per mined block, matching hammers on the older versions.
+        if (pickaxe != null) {
+            properties.component(net.minecraft.core.component.DataComponents.TOOL,
+                    new net.minecraft.world.item.component.Tool(pickaxe.rules(), pickaxe.defaultMiningSpeed(), 0));
+        }
         return new com.kingodogo.buildscape.item.HammerItem(tier, properties) {
+            @Override
+            public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+                net.minecraft.world.item.component.Tool tool = stack.get(net.minecraft.core.component.DataComponents.TOOL);
+                if (tool != null) return tool.isCorrectForDrops(state);
+                return pickaxe != null && pickaxe.isCorrectForDrops(state);
+            }
+
             public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
                 return supportsHammerEnchantment(stack, enchantment);
+            }
+
+            public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+                return ToolEnchantments.supports(enchantment, stack);
             }
 
             @Override
@@ -2071,26 +2090,57 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return entity != null && entity.removeTag(tag);
     }
 
+    private static net.minecraft.core.RegistryAccess currentRegistryAccess() {
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var access = ClientAccess.getClientRegistryAccess(true);
+                if (access != null) return access;
+            } catch (Throwable ignored) {}
+        }
+        var server = PacketFactory.getServer();
+        if (server != null) return server.registryAccess();
+        if (Services.PLATFORM != null && Services.PLATFORM.isClient()) {
+            try {
+                var access = ClientAccess.getClientRegistryAccess(false);
+                if (access != null) return access;
+            } catch (Throwable ignored) {}
+        }
+        return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+    }
+
+    private static ItemStack parseStoredItemNormalized(CompoundTag tag, net.minecraft.core.RegistryAccess access) {
+        if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
+        return com.kingodogo.buildscape.block.entity.CompoundTagData.parseStoredItem(tag, access);
+    }
+
     @Override
     public void loadAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
-        net.minecraft.world.ContainerHelper.loadAllItems(tag, items, net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        if (tag == null || !tag.contains("Items", net.minecraft.nbt.Tag.TAG_LIST)) return;
+        var access = currentRegistryAccess();
+        var list = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            int slot = entry.getByte("Slot") & 255;
+            if (slot < items.size()) {
+                items.set(slot, parseStoredItemNormalized(entry, access));
+            }
+        }
     }
 
     @Override
     public void saveAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
-        net.minecraft.world.ContainerHelper.saveAllItems(tag, items, net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        net.minecraft.world.ContainerHelper.saveAllItems(tag, items, currentRegistryAccess());
     }
 
     @Override
     public ItemStack loadSingleItemStack(CompoundTag tag) {
-        if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
-        return ItemStack.parseOptional(net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY), tag);
+        return parseStoredItemNormalized(tag, currentRegistryAccess());
     }
 
     @Override
     public CompoundTag saveSingleItemStack(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new CompoundTag();
-        return (CompoundTag) stack.saveOptional(net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        return (CompoundTag) stack.saveOptional(currentRegistryAccess());
     }
 
     @Override
@@ -2731,13 +2781,23 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     }
 
     @Override
+    public boolean doesWaterEvaporate(Level level, BlockPos pos) {
+        return level != null && level.dimensionType().ultraWarm();
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return Fluids.WATER.getSource(false);
+    }
+
+    @Override
     public void registerCommonLifecycleInteractions() {
         registerFlowerPotPlants();
         registerCompostables();
         registerCauldronInteractions();
     }
 
-    private void registerFlowerPotPlants() {
+    protected void registerFlowerPotPlants() {
         registerPot("red_bush", "potted_red_bush");
         registerPot("frost_rose", "potted_frost_rose");
         registerPot("red_monets", "potted_red_monets");
@@ -2810,6 +2870,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         registerCompost("snowy_mangrove_leaves", 0.3f);
         registerCompost("snowy_azalea_leaves", 0.3f);
         registerCompost("snowy_flowering_azalea_leaves", 0.3f);
+        registerCompost("snowy_leaves", 0.3f);
+        registerCompost("snowy_cherry_leaves", 0.3f);
+        registerCompost("snowy_pale_oak_leaves", 0.3f);
+        registerCompost("snowy_orange_poplar_leaves", 0.3f);
+        registerCompost("snowy_red_poplar_leaves", 0.3f);
+        registerCompost("snowy_yellow_poplar_leaves", 0.3f);
         registerCompost("brown_mushroom_shelves", 0.65f);
         registerCompost("red_mushroom_shelves", 0.65f);
     }
@@ -3027,6 +3093,11 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         return ClientAccess.sampleBlockColor(spriteCache, this::getSpriteImage, state);
     }
 
+    @Override
+    public void clearSpriteCache() {
+        spriteCache.clear();
+    }
+
 public static class ColoredItemFrameEntityImpl extends HangingEntity implements ColoredItemFrameEntity {
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
@@ -3052,8 +3123,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             this.setDirection(direction);
         }
 
+        @SuppressWarnings("unchecked")
         public ColoredItemFrameEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getColoredItemFrameEntityType(), level, pos);
             this.setDirection(direction);
             this.setColorVariant(color);
             if ("invisible".equals(color)) {
@@ -3222,7 +3294,6 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         }
                     }
                 } else {
-                    this.playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
                     this.setRotation(this.getRotation() + 1);
                 }
                 return InteractionResult.CONSUME;
@@ -3298,6 +3369,73 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                     }
                 }
             }
+        }
+
+        private final java.util.Map<java.util.UUID, Long> syncedMapViewers = new java.util.HashMap<>();
+        private final java.util.Map<java.util.UUID, Object> syncedMapIds = new java.util.HashMap<>();
+
+        @Override
+        public void remove(RemovalReason reason) {
+            this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
+            super.remove(reason);
+        }
+
+        // Vanilla only syncs maps held by real ItemFrames, so track frame viewers separately here.
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(this.level() instanceof ServerLevel serverLevel) || this.tickCount % 10 != 0) return;
+            ItemStack stack = this.getItem();
+            if (!stack.is(Items.FILLED_MAP)) {
+                this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
+                return;
+            }
+            net.minecraft.world.level.saveddata.maps.MapId mapId = stack.get(DataComponents.MAP_ID);
+            MapItemSavedData savedData = MapItem.getSavedData(stack, serverLevel);
+            if (mapId == null || savedData == null) {
+                this.syncedMapViewers.clear();
+                this.syncedMapIds.clear();
+                return;
+            }
+            java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations = new java.util.ArrayList<>();
+            for (var decoration : savedData.getDecorations()) {
+                decorations.add(decoration);
+            }
+            // High half: what needs a color patch. Low half: decorations and metadata.
+            int colorHash = java.util.Arrays.hashCode(savedData.colors);
+            int metadataHash = 31 * decorations.hashCode() + ((savedData.scale & 0xFF) << 1) + (savedData.locked ? 1 : 0);
+            long stateKey = ((long) colorHash << 32) | (metadataHash & 0xFFFFFFFFL);
+            java.util.Set<java.util.UUID> nearbyIds = new java.util.HashSet<>();
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket fullPacket = null;
+            net.minecraft.network.protocol.game.ClientboundMapItemDataPacket decorationPacket = null;
+            for (ServerPlayer player : serverLevel.players()) {
+                if (player.isRemoved() || this.distanceToSqr(player) > 160.0D * 160.0D) continue;
+                java.util.UUID playerId = player.getUUID();
+                nearbyIds.add(playerId);
+                boolean sameMap = java.util.Objects.equals(this.syncedMapIds.get(playerId), mapId);
+                Long previous = sameMap ? this.syncedMapViewers.get(playerId) : null;
+                if (previous != null && previous == stateKey) continue;
+                if (previous != null && (int) (previous >>> 32) == colorHash) {
+                    if (decorationPacket == null) {
+                        decorationPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                mapId, savedData.scale, savedData.locked, decorations, null);
+                    }
+                    player.connection.send(decorationPacket);
+                } else {
+                    if (fullPacket == null) {
+                        fullPacket = new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(
+                                mapId, savedData.scale, savedData.locked, decorations,
+                                new MapItemSavedData.MapPatch(0, 0, 128, 128, savedData.colors.clone()));
+                    }
+                    player.connection.send(fullPacket);
+                }
+                this.syncedMapViewers.put(playerId, stateKey);
+                this.syncedMapIds.put(playerId, mapId);
+            }
+            this.syncedMapViewers.keySet().retainAll(nearbyIds);
+            this.syncedMapIds.keySet().retainAll(nearbyIds);
         }
 
         private void removeFramedMap(ItemStack stack) {
@@ -3468,7 +3606,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         }
 
         public FallingIcicleEntityImpl(Level level, double x, double y, double z, BlockState state) {
-            this(EntityType.FALLING_BLOCK, level);
+            this(Services.PLATFORM.getFallingIcicleEntityType(), level);
             this.blockState = state;
             this.setPos(x, y, z);
             this.setDeltaMovement(Vec3.ZERO);
@@ -3502,6 +3640,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
             if (!this.level().isClientSide() && fallTime > 2) {
                 checkEntityCollision();
+                if (this.isRemoved()) return;
             }
 
             this.setDeltaMovement(this.getDeltaMovement().scale(0.98D));
@@ -3601,8 +3740,8 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData
                 .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.ITEM_STACK);
-
-        private String colorVariant = "festive";
+        private static final EntityDataAccessor<String> DATA_COLOR = SynchedEntityData
+                .defineId(FestiveStockingEntityImpl.class, EntityDataSerializers.STRING);
 
         public FestiveStockingEntityImpl(EntityType<? extends HangingEntity> entityType, Level level) {
             super(entityType, level);
@@ -3612,9 +3751,10 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super(entityType, level, pos);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveStockingEntityImpl(Level level, BlockPos pos, Direction direction, String color) {
-            super(EntityType.ITEM_FRAME, level, pos);
-            this.colorVariant = color != null ? color : "festive";
+            super((EntityType<? extends HangingEntity>) Services.PLATFORM.getFestiveStockingEntityType(), level, pos);
+            this.setColorVariant(color);
             if (direction != null) {
                 this.setDirection(direction);
                 if (this.pos != null) {
@@ -3630,12 +3770,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public String getColorVariant() {
-            return colorVariant;
+            return this.getEntityData().get(DATA_COLOR);
         }
 
         @Override
         public void setColorVariant(String color) {
-            this.colorVariant = color != null ? color : "festive";
+            this.getEntityData().set(DATA_COLOR, color != null ? color : "festive");
         }
 
         @Override
@@ -3649,6 +3789,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             builder.define(DATA_ITEM, ItemStack.EMPTY);
+            builder.define(DATA_COLOR, "festive");
         }
 
         @Override
@@ -3723,31 +3864,38 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         @Override
         public void dropItem(@Nullable Entity entity) {
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            if (!this.level().isClientSide()) {
-                ItemStack storedItem = this.getItem();
-                boolean hasSilkTouch = false;
+            this.dropItem(entity, true);
+        }
 
-                if (entity instanceof Player player) {
-                    ItemStack tool = player.getMainHandItem();
-                    if (Services.PLATFORM.hasSilkTouch(tool)) {
-                        hasSilkTouch = true;
-                    }
+        private void dropItem(@Nullable Entity entity, boolean dropSelf) {
+            if (this.level().isClientSide()) {
+                return;
+            }
+            if (!this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                if (dropSelf) {
+                    this.setItem(ItemStack.EMPTY);
                 }
+                return;
+            }
+            ItemStack storedItem = this.getItem().copy();
+            this.setItem(ItemStack.EMPTY);
+            if (entity instanceof Player player && player.getAbilities().instabuild) {
+                return;
+            }
 
-                ItemStack stockingItem = getStockingItemForColor(this.colorVariant);
-
-                if (hasSilkTouch && !storedItem.isEmpty()) {
-                    Services.PLATFORM.updateCustomData(stockingItem, tag -> {
-                        CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
-                        tag.put("StoredItem", storedTag);
-                    });
+            if (dropSelf) {
+                ItemStack stockingItem = getStockingItemForColor(this.getColorVariant());
+                if (!storedItem.isEmpty() && entity instanceof Player player
+                        && Services.PLATFORM.hasSilkTouch(player.getMainHandItem())) {
+                    CompoundTag storedTag = Services.PLATFORM.saveSingleItemStack(storedItem);
+                    Services.PLATFORM.updateCustomData(stockingItem, tag -> tag.put("StoredItem", storedTag));
+                    storedItem = ItemStack.EMPTY;
                 }
-
                 this.spawnAtLocation(stockingItem);
+            }
 
-                if (!hasSilkTouch && !storedItem.isEmpty()) {
-                    this.spawnAtLocation(storedItem);
-                }
+            if (!storedItem.isEmpty()) {
+                this.spawnAtLocation(storedItem);
             }
         }
 
@@ -3785,7 +3933,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         int toTake = player.isShiftKeyDown() ? Math.min(heldItem.getCount(), maxStack) : 1;
                         toStore.setCount(toTake);
                         this.setItem(toStore, true);
-                        heldItem.shrink(toTake);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(toTake);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -3800,7 +3948,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                         int canAdd = Math.min(toAdd, spaceAvailable);
                         storedItem.grow(canAdd);
                         this.setItem(storedItem, true);
-                        heldItem.shrink(canAdd);
+                        if (!player.getAbilities().instabuild) heldItem.shrink(canAdd);
                         if (heldItem.isEmpty()) {
                             player.setItemInHand(hand, ItemStack.EMPTY);
                         }
@@ -3844,7 +3992,9 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 CompoundTag itemTag = Services.PLATFORM.saveSingleItemStack(storedItem);
                 tag.put("Item", itemTag);
             }
-            tag.putString("ColorVariant", colorVariant);
+            tag.putString("ColorVariant", this.getColorVariant());
+            Direction facing = this.direction != null ? this.direction : Direction.SOUTH;
+            tag.putByte("Facing", (byte) facing.get3DDataValue());
         }
 
         @Override
@@ -3862,7 +4012,12 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
                 this.setItem(ItemStack.EMPTY, false);
             }
             if (tag.contains("ColorVariant")) {
-                this.colorVariant = tag.getString("ColorVariant");
+                this.setColorVariant(tag.getString("ColorVariant"));
+            }
+            if (tag.contains("Facing")) {
+                this.setDirection(Direction.from3DDataValue(tag.getByte("Facing")));
+            } else if (this.direction == null) {
+                this.setDirection(Direction.SOUTH);
             }
         }
 
@@ -3888,23 +4043,25 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
-            return new ClientboundAddEntityPacket(this, serverEntity);
+            return new ClientboundAddEntityPacket(this, serverEntity, this.direction.get3DDataValue());
         }
 
         @Override
         public void recreateFromPacket(ClientboundAddEntityPacket packet) {
             super.recreateFromPacket(packet);
+            this.setDirection(Direction.from3DDataValue(packet.getData()));
         }
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
             if (this.isInvulnerableTo(source)) {
                 return false;
-            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()) {
+            } else if (!source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && !this.getItem().isEmpty()
+                    && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)
+                    && !(source.getEntity() instanceof Player silkPlayer && Services.PLATFORM.hasSilkTouch(silkPlayer.getMainHandItem()))) {
                 if (!this.level().isClientSide()) {
-                    this.dropItem(source.getEntity());
+                    this.dropItem(source.getEntity(), false);
                     this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-                    this.setItem(ItemStack.EMPTY);
                 }
                 return true;
             } else {
@@ -3914,7 +4071,7 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
         @Override
         public ItemStack getPickResult() {
-            ItemStack result = getStockingItemForColor(this.colorVariant);
+            ItemStack result = getStockingItemForColor(this.getColorVariant());
             ItemStack storedItem = this.getItem();
             if (!storedItem.isEmpty()) {
                 Services.PLATFORM.updateCustomData(result, tag -> {
@@ -3943,13 +4100,15 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
 
     public static class FestiveWanderingHomemakerEntityImpl extends WanderingTrader implements FestiveWanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public FestiveWanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public FestiveWanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getFestiveWanderingHomemakerEntityType(), level);
         }
 
         @Override
@@ -3957,6 +4116,14 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -3968,14 +4135,17 @@ public static class ColoredItemFrameEntityImpl extends HangingEntity implements 
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
         public void readAdditionalSaveData(CompoundTag compound) {
+            com.kingodogo.buildscape.block.entity.CompoundTagData.upgradeLegacyOffers(compound);
             super.readAdditionalSaveData(compound);
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override
@@ -4054,6 +4224,20 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         protected void addAdditionalSaveData(CompoundTag tag) {}
+
+        @Override
+        public net.minecraft.world.phys.Vec3 getDismountLocationForPassenger(net.minecraft.world.entity.LivingEntity passenger) {
+            // Stand on top of the supporting block instead of sinking into a slab.
+            BlockPos supportPos = BlockPos.containing(this.getX(), this.getY() + 0.1D, this.getZ());
+            double top = this.level().getBlockState(supportPos).getCollisionShape(this.level(), supportPos).max(Direction.Axis.Y);
+            if (Double.isFinite(top) && top > 0) {
+                net.minecraft.world.phys.Vec3 target = new net.minecraft.world.phys.Vec3(this.getX(), supportPos.getY() + top, this.getZ());
+                if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(this.level(), target, passenger, passenger.getPose())) {
+                    return target;
+                }
+            }
+            return super.getDismountLocationForPassenger(passenger);
+        }
 
         @Override
         public void tick() {
@@ -4156,8 +4340,13 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
-            if (!this.isRemoved()) {
-                this.dropAndDiscard();
+            if (this.isInvulnerableTo(source)) return false;
+            if (!this.level().isClientSide() && !this.isRemoved()) {
+                if (source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
+                    this.discard();
+                } else {
+                    this.dropAndDiscard();
+                }
             }
             return true;
         }
@@ -4165,7 +4354,7 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         private void dropAndDiscard() {
             String itemId = this.getColor().getName() + "_cushion";
             net.minecraft.world.item.Item item = Services.PLATFORM.getItem(new com.kingodogo.buildscape.util.CommonId("buildscape", itemId));
-            if (item != null) {
+            if (item != null && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                 this.spawnAtLocation(new net.minecraft.world.item.ItemStack(item));
             }
             this.discard();
@@ -4201,13 +4390,15 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
 
     public static class WanderingHomemakerEntityImpl extends WanderingTrader implements WanderingHomemakerEntity {
         private int despawnDelay = 48000;
+        private boolean allTradesExhausted = false;
 
         public WanderingHomemakerEntityImpl(EntityType<? extends WanderingTrader> type, Level level) {
             super(type, level);
         }
 
+        @SuppressWarnings("unchecked")
         public WanderingHomemakerEntityImpl(Level level) {
-            this(EntityType.WANDERING_TRADER, level);
+            this((EntityType<? extends WanderingTrader>) Services.PLATFORM.getWanderingHomemakerEntityType(), level);
         }
 
         @Override
@@ -4215,6 +4406,14 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
             super.aiStep();
             if (!this.level().isClientSide()) {
                 if (this.getTradingPlayer() == null) {
+                    if (!this.allTradesExhausted) {
+                        MerchantOffers offers = this.getOffers();
+                        if (!offers.isEmpty() && offers.stream().allMatch(MerchantOffer::isOutOfStock)) {
+                            this.allTradesExhausted = true;
+                            int delayTicks = Math.max(20, com.kingodogo.buildscape.world.ModGameRules.getHomemakerDespawnDelayMinutes() * 1200);
+                            this.despawnDelay = Math.min(this.despawnDelay, delayTicks);
+                        }
+                    }
                     if (--this.despawnDelay <= 0) {
                         this.discard();
                     }
@@ -4226,14 +4425,17 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
         public void addAdditionalSaveData(CompoundTag compound) {
             super.addAdditionalSaveData(compound);
             compound.putInt("DespawnDelay", this.despawnDelay);
+            compound.putBoolean("AllTradesExhausted", this.allTradesExhausted);
         }
 
         @Override
         public void readAdditionalSaveData(CompoundTag compound) {
+            com.kingodogo.buildscape.block.entity.CompoundTagData.upgradeLegacyOffers(compound);
             super.readAdditionalSaveData(compound);
             if (compound.contains("DespawnDelay")) {
                 this.despawnDelay = compound.getInt("DespawnDelay");
             }
+            this.allTradesExhausted = compound.getBoolean("AllTradesExhausted");
         }
 
         @Override

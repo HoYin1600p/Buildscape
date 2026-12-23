@@ -22,12 +22,6 @@ public abstract class AbstractContainerMenuMixin {
 
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void onBeforeClicked(int slotId, int buttonId, ClickType clickType, Player player, CallbackInfo ci) {
-        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelLockedClick(
-                player, (AbstractContainerMenu) (Object) this, slotId, clickType != null ? clickType.name() : "")) {
-            ci.cancel();
-            return;
-        }
-
         if ((Object) this instanceof ShulkerBoxMenu
                 && (Object) this instanceof GhostFilterMenu filterMenu) {
             AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;

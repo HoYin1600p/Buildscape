@@ -429,7 +429,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
     private static <T> T getClusterContent(Registry<T> registry, CommonId id) {
         ResourceLocation requested = new ResourceLocation(id.getNamespace(), id.getPath());
         if (registry.containsKey(requested)) return registry.get(requested);
-        for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1201")) {
+        for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1204")) {
             if (alias.source().equals(id.toString())) {
                 ResourceLocation replacement = new ResourceLocation(alias.target());
                 if (registry.containsKey(replacement)) return registry.get(replacement);
@@ -2791,6 +2791,12 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
         registerCompost("snowy_mangrove_leaves", 0.3f);
         registerCompost("snowy_azalea_leaves", 0.3f);
         registerCompost("snowy_flowering_azalea_leaves", 0.3f);
+        registerCompost("snowy_leaves", 0.3f);
+        registerCompost("snowy_cherry_leaves", 0.3f);
+        registerCompost("snowy_pale_oak_leaves", 0.3f);
+        registerCompost("snowy_orange_poplar_leaves", 0.3f);
+        registerCompost("snowy_red_poplar_leaves", 0.3f);
+        registerCompost("snowy_yellow_poplar_leaves", 0.3f);
         registerCompost("brown_mushroom_shelves", 0.65f);
         registerCompost("red_mushroom_shelves", 0.65f);
     }

@@ -694,9 +694,19 @@ public class ValueInputData implements IBlockEntityReadData {
         return tag.getIntOr("Count", 0);
     }
 
+    private static final java.util.Set<String> WARNED_LOAD_CAPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void warnLoadCapOnce(ItemStack stack, int uncappedCount) {
+        if (WARNED_LOAD_CAPS.size() < 64 && WARNED_LOAD_CAPS.add(stack.getItem() + ":" + uncappedCount)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                    "Capped restored legacy stack {} count from {} to 99 during 26.x load",
+                    stack.getItem(), uncappedCount);
+        }
+    }
+
     public static ItemStack readSavedItem(ValueInput input, int parentDataVersion) {
         int fromVersion = detectLegacyStackVersion(input, parentDataVersion);
-        if (fromVersion <= 0) {
+        if (fromVersion <= 0 && input.getIntOr("count", 0) <= 99) {
             return input.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
         }
         boolean hasLegacyCount = input.getInt("Count").isPresent();
@@ -748,9 +758,7 @@ public class ValueInputData implements IBlockEntityReadData {
             // ItemStack.CODEC rejects counts above 99, which would drop the whole stack on the next save.
             int capped = Math.min(uncappedCount, 99);
             if (uncappedCount > 99) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
-                        "Capped restored legacy stack {} count from {} to 99 during 26.x load",
-                        result.getItem(), uncappedCount);
+                warnLoadCapOnce(result, uncappedCount);
             }
             result.setCount(capped);
         }

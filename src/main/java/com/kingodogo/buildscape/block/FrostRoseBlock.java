@@ -156,6 +156,8 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
         data.remove(CONTACT_START_KEY);
         data.remove(CONTACT_LAST_DAMAGE_KEY);
         data.remove(CONTACT_LAST_TICK_KEY);
+        // Written by older saves; nothing reads it any more.
+        data.remove("BuildscapeFrostRosePosition");
     }
 
     private static void applyFreezeDamage(Level level, BlockPos pos, LivingEntity entity) {

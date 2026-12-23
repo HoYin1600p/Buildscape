@@ -253,7 +253,7 @@ public final class CopperOxidationHandler {
                     setBlockStateOrDoor(level, pos, state, nextState.getBlock(), player);
                     // The mist is only used up when the block really changed stage.
                     if (level.getBlockState(pos).getBlock() != nextState.getBlock()) {
-                        return InteractionResult.PASS;
+                        return InteractionResult.CONSUME;
                     }
 
                     if (level instanceof ServerLevel serverLevel) {
@@ -288,7 +288,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(waxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.PASS;
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                             level.levelEvent(3003, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 held.shrink(1);
@@ -309,7 +309,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(unwaxedPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.PASS;
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                             level.levelEvent(3004, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 Services.PLATFORM.hurtAndBreak(held, 1, player, hand);
@@ -325,7 +325,7 @@ public final class CopperOxidationHandler {
                     Block targetBlock = getModBlock(prevPath);
                     if (targetBlock != null && targetBlock != Blocks.AIR) {
                         if (!level.isClientSide()) {
-                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.PASS;
+                            if (!setBlockStateOrDoor(level, pos, state, targetBlock, player)) return InteractionResult.CONSUME;
                             level.levelEvent(3005, pos, 0);
                             if (player != null && !player.getAbilities().instabuild) {
                                 Services.PLATFORM.hurtAndBreak(held, 1, player, hand);

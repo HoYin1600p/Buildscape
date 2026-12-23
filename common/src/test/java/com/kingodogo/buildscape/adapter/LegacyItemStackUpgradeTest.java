@@ -762,4 +762,278 @@ class LegacyItemStackUpgradeTest {
         assertEquals(Items.APPLE, offers.get(0).getResult().getItem());
         assertEquals(2, offers.get(0).getResult().getCount());
     }
+
+    private static CompoundTag makeLegacyDecoratedPot() {
+        ListTag decorations = new ListTag();
+        decorations.add(StringTag.valueOf("minecraft:angler_pottery_sherd"));
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:pot_decorations", decorations);
+        CompoundTag pot = new CompoundTag();
+        pot.putString("id", "minecraft:decorated_pot");
+        pot.putInt("count", 1);
+        pot.put("components", components);
+        return pot;
+    }
+
+    private static CompoundTag makeLegacyCanBreakPickaxe() {
+        CompoundTag blockPred = new CompoundTag();
+        blockPred.putString("blocks", "minecraft:stone");
+        ListTag predicates = new ListTag();
+        predicates.add(blockPred);
+        CompoundTag canBreak = new CompoundTag();
+        canBreak.put("predicates", predicates);
+        canBreak.putBoolean("show_in_tooltip", true);
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:can_break", canBreak);
+        CompoundTag pickaxe = new CompoundTag();
+        pickaxe.putString("id", "minecraft:diamond_pickaxe");
+        pickaxe.putInt("count", 1);
+        pickaxe.put("components", components);
+        return pickaxe;
+    }
+
+    private static CompoundTag makeLegacyFireResistantStick() {
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:fire_resistant", new CompoundTag());
+        CompoundTag stick = new CompoundTag();
+        stick.putString("id", "minecraft:stick");
+        stick.putInt("count", 1);
+        stick.put("components", components);
+        return stick;
+    }
+
+    private static void assertUpgradedLegacyTrio(ItemStack loadedPot, ItemStack loadedPickaxe, ItemStack loadedStick,
+            CompoundTag upgradedPot, CompoundTag upgradedPickaxe, CompoundTag upgradedStick) {
+        // 26.2 keeps pot_decorations in ListTag form.
+        assertTrue(upgradedPot.getCompound("components").orElseThrow().get("minecraft:pot_decorations") instanceof ListTag,
+                "26.2 pot_decorations should remain a ListTag");
+        assertEquals(Items.DECORATED_POT, loadedPot.getItem());
+        assertEquals(Items.ANGLER_POTTERY_SHERD,
+                loadedPot.get(DataComponents.POT_DECORATIONS).back().orElseThrow());
+
+        assertTrue(upgradedPickaxe.getCompound("components").orElseThrow().get("minecraft:can_break") instanceof ListTag,
+                "can_break should be unwrapped to a ListTag");
+        assertEquals(Items.DIAMOND_PICKAXE, loadedPickaxe.getItem());
+        assertNotNull(loadedPickaxe.get(DataComponents.CAN_BREAK));
+
+        CompoundTag stickComp = upgradedStick.getCompound("components").orElseThrow();
+        assertFalse(stickComp.contains("minecraft:fire_resistant"));
+        assertEquals("#minecraft:is_fire",
+                stickComp.getCompound("minecraft:damage_resistant").orElseThrow().getStringOr("types", ""));
+        assertEquals(Items.STICK, loadedStick.getItem());
+        assertNotNull(loadedStick.get(DataComponents.DAMAGE_RESISTANT));
+    }
+
+    @Test
+    void upgradesRenamedShulkerAndBundleWithNestedLegacyItems() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+        var lookup = VanillaRegistries.createLookup();
+
+        // Renamed shulker box holding decorated pot, legacy can_break pickaxe, and fire_resistant stick.
+        ListTag container = new ListTag();
+        CompoundTag slot0 = new CompoundTag();
+        slot0.putInt("slot", 0);
+        slot0.put("item", makeLegacyDecoratedPot());
+        container.add(slot0);
+        CompoundTag slot1 = new CompoundTag();
+        slot1.putInt("slot", 1);
+        slot1.put("item", makeLegacyCanBreakPickaxe());
+        container.add(slot1);
+        CompoundTag slot2 = new CompoundTag();
+        slot2.putInt("slot", 2);
+        slot2.put("item", makeLegacyFireResistantStick());
+        container.add(slot2);
+
+        CompoundTag shulkerComp = new CompoundTag();
+        shulkerComp.putString("minecraft:custom_name", "{\"text\":\"Renamed Box\"}");
+        shulkerComp.put("minecraft:container", container);
+        CompoundTag shulker = new CompoundTag();
+        shulker.putString("id", "minecraft:shulker_box");
+        shulker.putInt("count", 1);
+        shulker.put("components", shulkerComp);
+
+        CompoundTag upgradedShulker = ValueInputData.upgradeStackTag(shulker, current);
+        ListTag upgradedContainer = upgradedShulker.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:container");
+        CompoundTag upgradedPot = upgradedContainer.getCompound(0).orElseThrow().getCompound("item").orElseThrow();
+        CompoundTag upgradedPickaxe = upgradedContainer.getCompound(1).orElseThrow().getCompound("item").orElseThrow();
+        CompoundTag upgradedStick = upgradedContainer.getCompound(2).orElseThrow().getCompound("item").orElseThrow();
+
+        ItemStack loadedShulker = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, shulker));
+        assertEquals("Renamed Box", loadedShulker.get(DataComponents.CUSTOM_NAME).getString());
+        var containerItems = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        loadedShulker.get(DataComponents.CONTAINER).copyInto(containerItems);
+        assertUpgradedLegacyTrio(containerItems.get(0), containerItems.get(1), containerItems.get(2),
+                upgradedPot, upgradedPickaxe, upgradedStick);
+
+        // Renamed bundle holding the same 3 items.
+        ListTag bundleContents = new ListTag();
+        bundleContents.add(makeLegacyDecoratedPot());
+        bundleContents.add(makeLegacyCanBreakPickaxe());
+        bundleContents.add(makeLegacyFireResistantStick());
+
+        CompoundTag bundleComp = new CompoundTag();
+        bundleComp.putString("minecraft:custom_name", "{\"text\":\"Renamed Bundle\"}");
+        bundleComp.put("minecraft:bundle_contents", bundleContents);
+        CompoundTag bundle = new CompoundTag();
+        bundle.putString("id", "minecraft:bundle");
+        bundle.putInt("count", 1);
+        bundle.put("components", bundleComp);
+
+        CompoundTag upgradedBundle = ValueInputData.upgradeStackTag(bundle, current);
+        ListTag upgradedContents = upgradedBundle.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:bundle_contents");
+        CompoundTag bPot = upgradedContents.getCompound(0).orElseThrow();
+        CompoundTag bPickaxe = upgradedContents.getCompound(1).orElseThrow();
+        CompoundTag bStick = upgradedContents.getCompound(2).orElseThrow();
+
+        ItemStack loadedBundle = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, bundle));
+        assertEquals("Renamed Bundle", loadedBundle.get(DataComponents.CUSTOM_NAME).getString());
+        java.util.List<ItemStack> bundleItems = loadedBundle.get(DataComponents.BUNDLE_CONTENTS).itemCopyStream().toList();
+        assertEquals(3, bundleItems.size());
+        assertUpgradedLegacyTrio(bundleItems.get(0), bundleItems.get(1), bundleItems.get(2),
+                bPot, bPickaxe, bStick);
+    }
+
+    @Test
+    void upgradesStandaloneUnnestedLegacyComponentItems() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+        var lookup = VanillaRegistries.createLookup();
+
+        CompoundTag pot = makeLegacyDecoratedPot();
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(pot),
+                "26.2 list-format pot_decorations must not false-positive as legacy");
+        ItemStack loadedPot = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, pot));
+
+        CompoundTag pickaxe = makeLegacyCanBreakPickaxe();
+        assertEquals(4189, ValueInputData.detectLegacyStackVersion(pickaxe));
+        CompoundTag upgradedPickaxe = ValueInputData.upgradeStackTag(pickaxe, current);
+        ItemStack loadedPickaxe = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, pickaxe));
+
+        CompoundTag stick = makeLegacyFireResistantStick();
+        assertEquals(3955, ValueInputData.detectLegacyStackVersion(stick));
+        CompoundTag upgradedStick = ValueInputData.upgradeStackTag(stick, current);
+        ItemStack loadedStick = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, stick));
+
+        assertUpgradedLegacyTrio(loadedPot, loadedPickaxe, loadedStick,
+                pot, upgradedPickaxe, upgradedStick);
+
+        // Additional TooltipDisplay / Jukebox / 26.2 MapColor checks.
+        CompoundTag hideTooltip = new CompoundTag();
+        hideTooltip.putString("id", "minecraft:stick");
+        hideTooltip.putInt("count", 1);
+        CompoundTag hideComp = new CompoundTag();
+        hideComp.put("minecraft:hide_tooltip", new CompoundTag());
+        hideTooltip.put("components", hideComp);
+        assertEquals(4189, ValueInputData.detectLegacyStackVersion(hideTooltip));
+
+        CompoundTag hideAdditional = new CompoundTag();
+        hideAdditional.putString("id", "minecraft:stick");
+        hideAdditional.putInt("count", 1);
+        CompoundTag hideAddComp = new CompoundTag();
+        hideAddComp.put("minecraft:hide_additional_tooltip", new CompoundTag());
+        hideAdditional.put("components", hideAddComp);
+        assertEquals(4189, ValueInputData.detectLegacyStackVersion(hideAdditional));
+
+        CompoundTag legacyJukebox = new CompoundTag();
+        legacyJukebox.putString("id", "minecraft:music_disc_cat");
+        legacyJukebox.putInt("count", 1);
+        CompoundTag jbVal = new CompoundTag();
+        jbVal.putString("song", "minecraft:cat");
+        jbVal.putBoolean("show_in_tooltip", false);
+        CompoundTag jbComp = new CompoundTag();
+        jbComp.put("minecraft:jukebox_playable", jbVal);
+        legacyJukebox.put("components", jbComp);
+        assertEquals(4189, ValueInputData.detectLegacyStackVersion(legacyJukebox));
+
+        CompoundTag modernJukebox = new CompoundTag();
+        modernJukebox.putString("id", "minecraft:music_disc_cat");
+        modernJukebox.putInt("count", 1);
+        CompoundTag modernJbComp = new CompoundTag();
+        modernJbComp.putString("minecraft:jukebox_playable", "minecraft:cat");
+        modernJukebox.put("components", modernJbComp);
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(modernJukebox));
+
+        CompoundTag modernMapColor = new CompoundTag();
+        modernMapColor.putString("id", "minecraft:filled_map");
+        modernMapColor.putInt("count", 1);
+        CompoundTag mapComp = new CompoundTag();
+        mapComp.putInt("minecraft:map_color", 0x112233);
+        modernMapColor.put("components", mapComp);
+        assertEquals(0, ValueInputData.detectLegacyStackVersion(modernMapColor),
+                "26.2 still supports DataComponents.MAP_COLOR");
+    }
+
+    @Test
+    void preservesUnstampedModernItemsWithJsonObjectLiteralNames() {
+        var lookup = VanillaRegistries.createLookup();
+        String[] literalNames = {"{}", "{\"a\":1}"};
+        for (String name : literalNames) {
+            assertFalse(ValueInputData.looksLikeJsonTextComponent(name));
+
+            CompoundTag sword = new CompoundTag();
+            sword.putString("id", "minecraft:diamond_sword");
+            sword.putInt("count", 1);
+            CompoundTag comp = new CompoundTag();
+            comp.putString("minecraft:custom_name", name);
+            sword.put("components", comp);
+
+            assertEquals(0, ValueInputData.detectLegacyStackVersion(sword));
+            assertEquals(0, ValueInputData.detectLegacyStackVersion(sword, ValueInputData.PRE_26_2_ITEM_VERSION),
+                    "Non-text JSON object literal must not trigger legacy upgrade even with legacy parent DV: " + name);
+
+            ItemStack loaded = ValueInputData.readSavedItem(
+                    TagValueInput.create(ProblemReporter.DISCARDING, lookup, sword));
+            assertEquals(name, loaded.get(DataComponents.CUSTOM_NAME).getString());
+        }
+    }
+
+    @Test
+    void preservesExplicitDataVersionOnNestedStackInsideLegacyParent() {
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+        var lookup = VanillaRegistries.createLookup();
+
+        String literalName = "{\"text\":\"literal\"}";
+        CompoundTag modernSword = new CompoundTag();
+        modernSword.putString("id", "minecraft:diamond_sword");
+        modernSword.putInt("count", 1);
+        modernSword.putInt("DataVersion", current);
+        CompoundTag swordComp = new CompoundTag();
+        swordComp.putString("minecraft:custom_name", literalName);
+        modernSword.put("components", swordComp);
+
+        CompoundTag slot0 = new CompoundTag();
+        slot0.putInt("slot", 0);
+        slot0.put("item", modernSword);
+        ListTag container = new ListTag();
+        container.add(slot0);
+
+        CompoundTag shulkerComp = new CompoundTag();
+        shulkerComp.putString("minecraft:custom_name", "{\"text\":\"Old Box\"}");
+        shulkerComp.put("minecraft:container", container);
+        CompoundTag shulker = new CompoundTag();
+        shulker.putString("id", "minecraft:shulker_box");
+        shulker.putInt("count", 1);
+        shulker.put("components", shulkerComp);
+
+        CompoundTag upgraded = ValueInputData.upgradeStackTag(shulker, current);
+        CompoundTag upgradedSword = upgraded.getCompound("components").orElseThrow()
+                .getListOrEmpty("minecraft:container").getCompound(0).orElseThrow()
+                .getCompound("item").orElseThrow();
+        assertEquals(literalName, upgradedSword.getCompound("components").orElseThrow()
+                .getStringOr("minecraft:custom_name", ""),
+                "Explicitly stamped nested modern stack must not inherit parent upgrade floor");
+
+        ItemStack loadedShulker = ValueInputData.readSavedItem(
+                TagValueInput.create(ProblemReporter.DISCARDING, lookup, shulker));
+        assertEquals("Old Box", loadedShulker.get(DataComponents.CUSTOM_NAME).getString());
+        var containerItems = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        loadedShulker.get(DataComponents.CONTAINER).copyInto(containerItems);
+        assertEquals(literalName, containerItems.get(0).get(DataComponents.CUSTOM_NAME).getString());
+    }
 }

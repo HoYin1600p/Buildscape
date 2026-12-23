@@ -9,6 +9,7 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -51,6 +52,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Set;
 public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock, EntityBlock, ICommonNeighborAware, ICommonEntityInside, ICommonInteractable, ICommonPlayerDestroy {
     public static final ThreadLocal<Fluid> PLACED_FLUID = new ThreadLocal<>();
@@ -466,11 +468,20 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         BlockState target = spillState(level, neighborPos, fluid, amount, falling);
         if (target == null) return false;
         BlockState prev = level.getBlockState(neighborPos);
-        boolean shouldDrop = !prev.isAir() && !(prev.getBlock() instanceof LiquidBlock) && level instanceof Level;
-        BlockEntity prevBe = shouldDrop ? ((Level) level).getBlockEntity(neighborPos) : null;
-        if (!level.setBlock(neighborPos, target, 3)) return false;
+        boolean shouldDrop = !target.getFluidState().is(FluidTags.LAVA) && !prev.isAir()
+                && !(prev.getBlock() instanceof LiquidBlock) && level instanceof ServerLevel;
+        List<ItemStack> drops = List.of();
         if (shouldDrop) {
-            Block.dropResources(prev, (Level) level, neighborPos, prevBe);
+            ServerLevel serverLevel = (ServerLevel) level;
+            BlockEntity prevEntity = prev.hasBlockEntity() ? serverLevel.getBlockEntity(neighborPos) : null;
+            drops = Block.getDrops(prev, serverLevel, neighborPos, prevEntity);
+        }
+        if (!level.setBlock(neighborPos, target, 3)) return false;
+        if (!drops.isEmpty()) {
+            ServerLevel serverLevel = (ServerLevel) level;
+            for (ItemStack drop : drops) {
+                Block.popResource(serverLevel, neighborPos, drop);
+            }
         }
         Fluid placedFluid = target.getFluidState().getType();
         level.scheduleTick(neighborPos, placedFluid, placedFluid.getTickDelay(level));

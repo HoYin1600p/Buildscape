@@ -44,7 +44,13 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
     }
 
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        if (player != null && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         boolean emptyHand = player.getItemInHand(hand).isEmpty();
+        if (!level.isClientSide() && emptyHand && !state.getValue(ACTIVE) && !canPlaceResin(level, player, pos)) {
+            return InteractionResult.PASS;
+        }
         return handleInteract(
                 emptyHand,
                 level.isClientSide(),
@@ -56,6 +62,16 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
                     level.playSound(null, pos, CustomSoundType.WOOD.getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
                     level.levelEvent(2005, pos, 0);
                 });
+    }
+
+    private static boolean canPlaceResin(Level level, Player player, BlockPos pos) {
+        if (player == null) {
+            return true;
+        }
+        if (!player.mayBuild() || !level.mayInteract(player, pos)) {
+            return false;
+        }
+        return !(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos);
     }
 
     static InteractionResult handleInteract(
@@ -97,22 +113,22 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
         for (Direction dir : directions) {
             BlockPos adjPos = pos.relative(dir);
             if (!level.isLoaded(adjPos) || level.isOutsideBuildHeight(adjPos)) continue;
-            if (player != null && (!level.mayInteract(player, adjPos)
-                    || (player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, adjPos)))) {
-                continue;
-            }
             Direction attachFace = dir.getOpposite();
             BooleanProperty faceProp = MultifaceBlock.getFaceProperty(attachFace);
             BlockState adjState = level.getBlockState(adjPos);
 
+            BlockState nextState = null;
             if (adjState.is(resinClump)) {
-                if (adjState.hasProperty(faceProp) && !adjState.getValue(faceProp)
-                        && level.setBlock(adjPos, adjState.setValue(faceProp, true), 3)) {
-                    spawned++;
+                if (adjState.hasProperty(faceProp) && !adjState.getValue(faceProp)) {
+                    nextState = adjState.setValue(faceProp, true);
                 }
             } else if (adjState.isAir()) {
-                BlockState newState = resinClump.defaultBlockState().setValue(faceProp, true);
-                if (level.setBlock(adjPos, newState, 3)) spawned++;
+                nextState = resinClump.defaultBlockState().setValue(faceProp, true);
+            }
+
+            if (nextState == null || !canPlaceResin(level, player, adjPos)) continue;
+            if (level.setBlock(adjPos, nextState, 3)) {
+                spawned++;
             }
 
             if (spawned >= 2) break;

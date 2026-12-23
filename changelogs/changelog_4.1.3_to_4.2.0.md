@@ -48,7 +48,7 @@ Where newer Minecraft releases add official vanilla equivalents, Buildscape drop
 
 ### `1.18.2` (1 entry)
 - **Lightning Rod duplicate**: Dropped `buildscape:copper_rod` -> `minecraft:lightning_rod`, wiring `minecraft:lightning_rod` as stage 0 of the copper rod oxidation, waxing, and scraping chain by @HoYin1600p
-- All newer vanilla building blocks (`1.19` through `26.3`), including `buildscape:sculk_sensor`, remain backported by Buildscape on `1.18.2`.
+- All newer vanilla building blocks (`1.19` through `26.4`), including `buildscape:sculk_sensor`, remain backported by Buildscape on `1.18.2`.
 
 ### `1.19.2` (36 entries)
 Includes the `copper_rod` entry from `1.18.2`, plus `35` vanilla `1.19` twins:
@@ -111,6 +111,7 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - **Removed Custom Sulfur Cube Seating (`26.2`, `26.3`, `26.4`)**: Removed Buildscape's custom Sulfur Cube cushion seating mixins and `sitable` archetype/tag across all `26.x` versions while keeping the 7 vanilla block-swallowing archetype tags in `shared/`.
 - **Removed Legacy Features (all versions)**: Retired the legacy zoom feature, `FlowerCluster`, `FlowerStacking`, and `test_trophy` by @KyroXova
 - **Legacy Chain Remap (`26.x`)**: Remapped legacy `minecraft:chain` recipe ingredients to `minecraft:iron_chain` on `26.2`, `26.3`, and `26.4` by @KyroXova
+- **Duplicate Recipe Cleanup**: Removed duplicate vanilla wood, Frost Rose stew, and retired crafting recipes by @HoYin1600p
 
 ## Improvements
 
@@ -131,7 +132,7 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - Restored 88 missing Minecraft `1.21` copper and tuff crafting and stonecutting recipes on `1.20.1`, `1.20.4`, and `1.20.6` by @KyroXova
 - Added missing crafting recipes for `exposed_copper_bulb`, `weathered_copper_bulb`, and `oxidized_copper_bulb` and changed the `copper_trapdoor` crafting ingredient from `6x copper_block` to `6x copper_ingot` across `1.18.2`-`1.20.6` by @KyroXova
 - Fixed `copper_wall_torch` dropping a vanilla torch instead of `copper_torch` across `1.20.4`-`1.21.4` by @KyroXova
-- Fixed bamboo and mangrove signs and wall signs dropping nothing on Fabric `1.18.2` and `1.19.2` by @KyroXova
+- Fixed bamboo signs and wall signs dropping nothing on Fabric `1.18.2` and `1.19.2`, and mangrove signs and wall signs dropping nothing on Fabric `1.18.2` by @KyroXova
 - Migrated legacy persistent player data and preserved reward keys across respawn, and added pre-`26.x` flat shelf item reader compatibility by @HoYin1600p
 - Fixed `1.20.1` cherry `dirt_provider` and swamp `minecraft:mud` worldgen features and removed obsolete `buildscape:mud*` tag/loot references by @KyroXova
 - Fixed `26.3` and `26.4` `glow_string_light` drops and kept the pale moss planter in `26.3` composter loot by @KyroXova & @HoYin1600p

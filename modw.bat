@@ -11,8 +11,8 @@ if /i "%~1"=="setup-dev" goto setup_dev
 
 rem cmd.exe splits %%1, %%2, ... at "=", so the raw command line is split on unquoted spaces instead.
 set RAW=%*
+if not defined RAW goto run
 setlocal enabledelayedexpansion
-set QUOTE="
 set "TOKEN="
 set "IN_QUOTE="
 set "PENDING="
@@ -21,10 +21,18 @@ set "PENDING="
 if not defined RAW goto last_token
 set "CH=!RAW:~0,1!"
 set "RAW=!RAW:~1!"
-if !CH!==!QUOTE! (
+if "!CH!"==" " (
+    if defined IN_QUOTE (
+        set "TOKEN=!TOKEN! "
+    ) else (
+        call :add_token
+    )
+    goto next_char
+)
+set "QTEST=!CH:"=!"
+if not defined QTEST (
     if defined IN_QUOTE (set "IN_QUOTE=") else set "IN_QUOTE=1"
-) else if not defined IN_QUOTE if "!CH!"==" " (
-    call :add_token
+    set "TOKEN=!TOKEN!!CH!"
     goto next_char
 )
 set "TOKEN=!TOKEN!!CH!"
@@ -36,6 +44,14 @@ if defined PENDING (
     set "FLAG=-Pmc"
     if "!PENDING!"=="LOADER" set "FLAG=-Ploader"
     echo ERROR: !FLAG! needs a value. 1>&2
+    exit /b 1
+)
+if not defined MC (
+    echo ERROR: -Pmc needs a value. 1>&2
+    exit /b 1
+)
+if not defined LOADER (
+    echo ERROR: -Ploader needs a value. 1>&2
     exit /b 1
 )
 

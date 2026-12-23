@@ -1,5 +1,7 @@
 package com.kingodogo.buildscape.data;
 
+import com.kingodogo.buildscape.adapter.PlatformAdapterBase;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
@@ -11,6 +13,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,6 +71,37 @@ class PersistentDataTest {
         first.getCompound("milestones").orElseThrow().putInt("count", 2);
         assertEquals(1, second.getCompound("milestones").orElseThrow().getInt("count").orElseThrow());
         assertEquals(1, child.getInt("count").orElseThrow());
+    }
+
+    @Test
+    void tagUuidHelpersReadLegacyIntArrayAndStringAndRejectInvalidValues() {
+        UUID expected = UUID.fromString("12f08421-241d-4500-808a-71fce7f9573e");
+
+        CompoundTag legacyTag = new CompoundTag();
+        legacyTag.putIntArray("Owner", UUIDUtil.uuidToIntArray(expected));
+        assertTrue(PlatformAdapterBase.hasTagUuidValue(legacyTag, "Owner"));
+        assertEquals(expected, PlatformAdapterBase.getTagUuidValue(legacyTag, "Owner"));
+
+        CompoundTag stringTag = new CompoundTag();
+        stringTag.putString("Owner", expected.toString());
+        assertTrue(PlatformAdapterBase.hasTagUuidValue(stringTag, "Owner"));
+        assertEquals(expected, PlatformAdapterBase.getTagUuidValue(stringTag, "Owner"));
+
+        CompoundTag invalidTag = new CompoundTag();
+        invalidTag.putString("Empty", "");
+        invalidTag.putString("BadString", "not-a-uuid");
+        invalidTag.putIntArray("ShortArray", new int[] {1, 2, 3});
+        invalidTag.putInt("WrongType", 42);
+
+        for (String key : new String[] {"Missing", "Empty", "BadString", "ShortArray", "WrongType"}) {
+            assertFalse(PlatformAdapterBase.hasTagUuidValue(invalidTag, key), "Expected false for key " + key);
+            assertNull(PlatformAdapterBase.getTagUuidValue(invalidTag, key), "Expected null for key " + key);
+        }
+
+        assertFalse(PlatformAdapterBase.hasTagUuidValue(null, "Owner"));
+        assertNull(PlatformAdapterBase.getTagUuidValue(null, "Owner"));
+        assertFalse(PlatformAdapterBase.hasTagUuidValue(stringTag, null));
+        assertNull(PlatformAdapterBase.getTagUuidValue(stringTag, null));
     }
 
     private static CompoundTag roundTrip(CompoundTag data) throws Exception {

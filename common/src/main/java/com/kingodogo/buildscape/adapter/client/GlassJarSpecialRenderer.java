@@ -62,7 +62,7 @@ public final class GlassJarSpecialRenderer implements SpecialModelRenderer<Glass
             int realCount = stored.getIntOr("RealCount", 0);
             if (savedCount > 0 || (tagCount == null && legacyCount != null && legacyCount != 0
                     && realCount > 0 && (byte) realCount == legacyCount.byteValue())) {
-                count = GlassJarBlockEntity.resolveRealCount(savedCount, realCount, tagCount, legacyCount);
+                count = com.kingodogo.buildscape.block.GlassJarCountHelper.resolveRealCount(savedCount, realCount, tagCount, legacyCount);
             }
         }
         CompoundTag storedKey = count > 0 ? stored.copy() : null;

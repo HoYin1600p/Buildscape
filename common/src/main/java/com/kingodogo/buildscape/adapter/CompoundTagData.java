@@ -98,6 +98,16 @@ public final class CompoundTagData implements IBlockEntityData {
      * vanilla's data fixer schema, so run them through the ITEM_STACK fixer first (data version 3465 = 1.18.2 when
      * the save does not record one) instead of letting the 1.20.5+ codec drop their count and tag.
      */
+    private static final java.util.Set<String> WARNED_LOAD_CAPS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void warnLoadCapOnce(ItemStack stack, int count) {
+        if (WARNED_LOAD_CAPS.size() < 64 && WARNED_LOAD_CAPS.add(stack.getItem() + ":" + count)) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                    "Capped legacy stack {} count from {} to {} when loading block entity data",
+                    stack.getItem(), count, Item.ABSOLUTE_MAX_STACK_SIZE);
+        }
+    }
+
     public static ItemStack parseStoredItem(CompoundTag itemTag, HolderLookup.Provider registries) {
         return parseStoredItem(itemTag, registries, false);
     }
@@ -118,9 +128,7 @@ public final class CompoundTagData implements IBlockEntityData {
             upgraded.putInt("count", Math.min(count, Item.ABSOLUTE_MAX_STACK_SIZE));
             ItemStack stack = ItemStack.parseOptional(registries, upgraded);
             if (!stack.isEmpty() && count > Item.ABSOLUTE_MAX_STACK_SIZE && !willRestoreRealCount) {
-                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
-                        "Capped legacy stack {} count from {} to {} when loading block entity data",
-                        stack.getItem(), count, Item.ABSOLUTE_MAX_STACK_SIZE);
+                warnLoadCapOnce(stack, count);
             }
             return stack;
         }).orElse(ItemStack.EMPTY);

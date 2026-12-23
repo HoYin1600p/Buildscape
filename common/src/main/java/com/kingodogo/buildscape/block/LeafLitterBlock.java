@@ -79,6 +79,9 @@ public abstract class LeafLitterBlock extends BushBlock implements ICommonIntera
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hitResult) {
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() instanceof BlockItem blockItem && blockItem.getBlock() == this) {
+            if (!player.mayBuild()) {
+                return InteractionResult.PASS;
+            }
             int currentAmount = state.getValue(FLOWER_AMOUNT);
             if (currentAmount < 4) {
                 if (!level.isClientSide()) {

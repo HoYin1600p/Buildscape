@@ -294,6 +294,10 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
         } else if (def.isWeatheringLargeChain()) {
             return new WeatheringLargeChainBlock(props) {
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
+                @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return false; }
+                @Override protected int getLightBlock(BlockState state) { return state.getValue(WATERLOGGED) ? 1 : 0; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return !state.getValue(WATERLOGGED); }
             };
         } else if (def.isWeatheringBlock()) {
             return new Block(props.randomTicks()) {
@@ -357,6 +361,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.randomTicks()) {
                 @Override public boolean isRandomlyTicking(BlockState state) { return true; }
                 @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { WeatheringBlockLogic.randomTick(state, level, pos); }
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
             };
         } else if (def.isVerticalStair()) {
             // Matched by id: this block's definition does not resolve to tinted glass as its base.
@@ -364,9 +369,12 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), props.noOcclusion()) {
                     @Override protected boolean propagatesSkylightDown(BlockState state) { return false; }
                     @Override protected int getLightBlock(BlockState state) { return 15; }
+                    @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
                 };
             }
-            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props);
+            return new com.kingodogo.buildscape.block.VerticalStairBlock(getBaseBlock(def), def.getId().contains("glass") ? props.noOcclusion() : props) {
+                @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
+            };
         } else if (def.isGrassSlab()) {
             props.randomTicks();
             Supplier<Block> dirtSlabSupplier = resolveBlockSupplier("dirt_slab");
@@ -1661,6 +1669,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); if (!canSurvive(state, level, pos) && level instanceof ServerLevel) scheduledTickAccess.scheduleTick(pos, this, 1); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
                 @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return toInteractionResult(onInteract(level, pos, state, player, hand, hit)); }
                 @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return onInteract(level, pos, state, player, InteractionHand.MAIN_HAND, hit); }
+                @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { if (!state.canSurvive(level, pos)) level.destroyBlock(pos, true); }
             };
         } else if (def.isStringLight()) {
             props.lightLevel(state -> state.getValue(StringLightBlock.LIT) ? 15 : def.getProperties().getLightLevel());

@@ -10,6 +10,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -114,6 +116,16 @@ public class SnowOverlayBlock extends Block implements ICommonShapeUpdate {
             return false;
         }
         return true;
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return OverlaySupport.transformSides(state, rotation::rotate);
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return OverlaySupport.transformSides(state, mirror::mirror);
     }
 
     @Override

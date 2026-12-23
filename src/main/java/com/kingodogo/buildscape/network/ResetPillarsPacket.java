@@ -41,9 +41,9 @@ public final class ResetPillarsPacket implements CommonPacket {
         if (!(player instanceof ServerPlayer serverPlayer) || !EditGuard.requirePillarEdit(serverPlayer)) return;
         PillarIdManager manager = PillarIdManager.get();
         if (manager.resetPillars(ids)) {
-            manager.saveImmediate();
+            manager.requestSave();
             manager.syncAllLoadedPillars(Services.PLATFORM.getServer(serverPlayer));
-            SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
+            manager.broadcastPillarData();
         }
     }
 }

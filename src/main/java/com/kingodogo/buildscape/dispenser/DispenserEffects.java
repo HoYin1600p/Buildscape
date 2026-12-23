@@ -16,12 +16,8 @@ public final class DispenserEffects {
         double cx = pos.getX() + .5 + facing.getStepX() * .5;
         double cy = pos.getY() + .5 + facing.getStepY() * .5;
         double cz = pos.getZ() + .5 + facing.getStepZ() * .5;
-        for (int i = 0; i < 40; i++) {
-            level.sendParticles(ModParticles.CASCADE.get(), cx + (level.getRandom().nextDouble() - .5) * 2,
-                    cy + level.getRandom().nextDouble() - .5, cz + (level.getRandom().nextDouble() - .5) * 2,
-                    1, (level.getRandom().nextDouble() - .5) * .2, level.getRandom().nextDouble() * .05,
-                    (level.getRandom().nextDouble() - .5) * .2, 0);
-        }
+        // One packet: the client scatters each particle by the offsets (as a gaussian) and scales motion by the speed.
+        level.sendParticles(ModParticles.CASCADE.get(), cx, cy, cz, 40, .5, .25, .5, .05);
         // A dispensed mist only sprays; it changes nothing, so the bottle is kept.
         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .1F, .1F);
         return stack;
@@ -39,26 +35,13 @@ public final class DispenserEffects {
         dz /= length;
         var data = Services.PLATFORM.getCustomData(stack, false);
         int burst = data == null ? 1 : Math.max(1, Math.min(5, Services.PLATFORM.getTagInt(data, "BurstLevel", 1)));
-        if (stack.getItem() instanceof com.kingodogo.buildscape.item.CustomizableConfettiItem) {
-            int[] colors = com.kingodogo.buildscape.item.CustomizableConfettiItem.getColors(stack);
-            com.kingodogo.buildscape.network.PacketFactory.sendToTracking(level, pos,
-                    new com.kingodogo.buildscape.network.ConfettiBurstPacket(
-                            pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
-                            (float) dx, (float) dy, (float) dz,
-                            burst, level.getRandom().nextLong(), true, colors));
-        } else {
-            int count = (65 + level.getRandom().nextInt(36)) * burst;
-            for (int i = 0; i < count; i++) {
-                double speed = (.08 + level.getRandom().nextDouble() * .12) * (1 + (burst - 1) * .2);
-                double spread = (.04 + level.getRandom().nextDouble() * .06) * (1 + (burst - 1) * .1);
-                level.sendParticles(ModParticles.CONFETTI.get(), pos.getX() + .5 + (level.getRandom().nextDouble() - .5) * .15,
-                        pos.getY() + .5 + (level.getRandom().nextDouble() - .5) * .15,
-                        pos.getZ() + .5 + (level.getRandom().nextDouble() - .5) * .15, 0,
-                        dx * speed + (level.getRandom().nextDouble() - .5) * spread,
-                        dy * speed + (level.getRandom().nextDouble() - .5) * spread + (facing.getAxis().isHorizontal() ? .05 : 0),
-                        dz * speed + (level.getRandom().nextDouble() - .5) * spread, 1);
-            }
-        }
+        boolean customizable = stack.getItem() instanceof com.kingodogo.buildscape.item.CustomizableConfettiItem;
+        int[] colors = customizable ? com.kingodogo.buildscape.item.CustomizableConfettiItem.getColors(stack) : new int[0];
+        com.kingodogo.buildscape.network.PacketFactory.sendToTracking(level, pos,
+                new com.kingodogo.buildscape.network.ConfettiBurstPacket(
+                        pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
+                        (float) dx, (float) dy, (float) dz,
+                        burst, level.getRandom().nextLong(), customizable, colors));
         level.playSound(null, pos, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.BLOCKS, .8F, 1.4F);
         level.playSound(null, pos, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.BLOCKS, .6F, 1.6F);
         stack.shrink(1);

@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "buildscape:item/spruce_leaf_layers"
+    "model": "buildscape:item/spruce_leaf_layers",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -10380959
+      }
+    ]
   }
 }

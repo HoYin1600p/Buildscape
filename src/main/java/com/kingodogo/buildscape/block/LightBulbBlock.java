@@ -68,7 +68,7 @@ public abstract class LightBulbBlock extends Block implements SimpleWaterloggedB
                 .setValue(FACING, context.getClickedFace())
                 .setValue(LIT, true)
                 .setValue(POWERED, powered)
-                .setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, fluid.isSource() && fluid.getType() == Fluids.WATER);
     }
 
     @Override
@@ -102,11 +102,12 @@ public abstract class LightBulbBlock extends Block implements SimpleWaterloggedB
 
     @Override
     public FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.defaultFluidState() : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Services.PLATFORM.getWaterSourceFluidState() : super.getFluidState(state);
     }
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             boolean wasLit = state.getValue(LIT);
             level.setBlock(pos, state.setValue(LIT, !wasLit), 3);

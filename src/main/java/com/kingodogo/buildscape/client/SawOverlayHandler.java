@@ -135,14 +135,14 @@ public class SawOverlayHandler {
             int leftIconX = arrowX - 12 - ICON_SIZE;
             int rightIconX = arrowX + ARROW_WIDTH + 12;
 
-            Services.PLATFORM.renderGuiItem(poseStackOrGraphics, currentPreview, leftIconX, iconY);
+            Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, currentPreview, leftIconX, iconY, uiScale);
             drawPixelArrow(poseStackOrGraphics, arrowX, arrowY, 0xFF55FFFF);
 
             int sawX = arrowX + 2;
             int sawY = arrowY - 5;
             Services.PLATFORM.renderHudScaledItem(poseStackOrGraphics, sawStack, sawX, sawY, 0.5f);
 
-            Services.PLATFORM.renderGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY);
+            Services.PLATFORM.renderScaledGuiItem(poseStackOrGraphics, nextPreview, rightIconX, iconY, uiScale);
 
             int labelY = iconY + ICON_SIZE + 3;
             int labelColor = sameTarget ? 0xFFFFD700 : 0xFFE0E0E0;

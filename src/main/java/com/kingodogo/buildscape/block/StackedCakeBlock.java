@@ -5,6 +5,7 @@ import com.kingodogo.buildscape.util.CommonId;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -177,17 +178,28 @@ public class StackedCakeBlock extends Block
         if (part == Part.TRIPLE_LOWER || part == Part.DOUBLE_CANDLED) {
             BlockPos above = pos.above();
             BlockState aboveState = level.getBlockState(above);
-            if (aboveState.getBlock() instanceof ICommonInteractable interactable) {
-                return interactable.onInteract(level, above, aboveState, player, hand, hit);
+            Block partner = aboveState.getBlock();
+            if (!(partner instanceof StackedCakeBlock || partner instanceof StackedCandleCakeBlock)) {
+                return InteractionResult.PASS;
             }
-            return InteractionResult.PASS;
+            // Adventure players can only eat up there, which the rotation probe would refuse them.
+            boolean allowed = player.mayBuild() ? canModify(level, player, above)
+                    : level.isLoaded(above) && level.mayInteract(player, above);
+            if (!allowed) {
+                return InteractionResult.CONSUME;
+            }
+            return ((ICommonInteractable) partner).onInteract(level, above, aboveState, player, hand, hit);
         }
 
-        if (part == Part.DOUBLE && bites == 0 && !player.isSecondaryUseActive() && held.is(Items.CAKE)
+        // Adventure players skip the building branches but can still eat.
+        if (player.mayBuild() && part == Part.DOUBLE && bites == 0 && !player.isSecondaryUseActive() && held.is(Items.CAKE)
                 && com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
             BlockPos above = pos.above();
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
                 return InteractionResult.PASS;
+            }
+            if (!canModify(level, player, above)) {
+                return InteractionResult.CONSUME;
             }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(PART, Part.TRIPLE_LOWER).setValue(BITES, 0), FLAG_UPDATE_ALL);
@@ -200,7 +212,8 @@ public class StackedCakeBlock extends Block
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
-        if ((part == Part.DOUBLE || part == Part.TRIPLE_UPPER) && bites == 0 && held.is(ItemTags.CANDLES)) {
+        if (player.mayBuild() && (part == Part.DOUBLE || part == Part.TRIPLE_UPPER) && bites == 0
+                && held.is(ItemTags.CANDLES)) {
             StackedCandleCakeBlock candleCake = StackedCandleCakeBlock.forCandleItem(held.getItem());
             if (candleCake != null) {
                 return placeCandleOnTop(level, pos, state, part, candleCake, player, held);
@@ -243,6 +256,9 @@ public class StackedCakeBlock extends Block
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
                 return InteractionResult.PASS;
             }
+            if (!canModify(level, player, above)) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(PART, Part.DOUBLE_CANDLED).setValue(BITES, 0), FLAG_UPDATE_ALL);
                 level.setBlock(
@@ -258,6 +274,9 @@ public class StackedCakeBlock extends Block
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
+        if (!canModify(level, player, pos)) {
+            return InteractionResult.CONSUME;
+        }
         if (!level.isClientSide()) {
             level.setBlock(
                     pos,
@@ -270,6 +289,12 @@ public class StackedCakeBlock extends Block
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return Services.PLATFORM.sidedSuccess(level.isClientSide());
+    }
+
+    /** The clicked block is already checked; the tier above can sit across a protection boundary. */
+    static boolean canModify(Level level, Player player, BlockPos pos) {
+        return level.isLoaded(pos) && level.mayInteract(player, pos)
+                && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos));
     }
 
     @Override
@@ -365,11 +390,11 @@ public class StackedCakeBlock extends Block
             int tier = candleState.getValue(StackedCandleCakeBlock.TIER);
             if (tier == 2) {
                 BlockPos basePos = candlePos.below();
+                level.setBlock(candlePos, Blocks.AIR.defaultBlockState(), FLAG_SUPPRESS_DROPS_CLEANUP);
                 level.setBlock(
                         basePos,
                         stackedCake.defaultBlockState().setValue(PART, Part.DOUBLE).setValue(BITES, 1),
                         FLAG_UPDATE_ALL);
-                level.setBlock(candlePos, Blocks.AIR.defaultBlockState(), FLAG_UPDATE_ALL);
             } else {
                 level.setBlock(
                         candlePos,

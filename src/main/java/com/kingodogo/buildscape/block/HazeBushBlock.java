@@ -52,12 +52,15 @@ public abstract class HazeBushBlock extends ModBushBlock {
 
     @Override
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        // Also covers the inherited bone meal branch.
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         InteractionResult result = interact(state, level, pos, player, hand, color, false);
         return result != InteractionResult.PASS ? result : super.onInteract(state, level, pos, player, hand);
     }
 
     static InteractionResult interact(BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, DyeColor color, boolean potted) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         Item mist = Services.PLATFORM.getItem(new CommonId("buildscape", "bottle_of_mist"));
         if (held.is(Items.GLASS_BOTTLE) && state.getValue(HAS_HAZE)) {

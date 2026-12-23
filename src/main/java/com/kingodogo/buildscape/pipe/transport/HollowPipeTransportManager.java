@@ -23,6 +23,7 @@ public class HollowPipeTransportManager {
     public static boolean DEBUG_TRANSPORT = false;
     private static final Map<Level, Set<BlockPos>> PENDING_DIRTY = new ConcurrentHashMap<>();
     private static final Map<Level, Map<BlockPos, NetworkJob>> IN_FLIGHT = new ConcurrentHashMap<>();
+    private static final Map<Level, Long> LAST_TICKED_GAME_TIME = new ConcurrentHashMap<>();
     private static final Queue<CompletedJob> COMPLETED = new ConcurrentLinkedQueue<>();
     private static final AtomicInteger ASYNC_NETWORKS = new AtomicInteger();
 
@@ -42,6 +43,11 @@ public class HollowPipeTransportManager {
 
     public static void tickLevel(Level level) {
         if (level == null || level.isClientSide()) return;
+        long gameTime = level.getGameTime();
+        Long previous = LAST_TICKED_GAME_TIME.put(level, gameTime);
+        if (previous != null && previous == gameTime) {
+            return;
+        }
         long deadlineNanos = System.nanoTime() + RECALCULATION_BUDGET_NANOS;
         int remainingNetworks = MAX_NETWORKS_PER_TICK;
         remainingNetworks -= processCompletedRecalculations(deadlineNanos, remainingNetworks);
@@ -82,7 +88,7 @@ public class HollowPipeTransportManager {
                     ignored -> new ConcurrentHashMap<>());
             NetworkJob overlapping = levelJobs.get(nextPos);
             if (overlapping != null) {
-                overlapping.markDirty(nextPos);
+                overlapping.defer(nextPos);
                 continue;
             }
 
@@ -92,17 +98,16 @@ public class HollowPipeTransportManager {
             }
 
             for (BlockPos componentPos : prepared.component()) {
-                NetworkJob existing = levelJobs.get(componentPos);
-                if (existing != null) {
-                    existing.markDirty(nextPos);
-                    overlapping = existing;
-                }
+                overlapping = levelJobs.get(componentPos);
+                if (overlapping != null) break;
             }
             if (overlapping != null) {
+                // Not a change to that job's pipes, so its result stays valid and this search runs after it.
+                overlapping.defer(nextPos);
                 continue;
             }
 
-            NetworkJob job = new NetworkJob(level, prepared);
+            NetworkJob job = new NetworkJob(level, prepared, nextPos);
             for (BlockPos componentPos : prepared.component()) {
                 levelJobs.put(componentPos, job);
             }
@@ -161,19 +166,18 @@ public class HollowPipeTransportManager {
             }
             if (completed.error() != null) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to calculate pipe network", completed.error());
+                requeue(job, List.of(job.origin));
                 requeue(job, job.prepared.component());
-                processed++;
-                continue;
-            }
-            if (!job.dirtyPositions.isEmpty()) {
+            } else if (!job.dirtyPositions.isEmpty()) {
+                // A truncated search may not reach its origin again from the changed positions alone.
+                requeue(job, List.of(job.origin));
                 requeue(job, job.dirtyPositions);
-                processed++;
-                continue;
-            }
-            if (!WaterPipeTransport.INSTANCE.applyPreparedNetwork(
+            } else if (!WaterPipeTransport.INSTANCE.applyPreparedNetwork(
                     job.level, job.prepared, completed.states())) {
+                requeue(job, List.of(job.origin));
                 requeue(job, job.prepared.component());
             }
+            requeue(job, job.deferredOrigins);
             processed++;
         }
         return processed;
@@ -197,6 +201,7 @@ public class HollowPipeTransportManager {
     public static void onLevelUnload(Level level) {
         if (level != null) {
             PENDING_DIRTY.remove(level);
+            LAST_TICKED_GAME_TIME.remove(level);
             Map<BlockPos, NetworkJob> jobs = IN_FLIGHT.remove(level);
             if (jobs != null) {
                 for (NetworkJob job : new HashSet<>(jobs.values())) {
@@ -214,22 +219,31 @@ public class HollowPipeTransportManager {
         Set<Level> levels = new HashSet<>(PENDING_DIRTY.keySet());
         levels.addAll(IN_FLIGHT.keySet());
         levels.forEach(HollowPipeTransportManager::onLevelUnload);
+        LAST_TICKED_GAME_TIME.clear();
         COMPLETED.clear();
     }
 
     private static final class NetworkJob {
         private final Level level;
         private final WaterPipeTransport.PreparedNetwork prepared;
+        private final BlockPos origin;
         private final Set<BlockPos> dirtyPositions = ConcurrentHashMap.newKeySet();
+        /** Searches that ran into this job; server thread only. */
+        private final Set<BlockPos> deferredOrigins = new LinkedHashSet<>();
         private final AtomicBoolean cancelled = new AtomicBoolean();
 
-        private NetworkJob(Level level, WaterPipeTransport.PreparedNetwork prepared) {
+        private NetworkJob(Level level, WaterPipeTransport.PreparedNetwork prepared, BlockPos origin) {
             this.level = level;
             this.prepared = prepared;
+            this.origin = origin.immutable();
         }
 
         private void markDirty(BlockPos pos) {
             dirtyPositions.add(pos.immutable());
+        }
+
+        private void defer(BlockPos pos) {
+            deferredOrigins.add(pos.immutable());
         }
     }
 
@@ -243,6 +257,7 @@ public class HollowPipeTransportManager {
         markDirty(level, pos);
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
+            if (!level.isLoaded(neighborPos)) continue;
             BlockState neighborState = level.getBlockState(neighborPos);
             if (PipeFluidTransport.isHollowPipe(neighborState)) {
                 markDirty(level, neighborPos);
@@ -256,6 +271,7 @@ public class HollowPipeTransportManager {
         }
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
+            if (!level.isLoaded(neighborPos)) continue;
             BlockState neighborState = level.getBlockState(neighborPos);
             if (PipeFluidTransport.isHollowPipe(neighborState)) {
                 markDirty(level, neighborPos);
@@ -268,27 +284,27 @@ public class HollowPipeTransportManager {
             return;
         }
 
-        BlockState neighborState = level.getBlockState(neighborPos);
-        FluidState neighborFluid = level.getFluidState(neighborPos);
-
-        boolean neighborIsPipe = PipeFluidTransport.isHollowPipe(neighborState);
-        boolean neighborIsFluid = !neighborFluid.isEmpty()
-                && WorldPipeTopologyAccess.isTransportFluid(neighborFluid.getType());
-
-        boolean neighborIsOpenEndpoint = false;
-        for (Direction direction : Direction.values()) {
-            if (pos.relative(direction).equals(neighborPos)
-                    && PipeFluidTransport.isOpenEndpoint(state, direction)) {
-                neighborIsOpenEndpoint = true;
-                break;
-            }
-        }
-
-        if (neighborIsPipe || neighborIsFluid || neighborIsOpenEndpoint) {
+        if (level.isLoaded(neighborPos) && affectsNetwork(level, pos, state, neighborPos)) {
             markDirty(level, pos);
         }
         // Outlets stop ticking while blocked; any neighbour change may have cleared one.
         HollowPipeBlock.scheduleOutletTick(level, pos, state);
+    }
+
+    private static boolean affectsNetwork(Level level, BlockPos pos, BlockState state, BlockPos neighborPos) {
+        BlockState neighborState = level.getBlockState(neighborPos);
+        FluidState neighborFluid = level.getFluidState(neighborPos);
+
+        if (PipeFluidTransport.isHollowPipe(neighborState)) return true;
+        if (!neighborFluid.isEmpty() && WorldPipeTopologyAccess.isTransportFluid(neighborFluid.getType())) return true;
+
+        for (Direction direction : Direction.values()) {
+            if (pos.relative(direction).equals(neighborPos)
+                    && PipeFluidTransport.isOpenEndpoint(state, direction)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void onBucketUsed(Level level, BlockPos pos, BlockState state) {

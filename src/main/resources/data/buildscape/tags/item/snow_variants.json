@@ -2,14 +2,25 @@
   "values": [
     "buildscape:snow_stairs",
     "buildscape:snow_slab",
-    "buildscape:snow_bricks",
-    "buildscape:snow_bricks_stairs",
-    "buildscape:snow_bricks_slab",
-    "buildscape:snow_bricks_wall",
+    {
+      "id": "buildscape:snow_bricks",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_bricks_stairs",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_bricks_slab",
+      "required": false
+    },
+    {
+      "id": "buildscape:snow_bricks_wall",
+      "required": false
+    },
     "buildscape:snowy_grass_block",
     "buildscape:snowy_grass_block_stairs",
     "buildscape:snowy_grass_block_slab",
     "buildscape:snow_overlay"
   ]
 }
-

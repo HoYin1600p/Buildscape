@@ -18,15 +18,37 @@ public final class VanillaReplacementAliases {
                     .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(), removal.block(), removal.item()))
                     .toList();
         }
-        if ("minecraft262".equals(cluster)) return ALL;
-        if ("minecraft263".equals(cluster)) return MINECRAFT_263;
-        var aliases = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()
-                .filter(removal -> removal.vanillaEquivalent() != null)
-                .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(),
-                        removal.block(), removal.item()))
-                .toList());
-        // 1.21.1 uses one boat entity type with wood variants; separate boat types arrived later.
-        aliases.add(new Alias("buildscape:mangrove_boat", "minecraft:boat", false, false, true));
+        java.util.List<Alias> base;
+        if ("minecraft262".equals(cluster)) {
+            base = ALL;
+        } else if ("minecraft263".equals(cluster)) {
+            base = MINECRAFT_263;
+        } else if ("minecraft264".equals(cluster)) {
+            base = MINECRAFT_264;
+        } else {
+            var list = new java.util.ArrayList<>(ContentRemovalPolicy.removals(cluster).stream()
+                    .filter(removal -> removal.vanillaEquivalent() != null)
+                    .map(removal -> new Alias(removal.id(), removal.vanillaEquivalent(),
+                            removal.block(), removal.item()))
+                    .toList());
+            // 1.21.1 uses one boat entity type with wood variants; separate boat types arrived later.
+            list.add(new Alias("buildscape:mangrove_boat", "minecraft:boat", false, false, true));
+            base = list;
+        }
+        var autoAliases = ContentRemovalPolicy.getAutoRemovedAliases();
+        if (autoAliases.isEmpty()) {
+            return List.copyOf(base);
+        }
+        var aliases = new java.util.ArrayList<>(base);
+        var seen = new java.util.HashSet<String>();
+        for (var alias : base) {
+            seen.add(alias.source());
+        }
+        autoAliases.forEach((source, target) -> {
+            if (target != null && seen.add(source)) {
+                aliases.add(new Alias(source, target, true, true));
+            }
+        });
         return List.copyOf(aliases);
     }
 
@@ -275,8 +297,25 @@ public final class VanillaReplacementAliases {
             if (retiredBefore.contains(removal.id()) || removal.vanillaEquivalent() == null) continue;
             // Vanilla 26.3 cushions are entities placed by an item; only the item has a vanilla twin.
             boolean block = removal.block() && !removal.id().endsWith("_cushion");
-            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), block, removal.item()));
+            boolean entity = removal.id().equals("buildscape:poplar_boat");
+            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), block, removal.item(), entity));
         }
+        // Saved cushion entities become vanilla cushion entities; there is no retired block or item of this name.
+        aliases.add(new Alias("buildscape:cushion", "minecraft:cushion", false, false, true));
         MINECRAFT_263 = List.copyOf(aliases);
+    }
+
+    /** The 26.3 aliases plus the content 26.4 retired in favour of its own vanilla additions. */
+    public static final List<Alias> MINECRAFT_264;
+
+    static {
+        var aliases = new java.util.ArrayList<>(MINECRAFT_263);
+        var retiredBefore = ContentRemovalPolicy.MINECRAFT_263.stream().map(ContentRemovalPolicy.Removal::id)
+                .collect(java.util.stream.Collectors.toSet());
+        for (var removal : ContentRemovalPolicy.MINECRAFT_264) {
+            if (retiredBefore.contains(removal.id()) || removal.vanillaEquivalent() == null) continue;
+            aliases.add(new Alias(removal.id(), removal.vanillaEquivalent(), removal.block(), removal.item()));
+        }
+        MINECRAFT_264 = List.copyOf(aliases);
     }
 }

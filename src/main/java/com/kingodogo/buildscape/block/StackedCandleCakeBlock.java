@@ -157,8 +157,11 @@ public class StackedCandleCakeBlock extends Block
         boolean lit = state.getValue(LIT);
 
         if (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE)) {
-            if (lit) {
+            if (lit || !player.mayBuild()) {
                 return InteractionResult.PASS;
+            }
+            if (!StackedCakeBlock.canModify(level, player, pos)) {
+                return InteractionResult.CONSUME;
             }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(LIT, true), 11);
@@ -180,7 +183,10 @@ public class StackedCandleCakeBlock extends Block
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
-        if (held.isEmpty() && lit && isCandleHit(state, pos, hit)) {
+        if (held.isEmpty() && lit && player.mayBuild() && isCandleHit(state, pos, hit)) {
+            if (!StackedCakeBlock.canModify(level, player, pos)) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(LIT, false), 11);
                 Services.PLATFORM.playCandleExtinguishSound(level, pos);

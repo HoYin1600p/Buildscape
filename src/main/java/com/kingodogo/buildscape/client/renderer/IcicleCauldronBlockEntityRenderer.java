@@ -22,21 +22,26 @@ public class IcicleCauldronBlockEntityRenderer {
         }
 
         poseStack.pushPose();
-        BlockState cauldronState = Blocks.CAULDRON.defaultBlockState();
-        Services.PLATFORM.renderBlockModel(cauldronState, poseStack, bufferSource, combinedLight, combinedOverlay);
-        poseStack.popPose();
+        try {
+            BlockState cauldronState = Blocks.CAULDRON.defaultBlockState();
+            Services.PLATFORM.renderBlockModel(cauldronState, poseStack, bufferSource, combinedLight, combinedOverlay);
+        } finally {
+            poseStack.popPose();
+        }
 
         ItemStack storedIcicle = blockEntity.getStoredIcicle();
         if (!storedIcicle.isEmpty() && storedIcicle.getItem() instanceof BlockItem blockItem) {
             BlockState icicleBlockState = blockItem.getBlock().defaultBlockState();
 
             poseStack.pushPose();
-            poseStack.translate(0.125, 0.3125, 0.125);
-            poseStack.scale(0.75f, 0.625f, 0.75f);
+            try {
+                poseStack.translate(0.125, 0.3125, 0.125);
+                poseStack.scale(0.75f, 0.625f, 0.75f);
 
-            Services.PLATFORM.renderBlockModel(icicleBlockState, poseStack, bufferSource, combinedLight, combinedOverlay);
-
-            poseStack.popPose();
+                Services.PLATFORM.renderBlockModel(icicleBlockState, poseStack, bufferSource, combinedLight, combinedOverlay);
+            } finally {
+                poseStack.popPose();
+            }
         }
     }
 }

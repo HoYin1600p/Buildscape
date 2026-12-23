@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.network;
 
+import com.kingodogo.buildscape.block.ShelfBlock;
 import com.kingodogo.buildscape.item.ModItems;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -88,6 +90,11 @@ public class RotateBlockPacket implements CommonPacket {
 
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
+        if (HammerReplacePacket.isGameMasterBlock(state.getBlock())) {
+            if (!serverPlayer.canUseGameMasterBlocks()) return;
+        } else if (state.getDestroySpeed(level, pos) < 0.0F) {
+            return;
+        }
 
         if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
                 && (direction == ArrowDirection.UP || direction == ArrowDirection.DOWN)
@@ -119,12 +126,17 @@ public class RotateBlockPacket implements CommonPacket {
         BlockState newState = calculateRotatedState(state, direction, serverPlayer.getDirection());
 
         if (!newState.equals(state)) {
+            if (!newState.canSurvive(level, pos)) return;
             if (!com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(serverPlayer, pos)) return;
             if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowPipeBlock pipe
                     && newState.hasProperty(BlockStateProperties.AXIS)) {
                 pipe.setAxisAndRefresh(level, pos, state, newState.getValue(BlockStateProperties.AXIS));
             } else {
                 if (!level.setBlock(pos, newState, 3)) return;
+                if (state.getBlock() instanceof com.kingodogo.buildscape.block.HollowLogBlock
+                        && level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.HollowLogBlockEntity log) {
+                    log.followStateTransform(state.getValue(com.kingodogo.buildscape.block.HollowLogBlock.GLASS_FLIPPED));
+                }
                 level.updateNeighborsAt(pos, state.getBlock());
                 level.updateNeighborsAt(pos, newState.getBlock());
                 level.updateNeighbourForOutputSignal(pos, newState.getBlock());
@@ -144,7 +156,13 @@ public class RotateBlockPacket implements CommonPacket {
         if (state.hasProperty(BlockStateProperties.BED_PART)
                 || state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
                 || state.getBlock() instanceof net.minecraft.world.level.block.piston.PistonHeadBlock
-                || (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED))) {
+                || (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED))
+                // Turning one part of a powered shelf chain would leave its neighbours pointing at it.
+                || (state.getBlock() instanceof ShelfBlock && state.getValue(ShelfBlock.POWERED)
+                && state.getValue(ShelfBlock.SIDE_CHAIN_PART).isConnected())
+                || com.kingodogo.buildscape.platform.Services.PLATFORM.isConnectedPoweredShelf(state)
+                || (state.hasProperty(BlockStateProperties.CHEST_TYPE)
+                && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE)) {
             return state;
         }
         BlockState newState = state;

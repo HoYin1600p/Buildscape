@@ -7,10 +7,6 @@ public class ModItems {
 
     public static final RegistrySupplier<ItemDefinition> ICE_CRYSTAL = register("ice_crystal");
     public static final RegistrySupplier<ItemDefinition> AURORITE_CRYSTAL = register("aurorite_crystal");
-    public static final RegistrySupplier<ItemDefinition> DECOR_TEST_1 = register("decor_test_1");
-    public static final RegistrySupplier<ItemDefinition> DECOR_TEST_2 = register("decor_test_2");
-    public static final RegistrySupplier<ItemDefinition> DECOR_TEST_3 = register("decor_test_3");
-    public static final RegistrySupplier<ItemDefinition> CLASSIC_CREEPER_JAR = register("classic_creeper_jar");
 
     public static final RegistrySupplier<ItemDefinition> GLASS_BULB = register("glass_bulb");
     public static final RegistrySupplier<ItemDefinition> GLOW_BULB = register("glow_bulb");
@@ -3362,10 +3358,8 @@ public class ModItems {
 
     public static RegistrySupplier<ItemDefinition> register(String name) {
         String cluster = Services.BLOCK_FACTORY.versionCluster();
-        if (!"minecraft1182".equals(cluster)
-                && com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, name)) return null;
-        return Services.REGISTRY.registerItem(name, () -> new ItemDefinition(name, Services.isVersionCluster("minecraft1182")
-                ? LegacyItemProperties.forItem(name) : CommonItemProperties.of()));
+        if (com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, name)) return null;
+        return Services.REGISTRY.registerItem(name, () -> new ItemDefinition(name, LegacyItemProperties.forItem(name)));
     }
 
     public static void init() {

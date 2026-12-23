@@ -267,6 +267,7 @@ public class SawItem extends Item {
         }
 
         if (!level.isClientSide()) {
+            if (!canEditAt(level, player, clickedPos, stack)) return InteractionResult.FAIL;
             StringLightShape stringTemplate = getAttachedTemplate(stack);
             StarShape starTemplate = getAttachedStarTemplate(stack);
 
@@ -373,16 +374,20 @@ public class SawItem extends Item {
                 if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                     break;
                 }
-                if (!canEditAt(level, player, p, stack)) {
+                if (!level.hasChunkAt(p)) {
                     continue;
                 }
                 BlockState st = level.getBlockState(p);
-                if (isConfigurableStar(st) && st.getValue(StarBlock.SHAPE) != target) {
-                    level.setBlock(p, st.setValue(StarBlock.SHAPE, target), 3);
-                    updated++;
-                    if (!creative) {
-                        Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
-                    }
+                if (!isConfigurableStar(st) || st.getValue(StarBlock.SHAPE) == target) {
+                    continue;
+                }
+                if (!canEditAt(level, player, p, stack)) {
+                    continue;
+                }
+                level.setBlock(p, st.setValue(StarBlock.SHAPE, target), 3);
+                updated++;
+                if (!creative) {
+                    Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
                 }
             }
             clearSelection(stack);
@@ -411,16 +416,20 @@ public class SawItem extends Item {
             if (!creative && (stack.isEmpty() || stack.getDamageValue() >= stack.getMaxDamage())) {
                 break;
             }
-            if (!canEditAt(level, player, p, stack)) {
+            if (!level.hasChunkAt(p)) {
                 continue;
             }
             BlockState st = level.getBlockState(p);
-            if (st.getBlock() instanceof StringLightBlock && st.getValue(StringLightBlock.SHAPE) != target) {
-                level.setBlock(p, st.setValue(StringLightBlock.SHAPE, target), 3);
-                updated++;
-                if (!creative) {
-                    Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
-                }
+            if (!(st.getBlock() instanceof StringLightBlock) || st.getValue(StringLightBlock.SHAPE) == target) {
+                continue;
+            }
+            if (!canEditAt(level, player, p, stack)) {
+                continue;
+            }
+            level.setBlock(p, st.setValue(StringLightBlock.SHAPE, target), 3);
+            updated++;
+            if (!creative) {
+                Services.PLATFORM.hurtAndBreak(stack, 1, player, hand);
             }
         }
 

@@ -36,7 +36,7 @@ public class RecipeCacheGenerator {
     public static final int CACHE_VERSION = 5;
     public static final int SOURCE_SCHEMA_VERSION = 1;
     // Bump whenever compilation logic changes, even if the binary layout does not.
-    public static final int GENERATOR_VERSION = 4;
+    public static final int GENERATOR_VERSION = 7;
 
     public static final String[] CATEGORIES = {
             "crafting", "stonecutting", "smelting", "blasting",
@@ -91,6 +91,11 @@ public class RecipeCacheGenerator {
     }
 
     public static byte[] generateCache(Path sourceDirectory) throws IOException {
+        return generateCache(sourceDirectory, "forge");
+    }
+
+    public static byte[] generateCache(Path sourceDirectory, String tagNamespace) throws IOException {
+        String effectiveTagNamespace = (tagNamespace == null || tagNamespace.isBlank()) ? "forge" : tagNamespace.trim();
         Map<String, byte[]> rawCategoryData = readAndValidateCategories(sourceDirectory);
 
         String contentHash = computeSourceHash(CATEGORIES, rawCategoryData);
@@ -118,7 +123,7 @@ public class RecipeCacheGenerator {
 
             try (Reader reader = new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
                 RecipeIR.CategoryPack categoryPack = StreamingRecipeParser.parseCategory(category, reader);
-                AliasResolver aliasResolver = new AliasResolver("forge");
+                AliasResolver aliasResolver = new AliasResolver(effectiveTagNamespace);
                 aliasResolver.registerAliases(categoryPack.aliases());
 
                 TemplateEngine templateEngine = new TemplateEngine();
@@ -363,7 +368,16 @@ public class RecipeCacheGenerator {
             return "";
         }
 
+        // Object-form ingredients are already JSON; wrapping them again would nest them inside "item".
+        if (rawSpec.startsWith("{")) {
+            return rawSpec;
+        }
+
         if (rawSpec.startsWith("[") && rawSpec.endsWith("]")) {
+            String head = rawSpec.substring(1).stripLeading();
+            if (head.startsWith("{") || head.startsWith("\"")) {
+                return rawSpec;
+            }
             String inner = rawSpec.substring(1, rawSpec.length() - 1);
             String[] parts = inner.split(",");
             List<String> entries = new ArrayList<>();
@@ -421,6 +435,9 @@ public class RecipeCacheGenerator {
             String source = new String(entry.getValue(), StandardCharsets.UTF_8);
             if (source.contains("\"forge:conditional\"")
                     || source.contains("\"conditions\"")
+                    || source.contains("\"neoforge:conditional\"")
+                    || source.contains("\"neoforge:conditions\"")
+                    || source.contains("\"fabric:load_conditions\"")
                     || source.contains("\"botanypots:crop\"")) {
                 runtimeCategories.add(entry.getKey());
             }

@@ -250,10 +250,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public double targetScrollOffset = 0.0;
     public double maxScroll = 0.0;
     public boolean isDraggingScrollbar = false;
-    public String rewardCodeInput = "";
-    public String rewardCodeUndo = "";
-    public boolean rewardCodeFocused = false;
-    public boolean rewardCodeSelected = false;
     public boolean universalSearchOpen = false;
     public boolean universalSearchFocused = false;
     public String universalSearchQuery = "";
@@ -261,6 +257,8 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     public boolean universalSearchSelected = false;
     public int universalSearchHighlight = 0;
     public int universalSearchScroll = 0;
+    public int universalSearchMouseX = Integer.MIN_VALUE;
+    public int universalSearchMouseY = Integer.MIN_VALUE;
     public double scrollDragStartY = 0.0;
     public double scrollDragStartOffset = 0.0;
     public int currentScrollbarTrackX = 0;
@@ -458,6 +456,15 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         BuildScapeConfigScreen screen = currentInstance;
         if (screen != null) {
             screen.tabCache.invalidate("pillars");
+            PillarIdManager manager = PillarIdManager.getClient();
+            screen.selectedPillarIds.removeIf(id -> manager.getPillarData(id) == null);
+            if (screen.selectedPillarDetailId != null && manager.getPillarData(screen.selectedPillarDetailId) == null) {
+                if (screen.sidePanelType == SidePanelType.PILLAR_DETAIL
+                        || (screen.sidePanelType == SidePanelType.COLOR_PICKER && screen.isEditingPillarColor)) {
+                    screen.closeSidePanel();
+                }
+                screen.selectedPillarDetailId = null;
+            }
         }
     }
 
@@ -521,25 +528,26 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         this.selectedPresetIndex = Math.max(0, presets.getPresetKeys().indexOf(lastPreset));
 
         this.openStartTime = 0L;
+        initNavItems();
         try {
             BuildscapeClientConfig cfg = BuildscapeClientConfig.get();
             String savedTheme = cfg.getUiTheme();
             applyTheme(ConfigThemes.getById(savedTheme));
+            ConfigBackgrounds.refreshCustomBackgrounds();
             ConfigBackgrounds.setBackgroundById(cfg.getUiBackground());
             animSpeedIndex = Math.max(0, Math.min(ANIM_SPEEDS.length - 1, cfg.getAnimationSpeedIndex()));
             int savedTab = cfg.getLastActiveTab();
-            if (savedTab >= 0 && savedTab < 7) {
+            if (savedTab >= 0 && savedTab < navItems.size()) {
                 this.selectedTabIndex = savedTab;
             }
-            this.rewardCodeFocused = (this.selectedTabIndex == 5);
-            if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()) {
+            if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()
+                    && hasEditAccess(PillarParticleConfig.EditScope.LIMITED)) {
                 this.sidePanelType = SidePanelType.PRESETS;
                 this.sidePanelProgress = 1.0f;
                 this.isSidePanelOpening = false;
                 this.isSidePanelClosing = false;
             }
         } catch (Exception ignored) {}
-        initNavItems();
         cacheAvailableItems();
     }
 
@@ -550,7 +558,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         navItems.add(new NavItem("pillars", "▲", "Pillar IDs", "List and customize placed pillar blocks"));
         navItems.add(new NavItem("world", "⚙", "World Settings", "Griefing rules, tree felling, and stacking"));
         navItems.add(new NavItem("system", "ℹ", "System", "Client preferences and mod updates"));
-        navItems.add(new NavItem("rewards", "★", "Rewards", "Redeem Buildscape Insider Reward codes and view unlocked decor"));
         navItems.add(new NavItem("links", "↗", "Links", "Buildscape resources, releases, and support"));
     }
 
@@ -600,7 +607,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     @Override
     public void init(Minecraft mc, int width, int height, Consumer<AbstractWidget> addWidget, Consumer<GuiEventListener> removeWidget) {
         ConfigScreenDataManager.resetTagCacheIfLevelChanged(this, mc.level);
-        com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesOnUiOpen();
         currentInstance = this;
         if (this.isOpening || this.openProgress < 0.99f) {
             this.openStartTime = 0L;
@@ -971,7 +977,12 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
     }
 
     @Override
-    public void onClose() {
+    public void removed() {
+        // Closing mid-drag means no release event will save the slider.
+        if (draggingPreviewOpacity) {
+            draggingPreviewOpacity = false;
+            BuildscapeClientConfig.get().save();
+        }
         flushConfigUpload();
         if (currentInstance == this) {
             currentInstance = null;
@@ -979,5 +990,10 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         if (activeTab != null) {
             activeTab.onClose();
         }
+    }
+
+    @Override
+    public void onClose() {
+        removed();
     }
 }

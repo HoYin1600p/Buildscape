@@ -175,16 +175,18 @@ public class RoseVinesBlock extends VineBlock implements ICommonInteractable {
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (state.getValue(SHEARED)) {
+        if (state.getValue(SHEARED) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 
         ItemStack heldItem = player.getItemInHand(hand);
         if (heldItem.is(Items.SHEARS)) {
-            level.setBlockAndUpdate(pos, state.setValue(SHEARED, true));
-            level.playSound(null, pos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
-            level.gameEvent(player, GameEvent.SHEAR, pos);
-            Services.PLATFORM.hurtAndBreak(heldItem, 1, player, hand);
+            if (!level.isClientSide()) {
+                level.setBlockAndUpdate(pos, state.setValue(SHEARED, true));
+                level.playSound(null, pos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.gameEvent(player, GameEvent.SHEAR, pos);
+                Services.PLATFORM.hurtAndBreak(heldItem, 1, player, hand);
+            }
             return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
 
@@ -194,28 +196,24 @@ public class RoseVinesBlock extends VineBlock implements ICommonInteractable {
     @Override
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         net.minecraft.world.item.Item heldItem = context.getItemInHand().getItem();
-        if (heldItem instanceof net.minecraft.world.item.BlockItem blockItem) {
-            Block heldBlock = blockItem.getBlock();
-            if (!(heldBlock instanceof RoseVinesBlock)) {
-                return false;
-            }
-
-            if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
-                return false;
-            }
-
-            Direction clickedFace = context.getClickedFace();
-            Direction attachDirection = clickedFace.getOpposite();
-            BooleanProperty property = getPropertyForFace(attachDirection);
-
-            if (state.getBlock() == heldBlock) {
-                return !state.hasProperty(property) || !state.getValue(property);
-            }
-
-            return true;
+        // Anything that is not a rose vine replaces these like it would a vanilla vine.
+        if (!(heldItem instanceof net.minecraft.world.item.BlockItem blockItem)
+                || !(blockItem.getBlock() instanceof RoseVinesBlock)) {
+            return super.canBeReplaced(state, context);
         }
 
-        return false;
+        if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
+            return false;
+        }
+
+        Direction attachDirection = context.getClickedFace().getOpposite();
+        BooleanProperty property = getPropertyForFace(attachDirection);
+
+        if (state.getBlock() == blockItem.getBlock()) {
+            return !state.hasProperty(property) || !state.getValue(property);
+        }
+
+        return true;
     }
 
     @Override
@@ -304,15 +302,7 @@ public class RoseVinesBlock extends VineBlock implements ICommonInteractable {
     }
 
     private boolean canAttachTo(BlockGetter level, BlockPos pos, Direction direction) {
-        BlockPos attachedPos = pos.relative(direction);
-        BlockState attachedState = level.getBlockState(attachedPos);
-        Block block = attachedState.getBlock();
-
-        if (attachedState.isAir()) {
-            return false;
-        }
-
-        return block instanceof RoseVinesBlock || block instanceof VineBlock || true;
+        return !level.getBlockState(pos.relative(direction)).isAir();
     }
 
     private BlockState findTopState(LevelReader level, BlockPos startPos) {

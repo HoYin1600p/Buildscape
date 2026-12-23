@@ -30,8 +30,25 @@ public final class ChassisAndNavHelper {
 
     public static void renderSidenav(BuildScapeConfigScreen screen, Object poseStackOrGraphics, Font font,
                                      int x, int y, int w, int h, int mouseX, int mouseY, float alpha) {
-        enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4));
+        String hoveredTooltip = null;
+        if (enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4))) {
+            try {
+                hoveredTooltip = renderSidenavContent(screen, poseStackOrGraphics, font, x, y, w, h, mouseX, mouseY, alpha);
+            } finally {
+                disableGuiScissor(poseStackOrGraphics);
+            }
+        }
 
+        if (hoveredTooltip != null) {
+            screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal(hoveredTooltip));
+            screen.deferredTooltipX = screen.rawMouseX + 12;
+            screen.deferredTooltipY = screen.rawMouseY;
+        }
+    }
+
+    /** Draws the clipped nav entries and returns the tooltip of a hovered collapsed entry, if any. */
+    private static String renderSidenavContent(BuildScapeConfigScreen screen, Object poseStackOrGraphics, Font font,
+                                               int x, int y, int w, int h, int mouseX, int mouseY, float alpha) {
         int tabH = 26;
         int tabGap = 3;
         int startY = y + 4;
@@ -110,13 +127,7 @@ public final class ChassisAndNavHelper {
             drawCenteredText(poseStackOrGraphics, font, "▶", toggleX + toggleW / 2, toggleY + 4, applyAlpha(hoverToggle ? COLOR_TEXT_WHITE : COLOR_TEXT_MUTED, toggleAlpha));
         }
 
-        disableGuiScissor(poseStackOrGraphics);
-
-        if (hoveredTooltip != null) {
-            screen.deferredTooltip = Collections.singletonList(ComponentHelper.literal(hoveredTooltip));
-            screen.deferredTooltipX = screen.rawMouseX + 12;
-            screen.deferredTooltipY = screen.rawMouseY;
-        }
+        return hoveredTooltip;
     }
 
     public static void drawVaultHuntersFrame(Object poseStackOrGraphics, int x, int y, int w, int h, int bgRgb, float alpha) {
@@ -166,7 +177,7 @@ public final class ChassisAndNavHelper {
         }
 
         drawVerticalGradientLine(poseStackOrGraphics, x + 1, y + 1, h - 2, COLOR_BORDER_GRADIENT_START, COLOR_BORDER_SHADOW, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + h - 2, x + w - 1, y + h - 2, shadow);
+        Services.PLATFORM.fill(poseStackOrGraphics, x + 1, y + h - 2, x + w - 1, y + h - 1, shadow);
         Services.PLATFORM.fill(poseStackOrGraphics, x + w - 2, y + 1, x + w - 1, y + h - 1, shadow);
 
         for (int o = 2; o <= 3; o++) {
@@ -211,7 +222,7 @@ public final class ChassisAndNavHelper {
         Services.PLATFORM.fill(poseStackOrGraphics, x, y, x + 1, y + h, black);
 
         drawHorizontalGradientLine(poseStackOrGraphics, x, y + 1, w - 1, COLOR_BORDER_GRADIENT_START, COLOR_BORDER_GRADIENT_END, alpha);
-        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 2, x + w - 1, y + h - 2, shadow);
+        Services.PLATFORM.fill(poseStackOrGraphics, x, y + h - 2, x + w - 1, y + h - 1, shadow);
         Services.PLATFORM.fill(poseStackOrGraphics, x + w - 2, y + 1, x + w - 1, y + h - 1, shadow);
 
         for (int o = 2; o <= 3; o++) {

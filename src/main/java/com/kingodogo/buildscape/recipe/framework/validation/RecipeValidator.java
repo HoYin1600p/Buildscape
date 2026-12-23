@@ -46,7 +46,7 @@ public class RecipeValidator {
 
     private String invalidReason(RecipeIR.CompiledRecipe recipe) {
         if (parseId(recipe.id()) == null) return "invalid recipe id";
-        String type = recipe.type().toLowerCase(Locale.ROOT).replaceFirst("^buildscape:", "");
+        String type = normalizeType(recipe.type());
         if (type.equals("confetti_configure") || type.equals("clear_shulker_filters") || type.equals("saw_template_attach")) return null;
         if (type.equals("vanilla_json")) {
             try {
@@ -57,7 +57,11 @@ public class RecipeValidator {
         }
         CommonId result = parseId(recipe.resultItem());
         if (result == null || !hasItem(result)) return "result resolves to air: " + recipe.resultItem();
-        if (isRetiredResult(result)) return "result is a retired id: " + recipe.resultItem();
+        String soleInput = type.equals("stonecutting") ? recipe.input()
+                : type.equals("shapeless") && recipe.ingredients().size() == 1 ? recipe.ingredients().get(0) : null;
+        if (isRetiredResult(result) && !isAllowedRetiredConversion(result, soleInput, recipe.resultCount())) {
+            return "result is a retired id: " + recipe.resultItem();
+        }
         boolean shaped = type.equals("shaped") || type.equals("shaped_durability");
         if (shaped || type.equals("shapeless") || type.equals("shapeless_durability") || type.equals("haze_bush_dye")
                 || type.equals("jar_contents_copy")) {
@@ -78,6 +82,10 @@ public class RecipeValidator {
         return null;
     }
 
+    private static String normalizeType(String type) {
+        return type == null ? "" : type.toLowerCase(Locale.ROOT).replaceFirst("^(buildscape|minecraft):", "");
+    }
+
     private boolean validCompiledIngredient(String value) {
         if (value == null || value.isBlank()) return false;
         if (value.startsWith("[")) {
@@ -87,14 +95,12 @@ public class RecipeValidator {
             if (inner.startsWith("\"") || inner.startsWith("{")) {
                 try {
                     JsonElement json = JsonParser.parseString(value);
-                    boolean valid = false;
                     for (JsonElement entry : json.getAsJsonArray()) {
                         String ingredient = entry.isJsonPrimitive() && entry.getAsJsonPrimitive().isString()
                                 ? entry.getAsString() : entry.toString();
-                        if (!validCompiledIngredient(ingredient)) return false;
-                        valid = true;
+                        if (validCompiledIngredient(ingredient)) return true;
                     }
-                    return valid;
+                    return false;
                 } catch (RuntimeException exception) {
                     return false;
                 }
@@ -152,11 +158,22 @@ public class RecipeValidator {
         String resultItemStr = com.kingodogo.buildscape.recipe.framework.compiler.LegacyItemIds
                 .remapIfMissing(aliasResolver.resolveString(spec.result().item()), this::hasItem);
         CommonId resultLoc = parseId(resultItemStr);
-        if (resultLoc == null || !hasItem(resultLoc) || isRetiredResult(resultLoc)) {
+        if (resultLoc == null || !hasItem(resultLoc)) {
             return false;
         }
+        String type = normalizeType(spec.type());
+        if (isRetiredResult(resultLoc)) {
+            String soleInput = "stonecutting".equals(type) ? spec.input()
+                    : "shapeless".equals(type) && spec.ingredients() != null
+                    && spec.ingredients().size() == 1 ? spec.ingredients().get(0) : null;
+            if (soleInput == null || !isAllowedRetiredConversion(resultLoc,
+                    aliasResolver.resolveString(soleInput), spec.result().count())) {
+                return false;
+            }
+        }
 
-        if ("shapeless".equalsIgnoreCase(spec.type())) {
+        if ("shapeless".equals(type) || "shapeless_durability".equals(type)
+                || "haze_bush_dye".equals(type) || "jar_contents_copy".equals(type)) {
             if (spec.ingredients() == null || spec.ingredients().isEmpty()) {
                 return false;
             }
@@ -165,7 +182,7 @@ public class RecipeValidator {
                     return false;
                 }
             }
-        } else if ("shaped".equalsIgnoreCase(spec.type())) {
+        } else if ("shaped".equals(type) || "shaped_durability".equals(type)) {
             if (spec.pattern() == null || spec.pattern().isEmpty() || spec.keys() == null || spec.keys().isEmpty()) {
                 return false;
             }
@@ -184,6 +201,11 @@ public class RecipeValidator {
             if (!validateIngredientSpec(spec.input(), aliasResolver)) {
                 return false;
             }
+        }
+
+        if ("smithing".equals(type) && (spec.ingredients() == null || spec.ingredients().isEmpty()
+                || !validateIngredientSpec(spec.ingredients().get(0), aliasResolver))) {
+            return false;
         }
 
         return true;
@@ -234,17 +256,46 @@ public class RecipeValidator {
     private static final java.util.Map<String, Boolean> RETIRED_RESULTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * On 26.3+ getItem falls back to the replacement alias, so a retired buildscape result would resolve to the
-     * vanilla item and duplicate its recipe. Ingredients may still use the fallback; results may not.
+     * getItem falls back to the replacement alias, so a retired buildscape result would resolve to the vanilla item
+     * and duplicate its recipe. Ingredients may still use the fallback; results may not.
      */
     private static boolean isRetiredResult(CommonId id) {
         if (!"buildscape".equals(id.getNamespace())) return false;
         try {
-            if (!Services.isVersionCluster("minecraft263")) return false;
+            String cluster = Services.BLOCK_FACTORY.versionCluster();
             return RETIRED_RESULTS.computeIfAbsent(id.toString(),
-                    key -> com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft263", key));
+                    key -> com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, key));
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    /**
+     * Kept blocks must not be stranded when what they turn back into is retired: a vertical slab or stairs converts
+     * 1-to-1 into its flat form, and a storage block unpacks into its item. Neither can duplicate anything.
+     */
+    private boolean isAllowedRetiredConversion(CommonId result, String input, int count) {
+        CommonId source = parseId(soleItemId(input));
+        if (source == null || !"buildscape".equals(source.getNamespace())) return false;
+        String from = source.getPath();
+        String to = result.getPath();
+        boolean slab = from.endsWith("_vertical_slab") && to.endsWith("_slab") && !to.endsWith("_vertical_slab");
+        boolean stairs = from.endsWith("_vertical_stairs") && to.endsWith("_stairs")
+                && !to.endsWith("_vertical_stairs");
+        boolean unpacking = count > 1 && from.equals(to + "_block");
+        return ((count == 1 && (slab || stairs)) || unpacking) && hasItem(source) && !isRetiredResult(source);
+    }
+
+    /** Cached inputs are JSON ({@code {"item":...}}, possibly in a one-entry array); tags yield null. */
+    private static String soleItemId(String input) {
+        if (input == null || !(input.startsWith("{") || input.startsWith("["))) return input;
+        try {
+            JsonElement json = JsonParser.parseString(input);
+            if (json.isJsonArray() && json.getAsJsonArray().size() == 1) json = json.getAsJsonArray().get(0);
+            if (json.isJsonObject()) json = json.getAsJsonObject().get("item");
+            return json != null && json.isJsonPrimitive() ? json.getAsString() : null;
+        } catch (RuntimeException exception) {
+            return null;
         }
     }
 

@@ -9,6 +9,7 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +28,9 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -49,6 +52,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Set;
 public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock, EntityBlock, ICommonNeighborAware, ICommonEntityInside, ICommonInteractable, ICommonPlayerDestroy {
     public static final ThreadLocal<Fluid> PLACED_FLUID = new ThreadLocal<>();
@@ -207,6 +211,18 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         return Fluids.EMPTY;
     }
 
+    static boolean waterEvaporates(Level level, BlockPos pos, Fluid fluid) {
+        return fluid == Fluids.WATER && Services.PLATFORM.doesWaterEvaporate(level, pos);
+    }
+
+    static void playWaterEvaporation(Level level, BlockPos pos) {
+        Services.PLATFORM.playFireExtinguish(level, pos);
+        if (level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.25, 0.25, 0.25, 0.0);
+        }
+    }
+
     public static ItemStack getFilledBucketForFluid(Fluid fluid) {
         if (fluid == Fluids.WATER) return new ItemStack(Items.WATER_BUCKET);
         if (fluid == Fluids.LAVA) return new ItemStack(Items.LAVA_BUCKET);
@@ -234,6 +250,9 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         ItemStack held = player.getItemInHand(hand);
         BlockEntity be = level.getBlockEntity(pos);
         HollowLogBlockEntity hollowBe = be instanceof HollowLogBlockEntity h ? h : null;
@@ -296,22 +315,25 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             if (!level.isClientSide()) {
                 boolean isWater = (fluidInBucket == Fluids.WATER);
                 boolean isLava = (fluidInBucket == Fluids.LAVA);
+                boolean evaporates = isWater && Services.PLATFORM.doesWaterEvaporate(level, pos);
 
-                state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
-                level.setBlock(pos, state, 3);
+                if (!evaporates) {
+                    state = state.setValue(WATERLOGGED, isWater).setValue(LAVA_LOGGED, isLava);
+                    level.setBlock(pos, state, 3);
 
-                if (hollowBe != null) {
-                    if (isWater) {
-                        hollowBe.setLavaTicks(0);
-                    } else if (isLava) {
-                        hollowBe.setFluidType("lava");
-                        hollowBe.setLavaTicks(0);
-                    } else {
-                        CommonId key = Services.PLATFORM.getFluidId(fluidInBucket);
-                        if (key != null) hollowBe.setFluidType(key.toString());
-                        hollowBe.setLavaTicks(0);
+                    if (hollowBe != null) {
+                        if (isWater) {
+                            hollowBe.setLavaTicks(0);
+                        } else if (isLava) {
+                            hollowBe.setFluidType("lava");
+                            hollowBe.setLavaTicks(0);
+                        } else {
+                            CommonId key = Services.PLATFORM.getFluidId(fluidInBucket);
+                            if (key != null) hollowBe.setFluidType(key.toString());
+                            hollowBe.setLavaTicks(0);
+                        }
+                        hollowBe.setChanged();
                     }
-                    hollowBe.setChanged();
                 }
 
                 if (!player.getAbilities().instabuild) {
@@ -324,9 +346,12 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
                     }
                 }
 
-                Services.PLATFORM.playBucketEmptyFluid(level, pos, fluidInBucket == Fluids.LAVA);
-
-                HollowPipeTransportManager.onBucketUsed(level, pos, state);
+                if (evaporates) {
+                    playWaterEvaporation(level, pos);
+                } else {
+                    Services.PLATFORM.playBucketEmptyFluid(level, pos, fluidInBucket == Fluids.LAVA);
+                    HollowPipeTransportManager.onBucketUsed(level, pos, state);
+                }
             }
             return InteractionResult.SUCCESS;
         }
@@ -360,7 +385,7 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
 
     public static boolean trySpreadToWorld(Level level, BlockPos pos, BlockState state, Fluid fluid, int dist,
                                            @Nullable Set<Direction> allowedDirections) {
-        if (level.isClientSide()) return false;
+        if (level.isClientSide() || waterEvaporates(level, pos, fluid)) return false;
         return trySpreadToWorld(level, pos, fluid, dist, allowedDirections,
                 dir -> state.getBlock() instanceof HollowLogBlock
                         ? HollowLogBlock.isOpenEnd(state, dir)
@@ -407,10 +432,12 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         if (state.getBlock() instanceof HollowLogBlock || state.getBlock() instanceof HollowPipeBlock) return null;
         if (state.getFluidState().isSource()) return null;
         Fluid existing = state.getFluidState().getType();
-        if (existing != Fluids.EMPTY && !fluid.isSame(existing)
-                && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(existing))
-                && com.kingodogo.buildscape.fluid.ModFluids.cannotMix(fluid, existing)) {
-            return null;
+        if (existing != Fluids.EMPTY) {
+            boolean sameLiquid = fluid.isSame(existing)
+                    || (com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid)
+                    && com.kingodogo.buildscape.fluid.ModFluids.isExperience(existing));
+            if (!sameLiquid && com.kingodogo.buildscape.fluid.ModFluids.cannotMix(fluid, existing)) return null;
+            if (sameLiquid && isAtLeastAsStrong(state.getFluidState(), amount, falling)) return null;
         }
         // Outlets emit flowing fluid; vanilla waterlogging requires a source.
         if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer) return null;
@@ -419,10 +446,29 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         return target.isAir() || target.equals(state) ? null : target;
     }
 
+    /** True when the fluid already there is not weaker than the outflow that would replace it. */
+    private static boolean isAtLeastAsStrong(FluidState current, int amount, boolean falling) {
+        if (current.getAmount() != amount) return current.getAmount() > amount;
+        return !falling || (current.hasProperty(FlowingFluid.FALLING) && current.getValue(FlowingFluid.FALLING));
+    }
+
     static boolean spreadToWorldBlock(LevelAccessor level, BlockPos neighborPos, Fluid fluid, int amount,
                                       boolean falling) {
         BlockState target = spillState(level, neighborPos, fluid, amount, falling);
-        if (target == null || !level.setBlock(neighborPos, target, 3)) return false;
+        if (target == null) return false;
+        BlockState prev = level.getBlockState(neighborPos);
+        // Washed-away blocks (redstone, rails, torches, crops) drop their loot; lava destroys them, as in vanilla.
+        // Loot is rolled before the write, while the other half of a double plant still exists.
+        List<ItemStack> drops = List.of();
+        if (level instanceof ServerLevel serverLevel && !prev.isAir() && !(prev.getBlock() instanceof LiquidBlock)
+                && !target.getFluidState().is(FluidTags.LAVA)) {
+            BlockEntity prevEntity = prev.hasBlockEntity() ? serverLevel.getBlockEntity(neighborPos) : null;
+            drops = Block.getDrops(prev, serverLevel, neighborPos, prevEntity);
+        }
+        if (!level.setBlock(neighborPos, target, 3)) return false;
+        if (level instanceof ServerLevel serverLevel) {
+            for (ItemStack drop : drops) Block.popResource(serverLevel, neighborPos, drop);
+        }
         Fluid placedFluid = target.getFluidState().getType();
         level.scheduleTick(neighborPos, placedFluid, placedFluid.getTickDelay(level));
         return true;
@@ -571,10 +617,13 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         Direction.Axis axis = context.getClickedFace().getAxis();
 
         Fluid fluidInWorld = (fluidstate != null && fluidstate.isSource()) ? fluidstate.getType() : Fluids.EMPTY;
-        if (fluidInWorld != Fluids.EMPTY) {
-            PLACED_FLUID.set(fluidInWorld);
-        } else {
-            PLACED_FLUID.remove();
+        // Only the server consumes the recorded fluid, so a client thread must never hold one.
+        if (!context.getLevel().isClientSide()) {
+            if (fluidInWorld != Fluids.EMPTY) {
+                PLACED_FLUID.set(fluidInWorld);
+            } else {
+                PLACED_FLUID.remove();
+            }
         }
 
         boolean isWater = (fluidInWorld == Fluids.WATER);
@@ -594,6 +643,11 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             BlockEntity be = level.getBlockEntity(pos);
             Fluid worldFluid = PLACED_FLUID.get();
             PLACED_FLUID.remove();
+            // A fluid left over from a failed placement does not match the state placed now.
+            if (worldFluid != null && ((worldFluid == Fluids.WATER) != state.getValue(WATERLOGGED)
+                    || (worldFluid == Fluids.LAVA) != state.getValue(LAVA_LOGGED))) {
+                worldFluid = null;
+            }
 
             if (be instanceof HollowLogBlockEntity hollowBe) {
                 if (worldFluid != null && worldFluid != Fluids.EMPTY) {
@@ -631,7 +685,7 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             notifyAndRecalculateNeighbors(level, pos);
             HollowPipeTransportManager.onBlockRemoved(level, pos, state);
 
-            if (sourceFluid != null && sourceFluid != Fluids.EMPTY) {
+            if (sourceFluid != null && sourceFluid != Fluids.EMPTY && !waterEvaporates(level, pos, sourceFluid)) {
                 BlockState fluidBlock = sourceFluid.defaultFluidState().createLegacyBlock();
                 if (!fluidBlock.isAir() && level.getBlockState(pos).isAir()) {
                     level.setBlock(pos, fluidBlock, 3);
@@ -678,6 +732,10 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
 
     public static boolean canConnectTo(BlockGetter level, BlockPos pos, BlockState state, Direction dir) {
         BlockPos neighborPos = pos.relative(dir);
+        // An unloaded neighbour cannot be read without loading it, so the existing connection is kept.
+        if (level instanceof net.minecraft.world.level.LevelReader reader && !reader.hasChunkAt(neighborPos)) {
+            return state.getValue(getPropertyForDirection(dir));
+        }
         BlockState neighborState = level.getBlockState(neighborPos);
         Block neighborBlock = neighborState.getBlock();
 
@@ -720,6 +778,7 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
     private void notifyAndRecalculateNeighbors(Level level, BlockPos pos) {
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
+            if (!level.isLoaded(neighborPos)) continue;
             BlockState neighborState = level.getBlockState(neighborPos);
             if (neighborState.getBlock() instanceof HollowPipeBlock pipeBlock) {
                 BlockState updated = pipeBlock.updateConnections(level, neighborPos, neighborState);
@@ -752,6 +811,17 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             return Fluids.EMPTY.defaultFluidState();
         }
         return super.getFluidState(state);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        // The axis turns in super; the side flags are read from the same state, so they move exactly once.
+        return OverlaySupport.transformSides(super.rotate(state, rotation), rotation::rotate);
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return OverlaySupport.transformSides(state, mirror::mirror);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.kingodogo.buildscape.cfgscreen.panels;
 
+import com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper;
 import com.kingodogo.buildscape.cfgscreen.ui.ConfigScreenRowWidgets;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.client.screen.ParticleRange;
@@ -196,7 +197,10 @@ public final class SidePanelHelper {
             boolean hoverDelete = mouseX >= selectorX && mouseX <= selectorX + selectorW && mouseY >= deleteY && mouseY <= deleteY + btnH;
             drawBeveledRedButton(poseStackOrGraphics, selectorX, deleteY, selectorW, visibleDeleteH, hoverDelete, alpha * deleteReveal);
             if (deleteReveal > 0.45F) {
-                drawCenteredText(poseStackOrGraphics, font, "✕ Delete Preset", selectorX + selectorW / 2, deleteY + 5,
+                boolean confirmingDelete = isConfirmedAction(s.pendingDestructiveAction, "preset:delete:" + currentKey)
+                        && System.currentTimeMillis() <= s.pendingDestructiveActionUntil;
+                drawCenteredText(poseStackOrGraphics, font, confirmingDelete ? "Confirm Delete" : "✕ Delete Preset",
+                        selectorX + selectorW / 2, deleteY + 5,
                         applyAlpha(hoverDelete ? (currentTheme.isLight() ? 0xFF1E293B : 0xFFFFFFFF) : COLOR_TOGGLE_OFF_TEXT, alpha * deleteReveal));
             }
         }
@@ -219,7 +223,9 @@ public final class SidePanelHelper {
 
         boolean hoverReset = mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + btnH;
         drawBeveledButton(poseStackOrGraphics, rowX, curY, rowW, btnH, hoverReset ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverReset, false, alpha);
-        drawCenteredText(poseStackOrGraphics, font, "Reset to Defaults", rowX + rowW / 2, curY + 5, applyAlpha(hoverReset ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
+        boolean confirmingReset = isConfirmedAction(s.pendingDestructiveAction, "preset:reset")
+                && System.currentTimeMillis() <= s.pendingDestructiveActionUntil;
+        drawCenteredText(poseStackOrGraphics, font, confirmingReset ? "Confirm Reset" : "Reset to Defaults", rowX + rowW / 2, curY + 5, applyAlpha(hoverReset ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, alpha));
     }
 
     public static void drawInlinePresetsTab(Object poseStackOrGraphics, int btnX, int btnY, int btnW, int btnH,
@@ -400,8 +406,20 @@ public final class SidePanelHelper {
             Services.PLATFORM.fill(poseStackOrGraphics, x + 2, y + 1, x + w - 2, y + 2, applyAlpha(COLOR_ACCENT, pulseAlpha));
         }
 
-        enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4));
+        if (enableGuiScissor(poseStackOrGraphics, x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4))) {
+            try {
+                renderPillarDetailRows(s, poseStackOrGraphics, font, x, y, w, data, globalCfg, slideOffsetX,
+                        mouseX, mouseY, contentAlpha);
+            } finally {
+                disableGuiScissor(poseStackOrGraphics);
+            }
+        }
+    }
 
+    private static void renderPillarDetailRows(BuildScapeConfigScreen s, Object poseStackOrGraphics, Font font,
+                                               int x, int y, int w, PillarIdManager.PillarData data,
+                                               PillarParticleConfig globalCfg, int slideOffsetX,
+                                               int mouseX, int mouseY, float contentAlpha) {
         int curY = y + 4;
         int rowH = 22;
         int rowGap = 3;
@@ -442,7 +460,7 @@ public final class SidePanelHelper {
         while (colors.size() < 5) {
             colors.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(colors.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
         }
-        int maxColors = data.max_particle_color != null ? data.max_particle_color : (globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : Math.min(5, Math.max(1, colors.size())));
+        int maxColors = shownColorCount(data, globalCfg);
         renderSideRowPalette(poseStackOrGraphics, font, rowX, curY, rowW, 34, colors, maxColors, mouseX, mouseY, contentAlpha);
         curY += 34 + rowGap;
 
@@ -455,8 +473,6 @@ public final class SidePanelHelper {
         boolean hoverLoc = mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + btnH;
         drawBeveledButton(poseStackOrGraphics, rowX, curY, rowW, btnH, hoverLoc ? COLOR_BTN_BG_HOVER : COLOR_BTN_BG, hoverLoc, false, contentAlpha);
         drawCenteredText(poseStackOrGraphics, font, "⌖ Locate in World", rowX + rowW / 2, curY + 4, applyAlpha(hoverLoc ? COLOR_TEXT_WHITE : COLOR_TEXT_SILVER, contentAlpha));
-
-        disableGuiScissor(poseStackOrGraphics);
     }
 
     public static void renderColorPicker(BuildScapeConfigScreen s, Object poseStackOrGraphics, Font font,
@@ -661,6 +677,50 @@ public final class SidePanelHelper {
         }
     }
 
+    /** The pillar's color count, else its dye count, else the global limit (five when unset), within 1..5. */
+    static int shownColorCount(PillarIdManager.PillarData data, PillarParticleConfig globalCfg) {
+        int count;
+        if (data.max_particle_color != null) {
+            count = data.max_particle_color;
+        } else if (data.dyeColors != null && !data.dyeColors.isEmpty()) {
+            count = data.dyeColors.size();
+        } else {
+            count = globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : 5;
+        }
+        return Math.max(1, Math.min(5, count));
+    }
+
+    static void seedDyeColors(PillarIdManager.PillarData data) {
+        seedDyeColors(data, shownColorCount(data, PillarParticleConfig.get()));
+    }
+
+    /** Seeds/pads a pillar's dye list only up to the needed swatch count so untouched slots stay free. */
+    static void seedDyeColors(PillarIdManager.PillarData data, int requiredCount) {
+        PillarParticleConfig globalCfg = PillarParticleConfig.get();
+        int targetCount = Math.max(1, Math.min(5, requiredCount));
+        if (data.dyeColors == null || data.dyeColors.isEmpty()) {
+            int initialCount = Math.max(targetCount, shownColorCount(data, globalCfg));
+            List<String> shown = new ArrayList<>(globalCfg.particle_color);
+            while (shown.size() < initialCount) {
+                shown.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(shown.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+            }
+            data.dyeColors = new ArrayList<>(shown.subList(0, Math.min(5, initialCount)));
+            if (data.max_particle_color == null) {
+                data.max_particle_color = Math.max(1, Math.min(5, initialCount));
+            }
+            return;
+        }
+        if (data.max_particle_color == null) {
+            data.max_particle_color = Math.max(shownColorCount(data, globalCfg), targetCount);
+        }
+        List<String> list = new ArrayList<>(data.dyeColors);
+        while (list.size() < targetCount) {
+            int idx = list.size();
+            list.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(idx, PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+        }
+        data.dyeColors = list;
+    }
+
     public static boolean handleClick(BuildScapeConfigScreen s, double mouseX, double mouseY, int button,
                                       int x, int y, int w, int h) {
         SidePanelContentGeometry geometry = calculateSidePanelContentGeometry(x, y, w, h);
@@ -719,21 +779,19 @@ public final class SidePanelHelper {
         int selectorW = rowW - cardPad * 2;
         int arrowW = 20;
         int selectorY = curY + 18;
+        // Only the name field below takes focus again.
+        ConfigScreenLifecycleHelper.clearTextFocus(s);
 
         if (mouseY >= selectorY && mouseY <= selectorY + btnH && !presets.isEmpty()) {
             if (mouseX >= selectorX && mouseX <= selectorX + arrowW) {
                 s.selectedPresetIndex = cyclePresetIndex(s.selectedPresetIndex, -1, presets.size());
                 s.presetNameInput = "";
-                s.presetNameFocused = false;
-                s.presetNameSelected = false;
                 return true;
             }
             int nextX = selectorX + selectorW - arrowW;
             if (mouseX >= nextX && mouseX <= nextX + arrowW) {
                 s.selectedPresetIndex = cyclePresetIndex(s.selectedPresetIndex, 1, presets.size());
                 s.presetNameInput = "";
-                s.presetNameFocused = false;
-                s.presetNameSelected = false;
                 return true;
             }
         }
@@ -748,6 +806,7 @@ public final class SidePanelHelper {
                 s.persistServerConfig(PillarParticleConfig.get());
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
+                s.tagsListDirty = true;
             }
             return true;
         }
@@ -768,6 +827,7 @@ public final class SidePanelHelper {
                 }
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
+                s.tagsListDirty = true;
             }
             return true;
         }
@@ -776,17 +836,27 @@ public final class SidePanelHelper {
             int deleteY = manageY + btnH + 4;
             if (mouseX >= selectorX && mouseX <= selectorX + selectorW && mouseY >= deleteY && mouseY <= deleteY + btnH) {
                 if (!s.requireConfigModificationAccess()) return true;
-                if (!requirePresetApplyAccess(s, presetsCfg, "default")) return true;
+                if (!s.confirmDestructiveAction("preset:delete:" + currentKey)) return true;
+                // Deleting a preset that is not in use must leave the active item list alone.
+                PresetsConfig.Preset doomed = presetsCfg.getPreset(currentKey);
+                boolean wasApplied = doomed != null
+                        && (currentKey.equals(presetsCfg.getLastAppliedPreset())
+                        || currentKey.equals(BuildscapeClientConfig.get().getLastPreset()))
+                        && doomed.items != null && doomed.items.equals(PillarParticleConfig.get().items);
+                if (wasApplied && !requirePresetApplyAccess(s, presetsCfg, "default")) return true;
                 if (!presetsCfg.deletePreset(currentKey)) {
                     showPresetEditFailure(s, presetsCfg);
                     return true;
                 }
                 s.selectedPresetIndex = 0;
-                presetsCfg.applyPreset("default");
-                BuildscapeClientConfig.get().setLastPreset("default");
-                s.persistServerConfig(PillarParticleConfig.get());
+                if (wasApplied) {
+                    presetsCfg.applyPreset("default");
+                    BuildscapeClientConfig.get().setLastPreset("default");
+                    s.persistServerConfig(PillarParticleConfig.get());
+                }
                 s.rebuildActiveItemsCache();
                 s.itemsListDirty = true;
+                s.tagsListDirty = true;
                 return true;
             }
         }
@@ -816,12 +886,14 @@ public final class SidePanelHelper {
         if (mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + btnH) {
             if (!s.requireConfigModificationAccess()) return true;
             if (!requirePresetApplyAccess(s, presetsCfg, "default")) return true;
+            if (!s.confirmDestructiveAction("preset:reset")) return true;
             presetsCfg.applyPreset("default");
             BuildscapeClientConfig.get().setLastPreset("default");
             s.persistServerConfig(PillarParticleConfig.get());
             s.selectedPresetIndex = 0;
             s.rebuildActiveItemsCache();
             s.itemsListDirty = true;
+            s.tagsListDirty = true;
             return true;
         }
 
@@ -842,6 +914,7 @@ public final class SidePanelHelper {
         s.presetNameSelected = false;
         s.rebuildActiveItemsCache();
         s.itemsListDirty = true;
+        s.tagsListDirty = true;
     }
 
     private static void showPresetEditFailure(BuildScapeConfigScreen s, PresetsConfig presets) {
@@ -949,7 +1022,7 @@ public final class SidePanelHelper {
         while (colors.size() < 5) {
             colors.add(PillarParticleConfig.DEFAULT_COLORS[Math.min(colors.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
         }
-        int maxColors = data.max_particle_color != null ? data.max_particle_color : (globalCfg.max_particle_color != 0 ? globalCfg.max_particle_color : Math.min(5, Math.max(1, colors.size())));
+        int maxColors = shownColorCount(data, globalCfg);
 
         int counterW = 60;
         int counterH = 14;
@@ -960,14 +1033,14 @@ public final class SidePanelHelper {
             if (mouseX >= counterX && mouseX <= counterX + stepW) {
                 if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                 data.max_particle_color = Math.max(1, maxColors - 1);
-                if (data.dyeColors == null) data.dyeColors = new ArrayList<>(colors);
+                seedDyeColors(data, data.max_particle_color);
                 PillarIdManager.getClient().updatePillarData(data);
                 PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
                 return true;
             } else if (mouseX >= counterX + counterW - stepW && mouseX <= counterX + counterW) {
                 if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                 data.max_particle_color = Math.min(5, maxColors + 1);
-                if (data.dyeColors == null) data.dyeColors = new ArrayList<>(colors);
+                seedDyeColors(data, data.max_particle_color);
                 PillarIdManager.getClient().updatePillarData(data);
                 PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
                 return true;
@@ -984,7 +1057,8 @@ public final class SidePanelHelper {
                 s.isEditingPillarColor = true;
                 s.editingPillarId = data.id;
                 s.returnSidePanelType = SidePanelType.PILLAR_DETAIL;
-                String hex = colors.get(i).replace("#", "");
+                String raw = colors.get(i);
+                String hex = raw == null ? "" : raw.replace("#", "");
                 try {
                     int rgb = Integer.parseInt(hex, 16);
                     float[] hsb = new float[3];
@@ -1030,7 +1104,11 @@ public final class SidePanelHelper {
         int hueY = gradY;
         int hueH = gradH;
 
+        // The panel can still be sliding in; dividing by a zero width would poison the picker with NaN.
+        if (gradW <= 0 || gradH <= 0) return false;
+
         if (mouseX >= gradX && mouseX <= gradX + gradW && mouseY >= gradY && mouseY <= gradY + gradH) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.draggingGradient = true;
             s.pickerSat = Math.max(0.0f, Math.min(1.0f, (float) (mouseX - gradX) / gradW));
             s.pickerBri = Math.max(0.0f, Math.min(1.0f, 1.0f - ((float) (mouseY - gradY) / gradH)));
@@ -1038,6 +1116,7 @@ public final class SidePanelHelper {
         }
 
         if (mouseX >= hueX && mouseX <= hueX + hueW && mouseY >= hueY && mouseY <= hueY + hueH) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.draggingHue = true;
             s.pickerHue = Math.max(0.0f, Math.min(360.0f, ((float) (mouseY - hueY) / hueH) * 360.0f));
             return true;
@@ -1048,6 +1127,7 @@ public final class SidePanelHelper {
         int hexX = gradX + prevSize + 6;
         int hexW = gradW + hueW + pad - prevSize - 6;
         if (mouseX >= hexX && mouseX <= hexX + hexW && mouseY >= curY && mouseY <= curY + prevSize) {
+            ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.hexColorFocused = true;
             if (button == 1) {
                 s.hexColorInput = "";
@@ -1097,9 +1177,9 @@ public final class SidePanelHelper {
             if (s.isEditingPillarColor && s.editingPillarId != null) {
                 PillarIdManager.PillarData data = PillarIdManager.getClient().getPillarData(s.editingPillarId);
                 if (data != null) {
-                    if (data.dyeColors == null) {
-                        data.dyeColors = new ArrayList<>(PillarParticleConfig.get().particle_color);
-                    }
+                    seedDyeColors(data, Math.max(shownColorCount(data, PillarParticleConfig.get()), s.editingColorIndex + 1));
+                    // A colour applied to a dimmed swatch must become visible.
+                    data.max_particle_color = Math.max(data.max_particle_color, s.editingColorIndex + 1);
                     s.setPaletteColor(data.dyeColors, s.editingColorIndex, hexString);
                     PillarIdManager.getClient().updatePillarData(data);
                     PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
@@ -1108,6 +1188,7 @@ public final class SidePanelHelper {
                 PillarParticleConfig cfg = PillarParticleConfig.get();
                 if (!s.requireConfigFilesEditable(false, true)) return true;
                 s.setPaletteColor(cfg.particle_color, s.editingColorIndex, hexString);
+                cfg.max_particle_color = Math.max(cfg.max_particle_color, s.editingColorIndex + 1);
                 s.persistServerConfig(cfg);
             }
 

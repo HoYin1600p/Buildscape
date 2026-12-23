@@ -195,18 +195,8 @@ public class BuildersWorkbenchScreen {
         return 31 * hash + (stack == null || stack.isEmpty() ? 0 : Services.PLATFORM.getItemRawId(stack.getItem()) + 1);
     }
 
-    /** The client menu has no block entity (the 26.x menu factory carries no position), so fall back to the targeted block. */
-    private net.minecraft.core.BlockPos workbenchPos() {
-        BuildersWorkbenchBlockEntity be = menu.getBlockEntity();
-        if (be != null) return be.getBlockPos();
-        if (Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) return hit.getBlockPos();
-        return null;
-    }
-
     private void sendSolvedResults(int solveSignature) {
         net.minecraft.world.Container workbench = menu.getContainer();
-        net.minecraft.core.BlockPos workbenchPos = workbenchPos();
-        if (workbenchPos == null) return;
         List<ItemStack> solved;
         if (activeTab == 0) {
             solved = ColorGradientSolver.solveColorPicker(
@@ -220,7 +210,7 @@ public class BuildersWorkbenchScreen {
             solved = ColorGradientSolver.solveGradient(anchors, filterMask, currentResultOffsets());
         }
         PacketFactory.sendToServer(new BuildersWorkbenchResultsPacket(
-                workbenchPos, activeTab, filterMask, currentResultOffsets(), solved));
+                menu.containerId, activeTab, filterMask, currentResultOffsets(), solved));
         lastSentSignature = solveSignature;
     }
 
@@ -329,22 +319,24 @@ public class BuildersWorkbenchScreen {
         this.leftPos = leftPos;
         this.topPos = topPos;
         Services.PLATFORM.pushGuiPose(poseStackOrGraphics);
-        Services.PLATFORM.translateGuiPose(poseStackOrGraphics, 0.0f, 0.0f, REROLL_Z);
+        try {
+            Services.PLATFORM.translateGuiPose(poseStackOrGraphics, 0.0f, 0.0f, REROLL_Z);
 
-        if (activeTab == 0) {
-            for (int i = 0; i < 9; i++) drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
-                    leftPos + COLOR_RESULT_X + i % 3 * 18, topPos + COLOR_RESULT_Y + i / 3 * 18,
-                    BuildersWorkbenchMenu.MENU_COLOR_RESULT_START + i);
-        } else {
-            for (int i = 0; i < 9; i++) {
-                if (isGradientAnchor(i)) continue;
-                drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
-                        leftPos + GRADIENT_OUTPUT_X + i * 18, topPos + GRADIENT_OUTPUT_Y,
-                        BuildersWorkbenchMenu.MENU_GRADIENT_OUTPUT_START + i);
+            if (activeTab == 0) {
+                for (int i = 0; i < 9; i++) drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
+                        leftPos + COLOR_RESULT_X + i % 3 * 18, topPos + COLOR_RESULT_Y + i / 3 * 18,
+                        BuildersWorkbenchMenu.MENU_COLOR_RESULT_START + i);
+            } else {
+                for (int i = 0; i < 9; i++) {
+                    if (isGradientAnchor(i)) continue;
+                    drawRerollControl(poseStackOrGraphics, mouseX, mouseY,
+                            leftPos + GRADIENT_OUTPUT_X + i * 18, topPos + GRADIENT_OUTPUT_Y,
+                            BuildersWorkbenchMenu.MENU_GRADIENT_OUTPUT_START + i);
+                }
             }
+        } finally {
+            Services.PLATFORM.popGuiPose(poseStackOrGraphics);
         }
-
-        Services.PLATFORM.popGuiPose(poseStackOrGraphics);
     }
 
     private void drawRerollControl(Object poseStackOrGraphics, int mouseX, int mouseY, int slotX, int slotY, int menuSlot) {
@@ -403,6 +395,13 @@ public class BuildersWorkbenchScreen {
         return false;
     }
 
+    /** Hosts need this in hasClickedOutside, or clicking the tabs or gradient panel drops the carried stack. */
+    public boolean isInsideGui(double mouseX, double mouseY, int leftPos, int topPos) {
+        return isIn(mouseX, mouseY, leftPos, topPos, imageWidth, imageHeight)
+                || isIn(mouseX, mouseY, leftPos + TAB_COLOR_X, topPos + TAB_Y, TAB_SIZE, TAB_SIZE)
+                || isIn(mouseX, mouseY, leftPos + TAB_GRADIENT_X, topPos + TAB_Y, TAB_SIZE, TAB_SIZE);
+    }
+
     public boolean mouseClicked(double mouseX, double mouseY, int button, int leftPos, int topPos) {
         this.leftPos = leftPos;
         this.topPos = topPos;
@@ -451,6 +450,8 @@ public class BuildersWorkbenchScreen {
         updateDimensions();
         Minecraft mc = Minecraft.getInstance();
         if (mc.gameMode != null) {
+            // Apply locally first, or containerTick reverts to the old tab until the server's data arrives.
+            if (mc.player != null) menu.clickMenuButton(mc.player, tab);
             mc.gameMode.handleInventoryButtonClick(menu.containerId, tab);
         }
         playClick();

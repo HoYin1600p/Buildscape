@@ -16,7 +16,6 @@ import com.kingodogo.buildscape.block.PillarBlockEntity;
 
 import java.io.*;
 import java.lang.reflect.Type;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -51,19 +50,21 @@ public class PillarIdManager {
 
     private final Map<String, PillarData> pillarData = new ConcurrentHashMap<>();
     private final Map<String, PillarData> removedFrames = new ConcurrentHashMap<>();
+    // Pillars removed while unloaded; their saved block data is reset when they next register.
+    private final Map<String, PillarData> removedPillars = new ConcurrentHashMap<>();
 
     public static final String VALID_ID_PATTERN = "^[A-Z][A-Za-z0-9-]{1,31}$";
     private final Map<String, String> positionIndex = new ConcurrentHashMap<>();
     private volatile List<PillarData> syncSnapshot = Collections.emptyList();
 
-    private long lastLoadedTime = 0L;
-    private long lastFileSize = 0L;
+    private volatile long lastLoadedTime = 0L;
+    private volatile long lastFileSize = 0L;
 
     private volatile boolean hasLoaded = false;
     private volatile boolean loadInProgress = false;
     private boolean hadColorsOnLoad = false;
     private boolean isServerSynced = false;
-    private boolean allowEmptySave = false;
+    private volatile boolean allowEmptySave = false;
     private volatile boolean dirty = false;
 
     private static boolean recoveryScheduled = false;
@@ -118,6 +119,7 @@ public class PillarIdManager {
         isServerSynced = serverSynced;
         pillarData.clear();
         removedFrames.clear();
+        removedPillars.clear();
         positionIndex.clear();
         hasLoaded = false;
         loadInProgress = false;
@@ -126,8 +128,12 @@ public class PillarIdManager {
         lastFileSize = 0L;
         allowEmptySave = false;
         dirty = false;
+        saveRequested = false;
+        syncPending = false;
         fileWasDeleted = false;
         syncSnapshot = Collections.emptyList();
+        syncRevision.incrementAndGet();
+        lastBroadcastRevision = -1L;
     }
 
     public boolean hasLoaded() {
@@ -382,15 +388,15 @@ public class PillarIdManager {
 
         for (int attempt = 0; attempt < 50; attempt++) {
             int num = random.nextInt(9999) + 1;
-            String id = prefix + String.format("%04d", num);
-            if (!pillarData.containsKey(id)) {
+            String id = prefix + String.format(Locale.ROOT, "%04d", num);
+            if (!isIdTaken(id)) {
                 return id;
             }
         }
 
         for (int num = 1; num <= 9999; num++) {
-            String id = prefix + String.format("%04d", num);
-            if (!pillarData.containsKey(id)) {
+            String id = prefix + String.format(Locale.ROOT, "%04d", num);
+            if (!isIdTaken(id)) {
                 return id;
             }
         }
@@ -401,7 +407,7 @@ public class PillarIdManager {
             char c3 = ALPHANUMERIC.charAt(random.nextInt(36));
             char c4 = ALPHANUMERIC.charAt(random.nextInt(36));
             String id = prefix + c1 + c2 + c3 + c4;
-            if (!pillarData.containsKey(id)) {
+            if (!isIdTaken(id)) {
                 return id;
             }
         }
@@ -417,7 +423,7 @@ public class PillarIdManager {
                                         ALPHANUMERIC.charAt(j) +
                                         ALPHANUMERIC.charAt(k) +
                                         ALPHANUMERIC.charAt(l);
-                        if (!pillarData.containsKey(id)) {
+                        if (!isIdTaken(id)) {
                             return id;
                         }
                     }
@@ -438,10 +444,10 @@ public class PillarIdManager {
     public PillarData getOrCreatePillarData(Level level, BlockPos pos) {
         BlockPos basePos = pos;
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock) {
+        if (PillarBlockEntity.isStackablePillar(state.getBlock())) {
             BlockPos current = pos;
-            int limit = 256;
-            while (limit > 0 && level.getBlockState(current.below()).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock) {
+            int limit = Math.max(256, level.getHeight());
+            while (limit > 0 && PillarBlockEntity.isStackablePillar(level.getBlockState(current.below()).getBlock())) {
                 current = current.below();
                 limit--;
             }
@@ -455,16 +461,11 @@ public class PillarIdManager {
         String existingId = positionIndex.get(posKey);
         if (existingId != null) {
             PillarData existing = pillarData.get(existingId);
+            // Stacks may mix variants, so a bottom block with another prefix keeps the stack's record.
             if (existing != null) {
-                if (existing.id != null && existing.id.startsWith(expectedPrefix)) {
-                    return existing;
-                } else {
-                    pillarData.remove(existingId);
-                    positionIndex.remove(posKey);
-                }
-            } else {
-                positionIndex.remove(posKey);
+                return existing;
             }
+            positionIndex.remove(posKey);
         }
 
         String id = generatePillarId(expectedPrefix);
@@ -488,7 +489,7 @@ public class PillarIdManager {
         positionIndex.put(posKey, id);
 
         if (!recoveryInProgress) {
-            saveImmediate();
+            requestSave();
         }
         return newData;
     }
@@ -520,28 +521,51 @@ public class PillarIdManager {
                 facing != null ? facing.getSerializedName() : null, storedId);
     }
 
-    static boolean isFrameData(PillarData data) {
+    public static boolean isFrameData(PillarData data) {
         return data != null && data.id != null && (data.id.startsWith(PREFIX_ITEM_FRAME) || data.id.startsWith("F-")
                 || (data.pillarType != null && data.pillarType.endsWith("item_frame")));
     }
+
+    private static final java.util.concurrent.ExecutorService SAVE_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                Thread t = new Thread(runnable, "buildscape-pillar-save");
+                t.setDaemon(true);
+                return t;
+            });
 
     private boolean isRemovedFrame(String id, String dimension, BlockPos pos, net.minecraft.core.Direction facing) {
         boolean hasId = id != null && !id.isEmpty();
         if (hasId && removedFrames.containsKey(id)) return true;
         String facingName = facing == null ? null : facing.getSerializedName();
         if (findFrameId(pillarData.values(), dimension, pos, facingName, null) != null) return false;
+        String posKey = positionKey(dimension, pos);
         for (PillarData data : removedFrames.values()) {
-            if ((!hasId || id.equals(data.id)) && isSameFrameLocation(data, dimension, pos, facing)) return true;
+            if (posKey.equals(positionKey(data.dimension, new BlockPos(data.x, data.y, data.z)))
+                    && (!hasId || id.equals(data.id)) && isSameFrameLocation(data, dimension, pos, facing)) {
+                return true;
+            }
         }
         return false;
     }
 
     private void pruneRemovedFrames() {
-        int excess = removedFrames.size() - 4096;
+        pruneTombstones(removedFrames);
+        pruneTombstones(removedPillars);
+    }
+
+    private static void pruneTombstones(Map<String, PillarData> tombstones) {
+        int excess = tombstones.size() - 4096;
         if (excess <= 0) return;
-        List<PillarData> oldest = new ArrayList<>(removedFrames.values());
+        List<PillarData> oldest = new ArrayList<>(tombstones.values());
         oldest.sort(Comparator.comparingLong((PillarData data) -> data.modifiedTime).thenComparing(data -> data.id));
-        for (int i = 0; i < excess; i++) removedFrames.remove(oldest.get(i).id, oldest.get(i));
+        for (int i = 0; i < excess; i++) tombstones.remove(oldest.get(i).id, oldest.get(i));
+    }
+
+    private Map<String, PillarData> persistedSnapshot() {
+        Map<String, PillarData> snapshot = new HashMap<>(removedFrames);
+        snapshot.putAll(removedPillars);
+        snapshot.putAll(pillarData);
+        return snapshot;
     }
 
     private void clearRemovedFrame(net.minecraft.world.entity.Entity entity) {
@@ -718,7 +742,7 @@ public class PillarIdManager {
                     data.pattern = "ring";
                 }
             }
-            saveImmediate();
+            requestSave();
             return data.id;
         }
         return null;
@@ -736,23 +760,157 @@ public class PillarIdManager {
     }
 
     public boolean isIdTaken(String id) {
-        return id != null && (pillarData.containsKey(id) || removedFrames.containsKey(id));
+        return id != null && (pillarData.containsKey(id) || removedFrames.containsKey(id)
+                || removedPillars.containsKey(id));
     }
 
     private volatile boolean saveRequested = false;
+    // Changes not yet broadcast to players.
+    private volatile boolean syncPending = false;
 
     public void requestSave() {
         if (!serverAuthoritative) {
             return;
         }
+        saveRevision.incrementAndGet();
         dirty = true;
         saveRequested = true;
+        syncPending = true;
     }
 
+    /** Sends the pillar list to all players now, so the next flush does not send it again. */
+    public void broadcastPillarData() {
+        com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+        lastBroadcastRevision = syncRevision.get();
+        syncPending = false;
+    }
+
+    /** Counts changes to the synced pillar data; it never goes backwards, including across world reloads. */
+    public long getSyncRevision() {
+        return syncRevision.get();
+    }
+
+    private final java.util.concurrent.atomic.AtomicLong syncRevision = new java.util.concurrent.atomic.AtomicLong();
+    private volatile long lastBroadcastRevision = -1L;
+
+    private final java.util.concurrent.atomic.AtomicLong saveGeneration = new java.util.concurrent.atomic.AtomicLong();
+    private volatile long lastWrittenGeneration = 0L;
+    /** Counts save requests, so a write never marks edits made after its snapshot as saved. */
+    private final java.util.concurrent.atomic.AtomicLong saveRevision = new java.util.concurrent.atomic.AtomicLong();
+    private final Object writeLock = new Object();
+
     public void flushRequestedSave() {
+        // A request made while loading or recovering stays pending until a flush can write it.
+        if (!saveRequested || !serverAuthoritative || recoveryInProgress || !hasLoaded) {
+            return;
+        }
+        saveRequested = false;
+        final File targetFile = getDataFile();
+        if (targetFile == null) {
+            return;
+        }
+        final long revision = saveRevision.get();
+        // Detached copies, so serializing off the server thread cannot race later edits.
+        final Map<String, PillarData> snapshot = persistedSnapshot();
+        snapshot.replaceAll((id, data) -> data.detachedCopy());
+        final long gen = saveGeneration.incrementAndGet();
+        refreshSyncSnapshot();
+        if (syncRevision.get() == lastBroadcastRevision) {
+            syncPending = false;
+        }
+        if (syncPending && getCurrentServer() != null) {
+            try {
+                broadcastPillarData();
+            } catch (Exception e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed to broadcast pillar updates on flush", e);
+            }
+        }
+        SAVE_EXECUTOR.execute(() -> {
+            final String json;
+            try {
+                json = GSON.toJson(snapshot);
+            } catch (Exception e) {
+                dirty = true;
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
+                return;
+            }
+            if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen) && saveGeneration.get() == gen) {
+                clearDirtyIfUnchanged(revision);
+                fileWasDeleted = false;
+                allowEmptySave = false;
+            }
+        });
+    }
+
+    private void clearDirtyIfUnchanged(long revision) {
+        if (saveRevision.get() != revision) return;
+        dirty = false;
+        // A request may have landed between the check and the write above.
+        if (saveRevision.get() != revision) dirty = true;
+    }
+
+    public void drainPendingSaves(long timeoutMs) {
         if (saveRequested) {
-            saveRequested = false;
-            saveImmediate();
+            flushRequestedSave();
+        }
+        try {
+            SAVE_EXECUTOR.submit(() -> {}).get(Math.max(100L, timeoutMs), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: timed out waiting for pending save flush", e);
+        }
+    }
+
+    private boolean writeSnapshotToFile(File file, String tempFileName, String json, long generation) {
+        synchronized (writeLock) {
+            // Only the primary file drives reload detection and write ordering; a backup must not move either.
+            boolean primary = FILE_NAME.equals(tempFileName);
+            if (primary && generation < lastWrittenGeneration) {
+                return true;
+            }
+            try {
+                File parentDir = file.getParentFile();
+                if (parentDir != null && !parentDir.exists()) {
+                    parentDir.mkdirs();
+                }
+                File tempFile = new File(file.getParentFile(), tempFileName + ".tmp");
+                try (FileOutputStream fos = new FileOutputStream(tempFile);
+                     OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8);
+                     BufferedWriter writer = new BufferedWriter(osw)) {
+                    writer.write(json);
+                    writer.flush();
+                    osw.flush();
+                    fos.flush();
+                    try {
+                        fos.getChannel().force(true);
+                    } catch (Exception forceEx) {
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during async save", forceEx);
+                    }
+                }
+                try {
+                    Files.move(tempFile.toPath(), file.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException exception) {
+                    Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (primary) {
+                    if (file.exists()) {
+                        lastLoadedTime = file.lastModified();
+                        lastFileSize = file.length();
+                    }
+                    lastWrittenGeneration = generation;
+                }
+                return true;
+            } catch (Exception e) {
+                com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error(
+                        "BuildScape: Error saving pillar data to " + file.getAbsolutePath(), e);
+                return false;
+            }
+        }
+    }
+
+    public void markPillarEditPending(PillarData data) {
+        if (data != null) {
+            data.pillarEditPending = Boolean.TRUE;
         }
     }
 
@@ -773,7 +931,7 @@ public class PillarIdManager {
         if (removed == null && !removedTombstone) return;
         positionIndex.values().removeIf(frameId::equals);
         if (pillarData.isEmpty()) allowEmptySave = true;
-        saveImmediate();
+        requestSave();
     }
 
     public void removePillarData(String pillarId) {
@@ -781,14 +939,14 @@ public class PillarIdManager {
     }
 
     public void saveAllPillars() {
-        saveImmediate();
+        requestSave();
     }
 
     public void updatePillarData(PillarData data) {
         if (data != null && data.id != null) {
             pillarData.put(data.id, data);
             data.modifiedTime = System.currentTimeMillis();
-            saveImmediate();
+            requestSave();
         }
     }
 
@@ -799,7 +957,7 @@ public class PillarIdManager {
         }
         clearPillarOverrides(data);
         data.modifiedTime = System.currentTimeMillis();
-        saveImmediate();
+        requestSave();
         return true;
     }
 
@@ -845,6 +1003,7 @@ public class PillarIdManager {
             changed = true;
         }
         if (!frames.isEmpty()) removePillars(frames);
+        if (changed) requestSave();
         return changed;
     }
 
@@ -855,15 +1014,87 @@ public class PillarIdManager {
         for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
             if (Objects.equals(getDimensionKey(level), data.dimension) && level.hasChunkAt(data.getBlockPos())) {
                 if (!(level.getBlockEntity(data.getBlockPos()) instanceof com.kingodogo.buildscape.block.PillarBlockEntity pillar)) return;
-                BlockPos pos = pillar.findStackBottom();
-                for (int i = 0; i < 256 && level.getBlockState(pos).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock; i++, pos = pos.above()) {
-                    if (level.getBlockEntity(pos) instanceof com.kingodogo.buildscape.block.PillarBlockEntity part) part.resetParticleSettings();
+                if (!PillarBlockEntity.isStackablePillar(pillar.getBlockState().getBlock())) {
+                    pillar.resetParticleSettings();
+                } else {
+                    BlockPos pos = pillar.findStackBottom();
+                    int maxSteps = Math.max(256, level.getHeight());
+                    for (int i = 0; i < maxSteps && PillarBlockEntity.isStackablePillar(level.getBlockState(pos).getBlock()); i++, pos = pos.above()) {
+                        if (level.getBlockEntity(pos) instanceof PillarBlockEntity part) part.resetParticleSettings();
+                    }
                 }
                 data.pillarResetPending = null;
                 requestSave();
                 return;
             }
         }
+    }
+
+    private PillarBlockEntity loadedPillarAt(PillarData data) {
+        MinecraftServer server = getCurrentServer();
+        if (server == null) return null;
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            if (!Objects.equals(getDimensionKey(level), data.dimension)) continue;
+            if (!level.hasChunkAt(data.getBlockPos())) return null;
+            return level.getBlockEntity(data.getBlockPos()) instanceof PillarBlockEntity pillar ? pillar : null;
+        }
+        return null;
+    }
+
+    private void applyLoadedPillarEdit(PillarData data) {
+        if (!Boolean.TRUE.equals(data.pillarEditPending) || data.id == null) return;
+        PillarBlockEntity pillar = loadedPillarAt(data);
+        if (pillar == null || !data.id.equals(pillar.getPillarId())) return;
+        pillar.applyManagerDataToStack(data);
+        data.pillarEditPending = null;
+        requestSave();
+    }
+
+    private void resetLoadedRemovedPillar(PillarData removed) {
+        PillarBlockEntity pillar = loadedPillarAt(removed);
+        if (pillar == null) return;
+        Level level = pillar.getLevel();
+        int topY = pillar.findStackTop().getY();
+        for (BlockPos pos = pillar.findStackBottom(); pos.getY() <= topY; pos = pos.above()) {
+            if (level.getBlockEntity(pos) instanceof PillarBlockEntity part && applyRemovedPillar(part)) return;
+        }
+    }
+
+    /** Resets this stack if its record was removed while unreachable; false when it is not that stack. */
+    public boolean applyRemovedPillar(PillarBlockEntity pillar) {
+        String id = pillar.getPillarId();
+        PillarData removed = id == null ? null : removedPillars.get(id);
+        Level level = pillar.getLevel();
+        if (removed == null || level == null) return false;
+        BlockPos pos = pillar.getBlockPos();
+        if (!Objects.equals(removed.dimension, getDimensionKey(level)) || removed.x != pos.getX()
+                || removed.z != pos.getZ() || removed.y < pillar.findStackBottom().getY()
+                || removed.y > pillar.findStackTop().getY()) {
+            return false;
+        }
+        PillarResetHandler.resetStack(pillar);
+        removedPillars.remove(id);
+        requestSave();
+        return true;
+    }
+
+    /** Keeps a reset that could not reach its unloaded blocks, so it runs when they next register. */
+    void deferPillarReset(PillarData data) {
+        if (!serverAuthoritative || data.id == null || isFrameData(data)) return;
+        PillarData live = pillarData.get(data.id);
+        if (live != null && live == data) {
+            live.pillarResetPending = Boolean.TRUE;
+        } else if (live == null) {
+            data.removed = Boolean.TRUE;
+            data.modifiedTime = System.currentTimeMillis();
+            removedPillars.put(data.id, data);
+        } else if (Objects.equals(live.dimension, data.dimension)
+                && live.x == data.x && live.y == data.y && live.z == data.z) {
+            clearPillarOverrides(live);
+            live.pillarResetPending = Boolean.TRUE;
+        }
+        // If a distinct live pillar at a different position now holds this ID, do not shadow it with a tombstone.
+        requestSave();
     }
 
     public boolean removePillars(Collection<String> pillarIds) {
@@ -890,6 +1121,11 @@ public class PillarIdManager {
                     removedFrames.put(pillarId, data);
                     clearLoadedRemovedFrame(data);
                 } else {
+                    if (!isRecordLoaded(data)) {
+                        data.removed = true;
+                        data.modifiedTime = System.currentTimeMillis();
+                        removedPillars.put(pillarId, data);
+                    }
                     PillarResetHandler.resetPillarFromData(data);
                 }
             }
@@ -902,9 +1138,34 @@ public class PillarIdManager {
             if (pillarData.isEmpty()) {
                 allowEmptySave = true;
             }
-            saveImmediate();
+            requestSave();
         }
         return changed;
+    }
+
+    private boolean isRecordLoaded(PillarData data) {
+        MinecraftServer server = getCurrentServer();
+        if (server == null) return false;
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            if (Objects.equals(getDimensionKey(level), data.dimension)) return level.hasChunkAt(data.getBlockPos());
+        }
+        return false;
+    }
+
+    /** Removes a pillar record without invoking PillarResetHandler on connected blocks. */
+    public void removePillarRecordOnly(String pillarId) {
+        if (pillarId == null || pillarId.isEmpty()) {
+            return;
+        }
+        PillarData data = pillarData.remove(pillarId);
+        if (data == null) {
+            return;
+        }
+        positionIndex.values().removeIf(pillarId::equals);
+        if (pillarData.isEmpty()) {
+            allowEmptySave = true;
+        }
+        requestSave();
     }
 
     public void updateDisplayedItem(String pillarId, String itemResourceId) {
@@ -924,8 +1185,30 @@ public class PillarIdManager {
 
             if (changed) {
                 data.modifiedTime = System.currentTimeMillis();
-                forceSaveImmediate();
+                requestSave();
             }
+        }
+    }
+
+    public void movePillarPosition(Level level, PillarData data, BlockPos oldPos, BlockPos newPos) {
+        if (level == null || data == null || data.id == null || newPos == null) return;
+        String dimension = getDimensionKey(level);
+        if (oldPos != null) {
+            positionIndex.remove(positionKey(dimension, oldPos), data.id);
+        }
+        data.x = newPos.getX();
+        data.y = newPos.getY();
+        data.z = newPos.getZ();
+        positionIndex.put(positionKey(dimension, newPos), data.id);
+        requestSave();
+    }
+
+    public void removePillarPositionOnly(Level level, BlockPos pos) {
+        if (level == null || pos == null) return;
+        String dimension = getDimensionKey(level);
+        String posKey = positionKey(dimension, pos);
+        if (positionIndex.remove(posKey) != null) {
+            requestSave();
         }
     }
 
@@ -935,19 +1218,60 @@ public class PillarIdManager {
 
         String idToRemove = positionIndex.remove(posKey);
         if (idToRemove != null) {
+            positionIndex.values().removeIf(idToRemove::equals);
             PillarData dataToReset = pillarData.remove(idToRemove);
             if (dataToReset != null) {
                 PillarResetHandler.resetPillarFromData(dataToReset);
             }
-            saveImmediate();
+            if (pillarData.isEmpty()) {
+                allowEmptySave = true;
+            }
+            requestSave();
         }
     }
+
+    /** Whether the record for {@code id} sits in the pillar column through {@code pos} between the two heights. */
+    public boolean isRecordedInColumn(Level level, String id, BlockPos pos, int minY, int maxY) {
+        PillarData data = id == null ? null : pillarData.get(id);
+        return data != null && Objects.equals(data.dimension, getDimensionKey(level))
+                && data.x == pos.getX() && data.z == pos.getZ() && data.y >= minY && data.y <= maxY;
+    }
+
+    /** Gives a disconnected segment its own ID, with a copy of the original record's settings. */
+    public String splitPillarRecord(Level level, String oldId, List<BlockPos> segment) {
+        if (level == null || level.isClientSide() || oldId == null || segment.isEmpty()) return null;
+        PillarData source = pillarData.get(oldId);
+        if (source == null) return null;
+        String dimension = getDimensionKey(level);
+        BlockPos base = segment.get(0);
+        String newId = generatePillarId(idPrefix(level, base, oldId));
+        PillarData copy = GSON.fromJson(GSON.toJson(source), PillarData.class);
+        copy.id = newId;
+        copy.dimension = dimension;
+        copy.x = base.getX();
+        copy.y = base.getY();
+        copy.z = base.getZ();
+        pillarData.put(newId, copy);
+        for (BlockPos pos : segment) {
+            positionIndex.put(positionKey(dimension, pos), newId);
+        }
+        requestSave();
+        return newId;
+    }
+
+    // Reusing the old prefix keeps the block's variant even while the level cannot be queried for it yet.
+    private static String idPrefix(Level level, BlockPos pos, String id) {
+        java.util.regex.Matcher matcher = ID_PREFIX.matcher(id);
+        return matcher.find() ? matcher.group() : getVariantPrefix(level, pos);
+    }
+
+    private static final java.util.regex.Pattern ID_PREFIX = java.util.regex.Pattern.compile("^[A-Z]+-[A-Z]");
 
     public void clearPillarColors(String pillarId) {
         PillarData data = pillarData.get(pillarId);
         if (data != null) {
             data.clearColors();
-            saveImmediate();
+            requestSave();
         }
     }
 
@@ -980,7 +1304,7 @@ public class PillarIdManager {
 
             if (changed) {
                 data.modifiedTime = System.currentTimeMillis();
-                forceSaveImmediate();
+                requestSave();
             }
         }
     }
@@ -1080,7 +1404,7 @@ public class PillarIdManager {
                     }
 
                     try {
-                        saveImmediate();
+                        requestSave();
                     } catch (Exception saveEx) {
                         com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("BuildScape: Failed to create new pillar data file: " +
                                         saveEx.getMessage(), saveEx);
@@ -1118,7 +1442,7 @@ public class PillarIdManager {
                 }
 
                 try {
-                    saveImmediate();
+                    requestSave();
                 } catch (Exception saveEx) {
                     com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("BuildScape: Failed to create new pillar data file (will retry later): " +
                                     saveEx.getMessage(), saveEx);
@@ -1129,7 +1453,16 @@ public class PillarIdManager {
         }
     }
 
-    private boolean fileWasDeleted = false;
+    private volatile boolean fileWasDeleted = false;
+
+    private static String toAsciiDigits(String id) {
+        StringBuilder result = new StringBuilder(id.length());
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            result.append(Character.isDigit(c) ? (char) ('0' + Character.getNumericValue(c)) : c);
+        }
+        return result.toString();
+    }
 
     private void processLoadedData(Map<String, PillarData> loaded, MinecraftServer server, File sourceFile) {
         try {
@@ -1138,6 +1471,7 @@ public class PillarIdManager {
 
                 pillarData.clear();
             removedFrames.clear();
+            removedPillars.clear();
             positionIndex.clear();
 
                 if (loaded != null && !loaded.isEmpty()) {
@@ -1155,6 +1489,14 @@ public class PillarIdManager {
                             }
 
                             boolean needsMigration = false;
+
+                            // IDs saved under some locales hold non-ASCII digits, which the ID pattern rejects.
+                            String asciiId = toAsciiDigits(id);
+                            if (!asciiId.equals(id) && !loaded.containsKey(asciiId) && !pillarData.containsKey(asciiId)) {
+                                id = asciiId;
+                                data.id = asciiId;
+                                needsMigration = true;
+                            }
 
                             if (data.dimension == null || data.dimension.isEmpty()) {
                                 data.dimension = "minecraft:overworld";
@@ -1201,8 +1543,8 @@ public class PillarIdManager {
                                 }
                             }
 
-                            if (Boolean.TRUE.equals(data.removed) && isFrameData(data)) {
-                                removedFrames.put(id, data);
+                            if (Boolean.TRUE.equals(data.removed)) {
+                                (isFrameData(data) ? removedFrames : removedPillars).put(id, data);
                                 continue;
                             }
                             pillarData.put(id, data);
@@ -1225,7 +1567,7 @@ public class PillarIdManager {
                         if (server != null && server.isRunning()) {
                             server.execute(() -> {
                                 try {
-                                    saveImmediate();
+                                    requestSave();
                                 } catch (Exception e) {
                                     com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during processLoadedData", e);
                                 }
@@ -1239,7 +1581,8 @@ public class PillarIdManager {
                 }
 
             for (Map.Entry<String, PillarData> entry : existingData.entrySet()) {
-                if (!pillarData.containsKey(entry.getKey()) && !removedFrames.containsKey(entry.getKey())) {
+                if (!pillarData.containsKey(entry.getKey()) && !removedFrames.containsKey(entry.getKey())
+                        && !removedPillars.containsKey(entry.getKey())) {
                     PillarData earlyData = entry.getValue();
                     net.minecraft.core.Direction earlyFacing = earlyData.facing == null ? null : net.minecraft.core.Direction.byName(earlyData.facing);
                     if (isFrameData(earlyData) && isRemovedFrame(earlyData.id, earlyData.dimension, earlyData.getBlockPos(), earlyFacing)) continue;
@@ -1277,9 +1620,14 @@ public class PillarIdManager {
                 hasLoaded = true;
 
                 for (PillarData removed : removedFrames.values()) clearLoadedRemovedFrame(removed);
+                for (PillarData removed : new ArrayList<>(removedPillars.values())) resetLoadedRemovedPillar(removed);
 
+                // Pillars in already-loaded chunks registered before this load and will not register again.
                 for (PillarData data : new ArrayList<>(pillarData.values())) {
-                    if (data != null && Boolean.TRUE.equals(data.frameEditPending)) markFrameEdit(data);
+                    if (data == null) continue;
+                    if (Boolean.TRUE.equals(data.frameEditPending)) markFrameEdit(data);
+                    applyPendingPillarReset(data);
+                    applyLoadedPillarEdit(data);
                 }
 
                 if (duplicateFrames > 0) requestSave();
@@ -1346,24 +1694,26 @@ public class PillarIdManager {
                 }
             }
 
-            if (loadedData != null && loadedData.isEmpty()) {
-                pillarData.clear();
-                removedFrames.clear();
-                positionIndex.clear();
-                fileWasDeleted = false;
-                hadColorsOnLoad = false;
-                lastLoadedTime = sourceFile.lastModified();
-                lastFileSize = sourceFile.length();
-                hasLoaded = true;
-                refreshSyncSnapshot();
-                return;
-            }
+            // Records created before the load finished are kept; their pending save writes and syncs them.
             if (loadedData == null) {
+                File unreadableFile = getDataFile();
+                if (unreadableFile != null && unreadableFile.exists() && unreadableFile.length() > 0) {
+                    try {
+                        File corruptBackup = new File(unreadableFile.getParentFile(),
+                                FILE_NAME + ".corrupted." + System.currentTimeMillis());
+                        Files.copy(unreadableFile.toPath(), corruptBackup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                                "Backed up unreadable pillar data file to {}", corruptBackup.getName());
+                    } catch (Exception backupEx) {
+                        com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn(
+                                "Failed to back up unreadable pillar data file", backupEx);
+                    }
+                }
                 fileWasDeleted = true;
-                pillarData.clear();
                 lastLoadedTime = 0L;
                 lastFileSize = 0L;
                 hasLoaded = true;
+                refreshSyncSnapshot();
                 scheduleRecoveryFromWorld(server, false);
                 return;
             }
@@ -1375,6 +1725,7 @@ public class PillarIdManager {
                             t.getMessage(), t);
             fileWasDeleted = true;
             pillarData.clear();
+            refreshSyncSnapshot();
             lastLoadedTime = 0L;
             lastFileSize = 0L;
             hasLoaded = true;
@@ -1467,7 +1818,6 @@ public class PillarIdManager {
             dirty = false;
             fileWasDeleted = false;
             refreshSyncSnapshot();
-            com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
             return true;
         } catch (Throwable t) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Unable to save pillar data", t);
@@ -1594,7 +1944,7 @@ public class PillarIdManager {
         try {
             if (clearColors) {
                 int clearedCount = clearAllPillarIdsFromWorld(server);
-                saveImmediate();
+                requestSave();
                 return;
             }
 
@@ -1673,7 +2023,7 @@ public class PillarIdManager {
                                     continue;
                                 }
 
-                                BlockPos pos = be.getBlockPos();
+                                BlockPos pos = pillarBE.findStackBottom();
 
                                 PillarData existingData = pillarData.get(pillarId);
 
@@ -1766,7 +2116,7 @@ public class PillarIdManager {
             recoveryInProgress = false;
 
             if (recoveredCount > 0 || colorClearedCount > 0) {
-                saveImmediate();
+                requestSave();
             } else {
             }
 
@@ -1839,7 +2189,6 @@ public class PillarIdManager {
             dirty = false;
             fileWasDeleted = false;
             refreshSyncSnapshot();
-            com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
         } catch (Throwable t) {
             com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("BuildScape: Error in forceSaveImmediate: " + t.getMessage(), t);
         }
@@ -1875,9 +2224,9 @@ public class PillarIdManager {
         if (includeBackup) {
             saveToFile(getBackupDataFile(), BACKUP_FILE_NAME);
         }
-        if (savedPendingChanges) {
+        if (savedPendingChanges && syncRevision.get() != lastBroadcastRevision) {
             try {
-                com.kingodogo.buildscape.network.SyncPillarIdsPacket.sendToAll(getAllPillarDataForSync());
+                broadcastPillarData();
             } catch (RuntimeException e) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("Unable to sync pillar data to players", e);
             }
@@ -1901,51 +2250,20 @@ public class PillarIdManager {
         }
     }
 
-    private synchronized boolean saveToFile(File file, String tempFileName) {
+    private boolean saveToFile(File file, String tempFileName) {
+        final String json;
+        final long gen;
         try {
-            File parentDir = file.getParentFile();
-            if (parentDir != null && !parentDir.exists()) {
-                parentDir.mkdirs();
+            synchronized (this) {
+                json = GSON.toJson(persistedSnapshot());
+                gen = saveGeneration.incrementAndGet();
             }
-
-            File tempFile = new File(file.getParentFile(), tempFileName + ".tmp");
-
-            try (
-                    FileOutputStream fos = new FileOutputStream(tempFile);
-                    OutputStreamWriter osw = new OutputStreamWriter(
-                            fos,
-                            StandardCharsets.UTF_8
-                    );
-                    BufferedWriter writer = new BufferedWriter(osw)
-            ) {
-                Map<String, PillarData> persisted = new HashMap<>(removedFrames);
-                persisted.putAll(pillarData);
-                GSON.toJson(persisted, writer);
-                writer.flush();
-                osw.flush();
-                fos.flush();
-
-                try {
-                    FileChannel channel = fos.getChannel();
-                    channel.force(true);
-                } catch (Exception forceEx) {
-                    com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("PillarIdManager: failed during saveToFile", forceEx);
-                }
-            }
-
-            try {
-                Files.move(tempFile.toPath(), file.toPath(),
-                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                // The reference falls back to a regular move on filesystems without atomic moves.
-                Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            return true;
         } catch (Exception e) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error(
-                    "BuildScape: Error saving pillar data to " + file.getAbsolutePath(), e);
+            dirty = true;
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error("PillarIdManager: failed to serialize pillar data", e);
             return false;
         }
+        return writeSnapshotToFile(file, tempFileName, json, gen);
     }
 
     public void forceReload() {
@@ -2157,7 +2475,7 @@ public class PillarIdManager {
             }
 
             if (syncedCount > 0 || patternSyncedCount > 0) {
-                saveImmediate();
+                requestSave();
             } else if (preservedCount > 0) {
             }
         } catch (Exception e) {
@@ -2235,7 +2553,7 @@ public class PillarIdManager {
             }
 
             if (loadedCount > 0) {
-                saveImmediate();
+                requestSave();
             } else {
             }
         } catch (Exception e) {
@@ -2291,13 +2609,24 @@ public class PillarIdManager {
             }
         }
 
+        Boolean nbtUsePattern = pillarBE.getUsePattern();
+        if (nbtUsePattern != null && !nbtUsePattern.equals(data.use_pattern)) {
+            data.use_pattern = nbtUsePattern;
+            data.usePattern = nbtUsePattern;
+            needsSave = true;
+        }
+
         java.util.List<String> nbtColors = pillarBE.getParticleColors();
-        if (nbtColors != null && !nbtColors.isEmpty()) {
-            int nbtColorCount = nbtColors.size();
-            if (data.max_particle_color == null || data.max_particle_color != nbtColorCount) {
-                data.max_particle_color = nbtColorCount;
+        Integer nbtMaxColor = pillarBE.getMaxParticleColor();
+        if (nbtMaxColor != null) {
+            if (!nbtMaxColor.equals(data.max_particle_color)) {
+                data.max_particle_color = nbtMaxColor;
+                data.maxParticleColor = nbtMaxColor;
                 needsSave = true;
             }
+        } else if (nbtColors != null && !nbtColors.isEmpty() && data.max_particle_color == null) {
+            data.max_particle_color = nbtColors.size();
+            needsSave = true;
         }
 
         net.minecraft.core.BlockPos topPos = pillarBE.findStackTop();
@@ -2347,6 +2676,7 @@ public class PillarIdManager {
                 copy.id = original.id;
                 copy.frameEditPending = original.frameEditPending;
                 copy.pillarResetPending = original.pillarResetPending;
+                copy.pillarEditPending = original.pillarEditPending;
                 copy.dimension = original.dimension;
                 copy.x = original.x;
                 copy.y = original.y;
@@ -2386,7 +2716,7 @@ public class PillarIdManager {
         pillarData.clear();
         pillarData.putAll(newData);
         rebuildPositionIndex();
-        saveImmediate();
+        requestSave();
     }
 
     public synchronized void replaceFromServerSync(Collection<PillarData> syncedData) {
@@ -2477,7 +2807,32 @@ public class PillarIdManager {
         BlockPos pos = pillar.getBlockPos();
         String posKey = positionKey(dimension, pos);
 
+        if (removedPillars.containsKey(id)) {
+            if (applyRemovedPillar(pillar)) {
+                return;
+            }
+            // A copy elsewhere must not take over the removed ID, or the original would look like the copy.
+            id = assignCopyId(pillar, id);
+        }
+
         PillarData existing = pillarData.get(id);
+        if (existing != null && !isFrameData(existing)) {
+            BlockPos stackBottom = pillar.findStackBottom();
+            if (!isRecordedInColumn(pillar.getLevel(), id, pos, stackBottom.getY(), pillar.findStackTop().getY())) {
+                Boolean occupied = recordedPositionHoldsPillar(pillar.getLevel(), existing);
+                if (Boolean.FALSE.equals(occupied)) {
+                    // The stack was moved: follow it so that breaking it still removes its record.
+                    positionIndex.remove(positionKey(existing.dimension, existing.getBlockPos()), id);
+                    existing.dimension = dimension;
+                    movePillarPosition(pillar.getLevel(), existing, null, stackBottom);
+                } else {
+                    // A cloned or copied pillar carries the original's ID; it gets its own instead of aliasing it.
+                    // An unloaded original cannot be checked, so it is assumed to still be there.
+                    id = assignCopyId(pillar, id);
+                    existing = null;
+                }
+            }
+        }
         if (existing == null) {
             PillarData data = new PillarData(id, dimension, pos);
 
@@ -2499,15 +2854,49 @@ public class PillarIdManager {
                 applyPendingPillarReset(existing);
             }
 
-            if (syncPatternSettingsFromNBT(pillar, existing)) {
+            if (Boolean.TRUE.equals(existing.pillarEditPending)) {
+                // The whole stack must take the edit first, or another part would write its stale NBT back.
+                pillar.applyManagerDataToStack(existing);
+                existing.pillarEditPending = null;
+                requestSave();
+            }
+
+            // Only the record's own block may rewrite it, or each part of a stack overwrites yaw, type and pattern.
+            if (pos.equals(existing.getBlockPos()) && syncPatternSettingsFromNBT(pillar, existing)) {
                 requestSave();
             }
         }
     }
 
+    /** Null when the recorded position is not loaded and so cannot be judged. */
+    private Boolean recordedPositionHoldsPillar(Level level, PillarData data) {
+        MinecraftServer server = level.getServer();
+        if (server == null) return null;
+        for (net.minecraft.server.level.ServerLevel other : server.getAllLevels()) {
+            if (!Objects.equals(getDimensionKey(other), data.dimension)) continue;
+            if (!other.hasChunkAt(data.getBlockPos())) return null;
+            return other.getBlockState(data.getBlockPos()).getBlock() instanceof com.kingodogo.buildscape.block.PillarBlock;
+        }
+        return null;
+    }
+
+    private String assignCopyId(PillarBlockEntity pillar, String oldId) {
+        Level level = pillar.getLevel();
+        BlockPos bottom = pillar.findStackBottom();
+        int topY = pillar.findStackTop().getY();
+        String newId = generatePillarId(idPrefix(level, bottom, oldId));
+        for (BlockPos pos = bottom; pos.getY() <= topY; pos = pos.above()) {
+            if (level.getBlockEntity(pos) instanceof PillarBlockEntity part && oldId.equals(part.getPillarId())) {
+                part.setPillarId(newId);
+                level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+            }
+        }
+        return newId;
+    }
+
     private void saveFrameChange(boolean immediate) {
         if (immediate) {
-            saveImmediate();
+            requestSave();
         } else {
             requestSave();
         }
@@ -2538,6 +2927,10 @@ public class PillarIdManager {
         String dimension = getDimensionKey(level);
         BlockPos pos = frame.blockPosition();
         net.minecraft.core.Direction facing = frame.getDirection();
+        String posKey = positionKey(dimension, pos, facing);
+        if ((id == null || id.isEmpty()) && !hasFrameParticleData(pattern, colors)) {
+            return;
+        }
         if (isRemovedFrame(id, dimension, pos, facing)) {
             if (!immediate) {
                 clearRemovedFrame(frame);
@@ -2547,11 +2940,9 @@ public class PillarIdManager {
         }
 
         if (id == null || id.isEmpty()) {
-            if (!hasFrameParticleData(pattern, colors)) return;
             id = com.kingodogo.buildscape.event.ItemFrameParticleHandler.getFrameId(frame);
         }
 
-        String posKey = positionKey(dimension, pos, facing);
         String frameType = resolveItemFrameType(Services.PLATFORM.getEntityTypeId(frame.getType()));
 
         PillarData existing = pillarData.get(id);
@@ -2754,19 +3145,87 @@ public class PillarIdManager {
     }
 
     public java.util.List<PillarData> getAllPillarDataForSync() {
+        if (serverAuthoritative && saveRequested) {
+            refreshSyncSnapshot();
+        }
         return serverAuthoritative ? syncSnapshot : new ArrayList<>(pillarData.values());
     }
 
     private void refreshSyncSnapshot() {
-        syncSnapshot = Collections.unmodifiableList(new ArrayList<>(copyDataSnapshot().values()));
+        List<PillarData> previous = syncSnapshot;
+        List<PillarData> next = Collections.unmodifiableList(new ArrayList<>(copyDataSnapshot().values()));
+        syncSnapshot = next;
+        if (!sameSyncData(previous, next)) {
+            syncRevision.incrementAndGet();
+        }
+    }
+
+    private static boolean sameSyncData(List<PillarData> before, List<PillarData> after) {
+        if (before.size() != after.size()) return false;
+        Map<String, PillarData> byId = new HashMap<>(before.size());
+        for (PillarData data : before) byId.put(data.id, data);
+        for (PillarData data : after) {
+            PillarData old = byId.get(data.id);
+            if (old == null || !old.sameSyncFields(data)) return false;
+        }
+        return true;
     }
 
     public static class PillarData {
+
+        // Compares the fields SyncPillarIdsPacket writes; keep the two lists in step.
+        private boolean sameSyncFields(PillarData other) {
+            return x == other.x && y == other.y && z == other.z
+                    && createdTime == other.createdTime && modifiedTime == other.modifiedTime
+                    && Objects.equals(dimension, other.dimension) && Objects.equals(dyeColors, other.dyeColors)
+                    && Objects.equals(use_pattern, other.use_pattern) && Objects.equals(pattern, other.pattern)
+                    && Objects.equals(pattern_speed, other.pattern_speed)
+                    && Objects.equals(pattern_spread, other.pattern_spread)
+                    && Objects.equals(pattern_intensity, other.pattern_intensity)
+                    && Objects.equals(max_particle_color, other.max_particle_color)
+                    && Objects.equals(displayedItem, other.displayedItem)
+                    && Objects.equals(pillarType, other.pillarType) && Objects.equals(facing, other.facing)
+                    && Objects.equals(itemYaw, other.itemYaw);
+        }
+
+        // Every field must be listed here, or it is lost from the data written by a flush.
+        private PillarData detachedCopy() {
+            PillarData copy = new PillarData();
+            copy.id = id;
+            copy.removed = removed;
+            copy.frameEditPending = frameEditPending;
+            copy.pillarResetPending = pillarResetPending;
+            copy.pillarEditPending = pillarEditPending;
+            copy.dyeColors = dyeColors == null ? null : new ArrayList<>(dyeColors);
+            copy.dimension = dimension;
+            copy.x = x;
+            copy.y = y;
+            copy.z = z;
+            copy.createdTime = createdTime;
+            copy.modifiedTime = modifiedTime;
+            copy.use_pattern = use_pattern;
+            copy.pattern = pattern;
+            copy.pattern_speed = pattern_speed;
+            copy.pattern_spread = pattern_spread;
+            copy.pattern_intensity = pattern_intensity;
+            copy.max_particle_color = max_particle_color;
+            copy.usePattern = usePattern;
+            copy.patternSpeed = patternSpeed;
+            copy.patternSpread = patternSpread;
+            copy.patternIntensity = patternIntensity;
+            copy.maxParticleColor = maxParticleColor;
+            copy.displayedItem = displayedItem;
+            copy.pillarType = pillarType;
+            copy.facing = facing;
+            copy.itemYaw = itemYaw;
+            return copy;
+        }
 
         public String id;
         public Boolean removed;
         public Boolean frameEditPending;
         public Boolean pillarResetPending;
+        public Boolean pillarEditPending;
         public List<String> dyeColors = new ArrayList<>();
         public String dimension;
         public int x, y, z;

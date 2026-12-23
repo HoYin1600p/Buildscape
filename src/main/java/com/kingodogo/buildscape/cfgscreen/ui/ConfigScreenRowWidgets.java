@@ -76,14 +76,14 @@ public final class ConfigScreenRowWidgets {
     public static void renderCustomScrollbar(BuildScapeConfigScreen screen, Object poseStackOrGraphics,
                                              int trackX, int trackY, int trackW, int trackH,
                                              double scroll, double maxSc, int mouseX, int mouseY, float alpha) {
-        if (maxSc <= 0) return;
+        if (maxSc <= 0 || trackH <= 0) return;
 
         screen.currentScrollbarTrackX = trackX;
         screen.currentScrollbarTrackY = trackY;
         screen.currentScrollbarTrackW = trackW;
         screen.currentScrollbarTrackH = trackH;
 
-        int thumbH = Math.max(18, (int) ((trackH / (float) (trackH + maxSc)) * trackH));
+        int thumbH = Math.min(trackH, Math.max(18, (int) ((trackH / (float) (trackH + maxSc)) * trackH)));
         screen.currentScrollbarThumbH = thumbH;
         int thumbY = trackY + (int) ((scroll / maxSc) * (trackH - thumbH));
 
@@ -329,12 +329,13 @@ public final class ConfigScreenRowWidgets {
         for (int i = 0; i < 7; i++) {
             int swX = swatchStartX + i * (swatchSize + swatchGap);
             int colorInt = 0xFFFFFFFF;
-            if (colors != null && i < colors.size()) {
-                try {
-                    String hex = colors.get(i).replace("#", "");
-                    colorInt = 0xFF000000 | Integer.parseInt(hex, 16);
-                } catch (Exception ignored) {}
-            }
+            String color = colors != null && i < colors.size() ? colors.get(i)
+                    : com.kingodogo.buildscape.config.PillarParticleConfig.DEFAULT_COLORS[
+                            Math.min(i, com.kingodogo.buildscape.config.PillarParticleConfig.DEFAULT_COLORS.length - 1)];
+            try {
+                String hex = color.replace("#", "");
+                colorInt = 0xFF000000 | Integer.parseInt(hex, 16);
+            } catch (Exception ignored) {}
 
             boolean active = i < maxColors;
             Services.PLATFORM.fill(poseStackOrGraphics, swX, swatchY, swX + swatchSize, swatchY + swatchSize, applyAlpha(colorInt, active ? alpha : alpha * 0.30f));

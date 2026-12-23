@@ -55,33 +55,30 @@ public abstract class MuffBlock extends BaseEntityBlock implements ICommonIntera
         return cycleRadius(state, level, pos, player);
     }
     private InteractionResult cycleRadius(BlockState state, Level level, BlockPos pos, Player player) {
-        int radius = state.getValue(RADIUS);
-        int nextRadius = radius + 1;
-        if (nextRadius > 32) {
-            nextRadius = 1;
+        if (!player.mayBuild()) return InteractionResult.PASS;
+        if (!level.isClientSide()) {
+            int nextRadius = state.getValue(RADIUS) % 32 + 1;
+            level.setBlock(pos, state.setValue(RADIUS, nextRadius), 3);
+
+            int note = (nextRadius - 1) * 24 / 31;
+            float pitch = (float) Math.pow(2.0, (double) (note - 12) / 12.0);
+            Services.PLATFORM.playNoteHarp(level, pos, pitch);
+
+            if (level instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ParticleTypes.NOTE,
+                        (double) pos.getX() + 0.5D,
+                        (double) pos.getY() + 1.2D,
+                        (double) pos.getZ() + 0.5D,
+                        0,
+                        (double) note / 24.0D,
+                        0.0D,
+                        0.0D,
+                        1.0D);
+            }
+
+            Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.translatable("message.buildscape.muff_block.radius", nextRadius));
         }
-
-        BlockState newState = state.setValue(RADIUS, nextRadius);
-        level.setBlock(pos, newState, 3);
-
-        int note = (nextRadius - 1) * 24 / 31;
-        float pitch = (float) Math.pow(2.0, (double) (note - 12) / 12.0);
-        Services.PLATFORM.playNoteHarp(level, pos, pitch);
-
-        if (level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.NOTE,
-                    (double) pos.getX() + 0.5D,
-                    (double) pos.getY() + 1.2D,
-                    (double) pos.getZ() + 0.5D,
-                    0,
-                    (double) note / 24.0D,
-                    0.0D,
-                    0.0D,
-                    1.0D);
-        }
-
-        Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.translatable("message.buildscape.muff_block.radius", nextRadius));
-        return InteractionResult.SUCCESS;
+        return Services.PLATFORM.sidedSuccess(level.isClientSide());
     }
 
     @Override

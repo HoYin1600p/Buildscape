@@ -193,7 +193,7 @@ public class DecoratedPotBlockEntity extends DataBlockEntity implements WorldlyC
 
     public void dropContents(BlockPos pos) {
         if (this.level != null && !this.level.isClientSide() && !this.isEmpty()) {
-            Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.getStoredItem().copy());
+            Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.removeItemNoUpdate(0));
         }
     }
 }

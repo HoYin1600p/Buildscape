@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.client;
 
 import com.kingodogo.buildscape.block.PillarBlock;
 import com.kingodogo.buildscape.block.PillarBlockEntity;
+import com.kingodogo.buildscape.entity.ColoredItemFrameEntity;
 import com.kingodogo.buildscape.event.ItemFrameParticleHandler;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.client.Minecraft;
@@ -44,10 +45,14 @@ public class PillarOverlayHandler {
 
         if (hitResult.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) hitResult;
-            if (entityHit.getEntity() instanceof ItemFrame itemFrame) {
-                if (ItemFrameParticleHandler.hasCustomColors(itemFrame)) {
-                    renderItemFrameOverlay(poseStackOrGraphics, mc, itemFrame);
+            // Colored frames extend ItemFrame on some versions, so they are matched first.
+            if (entityHit.getEntity() instanceof ColoredItemFrameEntity coloredFrame) {
+                if (ItemFrameParticleHandler.hasCustomColorsColored(coloredFrame)) {
+                    renderColoredItemFrameOverlay(poseStackOrGraphics, mc, coloredFrame);
                 }
+            } else if (entityHit.getEntity() instanceof ItemFrame itemFrame
+                    && ItemFrameParticleHandler.hasCustomColors(itemFrame)) {
+                renderItemFrameOverlay(poseStackOrGraphics, mc, itemFrame);
             }
             return;
         }
@@ -108,6 +113,23 @@ public class PillarOverlayHandler {
                 screenHeight,
                 frameId != null ? frameId : "Unknown",
                 colors,
+                ItemFrameParticleHandler.MAX_DYE_COLORS
+        );
+    }
+
+    private static void renderColoredItemFrameOverlay(
+            Object poseStackOrGraphics,
+            Minecraft mc,
+            ColoredItemFrameEntity frame
+    ) {
+        String frameId = ItemFrameParticleHandler.getFrameIdColored(frame);
+        renderOverlayContent(
+                poseStackOrGraphics,
+                mc.font,
+                mc.getWindow().getGuiScaledWidth(),
+                mc.getWindow().getGuiScaledHeight(),
+                frameId != null ? frameId : "Unknown",
+                ItemFrameParticleHandler.getParticleColorsColored(frame),
                 ItemFrameParticleHandler.MAX_DYE_COLORS
         );
     }

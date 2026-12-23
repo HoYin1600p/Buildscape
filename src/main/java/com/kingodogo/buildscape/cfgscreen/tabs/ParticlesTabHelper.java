@@ -28,7 +28,8 @@ public final class ParticlesTabHelper {
                 "Use Particle Pattern", "Enable animated particle patterns", cfg.use_pattern, mouseX, mouseY, alpha);
         curY += h + gap;
 
-        String patternDisplay = cfg.pattern.substring(0, 1).toUpperCase() + cfg.pattern.substring(1);
+        String rawPattern = (cfg.pattern == null || cfg.pattern.isBlank()) ? "ring" : cfg.pattern;
+        String patternDisplay = rawPattern.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + rawPattern.substring(1);
         ConfigScreenRowWidgets.renderConfigRowCycle(poseStackOrGraphics, font, x, curY, w, h, clipY, clipH,
                 "Particle Pattern", "Select particle movement animation", patternDisplay, mouseX, mouseY, alpha);
         curY += h + gap;
@@ -226,6 +227,11 @@ public final class ParticlesTabHelper {
                     if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
                     if (!s.requireConfigFilesEditable(false, true)) return true;
                     cfg.max_particle_color = Math.min(7, cfg.max_particle_color + 1);
+                    // The loader caps the colour count at the list size, so the new slot needs a colour.
+                    while (cfg.particle_color.size() < cfg.max_particle_color) {
+                        cfg.particle_color.add(PillarParticleConfig.DEFAULT_COLORS[
+                                Math.min(cfg.particle_color.size(), PillarParticleConfig.DEFAULT_COLORS.length - 1)]);
+                    }
                     s.persistServerConfig(cfg);
                     return true;
                 }

@@ -59,7 +59,7 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
                 case 0 -> HANGING_SHAPE_0;
                 case 1 -> HANGING_SHAPE_1;
                 case 2 -> HANGING_SHAPE_2;
-                case 3 -> HANGING_SHAPE_3;
+                case 3, 4 -> HANGING_SHAPE_3;
                 default -> HANGING_SHAPE_0;
             };
         }
@@ -127,7 +127,7 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
 
     public boolean canBonemeal(BlockGetter level, BlockPos pos, BlockState state) {
         if (state.getValue(HANGING)) {
-            return state.getValue(AGE) < 3;
+            return state.getValue(AGE) < 4;
         }
         return true;
     }
@@ -135,13 +135,13 @@ public abstract class MangrovePropaguleBlock extends BushBlock implements SinksO
     public void performBonemealEffect(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.getValue(HANGING)) {
             int currentAge = state.getValue(AGE);
-            if (currentAge < 3) {
-                level.setBlock(pos, state.setValue(AGE, currentAge + 1), 4);
+            if (currentAge < 4) {
+                level.setBlock(pos, state.setValue(AGE, currentAge + 1), 3);
             }
             return;
         }
         if (state.getValue(STAGE) < 1) {
-            level.setBlock(pos, state.setValue(STAGE, state.getValue(STAGE) + 1), 4);
+            level.setBlock(pos, state.setValue(STAGE, state.getValue(STAGE) + 1), 3);
         }
     }
 

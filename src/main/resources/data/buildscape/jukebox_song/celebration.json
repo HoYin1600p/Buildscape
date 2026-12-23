@@ -3,6 +3,6 @@
   "description": {
     "translate": "item.buildscape.music_disc_celebration.desc"
   },
-  "length_in_seconds": 180.0,
+  "length_in_seconds": 184.0,
   "sound_event": "buildscape:music_disc_celebration"
 }

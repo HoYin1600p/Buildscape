@@ -190,9 +190,7 @@ public final class ColorPickerModalHelper {
         int applyX = modalX + modalW - applyW - 16;
         int applyY = modalY + modalH - applyH - 12;
         if (mouseX >= applyX && mouseX <= applyX + applyW && mouseY >= applyY && mouseY <= applyY + applyH) {
-            PillarParticleConfig.EditScope colorScope = s.isEditingPillarColor
-                    ? PillarParticleConfig.EditScope.GENERAL : PillarParticleConfig.EditScope.LIMITED;
-            if (!s.requireConfigModificationAccess(colorScope)) return true;
+            if (!s.requireConfigModificationAccess(PillarParticleConfig.EditScope.LIMITED)) return true;
             int currentColorInt = hsbToRgb(s.pickerHue, s.pickerSat, s.pickerBri);
             int r = (currentColorInt >> 16) & 0xFF;
             int g = (currentColorInt >> 8) & 0xFF;
@@ -202,9 +200,7 @@ public final class ColorPickerModalHelper {
             if (s.isEditingPillarColor && s.editingPillarId != null) {
                 PillarIdManager.PillarData data = PillarIdManager.getClient().getPillarData(s.editingPillarId);
                 if (data != null) {
-                    if (data.dyeColors == null) {
-                        data.dyeColors = new ArrayList<>(PillarParticleConfig.get().particle_color);
-                    }
+                    SidePanelHelper.seedDyeColors(data);
                     s.setPaletteColor(data.dyeColors, s.editingColorIndex, hexString);
                     PillarIdManager.getClient().updatePillarData(data);
                     PacketFactory.sendToServer(new UpdatePillarDataPacket(data));
@@ -213,6 +209,7 @@ public final class ColorPickerModalHelper {
                 PillarParticleConfig cfg = PillarParticleConfig.get();
                 if (!s.requireConfigFilesEditable(false, true)) return true;
                 s.setPaletteColor(cfg.particle_color, s.editingColorIndex, hexString);
+                cfg.max_particle_color = Math.max(cfg.max_particle_color, s.editingColorIndex + 1);
                 s.persistServerConfig(cfg);
             }
 

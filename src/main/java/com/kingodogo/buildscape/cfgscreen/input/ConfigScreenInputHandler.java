@@ -7,7 +7,6 @@ import com.kingodogo.buildscape.cfgscreen.tabs.ItemsAndTagsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ParticlesTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.PillarsTabHelper;
-import com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.SystemTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.WorldTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
@@ -192,11 +191,6 @@ public final class ConfigScreenInputHandler {
                             return true;
                         }
                     }
-                    case "rewards" -> {
-                        if (RewardsTabHelper.handleClick(s, mouseX, mouseY, rowX, startY, rowW, viewY, viewH)) {
-                            return true;
-                        }
-                    }
                 }
             }
         }
@@ -213,7 +207,10 @@ public final class ConfigScreenInputHandler {
         s.isDraggingScrollbar = false;
         s.draggingGradient = false;
         s.draggingHue = false;
-        s.draggingPreviewOpacity = false;
+        if (s.draggingPreviewOpacity) {
+            s.draggingPreviewOpacity = false;
+            BuildscapeClientConfig.get().save();
+        }
         if (s.activeTab != null && s.activeTab.mouseReleased(mouseX, mouseY, button)) {
             return true;
         }
@@ -254,6 +251,8 @@ public final class ConfigScreenInputHandler {
 
         if (s.sidePanelType == SidePanelType.COLOR_PICKER && s.sidePanelProgress > 0.05f) {
             SidePanelLayout layout = s.calculateLayout();
+            // Too narrow while sliding in: the gradient width would be zero or negative.
+            if (layout.sidePanelW < 60) return false;
             SidePanelContentGeometry geometry = calculateSidePanelContentGeometry(
                     layout.sidePanelX, layout.sidePanelY, layout.sidePanelW, layout.sidePanelH);
             int sContentX = geometry.contentX();
@@ -268,6 +267,8 @@ public final class ConfigScreenInputHandler {
             int gradY = sContentY + pad;
             int hueY = gradY;
             int hueH = gradH;
+
+            if (gradW <= 0 || gradH <= 0) return false;
 
             if (s.draggingGradient) {
                 s.pickerSat = Math.max(0.0f, Math.min(1.0f, (float) (mouseX - gradX) / gradW));
@@ -359,16 +360,16 @@ public final class ConfigScreenInputHandler {
             return UniversalSearchHelper.handleKeyPressed(s, keyCode, modifiers);
         }
         boolean ctrlGlobal = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
-        if (ctrlGlobal && (keyCode == 75 || (keyCode == 70 && s.selectedTabIndex != 0))) {
+        if (ctrlGlobal && !s.showColorModal && (keyCode == 75 || (keyCode == 70 && s.selectedTabIndex != 0))) {
             UniversalSearchHelper.open(s);
             return true;
         }
         if (s.hexColorFocused) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            if (ctrlGlobal && keyCode == 65) {
                 s.hexColorSelected = true;
                 return true;
             }
-            if ((modifiers & 2) != 0 && keyCode == 86) {
+            if (ctrlGlobal && keyCode == 86) {
                 String clipboard = Services.PLATFORM.getClipboardText();
                 String candidate = clipboard == null ? "" : clipboard.trim();
                 if (parseHexColor(candidate) >= 0) {
@@ -388,7 +389,7 @@ public final class ConfigScreenInputHandler {
                 }
                 return true;
             }
-            if (keyCode == 257) {
+            if (keyCode == 257 || keyCode == 335) {
                 if (ColorPickerModalHelper.applyHexColorInput(s)) {
                     s.hexColorFocused = false;
                     s.hexColorSelected = false;
@@ -402,74 +403,12 @@ public final class ConfigScreenInputHandler {
                 return true;
             }
         }
-        if (s.rewardCodeFocused) {
-            boolean ctrl = (modifiers & 2) != 0 || Services.PLATFORM.hasControlDown();
-            if (ctrl && keyCode == 65) { // Ctrl+A
-                s.rewardCodeSelected = true;
-                return true;
-            }
-            if (ctrl && keyCode == 67) { // Ctrl+C
-                if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
-                    Minecraft.getInstance().keyboardHandler.setClipboard(s.rewardCodeInput);
-                }
-                return true;
-            }
-            if (ctrl && keyCode == 88) { // Ctrl+X
-                if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
-                    Minecraft.getInstance().keyboardHandler.setClipboard(s.rewardCodeInput);
-                    s.rewardCodeUndo = s.rewardCodeInput;
-                    s.rewardCodeInput = "";
-                    s.rewardCodeSelected = false;
-                }
-                return true;
-            }
-            if (ctrl && keyCode == 86) { // Ctrl+V
-                String clipboard = Services.PLATFORM.getClipboardText();
-                String paste = clipboard == null ? "" : clipboard.replaceAll("[\\r\\n]+", "").trim();
-                s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-                String base = s.rewardCodeSelected ? "" : s.rewardCodeUndo;
-                String combined = base + paste;
-                s.rewardCodeInput = combined.length() > 64 ? combined.substring(0, 64) : combined;
-                s.rewardCodeSelected = false;
-                return true;
-            }
-            if (ctrl && keyCode == 90) { // Ctrl+Z
-                String prev = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-                s.rewardCodeInput = s.rewardCodeUndo == null ? "" : s.rewardCodeUndo;
-                s.rewardCodeUndo = prev;
-                s.rewardCodeSelected = false;
-                return true;
-            }
-            if (keyCode == 259 || keyCode == 261) {
-                if (s.rewardCodeSelected) {
-                    s.rewardCodeUndo = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-                    s.rewardCodeInput = "";
-                    s.rewardCodeSelected = false;
-                } else if (s.rewardCodeInput != null && !s.rewardCodeInput.isEmpty()) {
-                    s.rewardCodeUndo = s.rewardCodeInput;
-                    s.rewardCodeInput = s.rewardCodeInput.substring(0, s.rewardCodeInput.length() - 1);
-                }
-                return true;
-            }
-            if (keyCode == 257 || keyCode == 335) {
-                RewardsTabHelper.submitClaim(s);
-                return true;
-            }
-            if (keyCode == 256) {
-                s.rewardCodeFocused = false;
-                s.rewardCodeSelected = false;
-                return true;
-            }
-            if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
-                return true;
-            }
-        }
         if (s.presetNameFocused) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            if (ctrlGlobal && keyCode == 65) {
                 s.presetNameSelected = true;
                 return true;
             }
-            if ((modifiers & 2) != 0 && keyCode == 86) {
+            if (ctrlGlobal && keyCode == 86) {
                 s.presetNameInput = applyPresetNamePaste(s.presetNameInput, s.presetNameSelected, Services.PLATFORM.getClipboardText());
                 s.presetNameSelected = false;
                 return true;
@@ -479,7 +418,7 @@ public final class ConfigScreenInputHandler {
                 s.presetNameSelected = false;
                 return true;
             }
-            if (keyCode == 257) {
+            if (keyCode == 257 || keyCode == 335) {
                 if (!s.requireConfigModificationAccess()) return true;
                 SidePanelHelper.createPresetFromInput(s);
                 return true;
@@ -491,7 +430,7 @@ public final class ConfigScreenInputHandler {
             }
         }
         if (s.focusedSearchField != 0) {
-            if ((modifiers & 2) != 0 && keyCode == 65) {
+            if (ctrlGlobal && keyCode == 65) {
                 s.searchTextSelected = true;
                 return true;
             }
@@ -507,26 +446,15 @@ public final class ConfigScreenInputHandler {
                 s.resetSearchViewport();
                 return true;
             }
-            if (keyCode == 256 || keyCode == 257) {
+            if (keyCode == 256 || keyCode == 257 || keyCode == 335) {
                 s.focusedSearchField = 0;
                 s.searchTextSelected = false;
                 return true;
             }
         }
-        if ((modifiers & 2) != 0 && keyCode == 70 && s.selectedTabIndex == 0) {
+        if (ctrlGlobal && keyCode == 70 && s.selectedTabIndex == 0 && !s.showColorModal) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.focusedSearchField = s.itemsSubTab == 0 ? 1 : 2;
-            s.searchTextSelected = false;
-            return true;
-        }
-        if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
-            int direction = keyCode == 263 ? -1 : 1;
-            s.selectedTabIndex = moveSelection(s.selectedTabIndex, direction, s.navItems.size());
-            s.scrollOffset = 0;
-            s.targetScrollOffset = 0;
-            s.focusedSearchField = 0;
-            s.searchTextSelected = false;
-            s.presetNameFocused = false;
-            s.presetNameSelected = false;
             return true;
         }
         if (s.showColorModal) {
@@ -541,11 +469,24 @@ public final class ConfigScreenInputHandler {
         if (s.activeTab != null && s.activeTab.keyPressed(keyCode, scanCode, modifiers)) {
             return true;
         }
+        if (keyCode == 263 || keyCode == 262 || keyCode == 258) {
+            if (s.focusedSearchField != 0 || s.presetNameFocused || s.showColorModal
+                    || s.hexColorFocused) {
+                return false;
+            }
+            int direction = keyCode == 263 ? -1 : 1;
+            int nextTab = moveSelection(s.selectedTabIndex, direction, s.navItems.size());
+            s.selectTab(nextTab);
+            return true;
+        }
         if (keyCode == 256) {
             if (s.sidePanelProgress > 0.05f && s.sidePanelType != SidePanelType.NONE) {
                 if (s.returnSidePanelType == SidePanelType.PILLAR_DETAIL && s.sidePanelType == SidePanelType.COLOR_PICKER) {
                     s.openSidePanel(SidePanelType.PILLAR_DETAIL);
                 } else {
+                    if (s.sidePanelType == SidePanelType.PRESETS) {
+                        BuildscapeClientConfig.get().setSidePanelExpanded(false);
+                    }
                     s.closeSidePanel();
                 }
                 return true;
@@ -564,30 +505,16 @@ public final class ConfigScreenInputHandler {
         if (s.universalSearchOpen) {
             return UniversalSearchHelper.handleCharTyped(s, codePoint);
         }
-        if (s.hexColorFocused && (codePoint == '#' || Character.digit(codePoint, 16) >= 0)) {
-            String next = s.hexColorSelected ? "" : s.hexColorInput;
-            if (next.length() < 7) {
-                s.hexColorInput = next + Character.toUpperCase(codePoint);
-                s.hexColorSelected = false;
-                if (parseHexColor(s.hexColorInput) >= 0) {
-                    ColorPickerModalHelper.applyHexColorInput(s);
+        if (s.hexColorFocused) {
+            if (codePoint == '#' || Character.digit(codePoint, 16) >= 0) {
+                String next = s.hexColorSelected ? "" : s.hexColorInput;
+                if (next.length() < 7) {
+                    s.hexColorInput = next + Character.toUpperCase(codePoint);
+                    s.hexColorSelected = false;
+                    if (parseHexColor(s.hexColorInput) >= 0) {
+                        ColorPickerModalHelper.applyHexColorInput(s);
+                    }
                 }
-            }
-            return true;
-        }
-        boolean onRewardsTab = s.selectedTabIndex >= 0 && s.selectedTabIndex < s.navItems.size()
-                && "rewards".equals(s.navItems.get(s.selectedTabIndex).id);
-        if ((s.rewardCodeFocused || (onRewardsTab && !s.showColorModal && !s.presetNameFocused && s.focusedSearchField == 0))
-                && !Character.isISOControl(codePoint)) {
-            s.rewardCodeFocused = true;
-            String cur = s.rewardCodeInput == null ? "" : s.rewardCodeInput;
-            if (s.rewardCodeSelected) {
-                s.rewardCodeUndo = cur;
-            }
-            String next = s.rewardCodeSelected ? "" : cur;
-            if (next.length() < 64) {
-                s.rewardCodeInput = next + codePoint;
-                s.rewardCodeSelected = false;
             }
             return true;
         }

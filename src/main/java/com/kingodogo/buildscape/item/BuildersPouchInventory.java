@@ -8,12 +8,31 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class BuildersPouchInventory implements Container {
-    private final ItemStack pouch;
+    private ItemStack pouch;
     private final NonNullList<ItemStack> items = NonNullList.withSize(BuildersPouchItem.SLOT_COUNT, ItemStack.EMPTY);
 
+    private final boolean persistOnChange;
+
     public BuildersPouchInventory(ItemStack pouch) {
+        this(pouch, true);
+    }
+
+    /** Pass false on the client, where slot syncs can arrive before the menu knows which hand is open. */
+    public BuildersPouchInventory(ItemStack pouch, boolean persistOnChange) {
         this.pouch = pouch;
+        this.persistOnChange = persistOnChange;
         CompoundTag data = BuildersPouchItem.getData(pouch, false);
+        if (data != null) Services.PLATFORM.loadAllItems(data, items);
+    }
+
+    public void rebind(ItemStack newPouch) {
+        this.pouch = newPouch;
+        // A non-persisting inventory already holds the server's contents; reloading would discard them.
+        if (!persistOnChange) return;
+        for (int i = 0; i < items.size(); i++) {
+            items.set(i, ItemStack.EMPTY);
+        }
+        CompoundTag data = BuildersPouchItem.getData(newPouch, false);
         if (data != null) Services.PLATFORM.loadAllItems(data, items);
     }
 
@@ -55,6 +74,7 @@ public class BuildersPouchInventory implements Container {
 
     @Override
     public void setChanged() {
+        if (!persistOnChange) return;
         CompoundTag data = BuildersPouchItem.getData(pouch, true);
         if (data != null) {
             Services.PLATFORM.saveAllItems(data, items);

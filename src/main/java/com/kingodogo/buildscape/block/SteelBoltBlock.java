@@ -15,6 +15,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -94,6 +96,16 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
     }
 
     @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState existing = context.getLevel().getBlockState(context.getClickedPos());
         if (existing.is(this)) {
@@ -109,6 +121,7 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.getItem() == this.asItem()) {
             int currentAmount = state.getValue(BOLTS);

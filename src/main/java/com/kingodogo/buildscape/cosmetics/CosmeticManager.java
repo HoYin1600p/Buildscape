@@ -178,7 +178,7 @@ public class CosmeticManager {
             return true;
         }
 
-        String idLower = cosmeticId.toLowerCase();
+        String idLower = cosmeticId.toLowerCase(java.util.Locale.ROOT);
         return idLower.contains("particle") &&
                 (idLower.contains("trail") ||
                         idLower.contains("star") ||

@@ -196,9 +196,10 @@ public class BuildScapeRecipeLoader {
             BuildscapeCommon.LOGGER.warn("BDRE Loader: Exception reading bundled binary cache resource", e);
         }
 
-        if (BinaryRecipeCache.isCacheValid(localCacheHash)) {
+        String localCacheKey = localCacheHash + "|" + Services.PLATFORM.getPlatformName();
+        if (BinaryRecipeCache.isCacheValid(localCacheKey)) {
             BuildscapeCommon.LOGGER.debug("BDRE Loader: Cache HIT! Fast-loading recipes from local binary cache...");
-            List<RecipeIR.CompiledRecipe> cached = BinaryRecipeCache.loadCache(localCacheHash);
+            List<RecipeIR.CompiledRecipe> cached = BinaryRecipeCache.loadCache(localCacheKey);
             if (!cached.isEmpty()) {
                 List<RecipeIR.CompiledRecipe> recipes = appendRuntimeRecipes(rawCategoryData, runtimeCategories, cached, false);
                 BuildscapeCommon.LOGGER.info("BDRE Loader: Loaded {} recipes from binary cache in {} ms.", recipes.size(), System.currentTimeMillis() - startTime);
@@ -225,18 +226,18 @@ public class BuildScapeRecipeLoader {
             }
         });
 
-        List<RecipeIR.CompiledRecipe> orderedRecipes = new ArrayList<>();
-        Set<RecipeIR.CompiledRecipe> cacheableCandidates = new HashSet<>();
+        List<RecipeIR.CompiledRecipe> baseRecipes = new ArrayList<>();
+        List<RecipeIR.CompiledRecipe> runtimeRecipes = new ArrayList<>();
         for (String category : CATEGORIES) {
-            List<RecipeIR.CompiledRecipe> categoryRecipes = compiledByCategory.getOrDefault(category, List.of());
-            orderedRecipes.addAll(categoryRecipes);
-            if (!runtimeCategories.contains(category)) cacheableCandidates.addAll(categoryRecipes);
+            (runtimeCategories.contains(category) ? runtimeRecipes : baseRecipes)
+                    .addAll(compiledByCategory.getOrDefault(category, List.of()));
         }
 
-        List<RecipeIR.CompiledRecipe> recipes = mergeRuntimeRecipes(List.of(), orderedRecipes, true);
-        List<RecipeIR.CompiledRecipe> cacheableSourceRecipes = recipes.stream().filter(cacheableCandidates::contains).toList();
+        // Same precedence as a cache hit: the cached set is the base and runtime categories override it.
+        List<RecipeIR.CompiledRecipe> cacheableSourceRecipes = mergeRuntimeRecipes(baseRecipes, List.of(), true);
+        List<RecipeIR.CompiledRecipe> recipes = mergeRuntimeRecipes(cacheableSourceRecipes, runtimeRecipes, false);
         if (!cacheableSourceRecipes.isEmpty()) {
-            BinaryRecipeCache.saveCache(localCacheHash, cacheableSourceRecipes);
+            BinaryRecipeCache.saveCache(localCacheKey, cacheableSourceRecipes);
         }
 
         long elapsed = System.currentTimeMillis() - startTime;
@@ -362,6 +363,9 @@ public class BuildScapeRecipeLoader {
             String source = new String(entry.getValue(), StandardCharsets.UTF_8);
             if (source.contains("\"forge:conditional\"")
                     || source.contains("\"conditions\"")
+                    || source.contains("\"neoforge:conditional\"")
+                    || source.contains("\"neoforge:conditions\"")
+                    || source.contains("\"fabric:load_conditions\"")
                     || source.contains("\"botanypots:crop\"")) {
                 runtimeCategories.add(entry.getKey());
             }

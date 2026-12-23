@@ -49,11 +49,16 @@ public class CushionBlockItem extends BlockItem {
         double supportHeight = CushionSurface.topAt(support.getShape(level, supportPos), localX, localZ);
         Player player = context.getPlayer();
 
-        if (Double.isNaN(supportHeight) || (player != null && !player.mayUseItemAt(supportPos, context.getClickedFace(), context.getItemInHand()))) {
+        // mayUseItemAt tests the block behind the given position, so step out to make it test the support.
+        BlockPos usePos = supportPos.relative(context.getClickedFace());
+        if (Double.isNaN(supportHeight) || (player != null && !player.mayUseItemAt(usePos, context.getClickedFace(), context.getItemInHand()))) {
             return super.useOn(context);
         }
 
         BlockPos targetPos = supportHeight >= 0.999D ? supportPos.above() : supportPos;
+        if (!ColoredItemFrameItem.canSpawnAt(level, player, targetPos, usePos, context.getClickedFace(), context.getItemInHand())) {
+            return InteractionResult.FAIL;
+        }
         BlockState targetState = level.getBlockState(targetPos);
         if (targetState.getBlock() instanceof CushionBlock
                 || (!targetState.isAir() && targetState.isCollisionShapeFullBlock(level, targetPos))) {
@@ -63,13 +68,16 @@ public class CushionBlockItem extends BlockItem {
             return InteractionResult.FAIL;
         }
 
+        // The server owns both the spawn and the item cost, so a failed spawn costs nothing.
         if (!level.isClientSide()) {
             Entity entity = CushionEntity.create(level, supportPos, localX, localZ, supportHeight, this.color);
-            if (entity != null) {
-                level.addFreshEntity(entity);
+            if (entity == null || !level.addFreshEntity(entity)) {
+                return InteractionResult.FAIL;
+            }
+            if (player == null || !player.getAbilities().instabuild) {
+                context.getItemInHand().shrink(1);
             }
         }
-        context.getItemInHand().shrink(1);
         return com.kingodogo.buildscape.platform.Services.PLATFORM.sidedSuccess(level.isClientSide());
     }
 }

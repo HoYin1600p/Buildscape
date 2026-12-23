@@ -45,7 +45,9 @@ public abstract class ComposterBlockMixin {
                 return;
             }
 
-            if (state.getValue(ComposterBlock.LEVEL) == 0) {
+            // Vanilla's check against the composter itself, so Adventure CanPlaceOn tags are honored.
+            if (state.getValue(ComposterBlock.LEVEL) == 0
+                    && player.mayUseItemAt(pos.relative(hit.getDirection()), hit.getDirection(), heldItem)) {
                 if (heldItem.getItem() instanceof BlockItem blockItem) {
                     Block block = blockItem.getBlock();
                     PlanterType newType = null;
@@ -110,6 +112,23 @@ public abstract class ComposterBlockMixin {
             Player player, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
         if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
             cir.setReturnValue(InteractionResult.PASS);
+        }
+    }
+
+    @Inject(method = "getContainer", at = @At("HEAD"), cancellable = true, require = 0)
+    private void buildscape$preventPlanterHopperContainer(BlockState state, LevelAccessor level, BlockPos pos,
+            CallbackInfoReturnable<net.minecraft.world.WorldlyContainer> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(PlanterHelper.emptyContainer());
+        }
+    }
+
+    @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void buildscape$preventPlanterInsert(net.minecraft.world.entity.Entity entity, BlockState state,
+            net.minecraft.server.level.ServerLevel level, ItemStack stack, BlockPos pos,
+            CallbackInfoReturnable<BlockState> cir) {
+        if (state.hasProperty(PlanterHelper.PLANTER) && state.getValue(PlanterHelper.PLANTER) != PlanterType.NONE) {
+            cir.setReturnValue(state);
         }
     }
 

@@ -28,8 +28,12 @@ public abstract class FlowingFluidMixin {
     @Inject(method = "getNewLiquid(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;", at = @At("RETURN"), cancellable = true)
     private void buildscape$supplyFluidFromConduit26(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state,
                                                     CallbackInfoReturnable<FluidState> cir) {
-        cir.setReturnValue(FluidConduitSupply.augment((FlowingFluid) (Object) this, level, pos, state,
-                cir.getReturnValue(), (direction, fromPos, fromState, toPos, toState) ->
-                        canPassThroughWall(direction, level, fromPos, fromState, toPos, toState)));
+        FluidState vanilla = cir.getReturnValue();
+        FluidState augmented = FluidConduitSupply.augment((FlowingFluid) (Object) this, level, pos, state,
+                vanilla, (direction, fromPos, fromState, toPos, toState) ->
+                        canPassThroughWall(direction, level, fromPos, fromState, toPos, toState));
+        if (augmented != vanilla) {
+            cir.setReturnValue(augmented);
+        }
     }
 }

@@ -26,74 +26,71 @@ public class MobStateParser {
         try {
             addUniversalStates();
 
-            java.io.File rootStatesFile = new java.io.File("states.txt");
-            InputStream stream = null;
-
-            if (rootStatesFile.exists()) {
-                stream = new java.io.FileInputStream(rootStatesFile);
-            } else {
-                stream = MobStateParser.class.getResourceAsStream("/assets/buildscape/mob_states.txt");
-            }
-
-            if (stream != null) {
-                BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
-                String line;
-                String currentMob = null;
-
-                while ((line = reader.readLine()) != null) {
-                    line = line.trim();
-
-                    if (line.isEmpty()) {
-                        continue;
-                    }
-
-                    if (line.contains("|")) {
-                        String[] parts = line.split("\\|");
-                        if (parts.length >= 2) {
-                            String mobName = parts[0].trim().toLowerCase().replace(" ", "_");
-                            String stateName = parts[1].trim().toLowerCase();
-
-                            if (stateName.contains(" ")) {
-                                String[] stateWords = stateName.split("\\s+");
-                                for (String s : stateWords) {
-                                    addStateToMob(mobName, s);
-                                }
-                            } else {
-                                addStateToMob(mobName, stateName);
-                            }
-
-                            if (mobName.equals("*")) {
-                                universalStates.add(stateName);
-                            }
-                        }
-                        continue;
-                    }
-
-                    if (line.startsWith("**") && line.endsWith("**")) {
-                        currentMob = line.substring(2, line.length() - 2).trim().toLowerCase();
-                        currentMob = currentMob.replace(" ", "_");
-                        continue;
-                    }
-
-                    if (line.startsWith("•") || line.startsWith("-") || line.startsWith("*")) {
-                        if (currentMob != null) {
-                            String stateName = line.substring(1).trim().toLowerCase();
-                            if (stateName.endsWith(":")) {
-                                continue;
-                            }
-                            addStateToMob(currentMob, stateName);
-                        }
+            try (InputStream stream = MobStateParser.class.getResourceAsStream("/assets/buildscape/mob_states.txt")) {
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8))) {
+                        readStates(reader);
                     }
                 }
-
-                reader.close();
             }
 
             statesLoaded = true;
         } catch (Exception e) {
-            System.err.println("Buildscape: Failed to load mob states: " + e.getMessage());
+            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("BuildScape: failed to load mob states", e);
             addUniversalStates();
             statesLoaded = true;
+        }
+    }
+
+    private static void readStates(BufferedReader reader) throws java.io.IOException {
+        String line;
+        String currentMob = null;
+
+        while ((line = reader.readLine()) != null) {
+            line = line.trim();
+
+            if (line.isEmpty()) {
+                continue;
+            }
+
+            if (line.contains("|")) {
+                String[] parts = line.split("\\|");
+                if (parts.length >= 2) {
+                    String mobName = parts[0].trim().toLowerCase().replace(" ", "_");
+                    String stateName = parts[1].trim().toLowerCase();
+
+                    if (stateName.contains(" ")) {
+                        String[] stateWords = stateName.split("\\s+");
+                        for (String s : stateWords) {
+                            addStateToMob(mobName, s);
+                        }
+                    } else {
+                        addStateToMob(mobName, stateName);
+                    }
+
+                    if (mobName.equals("*")) {
+                        universalStates.add(stateName);
+                    }
+                }
+                continue;
+            }
+
+            if (line.startsWith("**") && line.endsWith("**")) {
+                currentMob = line.substring(2, line.length() - 2).trim().toLowerCase();
+                currentMob = currentMob.replace(" ", "_");
+                continue;
+            }
+
+            if (line.startsWith("•") || line.startsWith("-") || line.startsWith("*")) {
+                if (currentMob != null) {
+                    String stateName = line.substring(1).trim().toLowerCase();
+                    if (stateName.endsWith(":")) {
+                        continue;
+                    }
+                    addStateToMob(currentMob, stateName);
+                }
+            }
         }
     }
 
@@ -218,7 +215,7 @@ public class MobStateParser {
 
         loadStates();
 
-        String lowerName = customName.toLowerCase();
+        String lowerName = customName.toLowerCase(java.util.Locale.ROOT);
         lowerName = lowerName.replace("no pumpkin", "nopumpkin");
         lowerName = lowerName.replace("no horns", "nohorns");
         lowerName = lowerName.replace("no ai", "noai");

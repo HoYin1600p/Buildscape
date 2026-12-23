@@ -5,10 +5,12 @@ import com.kingodogo.buildscape.entity.ModEntities;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -37,14 +39,21 @@ public final class WanderingHomemakerSpawningLogic {
         if (block instanceof BigCandleBlock) return BlockCategory.BIG_CANDLE;
         if (block instanceof PillarBlock || block instanceof AshenKingPillarBlock) return BlockCategory.PILLAR;
         if (block instanceof StarBlock) return BlockCategory.STAR;
-        if (block instanceof CushionBlock) return BlockCategory.CUSHION;
+        if (block instanceof CushionBlock || isVanillaCushion(block)) return BlockCategory.CUSHION;
         return BlockCategory.NONE;
+    }
+
+    // Targets with vanilla cushions drop Buildscape's, so theirs have to keep counting for the square.
+    private static boolean isVanillaCushion(Block block) {
+        CommonId id = Services.PLATFORM.getBlockId(block);
+        return id != null && "minecraft".equals(id.getNamespace()) && id.getPath().endsWith("_cushion");
     }
 
     // 1.21.1 and 26.x drop Buildscape's plain decorated pot in favour of the vanilla one (ContentRemovalPolicy), so the
     // vanilla pot has to keep counting for the Wandering Homemaker square as main's plain pot does.
     private static boolean isVanillaPotReplacement(Block block) {
-        return (Services.isVersionCluster("minecraft1211") || Services.isVersionCluster("minecraft262"))
+        return (Services.isVersionCluster("minecraft1211") || Services.isVersionCluster("minecraft262")
+                || Services.isVersionCluster("minecraft263"))
                 && "block.minecraft.decorated_pot".equals(block.getDescriptionId());
     }
 
@@ -61,8 +70,7 @@ public final class WanderingHomemakerSpawningLogic {
             boolean match = true;
             for (int[] offset : square) {
                 BlockPos p = pos.offset(offset[0], 0, offset[1]);
-                BlockState state = level.getBlockState(p);
-                if (getCategory(state.getBlock()) != category) {
+                if (!level.isLoaded(p) || getCategory(level.getBlockState(p).getBlock()) != category) {
                     match = false;
                     break;
                 }
@@ -140,7 +148,9 @@ public final class WanderingHomemakerSpawningLogic {
             return;
         }
         BlockPos squarePos = new BlockPos(sx, sy, sz);
-        if (!serverLevel.isLoaded(squarePos)) {
+        // Every square through this block must be readable, or an unloaded neighbour would look like a broken one.
+        if (!serverLevel.isLoaded(squarePos.offset(-1, 0, -1)) || !serverLevel.isLoaded(squarePos.offset(-1, 0, 1))
+                || !serverLevel.isLoaded(squarePos.offset(1, 0, -1)) || !serverLevel.isLoaded(squarePos.offset(1, 0, 1))) {
             return;
         }
         if (player.distanceToSqr(sx + 0.5D, sy, sz + 0.5D) > 64.0D * 64.0D) {
@@ -167,8 +177,32 @@ public final class WanderingHomemakerSpawningLogic {
         data.remove("WanderingHomemakerSquareDim");
     }
 
+    /** A loaded spot near the square with two blocks of headroom, or null when none was found. */
+    private static net.minecraft.world.phys.Vec3 findSpawnSpot(ServerLevel level, BlockPos pos) {
+        for (int attempt = 0; attempt < 16; attempt++) {
+            double angle = level.getRandom().nextDouble() * 2.0D * Math.PI;
+            double distance = 2.0D + level.getRandom().nextDouble() * 1.0D;
+            double x = pos.getX() + 0.5D + Math.cos(angle) * distance;
+            double z = pos.getZ() + 0.5D + Math.sin(angle) * distance;
+            BlockPos feet = new BlockPos(Mth.floor(x), pos.getY(), Mth.floor(z));
+            if (level.hasChunkAt(feet)
+                    && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
+                    && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                    && level.getBlockState(feet).getFluidState().isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                    && level.getBlockState(feet.above()).getFluidState().isEmpty()) {
+                return new net.minecraft.world.phys.Vec3(x, pos.getY(), z);
+            }
+        }
+        return null;
+    }
+
     private static void spawnHomemakerAt(ServerLevel serverLevel, BlockPos pos, Player player,
                                          CompoundTag data, long currentTime) {
+        // Found first, so a failed attempt leaves the current homemaker alone and is retried later.
+        net.minecraft.world.phys.Vec3 spot = findSpawnSpot(serverLevel, pos);
+        if (spot == null) return;
+
         if (Services.PLATFORM.hasTagUUID(data, "WanderingHomemakerUUID")) {
             UUID oldUuid = Services.PLATFORM.getTagUUID(data, "WanderingHomemakerUUID");
             if (oldUuid != null) {
@@ -194,11 +228,9 @@ public final class WanderingHomemakerSpawningLogic {
             }
         }
 
-        double angle = serverLevel.getRandom().nextDouble() * 2.0D * Math.PI;
-        double distance = 2.0D + serverLevel.getRandom().nextDouble() * 1.0D;
-        double spawnX = pos.getX() + 0.5D + Math.cos(angle) * distance;
-        double spawnY = pos.getY();
-        double spawnZ = pos.getZ() + 0.5D + Math.sin(angle) * distance;
+        double spawnX = spot.x;
+        double spawnY = spot.y;
+        double spawnZ = spot.z;
 
         Entity homemaker = Services.PLATFORM.createWanderingHomemakerEntity(serverLevel, spawnFestive);
         if (homemaker == null) return;
@@ -207,7 +239,7 @@ public final class WanderingHomemakerSpawningLogic {
         if (!serverLevel.addFreshEntity(homemaker)) return;
         Services.PLATFORM.putTagUUID(data, "WanderingHomemakerUUID", homemaker.getUUID());
 
-        BlockPos spawnPos = new BlockPos((int) spawnX, (int) spawnY, (int) spawnZ);
+        BlockPos spawnPos = new BlockPos(Mth.floor(spawnX), Mth.floor(spawnY), Mth.floor(spawnZ));
         Services.PLATFORM.playEvokerPrepareSummon(serverLevel, spawnPos);
 
         for (int i = 0; i < 20; i++) {

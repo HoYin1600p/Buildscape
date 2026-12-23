@@ -8,6 +8,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseCoralPlantTypeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -32,9 +33,11 @@ public class BaseCoralPlantTypeBlockMixin {
         }
     }
 
+    @Unique
     private static boolean isMud(BlockState state) {
         if (state == null) return false;
         com.kingodogo.buildscape.util.CommonId id = com.kingodogo.buildscape.platform.Services.PLATFORM.getBlockId(state.getBlock());
-        return id != null && "buildscape".equals(id.getNamespace()) && "mud".equals(id.getPath());
+        return id != null && ("minecraft".equals(id.getNamespace()) || "buildscape".equals(id.getNamespace()))
+                && "mud".equals(id.getPath());
     }
 }

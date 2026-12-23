@@ -17,6 +17,7 @@ import java.util.List;
 public class UpdatePillarDataPacket implements CommonPacket {
 
     public static final CommonId ID = new CommonId("buildscape", "update_pillar_data");
+    private static final java.util.regex.Pattern HEX_COLOR = java.util.regex.Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
     private final String pillarId;
     private final String pattern;
@@ -164,7 +165,7 @@ public class UpdatePillarDataPacket implements CommonPacket {
 
         boolean changed = false;
 
-        if (pattern != null && !pattern.equals(data.pattern)) {
+        if (pattern != null && !pattern.equals(data.pattern) && isKnownPattern(pattern)) {
             data.pattern = pattern;
             changed = true;
         }
@@ -199,28 +200,50 @@ public class UpdatePillarDataPacket implements CommonPacket {
             changed = true;
         }
 
-        if (dyeColors != null && !dyeColors.equals(data.dyeColors)) {
+        if (dyeColors != null && !dyeColors.equals(data.dyeColors) && areValidColors(dyeColors, data.dyeColors)) {
             data.dyeColors = new ArrayList<>(dyeColors);
             changed = true;
         }
 
         if (changed) {
             data.modifiedTime = System.currentTimeMillis();
+            boolean updatedLoaded = updateBlockEntity(com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(serverPlayer), data);
+            if (!updatedLoaded) {
+                manager.markPillarEditPending(data);
+            }
             manager.markFrameEdit(data);
-            manager.saveImmediate();
-            updateBlockEntity(com.kingodogo.buildscape.platform.Services.PLATFORM.getServer(serverPlayer), data);
-            SyncPillarIdsPacket.sendToAll(manager.getAllPillarDataForSync());
+            manager.requestSave();
+            manager.broadcastPillarData();
         }
     }
 
-    private void updateBlockEntity(MinecraftServer server, PillarIdManager.PillarData data) {
-        if (server == null || !server.isRunning()) return;
+    static boolean isKnownPattern(String pattern) {
+        return pattern.isEmpty() || "__not_set__".equals(pattern) || isGlobalPattern(pattern);
+    }
+
+    // The global config has no "unset" state, so the per-pillar sentinels are not valid there.
+    static boolean isGlobalPattern(String pattern) {
+        return pattern != null && java.util.Arrays.asList(PillarBlockEntity.PATTERNS).contains(pattern);
+    }
+
+    // Values already stored are accepted as they are, so an older record stays editable.
+    static boolean areValidColors(List<String> colors, List<String> stored) {
+        for (String color : colors) {
+            if (color == null) return false;
+            if (!HEX_COLOR.matcher(color).matches() && (stored == null || !stored.contains(color))) return false;
+        }
+        return true;
+    }
+
+    private boolean updateBlockEntity(MinecraftServer server, PillarIdManager.PillarData data) {
+        if (server == null || !server.isRunning()) return false;
 
         for (ServerLevel level : server.getAllLevels()) {
             if (level != null && updateLevelBlockEntity(level, data)) {
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private boolean updateLevelBlockEntity(ServerLevel level, PillarIdManager.PillarData data) {
@@ -233,74 +256,7 @@ public class UpdatePillarDataPacket implements CommonPacket {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof PillarBlockEntity pillarBE)) return false;
 
-        BlockPos bottomPos = pillarBE.findStackBottom();
-        BlockEntity bottomBE = level.getBlockEntity(bottomPos);
-        if (!(bottomBE instanceof PillarBlockEntity bottomPillarBE)) return false;
-
-            boolean needsUpdate = false;
-
-            if (data.pattern != null && !data.pattern.isEmpty()) {
-                if (bottomPillarBE.getParticlePattern() == null ||
-                        !bottomPillarBE.getParticlePattern().equals(data.pattern)) {
-                    bottomPillarBE.setParticlePattern(data.pattern);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.patternSpeed != null) {
-                if (bottomPillarBE.getPatternSpeed() == null ||
-                        !bottomPillarBE.getPatternSpeed().equals(data.patternSpeed)) {
-                    bottomPillarBE.setPatternSpeed(data.patternSpeed);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.patternSpread != null) {
-                if (bottomPillarBE.getPatternSpread() == null ||
-                        !bottomPillarBE.getPatternSpread().equals(data.patternSpread)) {
-                    bottomPillarBE.setPatternSpread(data.patternSpread);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.patternIntensity != null) {
-                if (bottomPillarBE.getPatternIntensity() == null ||
-                        !bottomPillarBE.getPatternIntensity().equals(data.patternIntensity)) {
-                    bottomPillarBE.setPatternIntensity(data.patternIntensity);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.usePattern != null) {
-                if (bottomPillarBE.getUsePattern() == null ||
-                        !bottomPillarBE.getUsePattern().equals(data.usePattern)) {
-                    bottomPillarBE.setUsePattern(data.usePattern);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.maxParticleColor != null) {
-                if (bottomPillarBE.getMaxParticleColor() == null ||
-                        !bottomPillarBE.getMaxParticleColor().equals(data.maxParticleColor)) {
-                    bottomPillarBE.setMaxParticleColor(data.maxParticleColor);
-                    needsUpdate = true;
-                }
-            }
-
-            if (data.dyeColors != null) {
-                bottomPillarBE.setParticleColors(new ArrayList<>(data.dyeColors));
-                needsUpdate = true;
-            }
-
-            if (needsUpdate) {
-                bottomPillarBE.setChanged();
-                level.sendBlockUpdated(
-                        bottomPos,
-                        level.getBlockState(bottomPos),
-                        level.getBlockState(bottomPos),
-                        3
-                );
-            }
-            return true;
+        pillarBE.applyManagerDataToStack(data);
+        return true;
     }
 }

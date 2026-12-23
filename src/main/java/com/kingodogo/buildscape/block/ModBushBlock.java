@@ -27,6 +27,9 @@ public abstract class ModBushBlock extends BushBlock {
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (held.is(Items.BONE_MEAL)) {
+            if (!player.mayBuild()) {
+                return InteractionResult.PASS;
+            }
             if (!level.isClientSide()) {
                 popResource(level, pos, new ItemStack(this.asItem()));
                 if (!player.getAbilities().instabuild) {

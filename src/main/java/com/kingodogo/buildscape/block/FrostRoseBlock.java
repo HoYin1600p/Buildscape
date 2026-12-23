@@ -2,11 +2,9 @@ package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.particle.ModParticles;
 import com.kingodogo.buildscape.platform.Services;
-import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -37,7 +35,6 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
             11.0D
     );
 
-    private static final String CONTACT_POSITION_KEY = "BuildscapeFrostRosePosition";
     private static final String CONTACT_DIMENSION_KEY = "BuildscapeFrostRoseDimension";
     private static final String CONTACT_START_KEY = "BuildscapeFrostRoseStart";
     private static final String CONTACT_LAST_DAMAGE_KEY = "BuildscapeFrostRoseLastDamage";
@@ -69,19 +66,12 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
 
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-        Block snowBricks = Services.PLATFORM.getBlock(new CommonId("buildscape", "snow_bricks"));
-        return (
-                state.is(BlockTags.DIRT) ||
-                        state.is(Blocks.GRASS_BLOCK) ||
-                        state.is(Blocks.FARMLAND) ||
-                        state.is(Blocks.ICE) ||
-                        state.is(Blocks.PACKED_ICE) ||
-                        state.is(Blocks.BLUE_ICE) ||
-                        state.is(Blocks.SNOW) ||
-                        state.is(Blocks.SNOW_BLOCK) ||
-                        state.is(Blocks.POWDER_SNOW) ||
-                        (snowBricks != null && snowBricks != Blocks.AIR && state.is(snowBricks))
-        );
+        return SnowyPlantSupport.test(state) ||
+                state.is(Blocks.ICE) ||
+                state.is(Blocks.PACKED_ICE) ||
+                state.is(Blocks.BLUE_ICE) ||
+                state.is(Blocks.SNOW) ||
+                state.is(Blocks.POWDER_SNOW);
     }
 
     @Override
@@ -128,18 +118,17 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
         long currentTick = level.getGameTime();
         String dimension = Services.PLATFORM.getDimensionId(level).toString();
 
+        // Several roses can touch one entity in the same tick; only the first one counts.
+        if (data.contains(CONTACT_LAST_TICK_KEY)
+                && Services.PLATFORM.getTagLong(data, CONTACT_LAST_TICK_KEY, 0L) == currentTick) {
+            return;
+        }
+
         boolean continuing = data.contains(CONTACT_START_KEY)
-                && Services.PLATFORM.getTagLong(data, CONTACT_POSITION_KEY, 0L) == pos.asLong()
                 && dimension.equals(Services.PLATFORM.getTagString(data, CONTACT_DIMENSION_KEY, ""))
                 && currentTick - Services.PLATFORM.getTagLong(data, CONTACT_LAST_TICK_KEY, 0L) <= 1L;
 
         if (!continuing) {
-            if (!data.contains(CONTACT_START_KEY)
-                    && data.contains(CONTACT_LAST_TICK_KEY)
-                    && Services.PLATFORM.getTagLong(data, CONTACT_LAST_TICK_KEY, 0L) == currentTick) {
-                return;
-            }
-            data.putLong(CONTACT_POSITION_KEY, pos.asLong());
             data.putString(CONTACT_DIMENSION_KEY, dimension);
             data.putLong(CONTACT_START_KEY, currentTick);
             data.putLong(CONTACT_LAST_DAMAGE_KEY, currentTick);
@@ -163,11 +152,12 @@ public abstract class FrostRoseBlock extends BushBlock implements SinksOnFarmlan
     }
 
     private static void clearContact(net.minecraft.nbt.CompoundTag data) {
-        data.remove(CONTACT_POSITION_KEY);
         data.remove(CONTACT_DIMENSION_KEY);
         data.remove(CONTACT_START_KEY);
         data.remove(CONTACT_LAST_DAMAGE_KEY);
         data.remove(CONTACT_LAST_TICK_KEY);
+        // Written by older saves; nothing reads it any more.
+        data.remove("BuildscapeFrostRosePosition");
     }
 
     private static void applyFreezeDamage(Level level, BlockPos pos, LivingEntity entity) {

@@ -45,6 +45,8 @@ public final class ConfigScreenDataManager {
     public static final List<String> STATIC_ALL_REGISTERED_TAGS = new ArrayList<>();
     public static final Map<String, Integer> STATIC_TAG_ITEM_COUNTS = new HashMap<>();
     public static volatile boolean tagsCached = false;
+    // Tags are unbound on the title screen; remembering that avoids rescanning every item each frame.
+    private static volatile boolean emptyTagScan;
     private static java.lang.ref.WeakReference<net.minecraft.world.level.Level> cachedTagLevel = new java.lang.ref.WeakReference<>(null);
 
     public static long lastPillarsSyncTime = 0L;
@@ -133,7 +135,8 @@ public final class ConfigScreenDataManager {
     }
 
     public static synchronized void populateStaticTagCache() {
-        if (tagsCached) return;
+        if (!itemsCached) populateStaticItemCache();
+        if (tagsCached || emptyTagScan) return;
         Map<String, Integer> counts = new HashMap<>();
         List<String> holderTags = new ArrayList<>();
         synchronized (STATIC_AVAILABLE_ITEMS) {
@@ -154,6 +157,7 @@ public final class ConfigScreenDataManager {
             STATIC_TAG_ITEM_COUNTS.clear();
             STATIC_TAG_ITEM_COUNTS.putAll(counts);
             tagsCached = shouldCacheTagDiscovery(tags);
+            emptyTagScan = !tagsCached;
         }
     }
 
@@ -197,6 +201,7 @@ public final class ConfigScreenDataManager {
             cachedTagLevel = new java.lang.ref.WeakReference<>(level);
             synchronized (STATIC_ALL_REGISTERED_TAGS) {
                 tagsCached = false;
+                emptyTagScan = false;
                 STATIC_ALL_REGISTERED_TAGS.clear();
                 STATIC_TAG_ITEM_COUNTS.clear();
             }
@@ -291,8 +296,10 @@ public final class ConfigScreenDataManager {
                 return true;
             }
             if (query.isEmpty() || normalizeSearchText(id.toString()).contains(query)) return false;
-            String displayName = s.itemStackCache.computeIfAbsent(item, ItemStack::new).getHoverName().getString();
-            return !normalizeSearchText(displayName).contains(query);
+            ItemStack stack = s.itemStackCache.computeIfAbsent(item,
+                    i -> Services.PLATFORM.areItemComponentsBound(i) ? new ItemStack(i) : null);
+            // Without a stack there is no display name, so only the ID match above applies.
+            return stack == null || !normalizeSearchText(stack.getHoverName().getString()).contains(query);
         });
     }
 
@@ -318,6 +325,7 @@ public final class ConfigScreenDataManager {
                 s.tagItemCounts.clear();
                 s.tagItemCounts.putAll(STATIC_TAG_ITEM_COUNTS);
             }
+            refreshTagNamespaces(s);
         }
         if (!tagsCached) {
             loadRegisteredTags(s);
@@ -366,7 +374,7 @@ public final class ConfigScreenDataManager {
             CommonId cid = CommonId.tryParse(str);
             if (cid != null) {
                 Item item = Services.PLATFORM.getItem(cid);
-                if (item != null && item != Items.AIR) {
+                if (item != null && item != Items.AIR && Services.PLATFORM.areItemComponentsBound(item)) {
                     return new ItemStack(item);
                 }
             }
@@ -376,12 +384,18 @@ public final class ConfigScreenDataManager {
     }
 
     public static void syncPillars() {
+        syncPillars(false);
+    }
+
+    public static void syncPillars(boolean force) {
+        // No player means no connection (title screen), where sending a packet crashes on Forge.
+        if (Services.PLATFORM.getClientPlayer() == null) return;
         long now = System.currentTimeMillis();
         if (now - lastPillarsSyncTime < PILLARS_SYNC_COOLDOWN_MS) {
             return;
         }
         lastPillarsSyncTime = now;
-        PacketFactory.sendToServer(new RequestPillarIdsPacket());
+        PacketFactory.sendToServer(new RequestPillarIdsPacket(force));
     }
 
     public static boolean matchesConfigSearch(String id, String displayName, String query) {

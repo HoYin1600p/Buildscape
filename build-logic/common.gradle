@@ -289,6 +289,9 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     abstract Property<Boolean> getExcludeSharedWorldgen()
 
     @Input
+    abstract Property<Boolean> getExcludeSharedConfiguredFeatures()
+
+    @Input
     abstract Property<Boolean> getStripForgeDataFromModels()
 
     @Input
@@ -316,6 +319,9 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
     private static final java.util.regex.Pattern SHARED_WORLDGEN_FEATURE = java.util.regex.Pattern.compile(
         '^data/[^/]+/worldgen/(configured_feature|placed_feature)/.*')
 
+    private static final java.util.regex.Pattern SHARED_CONFIGURED_FEATURE = java.util.regex.Pattern.compile(
+        '^data/[^/]+/worldgen/configured_feature/.*')
+
     private static final java.util.regex.Pattern MODERN_ITEM_DEF = java.util.regex.Pattern.compile(
         '^assets/[^/]+/items/.*')
 
@@ -324,16 +330,23 @@ abstract class IncrementalProcessResourcesTask extends DefaultTask {
         'assets/buildscape/models/block/mud_brick_wall_[^/]+\\.json|' +
         'data/buildscape/loot_tables?/blocks/mud_brick_wall\\.json)$')
 
+    // Targets from 1.21 on never read the plural tag folder that the older targets need.
+    private static final java.util.regex.Pattern LEGACY_ITEM_TAG_FOLDER = java.util.regex.Pattern.compile(
+        '^data/minecraft/tags/items/.*')
+
     protected boolean isExcluded(String relPath) {
         return (legacyDataLayout.get() && MODERN_DATA_FOLDER.matcher(relPath).matches())
+            || (!legacyDataLayout.get() && LEGACY_ITEM_TAG_FOLDER.matcher(relPath).matches())
             || (excludeModernItemDefs.get() && MODERN_ITEM_DEF.matcher(relPath).matches())
             || (excludeRemovedMudBrickWall.get() && MUD_BRICK_WALL_RESOURCE.matcher(relPath).matches())
     }
 
     protected boolean isExcludedFromSource(String relPath, File srcRoot) {
-        return excludeSharedWorldgen.get() && srcRoot != null &&
-            srcRoot == sharedDir.orNull?.asFile &&
-            SHARED_WORLDGEN_FEATURE.matcher(relPath).matches()
+        if (srcRoot == null || srcRoot != sharedDir.orNull?.asFile) {
+            return false
+        }
+        return (excludeSharedWorldgen.get() && SHARED_WORLDGEN_FEATURE.matcher(relPath).matches())
+            || (excludeSharedConfiguredFeatures.get() && SHARED_CONFIGURED_FEATURE.matcher(relPath).matches())
     }
 
     private static void stripKey(Object node, String key) {
@@ -478,7 +491,8 @@ def syncResourcesTask = tasks.register('syncResources', IncrementalProcessResour
     expansionValues.set(resourceExpansionValues)
     legacyDataLayout.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6'])
     excludeSharedWorldgen.set(targetMinecraft in ['1.18.2', '1.19.2'])
-    stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft in ['1.20.4', '1.20.6', '1.21.1', '1.21.4'])
+    excludeSharedConfiguredFeatures.set(targetMinecraft in ['26.3', '26.4'])
+    stripForgeDataFromModels.set(targetLoader == 'neoforge' && targetMinecraft != '1.20.1')
     excludeModernItemDefs.set(targetMinecraft in ['1.18.2', '1.19.2', '1.20.1', '1.20.4', '1.20.6', '1.21.1'])
     excludeRemovedMudBrickWall.set(targetMinecraft in ['26.2', '26.3', '26.4'])
     outputDir.set(sourceSets.main.output.resourcesDir)

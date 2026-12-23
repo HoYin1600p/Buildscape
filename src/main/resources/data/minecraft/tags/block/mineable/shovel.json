@@ -35,12 +35,16 @@
     "buildscape:podzol_slab",
     "buildscape:podzol_vertical_slab",
     "buildscape:podzol_vertical_stairs",
-    "buildscape:snow_bricks_slab",
+    {
+      "id": "buildscape:snow_bricks_slab",
+      "required": false
+    },
     "buildscape:snow_bricks_vertical_slab",
     "buildscape:snow_bricks_vertical_stairs",
     "buildscape:snow_slab",
     "buildscape:snow_vertical_slab",
     "buildscape:snow_vertical_stairs",
-    "buildscape:snowy_grass_block_slab"
+    "buildscape:snowy_grass_block_slab",
+    "buildscape:snow_overlay_shaped"
   ]
 }

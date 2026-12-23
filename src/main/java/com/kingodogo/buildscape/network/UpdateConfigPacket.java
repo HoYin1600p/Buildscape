@@ -1,6 +1,5 @@
 package com.kingodogo.buildscape.network;
 
-import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.config.ConfigSetting;
 import com.kingodogo.buildscape.config.PillarIdManager;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
@@ -165,6 +164,16 @@ public class UpdateConfigPacket implements CommonPacket {
                 }
             }
         }
+        if (accepted.contains(ConfigSetting.PARTICLES) && data.pattern != null
+                && !data.pattern.equals(serverConfig.pattern) && !UpdatePillarDataPacket.isGlobalPattern(data.pattern)) {
+            refusal = "BuildScape: Invalid particle pattern refused.";
+            accepted.remove(ConfigSetting.PARTICLES);
+        }
+        if (accepted.contains(ConfigSetting.COLORS) && data.particle_color != null
+                && !UpdatePillarDataPacket.areValidColors(data.particle_color, serverConfig.particle_color)) {
+            refusal = "BuildScape: Invalid particle color refused.";
+            accepted.remove(ConfigSetting.COLORS);
+        }
         if (!accepted.isEmpty()) {
             boolean applied = serverConfig.applyUpload(data, accepted);
             if (!applied && refusal == null) {
@@ -195,16 +204,47 @@ public class UpdateConfigPacket implements CommonPacket {
         return pending.get(sender);
     }
 
+    /** Why {@link #pendingAssembly} returned nothing: no edit rights, or a later chunk whose upload is gone. */
+    static String missingAssemblyReason(PillarParticleConfig.EditPermissionMode mode, int permissionLevel) {
+        return ConfigSetting.allowed(mode, permissionLevel).isEmpty()
+                ? "BuildScape: This setting is locked by the server edit policy."
+                : "BuildScape: The config upload was incomplete and was not applied. Please try again.";
+    }
+
+    public static boolean hasOverrides(PillarIdManager.PillarData data) {
+        return data.hasColors()
+                || data.pattern != null && !data.pattern.equals("default")
+                || data.pattern_speed != null || data.patternSpeed != null
+                || data.pattern_spread != null || data.patternSpread != null
+                || data.pattern_intensity != null || data.patternIntensity != null
+                || data.use_pattern != null || data.usePattern != null
+                || data.max_particle_color != null || data.maxParticleColor != null;
+    }
+
+    private static boolean applyToLoadedPillar(net.minecraft.server.MinecraftServer server,
+            PillarIdManager.PillarData data) {
+        if (server == null) return false;
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level == null || !PillarIdManager.getDimensionKey(level).equals(data.dimension)) continue;
+            BlockPos pos = data.getBlockPos();
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos)
+                    instanceof com.kingodogo.buildscape.block.PillarBlockEntity pillar)) return false;
+            pillar.applyManagerDataToStack(data);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public CommonId getId() { return ID; }
 
     @Override
     public PacketDirection getDirection() { return PacketDirection.CLIENT_TO_SERVER; }
 
-    private static void refuse(ServerPlayer player, String reason, PillarParticleConfig config) {
+    private static void refuse(ServerPlayer player, String reason) {
         Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal(reason));
         PacketFactory.sendToPlayer(player, new EditRefusedPacket(null));
-        PacketFactory.sendToPlayer(player, new SyncConfigPacket(config, player));
+        EditGuard.resyncConfig(player);
     }
 
     @Override
@@ -216,7 +256,7 @@ public class UpdateConfigPacket implements CommonPacket {
         ConfigAssembly assembly = pendingAssembly(ServerPendingHolder.PENDING, serverPlayer, this,
                 serverConfig.edit_permission_mode, permissionLevel);
         if (assembly == null) {
-            refuse(serverPlayer, "BuildScape: This setting is locked by the server edit policy.", serverConfig);
+            refuse(serverPlayer, missingAssemblyReason(serverConfig.edit_permission_mode, permissionLevel));
             return;
         }
         SyncConfigPacket data;
@@ -224,22 +264,22 @@ public class UpdateConfigPacket implements CommonPacket {
             data = assembly.accept(this);
         } catch (RuntimeException e) {
             ServerPendingHolder.PENDING.remove(serverPlayer);
-            BuildscapeCommon.LOGGER.warn("Rejected config update from {}", serverPlayer.getUUID(), e);
-            refuse(serverPlayer, "BuildScape: Invalid config update refused.", serverConfig);
+            MalformedPacketLog.decodeFailure("serverbound", ID, e);
+            refuse(serverPlayer, "BuildScape: Invalid config update refused.");
             return;
         }
         if (data == null) return;
         ServerPendingHolder.PENDING.remove(serverPlayer);
         // A finished upload saves to disk and broadcasts to everyone; chunks of one upload count once.
         if (!EditGuard.withinEditRate(serverPlayer)) {
-            refuse(serverPlayer, "BuildScape: Too many config edits at once; slow down.", serverConfig);
+            refuse(serverPlayer, "BuildScape: Too many config edits at once; slow down.");
             return;
         }
         String oldPattern = serverConfig.pattern;
         String refusal = applyValues(serverConfig, data, permissionLevel);
-        if (refusal != null) refuse(serverPlayer, refusal, serverConfig);
+        if (refusal != null) refuse(serverPlayer, refusal);
         if (data.uploadSettings.isEmpty()) {
-            if (refusal == null) PacketFactory.sendToPlayer(serverPlayer, new SyncConfigPacket(serverConfig, serverPlayer));
+            if (refusal == null) EditGuard.resyncConfig(serverPlayer);
             return;
         }
         boolean propertiesSaved = data.uploadSettings.stream().noneMatch(setting -> !setting.itemsFile)
@@ -255,34 +295,33 @@ public class UpdateConfigPacket implements CommonPacket {
                 && !data.uploadSettings.contains(ConfigSetting.COLORS)) return;
         PillarIdManager manager = PillarIdManager.get();
         if (manager.hasLoaded()) {
-            boolean updatedAny = false;
             boolean isPatternChanged = !serverConfig.pattern.equals(oldPattern);
+            net.minecraft.server.MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
+            java.util.List<PillarIdManager.PillarData> changed = new java.util.ArrayList<>();
 
             for (PillarIdManager.PillarData pData : manager.getAllData()) {
-                boolean hasPatternOverride = pData.pattern != null && !pData.pattern.equals("default");
-                boolean isCustomized = pData.hasColors() || hasPatternOverride;
-
-                if (isCustomized) {
+                if (hasOverrides(pData)) {
                     if (isPatternChanged && (pData.pattern == null || pData.pattern.equals("default"))) {
                         pData.pattern = oldPattern;
-                        updatedAny = true;
+                        changed.add(pData);
+                        manager.markFrameEdit(pData);
                     }
-                } else {
-                    if (pData.pattern != null || pData.patternSpeed != null || pData.patternSpread != null) {
-                        pData.pattern = null;
-                        pData.patternSpeed = null;
-                        pData.patternSpread = null;
-                        pData.patternIntensity = null;
-                        updatedAny = true;
-                    }
+                } else if ("default".equals(pData.pattern)) {
+                    pData.pattern = null;
+                    changed.add(pData);
                 }
             }
 
-            if (updatedAny) {
-                manager.saveImmediate();
+            if (!changed.isEmpty()) {
+                for (PillarIdManager.PillarData pData : changed) {
+                    if (!PillarIdManager.isFrameData(pData) && !applyToLoadedPillar(server, pData)) {
+                        manager.markPillarEditPending(pData);
+                    }
+                }
+                manager.requestSave();
+                manager.broadcastPillarData();
             }
 
-            net.minecraft.server.MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
             if (server != null) {
                 for (ServerLevel level : server.getAllLevels()) {
                     if (level == null) continue;

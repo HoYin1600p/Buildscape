@@ -54,9 +54,10 @@ public final class PillarSparkleParticleLogic {
     }
 
     public static float alpha(int age, int lifetime) {
+        if (lifetime <= 0) return 0.0F;
         float fadeStart = lifetime * 0.9F;
         if (age <= fadeStart) return 1.0F;
-        return 1.0F - (age - fadeStart) / (lifetime * 0.1F);
+        return Math.max(0.0F, Math.min(1.0F, 1.0F - (age - fadeStart) / (lifetime * 0.1F)));
     }
 
     public static float u0(float spriteU0, float spriteU1) {

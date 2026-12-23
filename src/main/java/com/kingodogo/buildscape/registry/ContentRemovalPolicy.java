@@ -84,8 +84,14 @@ public final class ContentRemovalPolicy {
             new Removal("buildscape:mangrove_wall_hanging_sign", "block", "minecraft:mangrove_wall_hanging_sign"),
             new Removal("buildscape:mangrove_wall_sign", "block", "minecraft:mangrove_wall_sign"),
             new Removal("buildscape:mangrove_wood", "block+item", "minecraft:mangrove_wood"),
+            new Removal("buildscape:mud", "block+item", "minecraft:mud"),
+            new Removal("buildscape:mud_brick_slab", "block+item", "minecraft:mud_brick_slab"),
+            new Removal("buildscape:mud_brick_stairs", "block+item", "minecraft:mud_brick_stairs"),
+            new Removal("buildscape:mud_brick_wall", "block+item", "minecraft:mud_brick_wall"),
+            new Removal("buildscape:mud_bricks", "block+item", "minecraft:mud_bricks"),
             new Removal("buildscape:muddy_mangrove_roots", "block+item", "minecraft:muddy_mangrove_roots"),
             new Removal("buildscape:ochre_froglight", "block+item", "minecraft:ochre_froglight"),
+            new Removal("buildscape:packed_mud", "block+item", "minecraft:packed_mud"),
             new Removal("buildscape:oxidized_chiseled_copper", "block+item", "minecraft:oxidized_chiseled_copper"),
             new Removal("buildscape:oxidized_copper_bulb", "block+item", "minecraft:oxidized_copper_bulb"),
             new Removal("buildscape:oxidized_copper_door", "block+item", "minecraft:oxidized_copper_door"),
@@ -168,9 +174,35 @@ public final class ContentRemovalPolicy {
     }
 
     /** 1.20.x shares minecraft1211 but keeps the blocks whose vanilla twin it lacks outside the experiment. */
-    public static final List<Removal> MINECRAFT_1201 = MINECRAFT_1211.stream()
+    public static final List<Removal> MINECRAFT_1204 = MINECRAFT_1211.stream()
             .filter(removal -> !MINECRAFT_121_RELEASE_TWINS.contains(removal.id()))
             .toList();
+
+    /** 1.20.1 also keeps the decorated pot, which is retired from 1.20.4. */
+    public static final List<Removal> MINECRAFT_1201 = MINECRAFT_1204.stream()
+            .filter(removal -> !"buildscape:decorated_pot".equals(removal.id()))
+            .toList();
+
+    /** 1.21.4 adds vanilla twins for the Pale Garden, resin and eyeblossom content. */
+    public static final List<Removal> MINECRAFT_1214;
+
+    static {
+        var list1214 = new java.util.ArrayList<>(MINECRAFT_1211);
+        String[] paleGardenRemovals = {
+                "chiseled_resin_bricks", "closed_eyeblossom", "creaking_heart", "open_eyeblossom",
+                "pale_hanging_moss", "pale_moss_block", "pale_moss_carpet", "pale_oak_button", "pale_oak_door",
+                "pale_oak_fence", "pale_oak_fence_gate", "pale_oak_leaves", "pale_oak_log", "pale_oak_planks",
+                "pale_oak_pressure_plate", "pale_oak_sapling", "pale_oak_slab", "pale_oak_stairs",
+                "pale_oak_trapdoor", "pale_oak_wood", "potted_closed_eyeblossom", "potted_open_eyeblossom",
+                "potted_pale_oak_sapling", "resin_block", "resin_brick_slab", "resin_brick_stairs",
+                "resin_brick_wall", "resin_bricks", "resin_clump", "stripped_pale_oak_log", "stripped_pale_oak_wood"
+        };
+        for (String id : paleGardenRemovals) {
+            String kind = id.startsWith("potted_") ? "block" : "block+item";
+            list1214.add(new Removal("buildscape:" + id, kind, "minecraft:" + id));
+        }
+        MINECRAFT_1214 = List.copyOf(list1214);
+    }
 
     public static final List<Removal> MINECRAFT_262 = List.of(
             new Removal("buildscape:copper_trapdoor", "block+item", "minecraft:copper_trapdoor"),
@@ -416,14 +448,13 @@ public final class ContentRemovalPolicy {
                 "poplar_door", "poplar_trapdoor", "poplar_button", "poplar_pressure_plate",
                 "poplar_sapling", "potted_poplar_sapling", "poplar_shelf", "poplar_boat",
                 "orange_poplar_leaves", "red_poplar_leaves", "yellow_poplar_leaves",
-                "red_bush", "potted_red_bush", "straw_bed"
+                "red_bush", "straw_bed"
         };
         for (String id : poplarRemovals) {
             String kind = id.startsWith("potted_") ? "block" : (id.endsWith("_boat") ? "item" : "block+item");
-            // Vanilla 26.3 names the red bush "red_shrub" and has no potted form of it.
+            // Vanilla 26.3 names the red bush "red_shrub" and has no potted form, so potted_red_bush stays.
             String twin = switch (id) {
                 case "red_bush" -> "minecraft:red_shrub";
-                case "potted_red_bush" -> null;
                 default -> "minecraft:" + id;
             };
             list263.add(new Removal("buildscape:" + id, kind, twin));
@@ -442,9 +473,26 @@ public final class ContentRemovalPolicy {
         MINECRAFT_263 = List.copyOf(list263);
     }
 
+    public static final List<Removal> MINECRAFT_264;
+
+    static {
+        var list264 = new java.util.ArrayList<>(MINECRAFT_263);
+        // Vanilla 26.4 names the brick shapes in the singular.
+        for (String family : new String[]{"snow_brick", "packed_ice_brick"}) {
+            for (String shape : new String[]{"_slab", "_stairs", "_wall"}) {
+                list264.add(new Removal("buildscape:" + family + "s" + shape, "block+item", "minecraft:" + family + shape));
+            }
+        }
+        for (String id : new String[]{"calcite_slab", "calcite_stairs", "calcite_wall", "chiseled_packed_ice",
+                "ice_crystal", "icicle", "packed_ice_bricks", "snow_bricks"}) {
+            list264.add(new Removal("buildscape:" + id, "block+item", "minecraft:" + id));
+        }
+        MINECRAFT_264 = List.copyOf(list264);
+    }
+
     /**
-     * Implemented by a version's block factory when that version applies a narrower removal table than its
-     * version cluster (1.20.x shares minecraft1211 and uses minecraft1201).
+     * Implemented by a version's block factory when that version applies a different removal table than its
+     * version cluster (for example, 1.20.x shares minecraft1211 and uses minecraft1201).
      */
     public interface ScopedRemovals {
         String removalScope();
@@ -452,9 +500,10 @@ public final class ContentRemovalPolicy {
 
     /** The removal table that applies to a version cluster on the running Minecraft version. */
     public static String removalScope(String cluster) {
-        if (!"minecraft1211".equals(cluster)) return cluster;
         try {
-            return com.kingodogo.buildscape.platform.Services.BLOCK_FACTORY instanceof ScopedRemovals scoped
+            var factory = com.kingodogo.buildscape.platform.Services.BLOCK_FACTORY;
+            // Only the running version's own cluster is rescoped; asking about another cluster returns its table.
+            return factory instanceof ScopedRemovals scoped && factory.versionCluster().equals(cluster)
                     ? scoped.removalScope() : cluster;
         } catch (Throwable ignored) {
             return cluster;
@@ -462,20 +511,48 @@ public final class ContentRemovalPolicy {
     }
 
     /**
-     * 1.18.2/1.19.2 keep the 4.1.3 content and only retire the base copper rod, a duplicate of the vanilla
-     * lightning rod. Vanilla-name auto-detection does not apply to this cluster.
+     * 1.18.2 keeps the 4.1.3 content and only retires the base copper rod, a duplicate of the vanilla
+     * lightning rod. Vanilla-name auto-detection does not apply to this table or to minecraft1192.
      */
     public static final List<Removal> MINECRAFT_1182 = List.of(
             new Removal("buildscape:copper_rod", "block+item", "minecraft:lightning_rod")
     );
 
+    /** 1.19.2 shares minecraft1182 and also retires the content vanilla 1.19 ships. */
+    public static final List<Removal> MINECRAFT_1192;
+
+    static {
+        var list1192 = new java.util.ArrayList<>(MINECRAFT_1182);
+        for (String id : new String[]{
+                "mangrove_log", "stripped_mangrove_log", "mangrove_wood", "stripped_mangrove_wood",
+                "mangrove_leaves", "mangrove_roots", "muddy_mangrove_roots", "mangrove_propagule",
+                "mangrove_planks", "mangrove_stairs", "mangrove_slab", "mangrove_fence", "mangrove_fence_gate",
+                "mangrove_door", "mangrove_trapdoor", "mangrove_button", "mangrove_pressure_plate",
+                "mangrove_sign", "potted_mangrove_propagule", "mangrove_wall_sign", "mangrove_boat",
+                "mud", "packed_mud", "mud_bricks", "mud_brick_stairs", "mud_brick_slab", "mud_brick_wall",
+                "sculk", "sculk_vein", "sculk_catalyst", "sculk_shrieker", "sculk_sensor",
+                "ochre_froglight", "pearlescent_froglight", "verdant_froglight"}) {
+            String kind = switch (id) {
+                case "potted_mangrove_propagule", "mangrove_wall_sign" -> "block";
+                case "mangrove_boat" -> "item";
+                default -> "block+item";
+            };
+            list1192.add(new Removal("buildscape:" + id, kind, "minecraft:" + id));
+        }
+        MINECRAFT_1192 = List.copyOf(list1192);
+    }
+
     public static List<Removal> removals(String cluster) {
         return switch (cluster) {
             case "minecraft1182" -> MINECRAFT_1182;
+            case "minecraft1192" -> MINECRAFT_1192;
             case "minecraft1201" -> MINECRAFT_1201;
+            case "minecraft1204" -> MINECRAFT_1204;
             case "minecraft1211" -> MINECRAFT_1211;
+            case "minecraft1214" -> MINECRAFT_1214;
             case "minecraft262" -> MINECRAFT_262;
             case "minecraft263" -> MINECRAFT_263;
+            case "minecraft264" -> MINECRAFT_264;
             default -> throw new IllegalArgumentException("Unknown VersionCluster: " + cluster);
         };
     }
@@ -486,32 +563,56 @@ public final class ContentRemovalPolicy {
             "red_sandstone_stairs",
             "red_sandstone_slab",
             "red_sandstone_wall",
-            "quartz_pillar"
+            "quartz_pillar",
+            "calcite_pillar"
     );
 
     public static boolean removes(String cluster, String path) {
-        if ("minecraft1182".equals(cluster)) {
-            String legacyId = path.contains(":") ? path : "buildscape:" + path;
-            return MINECRAFT_1182.stream().anyMatch(removal -> removal.id().equals(legacyId));
-        }
         String rawPath = path.contains(":") ? path.substring(path.indexOf(':') + 1) : path;
         if (KEEP_CUSTOM_VANILLA_NAME_COLLISIONS.contains(rawPath)) {
             return false;
         }
         String id = path.contains(":") ? path : "buildscape:" + path;
         String scope = removalScope(cluster);
-        if (removals(scope).stream().anyMatch(removal -> removal.id().equals(id))) {
-            return true;
+        boolean listed = removals(scope).stream().anyMatch(removal -> removal.id().equals(id));
+        // 1.18.2 and 1.19.2 retire only what their tables list.
+        if (listed || "minecraft1182".equals(scope) || "minecraft1192".equals(scope)) {
+            return listed;
         }
         // 1.20.3-1.20.6 register these vanilla twins even when the update_1_21 experiment is off.
-        if ("minecraft1201".equals(scope) && MINECRAFT_121_RELEASE_TWINS.contains(id)) {
+        if (("minecraft1201".equals(scope) || "minecraft1204".equals(scope))
+                && MINECRAFT_121_RELEASE_TWINS.contains(id)) {
+            return false;
+        }
+        // 1.20.1 has a vanilla decorated pot, but Buildscape's stays until 1.20.4.
+        if ("minecraft1201".equals(scope) && "buildscape:decorated_pot".equals(id)) {
             return false;
         }
         try {
-            return com.kingodogo.buildscape.platform.Services.PLATFORM != null
-                    && com.kingodogo.buildscape.platform.Services.PLATFORM.hasVanillaRegistryEntry(rawPath);
+            if (com.kingodogo.buildscape.platform.Services.PLATFORM != null
+                    && com.kingodogo.buildscape.platform.Services.PLATFORM.hasVanillaRegistryEntry(rawPath)) {
+                AUTO_REMOVED_ALIASES.putIfAbsent("buildscape:" + rawPath, "minecraft:" + rawPath);
+                return true;
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static final java.util.Map<String, String> AUTO_REMOVED_ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static String getAutoRemovedAlias(String id) {
+        if (id == null) return null;
+        String normalized = id.contains(":") ? id : "buildscape:" + id;
+        return AUTO_REMOVED_ALIASES.get(normalized);
+    }
+
+    public static java.util.Map<String, String> getAutoRemovedAliases() {
+        return java.util.Collections.unmodifiableMap(AUTO_REMOVED_ALIASES);
+    }
+
+    public static void clearAutoRemovedAliasesForTest() {
+        AUTO_REMOVED_ALIASES.clear();
     }
 }

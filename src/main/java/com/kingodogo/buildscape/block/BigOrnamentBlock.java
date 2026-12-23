@@ -84,9 +84,9 @@ public class BigOrnamentBlock extends Block implements SimpleWaterloggedBlock, I
     public int getBeaconColor(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
         if (tinted) {
             BeaconScanContext.markBlocking(level, pos, beaconPos);
-            return 0xFFFFFF;
+            return 0xFFF9FFFE;
         }
-        return state.getMapColor(level, pos).col;
+        return 0xFF000000 | (state.getMapColor(level, pos).col & 0x00FFFFFF);
     }
 
     @Override
@@ -96,6 +96,7 @@ public class BigOrnamentBlock extends Block implements SimpleWaterloggedBlock, I
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         return toggleLight(state, level, pos);
     }
 

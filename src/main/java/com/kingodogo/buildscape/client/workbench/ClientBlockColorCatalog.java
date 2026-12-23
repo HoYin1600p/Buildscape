@@ -14,13 +14,17 @@ import java.util.List;
 public final class ClientBlockColorCatalog {
     private static boolean ready;
     private static boolean building;
+    // A fatal build failure is not retried every tick; a resource reload clears it.
+    private static boolean failed;
     private static int generation;
 
     private ClientBlockColorCatalog() {
     }
 
     public static synchronized void invalidate() {
+        Services.PLATFORM.clearSpriteCache();
         ready = false;
+        failed = false;
         generation++;
     }
 
@@ -29,10 +33,12 @@ public final class ClientBlockColorCatalog {
     }
 
     public static boolean ensureReady() {
+        int buildGen;
         synchronized (ClientBlockColorCatalog.class) {
             if (ready) return true;
-            if (building) return false;
+            if (building || failed) return false;
             building = true;
+            buildGen = generation;
         }
 
         long started = System.nanoTime();
@@ -57,7 +63,7 @@ public final class ClientBlockColorCatalog {
                     colors.add(new ColorGradientSolver.BlockColor(item,
                             rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, categories,
                             sample != null && sample.singleTexture()));
-                } catch (RuntimeException error) {
+                } catch (RuntimeException | LinkageError error) {
                     BlockState state = ((BlockItem) item).getBlock().defaultBlockState();
                     int rgb = fallbackColor(state);
                     colors.add(new ColorGradientSolver.BlockColor(item,
@@ -66,8 +72,10 @@ public final class ClientBlockColorCatalog {
                 }
             }
 
-            ColorGradientSolver.replaceDynamicColors(colors);
             synchronized (ClientBlockColorCatalog.class) {
+                // Invalidated while sampling: these colors are stale, so the next call rebuilds.
+                if (generation != buildGen) return false;
+                ColorGradientSolver.replaceDynamicColors(colors);
                 ready = true;
                 generation++;
             }
@@ -76,6 +84,9 @@ public final class ClientBlockColorCatalog {
                     colors.size(), elapsedMs);
             return true;
         } catch (Throwable error) {
+            synchronized (ClientBlockColorCatalog.class) {
+                if (generation == buildGen) failed = true;
+            }
             BuildscapeCommon.LOGGER.error("Builder's Workbench could not build its texture color catalog: {}", error.getMessage());
             return false;
         } finally {

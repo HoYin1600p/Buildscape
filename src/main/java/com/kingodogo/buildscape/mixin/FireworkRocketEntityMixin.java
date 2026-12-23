@@ -19,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(FireworkRocketEntity.class)
+// Applied before FireworkRocketContextMixin, so a missing ShotYaw is written before the stack is snapshotted.
+@Mixin(value = FireworkRocketEntity.class, priority = 900)
 public abstract class FireworkRocketEntityMixin extends Entity {
 
     @Shadow @Final

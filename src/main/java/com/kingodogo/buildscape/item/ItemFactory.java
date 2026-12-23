@@ -35,7 +35,7 @@ public final class ItemFactory {
         if ("golden_jar".equals(id)) {
             return Services.PLATFORM.createGoldenJarItem(block, p);
         }
-        if (id.contains("glass_jar") || id.contains("creeper_jar")) {
+        if (id.contains("glass_jar")) {
             return Services.PLATFORM.createGlassJarItem(block, p);
         }
         if (id.contains("festive_stocking")) {
@@ -152,7 +152,7 @@ public final class ItemFactory {
     }
     public static Rarity resolveRarity(String rarity) {
         if (rarity == null) return Rarity.COMMON;
-        return switch (rarity.toUpperCase()) {
+        return switch (rarity.toUpperCase(java.util.Locale.ROOT)) {
             case "UNCOMMON" -> Rarity.UNCOMMON;
             case "RARE" -> Rarity.RARE;
             case "EPIC" -> Rarity.EPIC;

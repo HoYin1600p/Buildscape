@@ -3,13 +3,10 @@ package com.kingodogo.buildscape.event;
 import com.kingodogo.buildscape.config.PillarIdManager;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
 import com.kingodogo.buildscape.entity.ColoredItemFrameEntity;
-import com.kingodogo.buildscape.particle.ModParticles;
-import com.kingodogo.buildscape.particle.PillarSparkleParticle;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -39,7 +36,8 @@ public final class ItemFrameParticleHandler {
     private static final Map<Integer, String> CLIENT_PATTERN_CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, List<String>> CLIENT_COLOR_CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, String> CLIENT_FRAME_ID_CACHE = new ConcurrentHashMap<>();
-    private static final Map<Integer, Integer> COLOR_COUNTERS = new ConcurrentHashMap<>();
+    // Frames the synced registry has no record for, so the particle tick does not rescan it for them.
+    private static final Set<Integer> CLIENT_UNREGISTERED_FRAMES = ConcurrentHashMap.newKeySet();
 
     private static final String PATTERN_NOT_SET = "__not_set__";
     private static final String[] PATTERNS = {
@@ -62,7 +60,8 @@ public final class ItemFrameParticleHandler {
         CLIENT_PATTERN_CACHE.clear();
         CLIENT_COLOR_CACHE.clear();
         CLIENT_FRAME_ID_CACHE.clear();
-        COLOR_COUNTERS.clear();
+        ItemFrameParticleSpawner.clearColorCounters();
+        CLIENT_UNREGISTERED_FRAMES.clear();
     }
 
     public static void clearCaches() {
@@ -73,7 +72,8 @@ public final class ItemFrameParticleHandler {
         CLIENT_PATTERN_CACHE.remove(entityId);
         CLIENT_COLOR_CACHE.remove(entityId);
         CLIENT_FRAME_ID_CACHE.remove(entityId);
-        COLOR_COUNTERS.remove(entityId);
+        ItemFrameParticleSpawner.clearColorCounter(entityId);
+        CLIENT_UNREGISTERED_FRAMES.remove(entityId);
     }
 
     public static void clearPatternCache(int entityId) {
@@ -83,15 +83,20 @@ public final class ItemFrameParticleHandler {
     public static void onEntityJoin(Entity entity, Level level) {
         if (level == null || level.isClientSide()) return;
 
-        if (entity instanceof ItemFrame itemFrame) {
-            PillarIdManager.get(level).registerItemFrame(itemFrame);
-        } else if (entity instanceof ColoredItemFrameEntity coloredFrame) {
+        // Colored frames extend ItemFrame on some versions, so they are matched first.
+        if (entity instanceof ColoredItemFrameEntity coloredFrame) {
             PillarIdManager.get(level).registerColoredItemFrame(coloredFrame);
+        } else if (entity instanceof ItemFrame itemFrame) {
+            PillarIdManager.get(level).registerItemFrame(itemFrame);
         }
     }
 
     public static void onEntityLeave(Entity entity, Level level) {
-        if (level == null || level.isClientSide()) return;
+        if (level == null) return;
+        if (level.isClientSide()) {
+            clearCaches(entity.getId());
+            return;
+        }
 
         if (entity instanceof ItemFrame || entity instanceof ColoredItemFrameEntity) {
             Entity.RemovalReason removalReason = entity.getRemovalReason();
@@ -132,7 +137,8 @@ public final class ItemFrameParticleHandler {
     private static InteractionResult handleItemFrameInteraction(Player player, Level level, InteractionHand hand, ItemFrame itemFrame) {
         ItemStack heldItem = player.getItemInHand(hand);
 
-        if (!heldItem.isEmpty() && !player.isShiftKeyDown()) {
+        // An empty frame takes the dye as its item through the vanilla interaction.
+        if (!heldItem.isEmpty() && !player.isShiftKeyDown() && !itemFrame.getItem().isEmpty()) {
             Map.Entry<String, String> dyeInfo = getDyeColorAndName(heldItem);
             if (dyeInfo != null) {
                 String dyeColor = dyeInfo.getKey();
@@ -149,6 +155,9 @@ public final class ItemFrameParticleHandler {
 
                 addParticleColor(itemFrame, dyeColor);
                 PillarIdManager.get(level).registerItemFrame(itemFrame, true);
+                if (!level.isClientSide()) {
+                    raiseColorLimit(level, getFrameId(itemFrame), getParticleColors(itemFrame).size());
+                }
 
                 if (!player.getAbilities().instabuild) {
                     heldItem.shrink(1);
@@ -197,7 +206,7 @@ public final class ItemFrameParticleHandler {
     private static InteractionResult handleColoredItemFrameInteraction(Player player, Level level, InteractionHand hand, ColoredItemFrameEntity coloredFrame) {
         ItemStack heldItem = player.getItemInHand(hand);
 
-        if (!heldItem.isEmpty() && !player.isShiftKeyDown()) {
+        if (!heldItem.isEmpty() && !player.isShiftKeyDown() && !coloredFrame.getItem().isEmpty()) {
             Map.Entry<String, String> dyeInfo = getDyeColorAndName(heldItem);
             if (dyeInfo != null) {
                 String dyeColor = dyeInfo.getKey();
@@ -214,6 +223,9 @@ public final class ItemFrameParticleHandler {
 
                 addParticleColorColored(coloredFrame, dyeColor);
                 PillarIdManager.get(level).registerColoredItemFrame(coloredFrame, true);
+                if (!level.isClientSide()) {
+                    raiseColorLimit(level, getFrameIdColored(coloredFrame), getParticleColorsColored(coloredFrame).size());
+                }
 
                 if (!player.getAbilities().instabuild) {
                     heldItem.shrink(1);
@@ -273,16 +285,7 @@ public final class ItemFrameParticleHandler {
         PillarParticleConfig cfg = PillarParticleConfig.get();
 
         for (Entity entity : entities) {
-            if (entity instanceof ItemFrame itemFrame) {
-                if (itemFrame.getItem().isEmpty()) continue;
-                if (itemFrame.position().distanceToSqr(playerPos) > maxDistSq) continue;
-                if (!cfg.matches(itemFrame.getItem())) continue;
-
-                String pattern = getParticlePattern(itemFrame);
-                if (pattern.equals(PATTERN_NOT_SET) || pattern.equals("none")) continue;
-
-                spawnItemFrameParticles(level, itemFrame, pattern, cfg, gameTime);
-            } else if (entity instanceof ColoredItemFrameEntity coloredFrame) {
+            if (entity instanceof ColoredItemFrameEntity coloredFrame) {
                 if (coloredFrame.getItem().isEmpty()) continue;
                 if (coloredFrame.position().distanceToSqr(playerPos) > maxDistSq) continue;
                 if (!cfg.matches(coloredFrame.getItem())) continue;
@@ -290,7 +293,16 @@ public final class ItemFrameParticleHandler {
                 String pattern = getParticlePatternColored(coloredFrame);
                 if (pattern.equals(PATTERN_NOT_SET) || pattern.equals("none")) continue;
 
-                spawnColoredItemFrameParticles(level, coloredFrame, pattern, cfg, gameTime);
+                ItemFrameParticleSpawner.spawnColoredItemFrameParticles(level, coloredFrame, pattern, cfg, gameTime);
+            } else if (entity instanceof ItemFrame itemFrame) {
+                if (itemFrame.getItem().isEmpty()) continue;
+                if (itemFrame.position().distanceToSqr(playerPos) > maxDistSq) continue;
+                if (!cfg.matches(itemFrame.getItem())) continue;
+
+                String pattern = getParticlePattern(itemFrame);
+                if (pattern.equals(PATTERN_NOT_SET) || pattern.equals("none")) continue;
+
+                ItemFrameParticleSpawner.spawnItemFrameParticles(level, itemFrame, pattern, cfg, gameTime);
             }
         }
     }
@@ -303,270 +315,14 @@ public final class ItemFrameParticleHandler {
         clientTick(level, playerPos, nearby, gameTime);
     }
 
-    private static void spawnItemFrameParticles(Level level, ItemFrame itemFrame, String pattern, PillarParticleConfig cfg, long time) {
-        Random rand = new Random();
-        Direction facing = itemFrame.getDirection();
-        Vec3 normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-
-        double centerX = itemFrame.getX() + normal.x * 0.0625;
-        double centerY = itemFrame.getY() + normal.y * 0.0625;
-        double centerZ = itemFrame.getZ() + normal.z * 0.0625;
-
-        int baseCount = cfg.particle_density;
-        int count = Math.max(1, cfg.use_pattern ? (int) Math.round(baseCount * cfg.pattern_intensity) : baseCount);
-        double speed = cfg.use_pattern ? cfg.pattern_speed * cfg.pattern_intensity : cfg.particle_speed;
-        double spread = cfg.use_pattern ? cfg.pattern_spread : cfg.particle_spread;
-
-        Vec3 upVec, rightVec;
-        if (facing == Direction.UP) {
-            upVec = new Vec3(0, 0, -1);
-            rightVec = new Vec3(1, 0, 0);
-        } else if (facing == Direction.DOWN) {
-            upVec = new Vec3(0, 0, 1);
-            rightVec = new Vec3(1, 0, 0);
-        } else {
-            upVec = new Vec3(0, 1, 0);
-            rightVec = normal.cross(upVec).normalize();
-        }
-
-        for (int i = 0; i < count; i++) {
-            double u, v, w, vu, vv, vw;
-
-            switch (pattern) {
-                case "beam":
-                    u = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    v = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    w = 0.0;
-                    vu = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vv = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vw = speed * (0.8 + rand.nextDouble() * 0.4);
-                    break;
-                case "spiral":
-                    double angle = (time * 0.1 + (i * 2.0 * Math.PI) / count) % (2.0 * Math.PI);
-                    double radius = spread * 0.5;
-                    u = Math.cos(angle) * radius;
-                    v = Math.sin(angle) * radius;
-                    w = 0.0;
-                    vu = Math.cos(angle) * speed * 0.3;
-                    vv = Math.sin(angle) * speed * 0.3;
-                    vw = speed * 0.6;
-                    break;
-                case "fountain":
-                    double fAngle = rand.nextDouble() * 2.0 * Math.PI;
-                    double fRadius = rand.nextDouble() * spread;
-                    u = Math.cos(fAngle) * fRadius;
-                    v = Math.sin(fAngle) * fRadius;
-                    w = rand.nextDouble() * spread * 0.5;
-                    vu = Math.cos(fAngle) * speed * 0.5;
-                    vv = Math.sin(fAngle) * speed * 0.5;
-                    vw = speed * 0.3 - rand.nextDouble() * speed * 0.2;
-                    break;
-                case "pulse":
-                    double pulsePhase = (time * 0.2) % (2.0 * Math.PI);
-                    double pulseRadius = spread * (0.3 + Math.sin(pulsePhase) * 0.7);
-                    double pAngle = rand.nextDouble() * 2.0 * Math.PI;
-                    u = Math.cos(pAngle) * pulseRadius;
-                    v = Math.sin(pAngle) * pulseRadius;
-                    w = (rand.nextDouble() - 0.5) * spread * 0.5;
-                    vu = Math.cos(pAngle) * speed * Math.sin(pulsePhase);
-                    vv = Math.sin(pAngle) * speed * Math.sin(pulsePhase);
-                    vw = speed * 0.2;
-                    break;
-                case "ring":
-                    double rAngle = ((i * 2.0 * Math.PI) / count) + (time * 0.05);
-                    double rRadius = spread * 0.8;
-                    u = Math.cos(rAngle) * rRadius;
-                    v = Math.sin(rAngle) * rRadius;
-                    w = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    vu = Math.cos(rAngle + Math.PI / 2) * speed * 0.4;
-                    vv = Math.sin(rAngle + Math.PI / 2) * speed * 0.4;
-                    vw = speed * 0.3;
-                    break;
-                case "burst":
-                    double bAngle = rand.nextDouble() * 2.0 * Math.PI;
-                    double bElevation = (rand.nextDouble() - 0.5) * Math.PI * 0.7;
-                    u = Math.cos(bAngle) * Math.cos(bElevation) * spread * 0.6;
-                    v = Math.sin(bAngle) * Math.cos(bElevation) * spread * 0.6;
-                    w = Math.sin(bElevation) * spread * 0.6;
-                    vu = Math.cos(bAngle) * Math.cos(bElevation) * speed * 1.5;
-                    vv = Math.sin(bAngle) * Math.cos(bElevation) * speed * 1.5;
-                    vw = Math.sin(bElevation) * speed * 1.5;
-                    break;
-                case "snowflake":
-                    u = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    v = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    w = 2.0;
-                    vu = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vv = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vw = -speed * (0.8 + rand.nextDouble() * 0.4);
-                    break;
-                default:
-                    u = (rand.nextDouble() - 0.5) * spread;
-                    v = (rand.nextDouble() - 0.5) * spread;
-                    w = rand.nextDouble() * spread;
-                    vu = (rand.nextDouble() - 0.5) * speed;
-                    vv = (rand.nextDouble() - 0.5) * speed;
-                    vw = rand.nextDouble() * speed;
-                    break;
-            }
-
-            double sx = rightVec.x * u + upVec.x * v + normal.x * w;
-            double sy = rightVec.y * u + upVec.y * v + normal.y * w;
-            double sz = rightVec.z * u + upVec.z * v + normal.z * w;
-
-            double vx = rightVec.x * vu + upVec.x * vv + normal.x * vw;
-            double vy = rightVec.y * vu + upVec.y * vv + normal.y * vw;
-            double vz = rightVec.z * vu + upVec.z * vv + normal.z * vw;
-
-            double particleX = centerX + sx;
-            double particleY = centerY + sy;
-            double particleZ = centerZ + sz;
-
-            boolean isSnowflake = "snowflake".equals(pattern);
-            SimpleParticleType particleType = isSnowflake
-                    ? ModParticles.SNOWFLAKE_STILL.get()
-                    : ModParticles.GLOW_LIME_SPARKLE.get();
-
-            if (!isSnowflake) {
-                String colorCode = getNextColor(itemFrame, cfg);
-                PillarSparkleParticle.queueColor(particleX, particleY, particleZ, colorCode);
-            }
-
-            level.addParticle(particleType, particleX, particleY, particleZ, vx, vy, vz);
-        }
-    }
-
-    private static void spawnColoredItemFrameParticles(Level level, ColoredItemFrameEntity coloredFrame, String pattern, PillarParticleConfig cfg, long time) {
-        Random rand = new Random();
-        Direction facing = coloredFrame.getFrameDirection();
-        Vec3 normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-
-        double centerX = coloredFrame.getX() + normal.x * 0.0625;
-        double centerY = coloredFrame.getY() + normal.y * 0.0625;
-        double centerZ = coloredFrame.getZ() + normal.z * 0.0625;
-
-        int baseCount = cfg.particle_density;
-        int count = Math.max(1, cfg.use_pattern ? (int) Math.round(baseCount * cfg.pattern_intensity) : baseCount);
-        double speed = cfg.use_pattern ? cfg.pattern_speed * cfg.pattern_intensity : cfg.particle_speed;
-        double spread = cfg.use_pattern ? cfg.pattern_spread : cfg.particle_spread;
-
-        Vec3 upVec, rightVec;
-        if (facing == Direction.UP) {
-            upVec = new Vec3(0, 0, -1);
-            rightVec = new Vec3(1, 0, 0);
-        } else if (facing == Direction.DOWN) {
-            upVec = new Vec3(0, 0, 1);
-            rightVec = new Vec3(1, 0, 0);
-        } else {
-            upVec = new Vec3(0, 1, 0);
-            rightVec = normal.cross(upVec).normalize();
-        }
-
-        for (int i = 0; i < count; i++) {
-            double u, v, w, vu, vv, vw;
-
-            switch (pattern) {
-                case "beam":
-                    u = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    v = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    w = 0.0;
-                    vu = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vv = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vw = speed * (0.8 + rand.nextDouble() * 0.4);
-                    break;
-                case "spiral":
-                    double angle = (time * 0.1 + (i * 2.0 * Math.PI) / count) % (2.0 * Math.PI);
-                    double radius = spread * 0.5;
-                    u = Math.cos(angle) * radius;
-                    v = Math.sin(angle) * radius;
-                    w = 0.0;
-                    vu = Math.cos(angle) * speed * 0.3;
-                    vv = Math.sin(angle) * speed * 0.3;
-                    vw = speed * 0.6;
-                    break;
-                case "fountain":
-                    double fAngle = rand.nextDouble() * 2.0 * Math.PI;
-                    double fRadius = rand.nextDouble() * spread;
-                    u = Math.cos(fAngle) * fRadius;
-                    v = Math.sin(fAngle) * fRadius;
-                    w = rand.nextDouble() * spread * 0.5;
-                    vu = Math.cos(fAngle) * speed * 0.5;
-                    vv = Math.sin(fAngle) * speed * 0.5;
-                    vw = speed * 0.3 - rand.nextDouble() * speed * 0.2;
-                    break;
-                case "pulse":
-                    double pulsePhase = (time * 0.2) % (2.0 * Math.PI);
-                    double pulseRadius = spread * (0.3 + Math.sin(pulsePhase) * 0.7);
-                    double pAngle = rand.nextDouble() * 2.0 * Math.PI;
-                    u = Math.cos(pAngle) * pulseRadius;
-                    v = Math.sin(pAngle) * pulseRadius;
-                    w = (rand.nextDouble() - 0.5) * spread * 0.5;
-                    vu = Math.cos(pAngle) * speed * Math.sin(pulsePhase);
-                    vv = Math.sin(pAngle) * speed * Math.sin(pulsePhase);
-                    vw = speed * 0.2;
-                    break;
-                case "ring":
-                    double rAngle = ((i * 2.0 * Math.PI) / count) + (time * 0.05);
-                    double rRadius = spread * 0.8;
-                    u = Math.cos(rAngle) * rRadius;
-                    v = Math.sin(rAngle) * rRadius;
-                    w = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    vu = Math.cos(rAngle + Math.PI / 2) * speed * 0.4;
-                    vv = Math.sin(rAngle + Math.PI / 2) * speed * 0.4;
-                    vw = speed * 0.3;
-                    break;
-                case "burst":
-                    double bAngle = rand.nextDouble() * 2.0 * Math.PI;
-                    double bElevation = (rand.nextDouble() - 0.5) * Math.PI * 0.5;
-                    u = Math.cos(bAngle) * Math.cos(bElevation) * spread * 0.3;
-                    v = Math.sin(bAngle) * Math.cos(bElevation) * spread * 0.3;
-                    w = Math.sin(bElevation) * spread * 0.3;
-                    vu = Math.cos(bAngle) * Math.cos(bElevation) * speed;
-                    vv = Math.sin(bAngle) * Math.cos(bElevation) * speed;
-                    vw = Math.sin(bElevation) * speed;
-                    break;
-                case "snowflake":
-                    u = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    v = (rand.nextDouble() - 0.5) * spread * 0.3;
-                    w = 2.0;
-                    vu = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vv = (rand.nextDouble() - 0.5) * speed * 0.2;
-                    vw = -speed * (0.8 + rand.nextDouble() * 0.4);
-                    break;
-                default:
-                    u = (rand.nextDouble() - 0.5) * spread;
-                    v = (rand.nextDouble() - 0.5) * spread;
-                    w = rand.nextDouble() * spread;
-                    vu = (rand.nextDouble() - 0.5) * speed;
-                    vv = (rand.nextDouble() - 0.5) * speed;
-                    vw = rand.nextDouble() * speed;
-                    break;
-            }
-
-            double sx = rightVec.x * u + upVec.x * v + normal.x * w;
-            double sy = rightVec.y * u + upVec.y * v + normal.y * w;
-            double sz = rightVec.z * u + upVec.z * v + normal.z * w;
-
-            double vx = rightVec.x * vu + upVec.x * vv + normal.x * vw;
-            double vy = rightVec.y * vu + upVec.y * vv + normal.y * vw;
-            double vz = rightVec.z * vu + upVec.z * vv + normal.z * vw;
-
-            double particleX = centerX + sx;
-            double particleY = centerY + sy;
-            double particleZ = centerZ + sz;
-
-            boolean isSnowflake = "snowflake".equals(pattern);
-            SimpleParticleType particleType = isSnowflake
-                    ? ModParticles.SNOWFLAKE_STILL.get()
-                    : ModParticles.GLOW_LIME_SPARKLE.get();
-
-            if (!isSnowflake) {
-                String colorCode = getNextColorColored(coloredFrame, cfg);
-                PillarSparkleParticle.queueColor(particleX, particleY, particleZ, colorCode);
-            }
-
-            level.addParticle(particleType, particleX, particleY, particleZ, vx, vy, vz);
-        }
+    // A newly added dye must not be hidden by a colour limit set earlier in the config screen.
+    private static void raiseColorLimit(Level level, String frameId, int colorCount) {
+        PillarIdManager manager = PillarIdManager.get(level);
+        PillarIdManager.PillarData data = manager.getPillarData(frameId);
+        if (data == null || data.max_particle_color == null || data.max_particle_color >= colorCount) return;
+        data.max_particle_color = colorCount;
+        data.maxParticleColor = colorCount;
+        manager.requestSave();
     }
 
     public static List<String> getParticleColors(ItemFrame itemFrame) {
@@ -616,47 +372,18 @@ public final class ItemFrameParticleHandler {
         if (colors.size() >= MAX_DYE_COLORS) return;
 
         colors.add(color.toUpperCase(Locale.ROOT));
-        CLIENT_COLOR_CACHE.put(itemFrame.getId(), colors);
-
-        CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
-        if (data != null) {
-            Services.PLATFORM.putTagStringList(data, PARTICLE_COLORS_KEY, colors);
+        Level level = Services.PLATFORM.getEntityLevel(itemFrame);
+        if (isClientLevel(level)) {
+            CLIENT_COLOR_CACHE.put(itemFrame.getId(), colors);
         }
-    }
 
-    private static String getNextColor(ItemFrame itemFrame, PillarParticleConfig cfg) {
-        int entityId = itemFrame.getId();
-        List<String> customColors = getParticleColors(itemFrame);
-
-        if (customColors != null && !customColors.isEmpty()) {
-            int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
-            int colorIndex = counter % customColors.size();
-            COLOR_COUNTERS.put(entityId, counter + 1);
-
-            String color = customColors.get(colorIndex);
-            if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
-                return color.toUpperCase(Locale.ROOT);
+        // A client-side tag would shadow later server-synced color edits and resets.
+        if (level != null && !level.isClientSide()) {
+            CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
+            if (data != null) {
+                Services.PLATFORM.putTagStringList(data, PARTICLE_COLORS_KEY, colors);
             }
         }
-
-        if (cfg.particle_color == null || cfg.particle_color.isEmpty()) {
-            return "#FFFFFF";
-        }
-
-        int maxColors = Math.max(1, Math.min(7, Math.min(cfg.max_particle_color, cfg.particle_color.size())));
-        int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
-        int colorIndex = counter % maxColors;
-        COLOR_COUNTERS.put(entityId, counter + 1);
-
-        if (colorIndex < 0 || colorIndex >= cfg.particle_color.size()) {
-            colorIndex = 0;
-        }
-
-        String color = cfg.particle_color.get(colorIndex);
-        if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
-            return color.toUpperCase(Locale.ROOT);
-        }
-        return "#FFFFFF";
     }
 
     public static String getParticlePattern(ItemFrame itemFrame) {
@@ -694,10 +421,16 @@ public final class ItemFrameParticleHandler {
         return "none";
     }
 
-    public static void setParticlePattern(ItemFrame itemFrame, String pattern) {
-        CLIENT_PATTERN_CACHE.put(itemFrame.getId(), pattern);
+    private static boolean isClientLevel(Level level) {
+        return level != null && level.isClientSide();
+    }
 
+    public static void setParticlePattern(ItemFrame itemFrame, String pattern) {
         Level level = Services.PLATFORM.getEntityLevel(itemFrame);
+        if (isClientLevel(level)) {
+            CLIENT_PATTERN_CACHE.put(itemFrame.getId(), pattern);
+        }
+
         if (level != null && !level.isClientSide()) {
             CompoundTag data = Services.PLATFORM.getEntityData(itemFrame);
             if (data != null) {
@@ -705,7 +438,6 @@ public final class ItemFrameParticleHandler {
                 if (!data.contains(FRAME_ID_KEY)) {
                     String frameId = generateFrameId(PillarIdManager.get(level));
                     data.putString(FRAME_ID_KEY, frameId);
-                    CLIENT_FRAME_ID_CACHE.put(itemFrame.getId(), frameId);
                 }
             }
         }
@@ -727,6 +459,7 @@ public final class ItemFrameParticleHandler {
             String cached = CLIENT_FRAME_ID_CACHE.get(itemFrame.getId());
             if (storedId != null && !storedId.isEmpty()) return storedId;
             if (cached != null && !cached.equals("F-????")) return cached;
+            if (CLIENT_UNREGISTERED_FRAMES.contains(itemFrame.getId())) return "F-????";
 
             String dimension = PillarIdManager.getDimensionKey(level);
             BlockPos pos = itemFrame.blockPosition();
@@ -739,6 +472,7 @@ public final class ItemFrameParticleHandler {
                 return idFromPos;
             }
 
+            CLIENT_UNREGISTERED_FRAMES.add(itemFrame.getId());
             return "F-????";
         }
 
@@ -752,7 +486,6 @@ public final class ItemFrameParticleHandler {
             if (data != null && (persistedId == null || persistedId.isEmpty())) {
                 data.putString(FRAME_ID_KEY, existingId);
             }
-            CLIENT_FRAME_ID_CACHE.put(itemFrame.getId(), existingId);
             return existingId;
         }
 
@@ -760,7 +493,6 @@ public final class ItemFrameParticleHandler {
         if (data != null) {
             data.putString(FRAME_ID_KEY, frameId);
         }
-        CLIENT_FRAME_ID_CACHE.put(itemFrame.getId(), frameId);
         return frameId;
     }
 
@@ -818,10 +550,12 @@ public final class ItemFrameParticleHandler {
     }
 
     public static void setParticlePatternColored(ColoredItemFrameEntity frame, String pattern) {
-        CLIENT_PATTERN_CACHE.put(frame.getId(), pattern);
+        Level level = frame.getEntityLevel();
+        if (isClientLevel(level)) {
+            CLIENT_PATTERN_CACHE.put(frame.getId(), pattern);
+        }
         frame.setParticlePattern(pattern);
 
-        Level level = frame.getEntityLevel();
         if (level != null && !level.isClientSide()) {
             CompoundTag data = Services.PLATFORM.getEntityData(frame.asEntity());
             if (data != null) {
@@ -840,15 +574,15 @@ public final class ItemFrameParticleHandler {
             if (data != null && data.contains(PARTICLE_COLORS_KEY)) {
                 List<String> colors = Services.PLATFORM.getTagStringList(data, PARTICLE_COLORS_KEY);
                 if (colors != null && !colors.isEmpty()) {
-                    List<String> sub = colors.subList(0, Math.min(colors.size(), MAX_DYE_COLORS));
-                    CLIENT_COLOR_CACHE.put(frame.getId(), sub);
-                    return sub;
+                    List<String> capped = cappedColors(colors);
+                    CLIENT_COLOR_CACHE.put(frame.getId(), capped);
+                    return capped;
                 }
             }
 
             String colorsStr = frame.getParticleColorsRaw();
             if (colorsStr != null && !colorsStr.isEmpty()) {
-                List<String> synchronizedColors = new ArrayList<>(Arrays.asList(colorsStr.split(";")));
+                List<String> synchronizedColors = cappedColors(Arrays.asList(colorsStr.split(";")));
                 if (!synchronizedColors.isEmpty()) {
                     CLIENT_COLOR_CACHE.put(frame.getId(), synchronizedColors);
                     return synchronizedColors;
@@ -859,19 +593,20 @@ public final class ItemFrameParticleHandler {
         }
 
         CompoundTag data = Services.PLATFORM.getEntityData(frame.asEntity());
-        List<String> colors = new ArrayList<>();
         if (data != null && data.contains(PARTICLE_COLORS_KEY)) {
             List<String> list = Services.PLATFORM.getTagStringList(data, PARTICLE_COLORS_KEY);
-            if (list != null) {
-                for (int i = 0; i < list.size() && i < MAX_DYE_COLORS; i++) {
-                    String color = list.get(i);
-                    if (color != null && !color.isEmpty()) {
-                        colors.add(color);
-                    }
-                }
-            }
+            if (list != null) return cappedColors(list);
         }
-        return colors;
+        return new ArrayList<>();
+    }
+
+    private static List<String> cappedColors(List<String> colors) {
+        List<String> capped = new ArrayList<>();
+        for (String color : colors) {
+            if (capped.size() >= MAX_DYE_COLORS) break;
+            if (color != null && !color.isEmpty()) capped.add(color);
+        }
+        return capped;
     }
 
     public static void addParticleColorColored(ColoredItemFrameEntity frame, String color) {
@@ -879,9 +614,11 @@ public final class ItemFrameParticleHandler {
         if (colors.size() >= MAX_DYE_COLORS) return;
 
         colors.add(color.toUpperCase(Locale.ROOT));
-        CLIENT_COLOR_CACHE.put(frame.getId(), colors);
-
         Level level = frame.getEntityLevel();
+        if (isClientLevel(level)) {
+            CLIENT_COLOR_CACHE.put(frame.getId(), colors);
+        }
+
         if (level != null && !level.isClientSide()) {
             CompoundTag data = Services.PLATFORM.getEntityData(frame.asEntity());
             if (data != null) {
@@ -893,7 +630,6 @@ public final class ItemFrameParticleHandler {
                 String colorVariant = frame.getColorVariant();
                 String frameId = generateColoredFrameId(colorVariant, PillarIdManager.get(level));
                 data.putString(FRAME_ID_KEY, frameId);
-                CLIENT_FRAME_ID_CACHE.put(frame.getId(), frameId);
             }
         }
     }
@@ -906,6 +642,7 @@ public final class ItemFrameParticleHandler {
             String cached = CLIENT_FRAME_ID_CACHE.get(frame.getId());
             if (storedId != null && !storedId.isEmpty()) return storedId;
             if (cached != null && !cached.equals("F-????")) return cached;
+            if (CLIENT_UNREGISTERED_FRAMES.contains(frame.getId())) return "F-????";
 
             String dimension = PillarIdManager.getDimensionKey(level);
             BlockPos pos = frame.blockPosition();
@@ -918,6 +655,7 @@ public final class ItemFrameParticleHandler {
                 return idFromPos;
             }
 
+            CLIENT_UNREGISTERED_FRAMES.add(frame.getId());
             return "F-????";
         }
 
@@ -932,43 +670,7 @@ public final class ItemFrameParticleHandler {
         if (data != null) {
             data.putString(FRAME_ID_KEY, frameId);
         }
-        CLIENT_FRAME_ID_CACHE.put(frame.getId(), frameId);
         return frameId;
-    }
-
-    private static String getNextColorColored(ColoredItemFrameEntity frame, PillarParticleConfig cfg) {
-        int entityId = frame.getId();
-        List<String> customColors = getParticleColorsColored(frame);
-
-        if (customColors != null && !customColors.isEmpty()) {
-            int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
-            int colorIndex = counter % customColors.size();
-            COLOR_COUNTERS.put(entityId, counter + 1);
-
-            String color = customColors.get(colorIndex);
-            if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
-                return color.toUpperCase(Locale.ROOT);
-            }
-        }
-
-        if (cfg.particle_color == null || cfg.particle_color.isEmpty()) {
-            return "#E8FEFD";
-        }
-
-        int maxColors = Math.max(1, Math.min(7, Math.min(cfg.max_particle_color, cfg.particle_color.size())));
-        int counter = COLOR_COUNTERS.getOrDefault(entityId, 0);
-        int colorIndex = counter % maxColors;
-        COLOR_COUNTERS.put(entityId, counter + 1);
-
-        if (colorIndex < 0 || colorIndex >= cfg.particle_color.size()) {
-            colorIndex = 0;
-        }
-
-        String color = cfg.particle_color.get(colorIndex);
-        if (color != null && color.matches("^#[0-9A-Fa-f]{6}$")) {
-            return color.toUpperCase(Locale.ROOT);
-        }
-        return "#E8FEFD";
     }
 
     public static String reassignFrameId(Entity frame) {
@@ -978,6 +680,7 @@ public final class ItemFrameParticleHandler {
             data.remove(FRAME_ID_KEY);
         }
         CLIENT_FRAME_ID_CACHE.remove(frame.getId());
+        CLIENT_UNREGISTERED_FRAMES.remove(frame.getId());
         if (frame instanceof ColoredItemFrameEntity coloredFrame) {
             return getFrameIdColored(coloredFrame);
         }

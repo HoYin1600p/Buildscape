@@ -22,10 +22,7 @@ public final class ModCreativeTabs {
     private static final List<String> ORDERED_ITEM_IDS = loadOrderedItemIds();
 
     public static boolean shouldSkipFallback(String id) {
-        if (id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"))) {
-            return true;
-        }
-        return !com.kingodogo.buildscape.rewards.PlayerUnlockManager.clientCanAccessItemId(id);
+        return id != null && (id.endsWith("_vertical_slab") || id.endsWith("_vertical_stairs"));
     }
 
     private ModCreativeTabs() {}
@@ -492,15 +489,6 @@ public final class ModCreativeTabs {
             list.add(bulbIndex++, v + "_bulb");
             list.add(bulbIndex++, "inverted_" + v + "_bulb");
         }
-        int jarAnchor = list.indexOf("golden_jar");
-        if (jarAnchor >= 0) {
-            list.add(jarAnchor + 1, "classic_creeper_jar");
-        } else {
-            list.add("classic_creeper_jar");
-        }
-        list.add("decor_test_1");
-        list.add("decor_test_2");
-        list.add("decor_test_3");
         return withVerticalStairs(list);
     }
 

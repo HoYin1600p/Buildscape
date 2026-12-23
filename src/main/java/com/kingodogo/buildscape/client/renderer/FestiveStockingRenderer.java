@@ -14,12 +14,18 @@ public class FestiveStockingRenderer {
             BuildscapeCommon.MOD_ID, "textures/entity/festive_stocking.png"
     );
 
+    private static final java.util.Set<String> COLORS = java.util.Set.of(
+            "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+            "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
+
     public static CommonId getTextureForColor(String color) {
         if (color == null || color.equals("festive")) {
             return STOCKING_TEXTURE;
         }
+        // The variant comes from saved data, so it is never used in a path unless it is a known color.
+        String safeColor = COLORS.contains(color) ? color : "red";
         return CommonId.of(
-                BuildscapeCommon.MOD_ID, "textures/entity/" + color + "_festive_stocking.png"
+                BuildscapeCommon.MOD_ID, "textures/entity/" + safeColor + "_festive_stocking.png"
         );
     }
 
@@ -35,8 +41,6 @@ public class FestiveStockingRenderer {
         if (direction == null) {
             return;
         }
-
-        poseStack.pushPose();
 
         float rotationY = 0.0F;
         float rotationX = 0.0F;
@@ -55,15 +59,17 @@ public class FestiveStockingRenderer {
             rotationY = 180.0F;
         }
 
-        poseStack.translate(0.0D, 0.0D, 0.0D);
-        Services.PLATFORM.rotateY(poseStack, rotationY);
-        Services.PLATFORM.rotateX(poseStack, rotationX);
-        poseStack.translate(0.0D, 0.0D, 0.0625D);
+        poseStack.pushPose();
+        try {
+            Services.PLATFORM.rotateY(poseStack, rotationY);
+            Services.PLATFORM.rotateX(poseStack, rotationX);
+            poseStack.translate(0.0D, 0.0D, 0.0625D);
 
-        CommonId texture = getTextureForColor(entity.getColorVariant());
-        Services.PLATFORM.renderStockingQuad(poseStack, buffer, packedLight, texture, false);
-
-        poseStack.popPose();
+            CommonId texture = getTextureForColor(entity.getColorVariant());
+            Services.PLATFORM.renderStockingQuad(poseStack, buffer, packedLight, texture, false);
+        } finally {
+            poseStack.popPose();
+        }
     }
 }
 

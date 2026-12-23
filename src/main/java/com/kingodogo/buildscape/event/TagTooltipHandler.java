@@ -44,32 +44,6 @@ public class TagTooltipHandler {
                 com.kingodogo.buildscape.block.StarBlock.appendShapeTooltip(stack, line -> addOnce(tooltips, line));
             }
 
-            com.kingodogo.buildscape.rewards.RewardDefinition rewardDef =
-                    com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack);
-            if (rewardDef != null) {
-                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
-                boolean alreadyTagged = tooltips.stream().anyMatch(c -> {
-                    String s = c.getString();
-                    return s.startsWith("Insider Reward") || s.startsWith("Locked Reward")
-                            || s.startsWith("DEV Reward") || s.startsWith("DEV-Only Reward");
-                });
-                if (!alreadyTagged) {
-                    boolean unlocked = com.kingodogo.buildscape.rewards.PlayerUnlockManager
-                            .clientCanAccessItemId(rewardDef.itemId());
-                    if (rewardDef.devOnly()) {
-                        tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
-                                unlocked ? "DEV Reward (Unlocked)" : "DEV-Only Reward (Locked)")
-                                .withStyle(unlocked ? net.minecraft.ChatFormatting.LIGHT_PURPLE
-                                        : net.minecraft.ChatFormatting.RED));
-                    } else {
-                        tooltips.add(com.kingodogo.buildscape.util.ComponentHelper.literal(
-                                unlocked ? "Insider Reward (Unlocked)" : "Locked Reward: Redeem in Buildscape Config -> Rewards")
-                                .withStyle(unlocked ? net.minecraft.ChatFormatting.GREEN
-                                        : net.minecraft.ChatFormatting.RED));
-                    }
-                }
-            }
-
             if (stack.getItem() instanceof FestiveStockingItem) {
                 CompoundTag tag = Services.PLATFORM.getCustomData(stack, false);
                 if (tag != null) {
@@ -97,11 +71,11 @@ public class TagTooltipHandler {
                 CompoundTag tag = Services.PLATFORM.getCustomData(stack, false);
                 CompoundTag blockEntityTag = tag != null ? Services.PLATFORM.getTagCompound(tag, "BlockEntityTag") : null;
                 if (blockEntityTag != null && (blockEntityTag.contains("GhostFilters") || blockEntityTag.contains("Items"))) {
-                    if (tooltips.size() > 1) {
-                        tooltips.removeIf(comp -> {
-                            String str = comp.getString();
-                            return str.contains(" x") || str.matches(".*x\\d+.*") || str.startsWith("and ") || str.contains("more...");
-                        });
+                    if (blockEntityTag.get("Items") instanceof net.minecraft.nbt.ListTag contents && !contents.isEmpty()) {
+                        // Index 0 is the box's own name, which may look like a content line.
+                        for (int i = tooltips.size() - 1; i > 0; i--) {
+                            if (isShulkerContentLine(tooltips.get(i).getString())) tooltips.remove(i);
+                        }
                     }
                     if (!Services.PLATFORM.hasShiftDown()) {
                         addOnce(tooltips, Services.PLATFORM.translatable("tooltip.buildscape.hold_shift_contents"));
@@ -115,6 +89,19 @@ public class TagTooltipHandler {
         } catch (Throwable t) {
             BuildscapeCommon.logError("TagTooltipHandler: Suppressed tooltip error", t);
         }
+    }
+
+    private static boolean isShulkerContentLine(String line) {
+        return line.matches(".+ x\\d+")
+                || matchesCountTranslation(line, "container.shulkerBox.more")
+                || matchesCountTranslation(line, "item.container.more_items");
+    }
+
+    private static boolean matchesCountTranslation(String line, String key) {
+        String template = Services.PLATFORM.translatable(key, "\u0000").getString();
+        int at = template.indexOf('\u0000');
+        return at >= 0 && line.length() >= template.length()
+                && line.startsWith(template.substring(0, at)) && line.endsWith(template.substring(at + 1));
     }
 
     /**

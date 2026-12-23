@@ -2,6 +2,7 @@ package com.kingodogo.buildscape.client.renderer;
 
 import com.kingodogo.buildscape.BuildscapeCommon;
 import com.kingodogo.buildscape.block.PillarBlockEntity;
+import com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog;
 import com.kingodogo.buildscape.platform.Services;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.BlockPos;
@@ -15,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PillarBlockEntityRenderer {
 
     private static final Map<BlockPos, DisplayInfo> displayInfo = new ConcurrentHashMap<>();
-    private static final Map<BlockPos, Boolean> cachedIsAshenKing = new ConcurrentHashMap<>();
     private static final java.util.Set<String> loggedRenderFailures = ConcurrentHashMap.newKeySet();
 
     private static final class DisplayInfo {
@@ -25,6 +25,10 @@ public class PillarBlockEntityRenderer {
         final boolean isSpawnEgg;
         final boolean isFixed;
         final MobState mobState;
+        // Resource generation in which the display mob failed to render; not retried until resources change.
+        int failedGeneration = -1;
+        net.minecraft.world.phys.AABB bounds;
+        int boundsGeneration;
 
         DisplayInfo(ItemStack stack, long startTime, boolean renderAsItem, boolean isSpawnEgg,
                     boolean isFixed, MobState mobState) {
@@ -48,14 +52,13 @@ public class PillarBlockEntityRenderer {
 
     public static void clearEntityCache(BlockPos pos) {
         MobPillarRenderer.clearEntityCache(pos);
+        ArmorPillarRenderer.clearCache(pos);
         displayInfo.remove(pos);
-        cachedIsAshenKing.remove(pos);
     }
 
     public static void clearEntityCache() {
         MobPillarRenderer.clearAllEntityCaches();
         displayInfo.clear();
-        cachedIsAshenKing.clear();
     }
 
     public void render(
@@ -82,7 +85,7 @@ public class PillarBlockEntityRenderer {
         }
 
         if (displayedItem.isEmpty()) {
-            displayInfo.remove(pos);
+            if (displayInfo.containsKey(pos)) clearEntityCache(pos);
             return;
         }
 
@@ -102,6 +105,8 @@ public class PillarBlockEntityRenderer {
         long currentRenderTime = System.currentTimeMillis();
         DisplayInfo info = displayInfo.get(pos);
         if (info == null || !ItemStack.matches(info.stack, displayedItem)) {
+            // A swapped item must not reuse the mob or armor cached for the previous one.
+            if (info != null) clearEntityCache(pos);
             info = createDisplayInfo(displayedItem, currentRenderTime);
             displayInfo.put(pos, info);
         }
@@ -110,9 +115,8 @@ public class PillarBlockEntityRenderer {
         try {
             boolean isSpawnEgg = info.isSpawnEgg;
 
-            boolean isAshenKing = cachedIsAshenKing.computeIfAbsent(
-                    pos, k -> blockEntity.getBlockState().getBlock()
-                            instanceof com.kingodogo.buildscape.block.AshenKingPillarBlock);
+            boolean isAshenKing = blockEntity.getBlockState().getBlock()
+                    instanceof com.kingodogo.buildscape.block.AshenKingPillarBlock;
             float hoverHeight = hoverHeight(isAshenKing, isSpawnEgg);
             poseStack.translate(0.5, hoverHeight, 0.5);
 
@@ -163,35 +167,56 @@ public class PillarBlockEntityRenderer {
             }
 
             if (isSpawnEgg) {
+                int generation = ClientBlockColorCatalog.generation();
                 poseStack.pushPose();
                 try {
-                    MobPillarRenderer.renderMob(
-                            displayedItem.getItem(),
-                            displayedItem,
-                            pos,
-                            blockEntity.getLevel(),
-                            partialTicks,
-                            poseStack,
-                            bufferSource,
-                            combinedLight,
-                            rotation,
-                            gameTime,
-                            blockEntity.getFacingYaw()
-                    );
-                } catch (Exception e) {
-                    logRenderFailure(displayedItem, e);
+                    boolean failed = info.failedGeneration == generation;
+                    if (!failed) {
+                        try {
+                            MobPillarRenderer.renderMob(
+                                    displayedItem.getItem(),
+                                    displayedItem,
+                                    info.mobState,
+                                    pos,
+                                    blockEntity.getLevel(),
+                                    partialTicks,
+                                    poseStack,
+                                    bufferSource,
+                                    combinedLight,
+                                    rotation,
+                                    gameTime,
+                                    blockEntity.getFacingYaw()
+                            );
+                        } catch (Exception | LinkageError e) {
+                            logRenderFailure(displayedItem, e);
+                            info.failedGeneration = generation;
+                            failed = true;
+                            poseStack.popPose();
+                            poseStack.pushPose();
+                        }
+                    }
+                    if (failed) {
+                        poseStack.scale(0.5f, 0.5f, 0.5f);
+                        Object model = modelForRendering(displayedItem, blockEntity.getLevel());
+                        Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
+                    }
+                } finally {
                     poseStack.popPose();
-                    poseStack.pushPose();
-                    poseStack.scale(0.5f, 0.5f, 0.5f);
-                    Level level = blockEntity.getLevel();
-                    Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
-                    Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 }
-                poseStack.popPose();
             } else {
                 if (isFixed) {
-                    Object model = Services.PLATFORM.getItemModel(displayedItem, blockEntity.getLevel(), 0);
-                    net.minecraft.world.phys.AABB bounds = getOrCalculateBounds(model);
+                    // Where the model is only needed for its bounds, resolve it once per item and resource load.
+                    boolean needsModel = rendererNeedsModel();
+                    int generation = ClientBlockColorCatalog.generation();
+                    Object model = null;
+                    net.minecraft.world.phys.AABB bounds = info.bounds;
+                    if (needsModel || bounds == null || info.boundsGeneration != generation) {
+                        model = Services.PLATFORM.getItemModel(displayedItem, blockEntity.getLevel(), 0);
+                        // A fresh model object each call would only fill the shared bounds cache.
+                        bounds = needsModel ? getOrCalculateBounds(model) : Services.PLATFORM.getModelBounds(model);
+                        info.bounds = bounds;
+                        info.boundsGeneration = generation;
+                    }
 
                     double lenX = bounds.maxX - bounds.minX;
                     double lenY = bounds.maxY - bounds.minY;
@@ -206,20 +231,17 @@ public class PillarBlockEntityRenderer {
                     } else {
                         poseStack.scale(0.5f, 0.5f, 0.5f);
                     }
-                    boolean hasGlint = displayedItem.hasFoil();
                     Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 } else {
                     poseStack.scale(0.5f, 0.5f, 0.5f);
 
-                    Level level = blockEntity.getLevel();
-                    Object model = Services.PLATFORM.getItemModel(displayedItem, level, 0);
-                    boolean hasGlint = displayedItem.hasFoil();
+                    Object model = modelForRendering(displayedItem, blockEntity.getLevel());
 
                     Services.PLATFORM.renderItemFixed(displayedItem, poseStack, bufferSource, combinedLight, combinedOverlay, model);
                 }
             }
 
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             logRenderFailure(displayedItem, e);
         } finally {
             poseStack.popPose();
@@ -245,11 +267,20 @@ public class PillarBlockEntityRenderer {
         return new DisplayInfo(displayedItem.copy(), startTime, renderAsItem, isSpawnEgg, fixed, mobState);
     }
 
-    private static void logRenderFailure(ItemStack stack, Exception e) {
+    private static void logRenderFailure(ItemStack stack, Throwable e) {
         String key = String.valueOf(Services.PLATFORM.getItemId(stack.getItem()));
         if (loggedRenderFailures.add(key)) {
             BuildscapeCommon.LOGGER.warn("BuildScape: failed to render {} on a pillar: {}", key, e.getMessage());
         }
+    }
+
+    /** The 26.x item renderers resolve the model themselves and ignore the one passed in. */
+    private static boolean rendererNeedsModel() {
+        return !Services.isVersionCluster("minecraft262") && !Services.isVersionCluster("minecraft263");
+    }
+
+    private static Object modelForRendering(ItemStack stack, Level level) {
+        return rendererNeedsModel() ? Services.PLATFORM.getItemModel(stack, level, 0) : null;
     }
 
     private net.minecraft.world.phys.AABB getOrCalculateBounds(Object model) {

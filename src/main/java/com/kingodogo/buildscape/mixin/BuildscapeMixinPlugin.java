@@ -44,7 +44,7 @@ public final class BuildscapeMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".BuildscapeForgeRegistryMixin")
                 && !classExists("net.minecraftforge.registries.ForgeRegistry")) return false;
-        if (mixinClassName.endsWith(".BlockEntityMigrationMixin")) return usesModernIdentifiers;
+        if (mixinClassName.endsWith(".BlockEntityMigrationMixin")) return true;
         if (mixinClassName.startsWith("com.kingodogo.buildscape.mixin.client.")) return isPost118 || mixinClassName.endsWith(".SoundMuffMixin");
         if (usesModernIdentifiers && (mixinClassName.endsWith(".ScreenMixin") || mixinClassName.endsWith(".RenderBuffersMixin")
                 || mixinClassName.endsWith(".AdvancementWidgetMixin") || mixinClassName.endsWith(".GeneralStatisticsListMixin")

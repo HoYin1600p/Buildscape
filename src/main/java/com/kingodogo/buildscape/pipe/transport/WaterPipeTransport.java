@@ -51,7 +51,8 @@ public class WaterPipeTransport extends PipeFluidTransport {
         while (!queue.isEmpty() && visited.size() < maxNetworkLimit) {
             BlockPos curr = queue.poll();
             for (Direction dir : Direction.values()) {
-                if (topology.isConnected(curr, dir)) {
+                // Pipes left out here make isTruncated report the search as truncated.
+                if (visited.size() < maxNetworkLimit && topology.isConnected(curr, dir)) {
                     BlockPos neighbor = curr.relative(dir);
                     if (topology.isHollowPipe(neighbor) && visited.add(neighbor)) {
                         queue.add(neighbor);
@@ -123,9 +124,6 @@ public class WaterPipeTransport extends PipeFluidTransport {
             }
         }
         boolean truncated = isTruncated(topology, component);
-        if (truncated && sources.isEmpty()) {
-            return null;
-        }
         return new PreparedNetwork(Set.copyOf(component), List.copyOf(sources), new SnapshotTopology(nodes), truncated);
     }
 
@@ -143,26 +141,16 @@ public class WaterPipeTransport extends PipeFluidTransport {
             return false;
         }
 
-        if (prepared.sources().isEmpty()) {
+        if (!prepared.truncated() && prepared.sources().isEmpty()) {
             for (BlockPos pos : prepared.component()) {
-                BlockEntity be = level.getBlockEntity(pos);
-                if (be instanceof HollowLogBlockEntity hollowBe) {
-                    PipeFlowState oldState = hollowBe.getPipeFlowState();
-                    if (!oldState.isEmpty()) {
-                        int delay = (oldState.getDistance() + 1) * 2;
-                        hollowBe.setPendingFlowState(new PipeFlowState(), delay);
-                        if (HollowPipeTransportManager.DEBUG_TRANSPORT) {
-                            HollowPipeTransportManager.logDebug(String.format("Draining fluid state at %s (delay: %d ticks)", pos, delay));
-                        }
-                    }
-                }
-                BlockState pipeState = level.getBlockState(pos);
-                if (pipeState.hasProperty(HollowPipeBlock.WATER_LEVEL) && pipeState.getValue(HollowPipeBlock.WATER_LEVEL) > 0) {
-                    level.setBlock(pos, pipeState.setValue(HollowPipeBlock.WATER_LEVEL, 0), 2);
-                }
+                drainPipe(level, pos);
             }
             return true;
         }
+
+        // A truncated search may not reach the source, so only pipes proven cut off are drained.
+        Set<BlockPos> unfed = prepared.truncated() ? findUnfedPipes(level, prepared) : Set.of();
+        List<BlockPos> drained = new ArrayList<>();
 
         for (BlockPos pos : prepared.component()) {
             PipeFlowState calculated = newStates.get(pos);
@@ -170,6 +158,10 @@ public class WaterPipeTransport extends PipeFluidTransport {
                 calculated = new PipeFlowState();
             }
             if (prepared.truncated() && !calculated.hasFluid()) {
+                // Only pipes that just went dry re-queue neighbours, so already dry runs cannot loop updates.
+                if (unfed.contains(pos) && drainPipe(level, pos)) {
+                    drained.add(pos);
+                }
                 continue;
             }
 
@@ -207,7 +199,105 @@ public class WaterPipeTransport extends PipeFluidTransport {
                 logPipeDebug(pos, calculated, pipeState, prepared.topology().getBubbleColumnBase(pos));
             }
         }
+        queueDownstreamFrontier(level, prepared.component(), drained);
         return true;
+    }
+
+    /** Returns true when the pipe was not already dry or draining. */
+    private static boolean drainPipe(Level level, BlockPos pos) {
+        boolean wasWet = false;
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be instanceof HollowLogBlockEntity hollowBe) {
+            wasWet = hollowBe.getTargetFlowState().hasFluid();
+            PipeFlowState oldState = hollowBe.getPipeFlowState();
+            if (!oldState.isEmpty()) {
+                int delay = (oldState.getDistance() + 1) * 2;
+                hollowBe.setPendingFlowState(new PipeFlowState(), delay);
+                if (HollowPipeTransportManager.DEBUG_TRANSPORT) {
+                    HollowPipeTransportManager.logDebug(String.format("Draining fluid state at %s (delay: %d ticks)", pos, delay));
+                }
+            }
+        }
+        BlockState pipeState = level.getBlockState(pos);
+        if (pipeState.hasProperty(HollowPipeBlock.WATER_LEVEL) && pipeState.getValue(HollowPipeBlock.WATER_LEVEL) > 0) {
+            level.setBlock(pos, pipeState.setValue(HollowPipeBlock.WATER_LEVEL, 0), 2);
+        }
+        return wasWet;
+    }
+
+    private static PipeFlowState targetFlow(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof HollowLogBlockEntity hollowBe ? hollowBe.getTargetFlowState() : null;
+    }
+
+    /**
+     * Follows each pipe's stored inflow upstream. A pipe is unfed when that chain ends inside the searched region
+     * without reaching a source; a chain that leaves the region is kept if the pipe it enters still holds fluid,
+     * or if that chunk is not loaded and cannot be checked.
+     */
+    private static Set<BlockPos> findUnfedPipes(Level level, PreparedNetwork prepared) {
+        WorldPipeTopologyAccess topology = new WorldPipeTopologyAccess(level);
+        Set<BlockPos> sources = new HashSet<>(prepared.sources());
+        Map<BlockPos, Boolean> resolved = new HashMap<>();
+        Set<BlockPos> unfed = new HashSet<>();
+        for (BlockPos start : prepared.component()) {
+            Set<BlockPos> chain = new LinkedHashSet<>();
+            BlockPos current = start;
+            boolean fed = false;
+            while (true) {
+                Boolean known = resolved.get(current);
+                if (known != null) {
+                    fed = known;
+                    break;
+                }
+                if (sources.contains(current)) {
+                    fed = true;
+                    break;
+                }
+                if (!chain.add(current)) break;
+                PipeFlowState flow = targetFlow(level, current);
+                if (flow == null || !flow.hasFluid() || flow.getInflowDirection() == null) break;
+                BlockPos next = current.relative(flow.getInflowDirection());
+                if (!prepared.component().contains(next) && !level.hasChunkAt(next)) {
+                    fed = true;
+                    break;
+                }
+                if (!topology.isConnected(current, flow.getInflowDirection()) || !topology.isHollowPipe(next)) break;
+                if (!prepared.component().contains(next)) {
+                    PipeFlowState upstream = targetFlow(level, next);
+                    fed = upstream != null && upstream.hasFluid();
+                    break;
+                }
+                current = next;
+            }
+            for (BlockPos pos : chain) {
+                resolved.put(pos, fed);
+            }
+            if (!fed && !sources.contains(start)) {
+                unfed.add(start);
+            }
+        }
+        return unfed;
+    }
+
+    /**
+     * Re-queues wet pipes just outside the region that touch a pipe drained here, so the drain carries on
+     * downstream and another source can refill the drained run.
+     */
+    private static void queueDownstreamFrontier(Level level, Set<BlockPos> component, List<BlockPos> drained) {
+        WorldPipeTopologyAccess topology = new WorldPipeTopologyAccess(level);
+        for (BlockPos pos : drained) {
+            for (Direction direction : Direction.values()) {
+                BlockPos neighbor = pos.relative(direction);
+                if (component.contains(neighbor) || !level.hasChunkAt(neighbor)
+                        || !topology.isConnected(pos, direction)) {
+                    continue;
+                }
+                PipeFlowState flow = targetFlow(level, neighbor);
+                if (flow != null && flow.hasFluid()) {
+                    HollowPipeTransportManager.markDirty(level, neighbor);
+                }
+            }
+        }
     }
 
     public Map<BlockPos, PipeFlowState> calculateFlow(

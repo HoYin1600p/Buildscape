@@ -10,6 +10,7 @@ public final class SmokeColorRegistry {
     }
 
     public static void registerColorForPosition(double x, double y, double z, String colorCode) {
+        cleanupOldEntries();
         String posKey = makePositionKey(x, y, z);
         POSITION_COLOR_MAP.put(posKey, new ColorEntry(colorCode));
     }
@@ -42,11 +43,17 @@ public final class SmokeColorRegistry {
     }
 
     private static String makePositionKey(double x, double y, double z) {
-        return String.format("%.4f,%.4f,%.4f", x, y, z);
+        return String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.4f", x, y, z);
     }
+
+    private static volatile long lastCleanup;
 
     private static void cleanupOldEntries() {
         long now = System.currentTimeMillis();
+        if (now - lastCleanup < 500L) {
+            return;
+        }
+        lastCleanup = now;
         Iterator<Map.Entry<String, ColorEntry>> iterator = POSITION_COLOR_MAP.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<String, ColorEntry> entry = iterator.next();

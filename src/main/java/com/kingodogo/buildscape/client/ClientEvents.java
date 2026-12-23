@@ -241,11 +241,14 @@ public class ClientEvents {
         });
         com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
         com.kingodogo.buildscape.block.AuroriteCrystalBlock.setClientListener(AuroraSkyManager::onCrystalChanged);
+        PillarBlockEntity.setClientRemovalListener(
+                com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer::clearEntityCache);
+        com.kingodogo.buildscape.block.HollowLogBlockEntity.setClientRemovalListener(
+                com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient::remove);
     }
 
     public static void onClientTick() {
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.expireClientState();
-        com.kingodogo.buildscape.rewards.RewardClaimService.refreshClientCacheOnce();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.isItemsCached()) {
             com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen.warmupAsync();
@@ -313,14 +316,22 @@ public class ClientEvents {
     }
 
     public static void onClientDisconnect() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isSameThread()) {
+            mc.execute(ClientEvents::onClientDisconnect);
+            return;
+        }
         onClientWorldUnload();
         overlayMessage = null;
         overlayMessageTime = 0;
         lastHedgeStep = -1;
+        // Not on world unload: a dimension change must keep the running cooldown.
+        HomemakerCooldownTracker.cooldownEndTime = 0L;
 
         PillarParticleConfig.clearServerConfig();
         com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
         com.kingodogo.buildscape.network.SyncPillarIdsPacket.clearClientState();
+        com.kingodogo.buildscape.cfgscreen.ConfigScreenDataManager.lastPillarsSyncTime = 0L;
         MuffBlockManager.clear();
         AuroraSkyManager.clear();
     }
@@ -333,9 +344,14 @@ public class ClientEvents {
         lastHedgeStep = -1;
 
         try {
+            PillarMarkerManager.get().clearAll();
+            com.kingodogo.buildscape.block.SmokeVentBlockEntity.clearClientVents();
             com.kingodogo.buildscape.client.renderer.PillarBlockEntityRenderer.clearEntityCache();
             com.kingodogo.buildscape.client.renderer.ArmorPillarRenderer.clearAllCaches();
             com.kingodogo.buildscape.particle.TintedParticleColorTracker.clear();
+            com.kingodogo.buildscape.particle.FireflyTracker.clear();
+            com.kingodogo.buildscape.particle.SmokeColorRegistry.clearColorCache();
+            com.kingodogo.buildscape.client.renderer.HollowLogDisplayClient.clear();
             com.kingodogo.buildscape.event.ItemFrameParticleHandler.clearCaches();
             MuffBlockManager.clear();
             AuroraSkyManager.clear();

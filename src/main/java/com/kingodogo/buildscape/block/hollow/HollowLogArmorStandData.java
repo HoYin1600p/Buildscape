@@ -164,6 +164,10 @@ public class HollowLogArmorStandData {
         // Equip or swap armor, heads, elytra, shields, or hand items.
         EquipmentSlot targetSlot = resolveTargetSlot(held);
         int idx = indexFor(targetSlot);
+        if (idx < 0) {
+            targetSlot = EquipmentSlot.MAINHAND;
+            idx = 0;
+        }
         if (!level.isClientSide()) {
             ItemStack previous = slots[idx].copy();
             ItemStack equipped = held.copy();
@@ -176,8 +180,13 @@ public class HollowLogArmorStandData {
                     if (held.isEmpty()) {
                         player.setItemInHand(hand, previous);
                     } else if (!player.getInventory().add(previous)) {
-                        Block.popResource(level, pos, previous);
+                        net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, previous);
                     }
+                }
+            } else if (!previous.isEmpty() && !ItemStack.matches(previous, equipped)) {
+                // Creative keeps the held stack, and adding to a full creative inventory would void the old one.
+                if (player.getInventory().getFreeSlot() < 0 || !player.getInventory().add(previous)) {
+                    Services.PLATFORM.dropPlayerItem(player, previous, false);
                 }
             }
             Services.PLATFORM.playStonePlace(level, pos);
@@ -243,6 +252,21 @@ public class HollowLogArmorStandData {
         posePreset = data.getIntOr("PosePreset", 0);
         for (int i = 0; i < SLOT_COUNT; i++) {
             slots[i] = data.getItemOrEmpty("Slot" + i);
+        }
+    }
+
+    public void copyFrom(HollowLogArmorStandData other) {
+        if (other == null || !other.present) {
+            clear();
+            return;
+        }
+        this.present = true;
+        this.showArms = other.showArms;
+        this.noBasePlate = other.noBasePlate;
+        this.yaw = other.yaw;
+        this.posePreset = other.posePreset;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            this.slots[i] = other.slots[i].copy();
         }
     }
 

@@ -148,15 +148,51 @@ public class SyncPillarIdsPacket implements CommonPacket {
     }
 
     private static int encodedEntrySize(PillarIdManager.PillarData data) {
-        var buffer = io.netty.buffer.Unpooled.buffer();
-        try {
-            writePillarData(new FriendlyByteBuf(buffer), data);
-            return buffer.readableBytes();
-        } catch (RuntimeException exception) {
+        if (data == null || data.id == null || data.id.isEmpty() || data.dimension == null || data.dimension.isEmpty()) {
             return -1;
-        } finally {
-            buffer.release();
         }
+        // Mirror writePillarData: an entry it would reject must be skipped here, not fail the whole packet.
+        if (data.id.length() > NetworkPacketLimits.MAX_PILLAR_ID_LENGTH
+                || exceeds(data.dimension, NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH)
+                || exceeds(data.pattern, NetworkPacketLimits.MAX_PATTERN_LENGTH)
+                || exceeds(data.displayedItem, NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH)
+                || exceeds(data.pillarType, NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH)
+                || exceeds(data.facing, NetworkPacketLimits.MAX_PATTERN_LENGTH)
+                || nonFinite(data.pattern_speed)
+                || nonFinite(data.pattern_spread)
+                || nonFinite(data.pattern_intensity)
+                || (data.itemYaw != null && !Float.isFinite(data.itemYaw))) {
+            return -1;
+        }
+        int bytes = 128; // fixed primitives, booleans, ints, longs, timestamps, and collection counts
+        bytes += utf8Size(data.id);
+        bytes += utf8Size(data.pillarType);
+        bytes += utf8Size(data.dimension);
+        bytes += utf8Size(data.facing);
+        bytes += utf8Size(data.displayedItem);
+        bytes += utf8Size(data.pattern);
+        if (data.dyeColors != null) {
+            if (data.dyeColors.size() > NetworkPacketLimits.MAX_DYE_COLORS) return -1;
+            for (String color : data.dyeColors) {
+                if (color == null || color.length() > NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH) return -1;
+                bytes += utf8Size(color);
+            }
+        }
+        return bytes > MAX_CHUNK_BYTES ? -1 : bytes;
+    }
+
+    private static boolean exceeds(String value, int maximum) {
+        return value != null && value.length() > maximum;
+    }
+
+    private static boolean nonFinite(Double value) {
+        return value != null && !Double.isFinite(value);
+    }
+
+    private static int utf8Size(String value) {
+        if (value == null) return 4;
+        // VarInt length prefix (up to 4 bytes) + worst-case 3 UTF-8 bytes per UTF-16 char.
+        return 4 + value.length() * 3;
     }
 
     @Override

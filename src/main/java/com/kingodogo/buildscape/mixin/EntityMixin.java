@@ -17,13 +17,20 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 @Mixin(Entity.class)
 public abstract class EntityMixin {
+
+    @Unique
+    private static final Map<Block, Boolean> buildscape$chainBlocks = new ConcurrentHashMap<>();
 
     @Inject(method = "getOnPos", at = @At("RETURN"), cancellable = true)
     private void buildscape$cushionOnPos(CallbackInfoReturnable<BlockPos> callback) {
@@ -84,21 +91,8 @@ public abstract class EntityMixin {
             if (ModFluids.isExperience(fluid)) {
                 return true;
             }
-            CommonId reg = Services.PLATFORM.getFluidId(fluid);
-            if (reg != null && (reg.getPath().contains("experience") || reg.getPath().contains("xp"))) {
-                return true;
-            }
         }
-        if (blockState != null && !blockState.isAir()) {
-            if (blockState.getBlock() instanceof ExperienceFluidBlock) {
-                return true;
-            }
-            CommonId reg = Services.PLATFORM.getBlockId(blockState.getBlock());
-            if (reg != null && (reg.getPath().contains("experience") || reg.getPath().contains("xp"))) {
-                return true;
-            }
-        }
-        return false;
+        return blockState != null && blockState.getBlock() instanceof ExperienceFluidBlock;
     }
 
     private static boolean isChainBlock(BlockState state) {
@@ -106,7 +100,13 @@ public abstract class EntityMixin {
         if (block instanceof ChainBlock) {
             return true;
         }
-        CommonId key = Services.PLATFORM.getBlockId(block);
-        return key != null && "buildscape".equals(key.getNamespace()) && key.getPath().contains("chain");
+        // Runs for every moving entity each tick, so the ID string is only built once per block.
+        Boolean cached = buildscape$chainBlocks.get(block);
+        if (cached == null) {
+            CommonId key = Services.PLATFORM.getBlockId(block);
+            cached = key != null && "buildscape".equals(key.getNamespace()) && key.getPath().contains("chain");
+            buildscape$chainBlocks.put(block, cached);
+        }
+        return cached;
     }
 }

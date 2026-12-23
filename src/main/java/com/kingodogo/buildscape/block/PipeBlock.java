@@ -72,13 +72,18 @@ public class PipeBlock extends RotatedPillarBlock implements ICommonNeighborAwar
                 break;
         }
 
-        BlockState negState = level.getBlockState(pos.relative(negDir));
-        BlockState posState = level.getBlockState(pos.relative(posDir));
-
-        boolean connectNeg = canConnect(state, negState);
-        boolean connectPos = canConnect(state, posState);
+        boolean connectNeg = connectsTo(level, pos.relative(negDir), state, CONNECTED_NEG);
+        boolean connectPos = connectsTo(level, pos.relative(posDir), state, CONNECTED_POS);
 
         return state.setValue(CONNECTED_NEG, connectNeg).setValue(CONNECTED_POS, connectPos);
+    }
+
+    private boolean connectsTo(BlockGetter level, BlockPos neighborPos, BlockState state, BooleanProperty side) {
+        // An unloaded neighbour cannot be read without loading it, so the existing connection is kept.
+        if (level instanceof net.minecraft.world.level.LevelReader reader && !reader.hasChunkAt(neighborPos)) {
+            return state.getValue(side);
+        }
+        return canConnect(state, level.getBlockState(neighborPos));
     }
 
     protected boolean canConnect(BlockState state, BlockState neighbor) {
@@ -109,6 +114,7 @@ public class PipeBlock extends RotatedPillarBlock implements ICommonNeighborAwar
     private void notifyNeighbors(Level level, BlockPos pos) {
         for (Direction dir : Direction.values()) {
             BlockPos neighborPos = pos.relative(dir);
+            if (!level.isLoaded(neighborPos)) continue;
             BlockState neighborState = level.getBlockState(neighborPos);
             if (neighborState.getBlock() instanceof HollowPipeBlock hollowPipe) {
                 BlockState updated = hollowPipe.updateConnections(level, neighborPos, neighborState);

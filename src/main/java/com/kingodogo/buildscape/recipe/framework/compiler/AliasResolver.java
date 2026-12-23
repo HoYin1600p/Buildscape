@@ -25,7 +25,11 @@ public class AliasResolver {
 
     public void registerAliases(Map<String, String> newAliases) {
         if (newAliases != null) {
-            aliases.putAll(newAliases);
+            newAliases.forEach((key, value) -> {
+                aliases.put(key, value);
+                // A pack's "F": "c:" must also replace the built-in "F:" prefix alias.
+                if (value.endsWith(":") && !key.endsWith(":")) aliases.put(key + ":", value);
+            });
         }
     }
 
@@ -46,7 +50,9 @@ public class AliasResolver {
         for (Map.Entry<String, String> entry : aliases.entrySet()) {
             String prefix = entry.getKey();
             if (prefix.endsWith(":") && input.startsWith(prefix)) {
-                input = entry.getValue() + input.substring(prefix.length());
+                String target = entry.getValue();
+                if (!target.endsWith(":")) target = target + ":";
+                input = target + input.substring(prefix.length());
                 break;
             }
         }

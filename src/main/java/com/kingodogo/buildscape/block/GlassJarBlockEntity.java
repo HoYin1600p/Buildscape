@@ -131,7 +131,10 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
         if (item instanceof MobBucketItem) {
             return false;
         }
-        if (item instanceof BucketItem || stack.is(Items.MILK_BUCKET)) {
+        if (item instanceof BucketItem) {
+            return Services.PLATFORM.getBucketFluid(item) != net.minecraft.world.level.material.Fluids.EMPTY;
+        }
+        if (stack.is(Items.MILK_BUCKET)) {
             return true;
         }
         if (item instanceof SplashPotionItem || item instanceof LingeringPotionItem) {
@@ -280,6 +283,14 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
         return true;
     }
 
+    /**
+     * The jar count, 1 to 64. RealCount only extends the saved count, so it applies only while it still matches the
+     * {@code count} or legacy byte {@code Count} tag; otherwise it is stale (data merge) and {@code savedCount} wins.
+     */
+    public static int resolveRealCount(int savedCount, int realCount, Integer count, Integer legacyCount) {
+        return GlassJarCountHelper.resolveRealCount(savedCount, realCount, count, legacyCount);
+    }
+
     /** Splits {@code total} items into stack sizes no larger than {@code maxStack}; the sizes add up to {@code total}. */
     static int[] splitStackSizes(int total, int maxStack) {
         if (total <= 0) return new int[0];
@@ -306,19 +317,7 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
                 drops.add(part);
             }
         }
-        if (hasLiquid()) {
-            ItemStack bucket = getBucketRepresentation();
-            ItemStack bottle = getBottleRepresentation();
-            if (!bucket.isEmpty() && liquidLevel >= getLiquidCap(storedLiquidItem)) {
-                drops.add(bucket);
-            } else if (!bottle.isEmpty()) {
-                for (int size : splitStackSizes(liquidLevel, bottle.getMaxStackSize())) {
-                    ItemStack part = bottle.copy();
-                    part.setCount(size);
-                    drops.add(part);
-                }
-            }
-        }
+        // Liquid shells (empty bucket/bottle) are already returned on insert; do not mint new shells on break.
         return drops;
     }
 
@@ -378,13 +377,26 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
             this.liquidLevel = 0;
         } else {
             this.storedItem = data.getItemOrEmpty("StoredItem");
-            // Jar saves use RealCount as the authoritative quantity, including legacy item tags.
+            // Jar saves may carry the quantity in RealCount, including legacy item tags.
             var storedItemData = data.getSubData("StoredItem");
-            if (storedItemData.isPresent()) {
-                this.storedItem.setCount(storedItemData.get().getIntOr("RealCount", this.storedItem.getCount()));
+            // setCount on ItemStack.EMPTY would mutate the shared instance.
+            if (!this.storedItem.isEmpty() && storedItemData.isPresent()) {
+                var itemData = storedItemData.get();
+                int savedCount = this.storedItem.getCount();
+                // The 1.x adapters read only int tags, so a byte Count falls back to the loaded stack's count.
+                this.storedItem.setCount(resolveRealCount(savedCount,
+                        itemData.getIntOr("RealCount", 0),
+                        itemData.contains("count") ? itemData.getIntOr("count", savedCount) : null,
+                        itemData.contains("Count") ? itemData.getIntOr("Count", savedCount) : null));
             }
             this.storedLiquidItem = data.getItemOrEmpty("StoredLiquidItem");
-            this.liquidLevel = Math.max(0, Math.min(getLiquidCap(this.storedLiquidItem), data.getIntOr("LiquidLevel", 0)));
+            if (this.storedLiquidItem.getItem() instanceof BucketItem
+                    && Services.PLATFORM.getBucketFluid(this.storedLiquidItem.getItem()) == net.minecraft.world.level.material.Fluids.EMPTY) {
+                this.storedLiquidItem = ItemStack.EMPTY;
+                this.liquidLevel = 0;
+            } else {
+                this.liquidLevel = Math.max(0, Math.min(getLiquidCap(this.storedLiquidItem), data.getIntOr("LiquidLevel", 0)));
+            }
         }
         this.wobbleStartedAtTick = data.getLongOr("WobbleStartTick", 0L);
         scheduleGlowingUpdate();

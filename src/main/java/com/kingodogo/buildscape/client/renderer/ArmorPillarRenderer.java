@@ -59,49 +59,50 @@ public class ArmorPillarRenderer {
         }
 
         poseStack.pushPose();
+        try {
+            float scale = 0.85f;
+            double yOffset = 0.0;
+            double baseOffset = -0.42;
 
-        float scale = 0.85f;
-        double yOffset = 0.0;
-        double baseOffset = -0.42;
-
-        if (isStandItem) {
-            yOffset = baseOffset;
-            scale = 0.8f;
-        } else {
-            if (slot == EquipmentSlot.HEAD) {
-                yOffset = baseOffset - 1.42;
-            } else if (slot == EquipmentSlot.CHEST || itemStack.is(net.minecraft.world.item.Items.ELYTRA)) {
-                yOffset = baseOffset - 0.72;
-            } else if (slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET) {
+            if (isStandItem) {
                 yOffset = baseOffset;
+                scale = 0.8f;
             } else {
-                yOffset = baseOffset - 0.72;
+                if (slot == EquipmentSlot.HEAD) {
+                    yOffset = baseOffset - 1.42;
+                } else if (slot == EquipmentSlot.CHEST || itemStack.is(net.minecraft.world.item.Items.ELYTRA)) {
+                    yOffset = baseOffset - 0.72;
+                } else if (slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET) {
+                    yOffset = baseOffset;
+                } else {
+                    yOffset = baseOffset - 0.72;
+                }
             }
+
+            poseStack.scale(scale, scale, scale);
+            poseStack.translate(0, yOffset, 0);
+
+            armorStand.setYRot(0);
+            armorStand.yRotO = 0;
+            armorStand.setYHeadRot(0);
+            armorStand.yHeadRotO = 0;
+            armorStand.yBodyRot = 0;
+            armorStand.yBodyRotO = 0;
+
+            Services.PLATFORM.renderEntity(
+                    armorStand,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0f,
+                    partialTicks,
+                    poseStack,
+                    bufferSource,
+                    combinedLight
+            );
+        } finally {
+            poseStack.popPose();
         }
-
-        poseStack.scale(scale, scale, scale);
-        poseStack.translate(0, yOffset, 0);
-
-        armorStand.setYRot(0);
-        armorStand.yRotO = 0;
-        armorStand.setYHeadRot(0);
-        armorStand.yHeadRotO = 0;
-        armorStand.yBodyRot = 0;
-        armorStand.yBodyRotO = 0;
-
-        Services.PLATFORM.renderEntity(
-                armorStand,
-                0.0,
-                0.0,
-                0.0,
-                0.0f,
-                partialTicks,
-                poseStack,
-                bufferSource,
-                combinedLight
-        );
-
-        poseStack.popPose();
     }
 
     private static ArmorStand createArmorStand(Level level, BlockPos pos) {

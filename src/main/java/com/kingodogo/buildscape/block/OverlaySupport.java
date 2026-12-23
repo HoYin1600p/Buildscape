@@ -137,6 +137,34 @@ public final class OverlaySupport {
 
     private OverlaySupport() {}
 
+    /** Corner shapes are chiral, so a mirror also turns a facing that lies along the unflipped axis. */
+    static Direction mirrorCorner(Direction facing, net.minecraft.world.level.block.Mirror mirror) {
+        boolean alongZ = facing.getAxis() == Direction.Axis.Z;
+        return switch (mirror) {
+            case LEFT_RIGHT -> alongZ ? facing.getCounterClockWise() : facing.getClockWise();
+            case FRONT_BACK -> alongZ ? facing.getClockWise() : facing.getCounterClockWise();
+            default -> facing;
+        };
+    }
+
+    /** Moves the four horizontal side flags the way {@code transform} moves their directions. */
+    static BlockState transformSides(BlockState state, java.util.function.UnaryOperator<Direction> transform) {
+        BlockState result = state;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            result = result.setValue(sideProperty(transform.apply(dir)), state.getValue(sideProperty(dir)));
+        }
+        return result;
+    }
+
+    private static BooleanProperty sideProperty(Direction dir) {
+        return switch (dir) {
+            case EAST -> EAST;
+            case SOUTH -> SOUTH;
+            case WEST -> WEST;
+            default -> NORTH;
+        };
+    }
+
     public static VoxelShape shapeFor(BlockState state) {
         if (state.hasProperty(SHAPED_SUPPORT)) {
             ShapedSupportType support = state.getValue(SHAPED_SUPPORT);
@@ -214,6 +242,9 @@ public final class OverlaySupport {
 
     private static boolean isSideOpen(BlockGetter level, BlockPos pos, int dropY, Direction dir) {
         BlockPos adjPos = pos.relative(dir);
+        if (level instanceof net.minecraft.world.level.Level world && !world.isLoaded(adjPos)) {
+            return true;
+        }
         BlockState adj = level.getBlockState(adjPos);
         if (adj.isFaceSturdy(level, adjPos, dir.getOpposite())) {
             return false;
@@ -318,8 +349,9 @@ public final class OverlaySupport {
             }
         }
 
-        if (below.getBlock() instanceof SlabBlock && below.hasProperty(SlabBlock.TYPE)
-                && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
+        // Vertical slabs reuse BOTTOM for a side half, which is full height.
+        if (below.getBlock() instanceof SlabBlock && !(below.getBlock() instanceof VerticalSlabBlock)
+                && below.hasProperty(SlabBlock.TYPE) && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
             BlockState flatState = flatBlock.defaultBlockState()
                     .setValue(FLUSH, true)
                     .setValue(DROP_Y, 8);
@@ -367,6 +399,9 @@ public final class OverlaySupport {
             return false;
         }
         BlockPos abovePos = pos.above();
+        if (!level.isLoaded(abovePos)) {
+            return false;
+        }
         BlockState aboveState = level.getBlockState(abovePos);
         if (!isOverlayBlock(aboveState)) {
             return false;
@@ -392,6 +427,11 @@ public final class OverlaySupport {
             }
         }
         if (!level.isClientSide()) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                    && (!level.mayInteract(sp, abovePos)
+                            || !com.kingodogo.buildscape.platform.Services.PLATFORM.canPlayerBreakBlock(sp, abovePos))) {
+                return false;
+            }
             level.destroyBlock(abovePos, !player.getAbilities().instabuild, player);
         }
         return true;

@@ -2,12 +2,15 @@ package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.ComponentHelper;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +39,9 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
     public static final double SMOKE_SPAWN_BASE = 9.0 / 16.0;
+
+    /** Columns whose POWERED values are being written, so only that stack's resulting neighbour updates are ignored. */
+    private static final ThreadLocal<Set<Long>> SYNCING_COLUMNS = ThreadLocal.withInitial(HashSet::new);
 
     private static final VoxelShape SHAPE_SINGLE = Shapes.or(
             Block.box(4, 0, 4, 12, 7, 12),
@@ -72,6 +78,9 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (context.getPlayer() != null && !canJoinStacks(level, pos, context.getPlayer())) {
+            return null;
+        }
         boolean hasAbove = level.getBlockState(pos.above()).getBlock() instanceof SmokeVentBlock;
         boolean hasBelow = level.getBlockState(pos.below()).getBlock() instanceof SmokeVentBlock;
 
@@ -89,6 +98,23 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         boolean powered = level.hasNeighborSignal(pos);
         return this.defaultBlockState().setValue(PART, part).setValue(POWERED, powered);
     }
+
+    /** A new vent shares color and on/off state with the stacks it joins, so every vent in them must be changeable. */
+    public static boolean canJoinStacks(Level level, BlockPos pos, Player player) {
+        for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN}) {
+            for (BlockPos p = pos.relative(direction);
+                    level.getBlockState(p).getBlock() instanceof SmokeVentBlock;
+                    p = p.relative(direction)) {
+                if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                        || player instanceof ServerPlayer serverPlayer
+                        && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     public static BlockState calculatePart(BlockState state, BlockGetter level, BlockPos pos) {
         boolean hasAbove = level.getBlockState(pos.above()).getBlock() instanceof SmokeVentBlock;
         boolean hasBelow = level.getBlockState(pos.below()).getBlock() instanceof SmokeVentBlock;
@@ -118,8 +144,18 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         if (!level.isClientSide()) {
+            boolean placed = !oldState.is(state.getBlock());
+            if (placed) {
+                adoptStackActive(level, pos);
+            }
             boolean powered = hasRedstonePowerInStack(level, pos);
-            if (powered != state.getValue(POWERED)) {
+            // Power anywhere in the joined stack turns all of it on, not only power at the new vent.
+            if (placed && powered) {
+                applyActiveToStack(level, pos, true);
+                updateStackOutput(level, pos);
+            }
+            // The new vent can already match while the vents it joined do not.
+            if (placed || powered != state.getValue(POWERED)) {
                 setPoweredAndSync(level, pos, powered);
             }
         }
@@ -127,26 +163,22 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
     @Override
     public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block neighborBlock, BlockPos fromPos, boolean isMoving) {
+        // fromPos is not read: some versions pass null or the block's own position.
+        if (SYNCING_COLUMNS.get().contains(columnKey(pos))) return;
+
         BlockState updated = calculatePart(state, level, pos);
         if (updated != state) {
             level.setBlock(pos, updated, 2);
             state = updated;
         }
         if (!level.isClientSide()) {
-            if (neighborBlock instanceof SmokeVentBlock) return;
-
             boolean powered = hasRedstonePowerInStack(level, pos);
             boolean wasPowered = state.getValue(POWERED);
             if (powered == wasPowered) return;
 
             setPoweredAndSync(level, pos, powered);
             applyActiveToStack(level, pos, powered);
-
-            BlockPos current = findBottomBlock(level, pos);
-            while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
-                level.updateNeighbourForOutputSignal(current, this);
-                current = current.above();
-            }
+            updateStackOutput(level, pos);
 
             Services.PLATFORM.playButtonClick(level, pos, powered ? 1.2f : 0.8f);
         }
@@ -168,13 +200,27 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
     }
     private void setPoweredAndSync(Level level, BlockPos pos, boolean powered) {
         BlockPos current = findBottomBlock(level, pos);
-        while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
-            BlockState bs = level.getBlockState(current);
-            if (bs.getValue(POWERED) != powered) {
-                level.setBlock(current, bs.setValue(POWERED, powered), 3);
+        Set<Long> syncing = SYNCING_COLUMNS.get();
+        long column = columnKey(pos);
+        boolean added = syncing.add(column);
+        try {
+            while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
+                BlockState bs = level.getBlockState(current);
+                if (bs.getValue(POWERED) != powered) {
+                    level.setBlock(current, bs.setValue(POWERED, powered), 3);
+                }
+                current = current.above();
             }
-            current = current.above();
+        } finally {
+            if (added) {
+                syncing.remove(column);
+                if (syncing.isEmpty()) SYNCING_COLUMNS.remove();
+            }
         }
+    }
+
+    private static long columnKey(BlockPos pos) {
+        return BlockPos.asLong(pos.getX(), 0, pos.getZ());
     }
     private boolean hasRedstonePowerInStack(Level level, BlockPos pos) {
         BlockPos current = findBottomBlock(level, pos);
@@ -201,28 +247,37 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
         return handleVentInteraction(held, state, level, pos, player, hand, hit);
     }
     private InteractionResult handleVentInteraction(ItemStack handStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack heldItem = handStack.isEmpty() ? player.getItemInHand(hand) : handStack;
+        Map.Entry<String, String> dyeInfo = heldItem.isEmpty() ? null : getDyeColorAndName(heldItem);
+        boolean clearsColor = player.isShiftKeyDown() && heldItem.is(Items.WATER_BUCKET);
+        if (!heldItem.isEmpty() && dyeInfo == null && !clearsColor) {
+            return InteractionResult.PASS;
+        }
+        // The empty-hand toggle stays open in Adventure mode, like a lever; color changes do not.
+        if (!heldItem.isEmpty() && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
+        if (!canModifyStack(level, pos, player)) {
+            return InteractionResult.CONSUME;
+        }
 
-        ItemStack heldItem = handStack.isEmpty() ? player.getItemInHand(hand) : handStack;
-        if (!heldItem.isEmpty()) {
-            Map.Entry<String, String> dyeInfo = getDyeColorAndName(heldItem);
-            if (dyeInfo != null) {
-                String dyeColor = dyeInfo.getKey();
-                String dyeName = dyeInfo.getValue();
+        if (dyeInfo != null) {
+            String dyeColor = dyeInfo.getKey();
+            String dyeName = dyeInfo.getValue();
 
-                applyColorToStack(level, pos, dyeColor);
+            applyColorToStack(level, pos, dyeColor);
 
-                if (!player.getAbilities().instabuild) {
-                    heldItem.shrink(1);
-                }
-
-                Services.PLATFORM.playDyeUse(level, pos);
-                Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color: " + dyeName).withStyle(ChatFormatting.GRAY));
-
-                return InteractionResult.SUCCESS;
+            if (!player.getAbilities().instabuild) {
+                heldItem.shrink(1);
             }
+
+            Services.PLATFORM.playDyeUse(level, pos);
+            Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color: " + dyeName).withStyle(ChatFormatting.GRAY));
+
+            return InteractionResult.SUCCESS;
         }
         if (heldItem.isEmpty()) {
             boolean newActive = !getStackActive(level, pos);
@@ -242,16 +297,24 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
 
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown() && !heldItem.isEmpty() && heldItem.is(Items.WATER_BUCKET)) {
-            applyColorToStack(level, pos, null);
+        applyColorToStack(level, pos, null);
 
-            Services.PLATFORM.playBucketEmpty(level, pos);
-            Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color cleared").withStyle(ChatFormatting.GRAY));
+        Services.PLATFORM.playBucketEmpty(level, pos);
+        Services.PLATFORM.sendActionBarMessage(player, ComponentHelper.literal("Smoke color cleared").withStyle(ChatFormatting.GRAY));
 
-            return InteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A stack can reach past a protection boundary, so every vent has to be changeable before any is changed. */
+    private boolean canModifyStack(Level level, BlockPos pos, Player player) {
+        for (BlockPos p = findBottomBlock(level, pos); level.getBlockState(p).getBlock() instanceof SmokeVentBlock; p = p.above()) {
+            if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                    || !p.equals(pos) && player instanceof ServerPlayer serverPlayer
+                    && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                return false;
+            }
         }
-
-        return InteractionResult.PASS;
+        return true;
     }
 
     public void onAnimateTick(BlockState state, Level level, BlockPos pos) {
@@ -300,6 +363,37 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
             if (be instanceof SmokeVentBlockEntity ventBE) {
                 ventBE.setActive(active);
             }
+            current = current.above();
+        }
+    }
+
+    /** A newly placed vent takes over the on/off state of the stack it joins; the part above holds the top. */
+    private void adoptStackActive(Level level, BlockPos pos) {
+        for (BlockPos neighbor : new BlockPos[]{pos.above(), pos.below()}) {
+            if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
+                    && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined) {
+                applyActiveToStack(level, pos, joined.isActive());
+                break;
+            }
+        }
+        adoptStackColor(level, pos);
+    }
+
+    private void adoptStackColor(Level level, BlockPos pos) {
+        for (BlockPos neighbor : new BlockPos[]{pos.above(), pos.below()}) {
+            if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
+                    && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined
+                    && joined.getSmokeColor() != null) {
+                applyColorToStack(level, pos, joined.getSmokeColor());
+                return;
+            }
+        }
+    }
+
+    private void updateStackOutput(Level level, BlockPos pos) {
+        BlockPos current = findBottomBlock(level, pos);
+        while (level.getBlockState(current).getBlock() instanceof SmokeVentBlock) {
+            level.updateNeighbourForOutputSignal(current, this);
             current = current.above();
         }
     }

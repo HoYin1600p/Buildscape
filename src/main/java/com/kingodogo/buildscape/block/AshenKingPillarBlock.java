@@ -19,6 +19,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -102,10 +103,12 @@ public class AshenKingPillarBlock extends PillarBlock {
         BlockPos pos = context.getClickedPos();
         Direction facing = context.getHorizontalDirection().getOpposite();
         FluidState fluidState = level.getFluidState(pos);
+        // Only for its yaw bookkeeping: inherited onPlace must not read a yaw left by a cancelled placement.
+        super.getStateForPlacement(context);
 
         return this.defaultBlockState()
                 .setValue(FACING, facing)
-                .setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER)
+                .setValue(WATERLOGGED, fluidState.isSource() && fluidState.getType() == Fluids.WATER)
                 .setValue(PART, PillarPart.SINGLE);
     }
 
@@ -122,6 +125,19 @@ public class AshenKingPillarBlock extends PillarBlock {
                 level.sendBlockUpdated(below, level.getBlockState(below), level.getBlockState(below), 3);
             }
         }
+    }
+
+    // Ashen King pillars never join a stack, so neighbouring pillars must not reshape them or touch their display.
+    @Override
+    public void onNeighborUpdate(Level level, BlockPos pos, BlockState state, Block block, BlockPos fromPos, boolean isMoving) {
+        if (!level.isClientSide() && state.getValue(PART) != PillarPart.SINGLE) {
+            level.setBlock(pos, state.setValue(PART, PillarPart.SINGLE), 3);
+        }
+    }
+
+    @Override
+    public BlockState onUpdateShape(BlockState state, Direction direction, BlockState neighborState, LevelReader level, BlockPos pos, BlockPos neighborPos) {
+        return state.setValue(PART, PillarPart.SINGLE);
     }
 
     @Override
@@ -149,13 +165,14 @@ public class AshenKingPillarBlock extends PillarBlock {
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (level.isClientSide()) {
-            return InteractionResult.SUCCESS;
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (!(blockEntity instanceof PillarBlockEntity pillarBE) || !player.mayBuild()) {
+            return InteractionResult.PASS;
         }
 
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (!(blockEntity instanceof PillarBlockEntity pillarBE)) {
-            return InteractionResult.PASS;
+        if (level.isClientSide()) {
+            return wouldAshenKingInteract(pillarBE, player, heldItem)
+                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         if (!heldItem.isEmpty()) {
@@ -268,6 +285,13 @@ public class AshenKingPillarBlock extends PillarBlock {
         }
 
         return InteractionResult.PASS;
+    }
+
+    /** Client mirror of the server branches in onInteract: true when the server would act on the click. */
+    private boolean wouldAshenKingInteract(PillarBlockEntity pillarBE, Player player, ItemStack heldItem) {
+        if (player.isShiftKeyDown()) return true;
+        if (!heldItem.isEmpty() && getDyeColorAndName(heldItem) != null && pillarBE.hasDisplayItem()) return true;
+        return heldItem.isEmpty() ? pillarBE.hasDisplayItem() : !pillarBE.hasDisplayItem();
     }
 
     private static String getAshenKingDirectionName(float yaw) {

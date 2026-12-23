@@ -17,6 +17,10 @@
       "required": false
     },
     "minecraft:bamboo_shelf",
-    "buildscape:stripped_bamboo_shelf"
+    "buildscape:stripped_bamboo_shelf",
+    {
+      "id": "minecraft:poplar_shelf",
+      "required": false
+    }
   ]
 }

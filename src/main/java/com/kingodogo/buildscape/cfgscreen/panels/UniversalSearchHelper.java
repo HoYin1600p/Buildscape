@@ -1,12 +1,8 @@
 package com.kingodogo.buildscape.cfgscreen.panels;
 
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
-import com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
 import com.kingodogo.buildscape.platform.Services;
-import com.kingodogo.buildscape.rewards.PlayerUnlockManager;
-import com.kingodogo.buildscape.rewards.RewardDefinition;
-import com.kingodogo.buildscape.rewards.RewardRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 
@@ -35,8 +31,7 @@ public final class UniversalSearchHelper {
             String description,
             int scrollYOffset,
             int itemsSubTab,
-            boolean openPresets,
-            boolean focusRewardInput
+            boolean openPresets
     ) {}
 
     private UniversalSearchHelper() {}
@@ -181,46 +176,54 @@ public final class UniversalSearchHelper {
         int maxScroll = Math.max(0, matches.size() - MAX_VISIBLE_ROWS);
         s.universalSearchScroll = Math.max(0, Math.min(maxScroll, s.universalSearchScroll));
 
+        // A pointer resting over the list must not override the row picked with the arrow keys.
+        boolean mouseMoved = s.universalSearchMouseX != Integer.MIN_VALUE
+                && (mouseX != s.universalSearchMouseX || mouseY != s.universalSearchMouseY);
+        s.universalSearchMouseX = mouseX;
+        s.universalSearchMouseY = mouseY;
+
         int innerX = dropX + 4;
         int innerW = dropW - 8;
-        enableGuiScissor(graphics, innerX, dropY + 3, innerW, dropH - 6);
-        for (int i = s.universalSearchScroll; i < Math.min(matches.size(), s.universalSearchScroll + MAX_VISIBLE_ROWS); i++) {
-            SearchEntry entry = matches.get(i);
-            int rowY = dropY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
-            boolean hovered = mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H;
-            if (hovered) {
-                s.universalSearchHighlight = i;
+        if (enableGuiScissor(graphics, innerX, dropY + 3, innerW, dropH - 6)) {
+            try {
+                for (int i = s.universalSearchScroll; i < Math.min(matches.size(), s.universalSearchScroll + MAX_VISIBLE_ROWS); i++) {
+                    SearchEntry entry = matches.get(i);
+                    int rowY = dropY + 4 + (i - s.universalSearchScroll) * (ROW_H + ROW_GAP);
+                    boolean hovered = mouseX >= innerX && mouseX <= innerX + innerW && mouseY >= rowY && mouseY <= rowY + ROW_H;
+                    if (hovered && mouseMoved) {
+                        s.universalSearchHighlight = i;
+                    }
+                    boolean selected = i == s.universalSearchHighlight;
+                    int bg = selected ? COLOR_BTN_BG_ACTIVE : (hovered ? COLOR_BTN_BG_HOVER : COLOR_INNER_DARK);
+                    drawBeveledComponent(graphics, innerX, rowY, innerW, ROW_H, bg, alpha);
+
+                    int badgeW = Math.max(44, font.width(entry.tabLabel()) + 10);
+                    int badgeX = innerX + innerW - badgeW - 5;
+                    int badgeY = rowY + (ROW_H - 13) / 2;
+                    drawBeveledButton(graphics, badgeX, badgeY, badgeW, 13, COLOR_BTN_BG, false, selected, alpha);
+                    drawCenteredText(graphics, font, entry.tabLabel(), badgeX + badgeW / 2, badgeY + 2,
+                            applyAlpha(selected ? COLOR_ACCENT : COLOR_TEXT_SILVER, alpha));
+
+                    int textW = Math.max(20, badgeX - (innerX + 7) - 6);
+                    drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.title(), textW, false),
+                            innerX + 7, rowY + 4, applyAlpha(COLOR_TEXT_WHITE, alpha));
+                    drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.description(), textW, false),
+                            innerX + 7, rowY + 14, applyAlpha(COLOR_TEXT_MUTED, alpha));
+                }
+            } finally {
+                disableGuiScissor(graphics);
             }
-            boolean selected = i == s.universalSearchHighlight;
-            int bg = selected ? COLOR_BTN_BG_ACTIVE : (hovered ? COLOR_BTN_BG_HOVER : COLOR_INNER_DARK);
-            drawBeveledComponent(graphics, innerX, rowY, innerW, ROW_H, bg, alpha);
-
-            int badgeW = Math.max(44, font.width(entry.tabLabel()) + 10);
-            int badgeX = innerX + innerW - badgeW - 5;
-            int badgeY = rowY + (ROW_H - 13) / 2;
-            drawBeveledButton(graphics, badgeX, badgeY, badgeW, 13, COLOR_BTN_BG, false, selected, alpha);
-            drawCenteredText(graphics, font, entry.tabLabel(), badgeX + badgeW / 2, badgeY + 2,
-                    applyAlpha(selected ? COLOR_ACCENT : COLOR_TEXT_SILVER, alpha));
-
-            int textW = Math.max(20, badgeX - (innerX + 7) - 6);
-            drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.title(), textW, false),
-                    innerX + 7, rowY + 4, applyAlpha(COLOR_TEXT_WHITE, alpha));
-            drawText(graphics, font, BuildScapeConfigScreen.trimTextToWidth(font, entry.description(), textW, false),
-                    innerX + 7, rowY + 14, applyAlpha(COLOR_TEXT_MUTED, alpha));
         }
-        disableGuiScissor(graphics);
     }
 
     public static void open(BuildScapeConfigScreen s) {
+        com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
         s.universalSearchOpen = true;
         s.universalSearchFocused = true;
         s.universalSearchSelected = s.universalSearchQuery != null && !s.universalSearchQuery.isEmpty();
         s.universalSearchHighlight = 0;
         s.universalSearchScroll = 0;
-        s.focusedSearchField = 0;
-        s.presetNameFocused = false;
-        s.hexColorFocused = false;
-        s.rewardCodeFocused = false;
+        s.universalSearchMouseX = Integer.MIN_VALUE;
     }
 
     public static void close(BuildScapeConfigScreen s) {
@@ -234,16 +237,15 @@ public final class UniversalSearchHelper {
         int rowStep = 26 + 3;
         int sysStep = getSystemSettingRowHeight() + 3;
 
-        entries.add(new SearchEntry("items", "Items & Tags", "Items & Tags", "Display items, tags, and presets", 0, 0, false, false));
-        entries.add(new SearchEntry("items", "Items & Tags", "Items Browser", "Browse and toggle active pillar display items", 0, 0, false, false));
-        entries.add(new SearchEntry("items", "Items & Tags", "Tags Browser", "Browse and toggle item tags for pillars", 0, 1, false, false));
-        entries.add(new SearchEntry("items", "Items & Tags", "Item Presets", "Open and manage saved item/tag presets", 0, 0, true, false));
-        entries.add(new SearchEntry("particles", "Particles", "Particles", "Particle speed, patterns, and colors", 0, -1, false, false));
-        entries.add(new SearchEntry("pillars", "Pillar IDs", "Pillar IDs", "List and customize placed pillar blocks", 0, -1, false, false));
-        entries.add(new SearchEntry("world", "World", "World Settings", "Griefing rules, tree felling, and stacking", 0, -1, false, false));
-        entries.add(new SearchEntry("system", "System", "System Settings", "Client preferences, theme, and permissions", 0, -1, false, false));
-        entries.add(new SearchEntry("rewards", "Rewards", "Buildscape Insider Rewards", "Redeem Insider Reward codes and view unlocked decor", 0, -1, false, true));
-        entries.add(new SearchEntry("links", "Links", "Links", "Buildscape resources, releases, and support", 0, -1, false, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Items & Tags", "Display items, tags, and presets", 0, 0, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Items Browser", "Browse and toggle active pillar display items", 0, 0, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Tags Browser", "Browse and toggle item tags for pillars", 0, 1, false));
+        entries.add(new SearchEntry("items", "Items & Tags", "Item Presets", "Open and manage saved item/tag presets", 0, 0, true));
+        entries.add(new SearchEntry("particles", "Particles", "Particles", "Particle speed, patterns, and colors", 0, -1, false));
+        entries.add(new SearchEntry("pillars", "Pillar IDs", "Pillar IDs", "List and customize placed pillar blocks", 0, -1, false));
+        entries.add(new SearchEntry("world", "World", "World Settings", "Griefing rules, tree felling, and stacking", 0, -1, false));
+        entries.add(new SearchEntry("system", "System", "System Settings", "Client preferences, theme, and permissions", 0, -1, false));
+        entries.add(new SearchEntry("links", "Links", "Links", "Buildscape resources, releases, and support", 0, -1, false));
 
         String[][] particleRows = {
                 {"Use Particle Pattern", "Enable animated particle patterns"},
@@ -261,7 +263,7 @@ public final class UniversalSearchHelper {
         };
         for (int i = 0; i < particleRows.length; i++) {
             entries.add(new SearchEntry("particles", "Particles", particleRows[i][0], particleRows[i][1],
-                    Math.max(0, i * rowStep - 12), -1, false, false));
+                    Math.max(0, i * rowStep - 12), -1, false));
         }
 
         String[][] playerRows = {
@@ -270,7 +272,7 @@ public final class UniversalSearchHelper {
         };
         for (int i = 0; i < playerRows.length; i++) {
             entries.add(new SearchEntry("world", "World", playerRows[i][0], playerRows[i][1],
-                    Math.max(0, 14 + i * rowStep - 12), -1, false, false));
+                    Math.max(0, 14 + i * rowStep - 12), -1, false));
         }
         String[][] worldRules = {
                 {"Cushion Entities", "Place cushions as seating entities on shaped surfaces."},
@@ -290,7 +292,7 @@ public final class UniversalSearchHelper {
         int worldRuleBaseY = 14 + 2 * rowStep + 14;
         for (int i = 0; i < worldRules.length; i++) {
             entries.add(new SearchEntry("world", "World", worldRules[i][0], worldRules[i][1],
-                    Math.max(0, worldRuleBaseY + i * rowStep - 12), -1, false, false));
+                    Math.max(0, worldRuleBaseY + i * rowStep - 12), -1, false));
         }
 
         String[][] systemRows = {
@@ -302,23 +304,13 @@ public final class UniversalSearchHelper {
         };
         for (int i = 0; i < systemRows.length; i++) {
             entries.add(new SearchEntry("system", "System", systemRows[i][0], systemRows[i][1],
-                    Math.max(0, i * sysStep - 12), -1, false, false));
-        }
-
-        boolean isDev = PlayerUnlockManager.clientHasDevAccess();
-        List<RewardDefinition> rewards = RewardRegistry.getVisibleRewards(isDev);
-        int rewardsBaseY = RewardsTabHelper.REDEMPTION_CARD_H + RewardsTabHelper.SECTION_GAP;
-        int rewardStep = RewardsTabHelper.REWARD_ROW_H + 3;
-        for (int i = 0; i < rewards.size(); i++) {
-            RewardDefinition def = rewards.get(i);
-            entries.add(new SearchEntry("rewards", "Rewards", def.displayName(), def.description(),
-                    Math.max(0, rewardsBaseY + i * rewardStep - 12), -1, false, false));
+                    Math.max(0, i * sysStep - 12), -1, false));
         }
 
         for (int i = 0; i < LinksTabHelper.LINKS.size(); i++) {
             LinksTabHelper.ConfigLink link = LinksTabHelper.LINKS.get(i);
             entries.add(new SearchEntry("links", "Links", link.title(), link.description(),
-                    Math.max(0, i * rowStep - 12), -1, false, false));
+                    Math.max(0, i * rowStep - 12), -1, false));
         }
 
         return entries;
@@ -371,6 +363,7 @@ public final class UniversalSearchHelper {
                 s.universalSearchSelected = false;
                 s.universalSearchHighlight = 0;
                 s.universalSearchScroll = 0;
+                com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
                 s.universalSearchOpen = true;
                 s.universalSearchFocused = true;
                 return true;
@@ -378,13 +371,10 @@ public final class UniversalSearchHelper {
         }
 
         if (mouseX >= barX && mouseX <= barX + barW && mouseY >= barY && mouseY <= barY + barH) {
+            com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
             s.universalSearchOpen = true;
             s.universalSearchFocused = true;
             s.universalSearchSelected = false;
-            s.focusedSearchField = 0;
-            s.presetNameFocused = false;
-            s.hexColorFocused = false;
-            s.rewardCodeFocused = false;
             return true;
         }
 
@@ -549,15 +539,15 @@ public final class UniversalSearchHelper {
         }
         if ("items".equals(entry.tabId())) {
             if (entry.itemsSubTab() >= 0) {
+                com.kingodogo.buildscape.cfgscreen.ConfigScreenLifecycleHelper.clearTextFocus(s);
                 s.itemsSubTab = entry.itemsSubTab();
             }
             if (entry.openPresets()) {
                 s.openSidePanel(SidePanelType.PRESETS);
             }
         }
-        if (entry.focusRewardInput()) {
-            s.rewardCodeFocused = true;
-        }
+        // An unvisited tab has no scroll range until it is drawn, which would clamp the jump to the top.
+        s.maxScroll = Math.max(s.maxScroll, entry.scrollYOffset());
         s.scrollOffset = entry.scrollYOffset();
         s.targetScrollOffset = entry.scrollYOffset();
     }

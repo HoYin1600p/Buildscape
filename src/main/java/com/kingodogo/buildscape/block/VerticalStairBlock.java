@@ -1,11 +1,12 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.platform.Services;
+import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -56,10 +57,16 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
         return this.baseBlock;
     }
 
+    private Boolean glassLike;
+
     private boolean isGlassLike() {
-        if (this.baseBlock == null) return false;
-        String name = this.baseBlock.getClass().getSimpleName();
-        return (name.contains("Glass") || name.contains("Transparent")) && this.baseBlock != Blocks.TINTED_GLASS;
+        Boolean cached = this.glassLike;
+        if (cached != null) return cached;
+        CommonId id = Services.PLATFORM.getBlockId(this);
+        boolean result = VerticalSlabBlock.isGlass(id == null ? "" : id.getPath(), this.baseBlock);
+        // Before registration the id reads as air, so that answer is not kept.
+        if (id != null && !"air".equals(id.getPath())) this.glassLike = result;
+        return result;
     }
 
     @Override
@@ -120,7 +127,7 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return state.setValue(FACING, OverlaySupport.mirrorCorner(state.getValue(FACING), mirror));
     }
 
     @Override
@@ -140,7 +147,15 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
-        return (this.isGlassLike() && (adjacentBlockState.is(this) || (this.baseBlock != null && adjacentBlockState.is(this.baseBlock))))
-                || super.skipRendering(state, adjacentBlockState, side);
+        if (this.isGlassLike()) {
+            if (adjacentBlockState.is(this) && VerticalSlabBlock.coversFace(getShapeForFacing(state.getValue(FACING)),
+                    getShapeForFacing(adjacentBlockState.getValue(FACING)), side)) {
+                return true;
+            }
+            if (this.baseBlock != null && adjacentBlockState.is(this.baseBlock)) {
+                return true;
+            }
+        }
+        return super.skipRendering(state, adjacentBlockState, side);
     }
 }

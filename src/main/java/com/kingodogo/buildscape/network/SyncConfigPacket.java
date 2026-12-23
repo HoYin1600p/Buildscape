@@ -62,15 +62,22 @@ public class SyncConfigPacket implements CommonPacket {
                 NetworkPacketLimits.MIN_PARTICLE_RATE, NetworkPacketLimits.MAX_PARTICLE_SPREAD);
         this.pattern_intensity = NetworkPacketLimits.clamp(config.pattern_intensity,
                 NetworkPacketLimits.MIN_PARTICLE_RATE, NetworkPacketLimits.MAX_PARTICLE_INTENSITY);
-        this.particle_color = new ArrayList<>(
-                config.particle_color != null ? config.particle_color : new ArrayList<>()
-        );
+        // write() rejects oversized lists and strings, and this packet goes out on every join.
+        this.particle_color = new ArrayList<>();
+        if (config.particle_color != null) {
+            for (String color : config.particle_color) {
+                if (this.particle_color.size() >= NetworkPacketLimits.MAX_DYE_COLORS) break;
+                if (fitsResourceId(color)) this.particle_color.add(color);
+            }
+        }
         this.max_particle_color = clamp(config.max_particle_color, 0, NetworkPacketLimits.MAX_DYE_COLORS);
-        this.items = new HashSet<>(
-                config.items != null ? config.items : new HashSet<>()
-        );
-        this.items.removeIf(item -> item == null
-                || item.getBytes(StandardCharsets.UTF_8).length > NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH);
+        this.items = new HashSet<>();
+        if (config.items != null) {
+            for (String item : config.items) {
+                if (this.items.size() >= NetworkPacketLimits.MAX_CONFIG_ITEMS) break;
+                if (fitsResourceId(item)) this.items.add(item);
+            }
+        }
         this.edit_permission_mode = config.edit_permission_mode != null
                 ? config.edit_permission_mode : PillarParticleConfig.EditPermissionMode.STRICT;
         if (player != null) {
@@ -193,7 +200,7 @@ public class SyncConfigPacket implements CommonPacket {
                 cfg.particle_color = new ArrayList<>(this.particle_color);
             }
             if (this.items != null) {
-                cfg.items = new HashSet<>(this.items);
+                cfg.items = PillarParticleConfig.newItemSet(this.items);
             }
             cfg.edit_permission_mode = this.edit_permission_mode != null
                     ? this.edit_permission_mode : PillarParticleConfig.EditPermissionMode.STRICT;
@@ -205,6 +212,11 @@ public class SyncConfigPacket implements CommonPacket {
             }
             PillarParticleConfig.setServerConfig(cfg);
         }
+    }
+
+    private static boolean fitsResourceId(String value) {
+        return value != null
+                && value.getBytes(StandardCharsets.UTF_8).length <= NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH;
     }
 
     private static int clamp(int value, int minimum, int maximum) {

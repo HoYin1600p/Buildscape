@@ -90,35 +90,8 @@ public interface IPlatformAdapter {
     boolean isClient();
     boolean hasCurrentUser();
     String getCurrentUserUuid();
-    default String getCurrentUserName() {
-        return com.kingodogo.buildscape.rewards.ClientSessionBridge.getCurrentUserName();
-    }
-    default boolean joinSessionServer(String serverId) {
-        return com.kingodogo.buildscape.rewards.ClientSessionBridge.joinSessionServer(serverId);
-    }
-    /**
-     * Client MinecraftSessionService, resolved in compiled code so remapped (intermediary/SRG) runtimes work.
-     * Null means "not provided": the bridge then falls back to name-based reflection (Mojang-named runtimes).
-     */
-    default Object getMinecraftSessionService() {
-        return null;
-    }
-    /**
-     * Item stack for a {@code /give} argument, built in compiled code so remapped runtimes work.
-     * Null means "not provided": the guard then falls back to name-based reflection.
-     */
-    default net.minecraft.world.item.ItemStack createGivePreviewStack(net.minecraft.commands.arguments.item.ItemInput input) {
-        return null;
-    }
-    /**
-     * Forces the creative tabs to rebuild the next time they are requested. Client thread only.
-     * Returns false when the adapter has no compiled implementation (caller falls back to reflection).
-     */
-    default boolean invalidateCreativeTabsCache() {
-        return false;
-    }
     default String getPlayerProfileName(net.minecraft.world.entity.player.Player player) {
-        return com.kingodogo.buildscape.rewards.ClientSessionBridge.getPlayerProfileName(player);
+        return com.kingodogo.buildscape.util.PlayerProfileNames.get(player);
     }
     int getClientParticleSetting();
     boolean hasShiftDown();
@@ -400,6 +373,10 @@ public interface IPlatformAdapter {
 
     net.minecraft.world.InteractionResult sidedSuccess(boolean clientSide);
     boolean doesBedExplode(net.minecraft.world.level.Level level);
+    default boolean doesWaterEvaporate(Level level, net.minecraft.core.BlockPos pos) { return false; }
+    default net.minecraft.world.level.material.FluidState getWaterSourceFluidState() {
+        return net.minecraft.world.level.material.Fluids.WATER.defaultFluidState();
+    }
     net.minecraft.world.item.trading.MerchantOffer createMerchantOffer(net.minecraft.world.item.ItemStack cost, net.minecraft.world.item.ItemStack result, int maxUses, int xp, float priceMultiplier);
     net.minecraft.world.item.crafting.Ingredient createTagIngredient(CommonId id);
     net.minecraft.tags.TagKey<net.minecraft.world.item.Item> createItemTagKey(CommonId id);
@@ -715,6 +692,8 @@ public interface IPlatformAdapter {
 
     record BlockColorSample(int rgb, boolean transparent, boolean singleTexture) {}
     default BlockColorSample sampleBlockColor(net.minecraft.world.level.block.state.BlockState state) { return null; }
+    /** Drops pixel data cached by {@link #sampleBlockColor}; called when resources reload. */
+    default void clearSpriteCache() {}
     default boolean isTranslucent(net.minecraft.world.level.block.state.BlockState state) { return false; }
     default net.minecraft.client.gui.screens.Screen createConfigScreen(net.minecraft.client.gui.screens.Screen parent) { return null; }
     default net.minecraft.client.gui.screens.Screen wrapScreen(net.minecraft.network.chat.Component title, net.minecraft.client.gui.screens.Screen parent, com.kingodogo.buildscape.client.screen.IScreenDelegate delegate) { return null; }
@@ -742,10 +721,10 @@ public interface IPlatformAdapter {
         return null;
     }
     default com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
-        return com.kingodogo.buildscape.rewards.StarShapeItemHelper.getStarItemShape(stack);
+        return com.kingodogo.buildscape.item.StarShapeItemHelper.getStarItemShape(stack);
     }
     default void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(stack, shape);
+        com.kingodogo.buildscape.item.StarShapeItemHelper.setStarItemShape(stack, shape);
     }
 
     default net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {
@@ -758,5 +737,14 @@ public interface IPlatformAdapter {
 
     default boolean hasVanillaRegistryEntry(String path) {
         return false;
+    }
+
+    default boolean isConnectedPoweredShelf(net.minecraft.world.level.block.state.BlockState state) {
+        return false;
+    }
+
+    /** False while an item cannot yet back a stack, as on newer versions before any world has bound its components. */
+    default boolean areItemComponentsBound(Item item) {
+        return true;
     }
 }

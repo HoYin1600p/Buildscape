@@ -136,9 +136,11 @@ public final class WorldTabHelper {
                     : CosmeticsConfig.get().getCushionEntities(playerUuid);
             boolean val = !cur;
             ModGameRules.clientCushionEntities = val;
-            CosmeticsConfig.get().setCushionEntities(playerUuid, val);
+            // In a world the server's game rule sync updates the saved value.
             if (level != null) {
                 PacketFactory.sendToServer(new UpdateGameRulePacket("cushionEntities", val));
+            } else {
+                CosmeticsConfig.get().setCushionEntities(playerUuid, val);
             }
             return true;
         }
@@ -162,7 +164,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.FAST_LEAF_DECAY, ModGameRules.clientFastLeafDecay) : ModGameRules.clientFastLeafDecay;
             ModGameRules.clientFastLeafDecay = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("fastLeafDecay", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("fastLeafDecay", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -171,7 +175,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_ENDERMAN_GRIEFING, ModGameRules.clientDisableEndermanGriefing) : ModGameRules.clientDisableEndermanGriefing;
             ModGameRules.clientDisableEndermanGriefing = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("disableEndermanGriefing", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("disableEndermanGriefing", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -180,7 +186,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_CREEPER_GRIEFING, ModGameRules.clientDisableCreeperGriefing) : ModGameRules.clientDisableCreeperGriefing;
             ModGameRules.clientDisableCreeperGriefing = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("disableCreeperGriefing", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("disableCreeperGriefing", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -189,7 +197,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.DISABLE_GHAST_GRIEFING, ModGameRules.clientDisableGhastGriefing) : ModGameRules.clientDisableGhastGriefing;
             ModGameRules.clientDisableGhastGriefing = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("disableGhastGriefing", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("disableGhastGriefing", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -198,7 +208,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_CAKE_STACK, ModGameRules.clientCakeStacking) : ModGameRules.clientCakeStacking;
             ModGameRules.clientCakeStacking = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("isCakeStack", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("isCakeStack", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -207,7 +219,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.STACKED_CAKES, ModGameRules.clientStackedCakes) : ModGameRules.clientStackedCakes;
             ModGameRules.clientStackedCakes = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("stackedCakes", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("stackedCakes", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -216,7 +230,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.IS_WATER_BOTTLE_STACK, ModGameRules.clientWaterBottleStacking) : ModGameRules.clientWaterBottleStacking;
             ModGameRules.clientWaterBottleStacking = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("isWaterbottleStack", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("isWaterbottleStack", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -225,7 +241,9 @@ public final class WorldTabHelper {
             if (!screen.requireConfigModificationAccess()) return true;
             boolean cur = level != null ? Services.PLATFORM.getGameRuleBoolean(level, ModGameRules.CHAIN_CLIMBING, ModGameRules.clientChainClimbing) : ModGameRules.clientChainClimbing;
             ModGameRules.clientChainClimbing = !cur;
-            PacketFactory.sendToServer(new UpdateGameRulePacket("chainClimbing", !cur));
+            if (level != null) {
+                PacketFactory.sendToServer(new UpdateGameRulePacket("chainClimbing", !cur));
+            }
             return true;
         }
         curY += h + gap;
@@ -234,10 +252,13 @@ public final class WorldTabHelper {
         if (cooldownStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
             int next = Math.max(0, Math.min(240, ModGameRules.getHomemakerCooldownMinutes() + cooldownStep * 5));
-            ModGameRules.setHomemakerCooldownMinutes(next);
-            BuildscapeClientConfig.get().setHomemakerCooldownMinutes(next);
+            // In a world the server applies and saves it; saving here would overwrite this player's own config.
             if (level != null) {
+                ModGameRules.clientHomemakerCooldownMinutes = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerCooldownMinutes", next));
+            } else {
+                ModGameRules.setHomemakerCooldownMinutes(next);
+                BuildscapeClientConfig.get().setHomemakerCooldownMinutes(next);
             }
             return true;
         }
@@ -247,10 +268,12 @@ public final class WorldTabHelper {
         if (despawnStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
             int next = Math.max(1, Math.min(60, ModGameRules.getHomemakerDespawnDelayMinutes() + despawnStep));
-            ModGameRules.setHomemakerDespawnDelayMinutes(next);
-            BuildscapeClientConfig.get().setHomemakerDespawnDelayMinutes(next);
             if (level != null) {
+                ModGameRules.clientHomemakerDespawnDelayMinutes = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("homemakerDespawnDelayMinutes", next));
+            } else {
+                ModGameRules.setHomemakerDespawnDelayMinutes(next);
+                BuildscapeClientConfig.get().setHomemakerDespawnDelayMinutes(next);
             }
             return true;
         }
@@ -259,11 +282,16 @@ public final class WorldTabHelper {
         int pipeStep = checkCounterClick(mouseX, mouseY, x, curY, w, h, clipY, clipH);
         if (pipeStep != 0) {
             if (!screen.requireConfigModificationAccess()) return true;
-            int next = Math.max(64, Math.min(1024, ModGameRules.getPipeNetworkLimit() + pipeStep * 64));
-            ModGameRules.setPipeNetworkLimit(next);
-            BuildscapeClientConfig.get().setMaxPipeNetworkSize(next);
+            int current = ModGameRules.getPipeNetworkLimit();
+            // Stepping up snaps to multiples of 64, so starting from the minimum of 16 does not skip them.
+            int stepped = pipeStep > 0 ? (current / 64 + 1) * 64 : current - 64;
+            int next = Math.max(16, Math.min(1024, stepped));
             if (level != null) {
+                ModGameRules.clientPipeNetworkLimit = next;
                 PacketFactory.sendToServer(new UpdateGameRulePacket("pipeNetworkLimit", next));
+            } else {
+                ModGameRules.setPipeNetworkLimit(next);
+                BuildscapeClientConfig.get().setMaxPipeNetworkSize(next);
             }
             return true;
         }

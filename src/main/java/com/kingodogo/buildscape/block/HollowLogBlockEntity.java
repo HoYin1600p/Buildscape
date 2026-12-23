@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.block;
 
 import com.kingodogo.buildscape.block.hollow.HollowLogArmorStandData;
+import com.kingodogo.buildscape.block.hollow.HollowLogGlassCovers;
 import com.kingodogo.buildscape.block.hollow.HollowLogRenderConfig;
 import com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager;
 import com.kingodogo.buildscape.pipe.transport.PipeFlowState;
@@ -26,9 +27,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerializable {
     private BlockState decorationState = Blocks.AIR.defaultBlockState();
+    private ItemStack decorationItem = ItemStack.EMPTY;
     private final HollowLogArmorStandData armorStandData = new HollowLogArmorStandData();
     private ItemStack displayItem = ItemStack.EMPTY;
     private final HollowLogRenderConfig renderConfig = new HollowLogRenderConfig();
@@ -44,6 +48,21 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
 
     public HollowLogBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HOLLOW_LOG_TYPE, pos, state);
+    }
+
+    // Set by client setup, so this common class never links the client-only display cache.
+    private static java.util.function.Consumer<BlockPos> clientRemovalListener = pos -> {};
+
+    public static void setClientRemovalListener(java.util.function.Consumer<BlockPos> listener) {
+        clientRemovalListener = listener;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide()) {
+            clientRemovalListener.accept(worldPosition);
+        }
     }
 
     @Override
@@ -65,8 +84,18 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         return pipeFlowState;
     }
 
+    /** The state this pipe is settling into: a delayed change counts before it is shown. */
+    public PipeFlowState getTargetFlowState() {
+        return pendingTargetState != null ? pendingTargetState : pipeFlowState;
+    }
+
     public void setPipeFlowState(PipeFlowState pipeFlowState) {
-        this.pipeFlowState = pipeFlowState != null ? pipeFlowState : new PipeFlowState();
+        PipeFlowState next = pipeFlowState != null ? pipeFlowState : new PipeFlowState();
+        if (this.pendingTargetState == null && this.flowDelayTicks == 0
+                && java.util.Objects.equals(this.pipeFlowState, next)) {
+            return;
+        }
+        this.pipeFlowState = next;
         this.pendingTargetState = null;
         this.flowDelayTicks = 0;
         setChanged();
@@ -113,6 +142,19 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         syncToClient();
     }
 
+    public ItemStack getDecorationItem() {
+        return decorationItem;
+    }
+
+    public void setDecorationItem(ItemStack stack) {
+        this.decorationItem = (stack != null && !stack.isEmpty()) ? stack.copy() : ItemStack.EMPTY;
+        if (!this.decorationItem.isEmpty()) {
+            this.decorationItem.setCount(1);
+        }
+        setChanged();
+        syncToClient();
+    }
+
     public HollowLogArmorStandData getArmorStandData() {
         return armorStandData;
     }
@@ -140,11 +182,38 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
 
     public void clearAllDecorations() {
         decorationState = Blocks.AIR.defaultBlockState();
+        decorationItem = ItemStack.EMPTY;
         armorStandData.clear();
         displayItem = ItemStack.EMPTY;
         renderConfig.reset();
         setChanged();
         syncToClient();
+    }
+
+    /**
+     * Empties the covers, decorations and fluid of a log being removed and returns the items to drop. Nothing is
+     * synced, and a repeated removal call finds nothing left.
+     */
+    public List<ItemStack> takeStoredContents() {
+        List<ItemStack> drops = new ArrayList<>();
+        if (!glassCoverNeg.isAir()) drops.add(new ItemStack(glassCoverNeg.getBlock()));
+        if (!glassCoverPos.isAir()) drops.add(new ItemStack(glassCoverPos.getBlock()));
+        if (!decorationState.isAir()) {
+            drops.addAll(HollowLogBlock.getDecorationDrops(decorationState, decorationItem));
+        }
+        drops.addAll(armorStandData.getDrops());
+        if (!displayItem.isEmpty()) drops.add(displayItem.copy());
+
+        glassCoverNeg = Blocks.AIR.defaultBlockState();
+        glassCoverPos = Blocks.AIR.defaultBlockState();
+        decorationState = Blocks.AIR.defaultBlockState();
+        decorationItem = ItemStack.EMPTY;
+        armorStandData.clear();
+        displayItem = ItemStack.EMPTY;
+        fluidType = "none";
+        lavaTicks = 0;
+        setChanged();
+        return drops;
     }
 
     public void syncDecorationChange() {
@@ -240,6 +309,8 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (state.hasProperty(HollowLogBlock.LAVA_LOGGED) && state.getValue(HollowLogBlock.LAVA_LOGGED)) {
             if (blockEntity.lavaTicks > 0) {
                 blockEntity.lavaTicks--;
+                // Save the countdown now and then without the network sync that setLavaTicks sends.
+                if (blockEntity.lavaTicks % 20 == 0) blockEntity.setChanged();
                 // The last five seconds crackle and smoke, warning that the lava is about to burn through.
                 if (blockEntity.lavaTicks > 0 && blockEntity.lavaTicks <= 100 && blockEntity.lavaTicks % 20 == 0) {
                     level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRE_AMBIENT,
@@ -257,10 +328,12 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
                     }
 
                     if (!blockEntity.glassCoverNeg.isAir()) {
-                        Block.popResource(level, pos, new ItemStack(blockEntity.glassCoverNeg.getBlock()));
+                        net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                                new ItemStack(blockEntity.glassCoverNeg.getBlock()));
                     }
                     if (!blockEntity.glassCoverPos.isAir()) {
-                        Block.popResource(level, pos, new ItemStack(blockEntity.glassCoverPos.getBlock()));
+                        net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                                new ItemStack(blockEntity.glassCoverPos.getBlock()));
                     }
                     blockEntity.glassCoverNeg = Blocks.AIR.defaultBlockState();
                     blockEntity.glassCoverPos = Blocks.AIR.defaultBlockState();
@@ -275,6 +348,9 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
     public void writeData(IBlockEntityWriteData data) {
         if (!decorationState.isAir()) {
             data.putBlockState("DecorationState", decorationState);
+        }
+        if (!decorationItem.isEmpty()) {
+            data.putItem("DecorationItem", decorationItem);
         }
         if (armorStandData.isPresent()) {
             IBlockEntityWriteData standChild = data.createChild();
@@ -295,6 +371,9 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (!glassCoverPos.isAir()) {
             data.putBlockState("GlassCoverPos", glassCoverPos);
         }
+        if (isGlassFlipped()) {
+            data.putBoolean("GlassFlipped", true);
+        }
         data.putString("FluidType", fluidType);
         data.putInt("LavaTicks", lavaTicks);
         if (lavaPlacedByPlayer != null) {
@@ -314,11 +393,13 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
     public void readData(IBlockEntityReadData data) {
         PipeFlowState previousFlow = pipeFlowState;
         decorationState = data.getBlockStateOrAir("DecorationState");
+        decorationItem = data.getItemOrEmpty("DecorationItem");
         data.getSubData("ArmorStandData").ifPresentOrElse(armorStandData::readData, armorStandData::clear);
         displayItem = data.getItemOrEmpty("DisplayItem");
         data.getSubData("RenderConfig").ifPresentOrElse(renderConfig::readData, renderConfig::reset);
         glassCoverNeg = data.getBlockStateOrAir("GlassCoverNeg");
         glassCoverPos = data.getBlockStateOrAir("GlassCoverPos");
+        alignGlassCoversWithState(data.getBooleanOr("GlassFlipped", false));
         fluidType = data.getStringOr("FluidType", "");
         lavaTicks = data.getIntOr("LavaTicks", 0);
         lavaPlacedByPlayer = data.getUUIDOrNull("LavaPlacedByPlayer");
@@ -341,6 +422,34 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
                 level.sendBlockUpdated(neighbor, neighborState, neighborState, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    private boolean isGlassFlipped() {
+        BlockState state = getBlockState();
+        return state.hasProperty(HollowLogBlock.GLASS_FLIPPED) && state.getValue(HollowLogBlock.GLASS_FLIPPED);
+    }
+
+    /** A live rotation changes the state without reloading this entity, so the covers are moved and synced here. */
+    public void followStateTransform(boolean wasFlipped) {
+        if (alignGlassCoversWithState(wasFlipped)) syncDecorationChange();
+    }
+
+    /**
+     * Rotation and mirroring change only the block state, so the covers follow it here (otherwise both ends would
+     * report glass and it could be taken twice).
+     */
+    private boolean alignGlassCoversWithState(boolean previousFlipped) {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof HollowLogBlock)) return false;
+        boolean swap = HollowLogGlassCovers.needsSwap(!glassCoverNeg.isAir(), !glassCoverPos.isAir(),
+                state.getValue(HollowLogBlock.HAS_GLASS_NEG), state.getValue(HollowLogBlock.HAS_GLASS_POS),
+                isGlassFlipped() != previousFlipped);
+        if (swap) {
+            BlockState swapped = glassCoverNeg;
+            glassCoverNeg = glassCoverPos;
+            glassCoverPos = swapped;
+        }
+        return swap;
     }
 
     @Nullable

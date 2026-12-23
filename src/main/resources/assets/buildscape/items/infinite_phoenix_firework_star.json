@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "buildscape:item/infinite_phoenix_firework_star"
+    "model": "buildscape:item/infinite_phoenix_firework_star",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -1
+      },
+      {
+        "type": "minecraft:firework",
+        "default": -20480
+      }
+    ]
   }
 }

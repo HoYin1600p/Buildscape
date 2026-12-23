@@ -69,19 +69,8 @@ public final class ConfigScreenLifecycleHelper {
         } catch (Exception ignored) {}
 
         String nextId = s.navItems.get(newIndex).id;
-        s.focusedSearchField = 0;
-        s.searchTextSelected = false;
-        s.presetNameFocused = false;
-        s.presetNameSelected = false;
-        s.hexColorFocused = false;
-        s.hexColorSelected = false;
+        clearTextFocus(s);
         s.universalSearchOpen = false;
-        s.universalSearchFocused = false;
-        s.rewardCodeFocused = "rewards".equals(nextId);
-        s.rewardCodeSelected = false;
-        if ("rewards".equals(nextId)) {
-            com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper.onTabOpened();
-        }
         TabCacheManager.TabViewState newState = s.tabCache.getOrCreate(nextId);
         if (!newState.isLoaded) {
             initTabState(s, nextId, newState);
@@ -130,11 +119,29 @@ public final class ConfigScreenLifecycleHelper {
         state.isDirty = false;
     }
 
+    /** Call before focusing a text field, so that two fields never take the same keys. */
+    public static void clearTextFocus(BuildScapeConfigScreen s) {
+        s.focusedSearchField = 0;
+        s.searchTextSelected = false;
+        s.presetNameFocused = false;
+        s.presetNameSelected = false;
+        s.hexColorFocused = false;
+        s.hexColorSelected = false;
+        s.universalSearchFocused = false;
+        s.universalSearchSelected = false;
+    }
+
     public static void openSidePanel(BuildScapeConfigScreen s, SidePanelType type) {
         if (type == SidePanelType.PRESETS) {
+            // Tab selection and search land here too, so the read-only guard is not left to the callers.
+            if (!s.hasEditAccess(com.kingodogo.buildscape.config.PillarParticleConfig.EditScope.LIMITED)) return;
             try {
                 BuildscapeClientConfig.get().setSidePanelExpanded(true);
             } catch (Exception ignored) {}
+        }
+        // The picker is reopened for each swatch; a focused hex field would keep the previous swatch's value.
+        if (type == SidePanelType.COLOR_PICKER || s.sidePanelType != type) {
+            clearTextFocus(s);
         }
         if (s.sidePanelType == type && (s.isSidePanelOpening || s.sidePanelProgress >= 1.0f)) {
             return;
@@ -168,6 +175,11 @@ public final class ConfigScreenLifecycleHelper {
     }
 
     public static void closeSidePanel(BuildScapeConfigScreen s) {
+        // Inputs inside the panel must not keep capturing keys once it is gone.
+        s.hexColorFocused = false;
+        s.hexColorSelected = false;
+        s.presetNameFocused = false;
+        s.presetNameSelected = false;
         if (s.sidePanelType == SidePanelType.NONE && s.sidePanelProgress <= 0.0f) {
             return;
         }

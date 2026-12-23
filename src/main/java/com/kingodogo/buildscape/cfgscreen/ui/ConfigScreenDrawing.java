@@ -115,18 +115,21 @@ public final class ConfigScreenDrawing {
         drawVerticalGradientLine(graphics, x, y, h - 1, startCol, endCol, alpha);
     }
 
-    public static void enableGuiScissor(Object graphics, int guiX, int guiY, int guiW, int guiH) {
+    /** Returns true only if a scissor was pushed; call {@link #disableGuiScissor} exactly then. */
+    public static boolean enableGuiScissor(Object graphics, int guiX, int guiY, int guiW, int guiH) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getWindow() == null) return;
-        double scale = mc.getWindow().getGuiScale();
+        if (mc.getWindow() == null) return false;
+        float uiScale = BuildScapeConfigScreen.currentInstance != null
+                ? BuildScapeConfigScreen.currentInstance.getGuiUiScale() : 1.0F;
+        double scale = mc.getWindow().getGuiScale() * uiScale;
         int winH = mc.getWindow().getHeight();
         int sx = (int) Math.round(guiX * scale);
         int sy = (int) Math.round(winH - (guiY + guiH) * scale);
         int sw = (int) Math.round(guiW * scale);
         int sh = (int) Math.round(guiH * scale);
-        if (sw > 0 && sh > 0) {
-            Services.PLATFORM.enableScissor(graphics, sx, sy, sw, sh);
-        }
+        if (sw <= 0 || sh <= 0) return false;
+        Services.PLATFORM.enableScissor(graphics, sx, sy, sw, sh);
+        return true;
     }
 
     public static void disableGuiScissor(Object graphics) {

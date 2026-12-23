@@ -55,7 +55,8 @@
             "sky_light": 15
           }
         }
-      }
+      },
+      "light_emission": 15
     }
   ]
 }

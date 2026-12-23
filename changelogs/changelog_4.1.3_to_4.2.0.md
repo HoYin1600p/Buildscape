@@ -161,7 +161,7 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 ### Tools, Recipes & Gameplay
 - Fixed strawbed right-click crashes, planter soil/plant survival, clover loot dropping one clover per `flower_amount`, creaking heart cooldowns, and decorated pot shattering tool checks by @KyroXova & @HoYin1600p
 - Fixed decorative sculk blocks dropping without silk touch, restored the vanilla bone meal pool in composter loot tables with `explosion_decay`, and honored `survives_explosion` in string light drops by @KyroXova & @HoYin1600p
-- Fixed shaped recipe collisions, steel pipe recipes, early `saw_template_attach` return, and `jar_contents_copy` empty/unreadable input handling by @KyroXova & @HoYin1600p
+- Fixed shaped recipe collisions, steel pipe recipes, and early `saw_template_attach` return by @KyroXova & @HoYin1600p
 - Fixed duplicate firework explosion tooltips on the Infinite Phoenix star and deduplicated Forge/NeoForge tooltips by @HoYin1600p & @KyroXova
 - Fixed `26.2`-`26.4` Escape key closing config screens, screen resize/scale transitions, and item icon scaling by @KyroXova
 - Fixed custom firework stars/rockets, custom froglights, music discs, packed icicle cauldron production, haze clipping/dyeing, cascade hydration/particles, firefly night detection, shears leaf speed, sculk catalyst parity, copper weathering/chains, and mob chains ported from `4.1.x` by @KyroXova & @ItzDGA

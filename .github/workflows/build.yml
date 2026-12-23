@@ -27,7 +27,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
+      dev_number: ${{ steps.check.outputs.dev_number }}
+      mod_version: ${{ steps.check.outputs.mod_version }}
     steps:
+      - name: Checkout Root (for shared gitlink)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+
       - id: check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,6 +55,37 @@ jobs:
             fi
           fi
           echo "should_run=true" >> "$GITHUB_OUTPUT"
+          if [ "$REF" != "refs/heads/main" ]; then
+            SHARED_SHA=$(git ls-tree HEAD shared | awk '{print $3}')
+            MOD_VER=$(gh api "repos/${REPO}/contents/properties/mod.properties?ref=${SHARED_SHA}" -H "Accept: application/vnd.github.raw" | grep '^mod\.version=' | cut -d'=' -f2 | tr -d '\r\n[:space:]')
+            if [ -z "$MOD_VER" ]; then
+              echo "Failed to resolve mod.version from shared@${SHARED_SHA}." >&2
+              exit 1
+            fi
+            NEXT_DEV=$(MOD_VER="$MOD_VER" REPO="$REPO" python3 - << 'PY'
+          import json, os, re, subprocess
+          mod_ver = os.environ["MOD_VER"]
+          repo = os.environ["REPO"]
+          pat = re.compile(rf"^refs/tags/v{re.escape(mod_ver)}-dev\.(\d+)$")
+          nums = []
+          try:
+              out = subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/git/matching-refs/tags/v{mod_ver}-dev."],
+                  text=True, stderr=subprocess.DEVNULL
+              )
+              for entry in json.loads(out):
+                  m = pat.match(entry.get("ref", ""))
+                  if m:
+                      nums.append(int(m.group(1)))
+          except Exception:
+              pass
+          print((max(nums) + 1) if nums else 1)
+          PY
+            )
+            echo "mod_version=${MOD_VER}" >> "$GITHUB_OUTPUT"
+            echo "dev_number=${NEXT_DEV}" >> "$GITHUB_OUTPUT"
+            echo "Resolved sequential dev version: ${MOD_VER}-dev.${NEXT_DEV}"
+          fi
 
   build:
     name: "MC ${{ matrix.minecraft }}"
@@ -155,12 +196,12 @@ jobs:
       - name: Build Targets
         env:
           REF: ${{ github.ref }}
-          RUN_NUMBER: ${{ github.run_number }}
+          DEV_NUMBER: ${{ needs.check.outputs.dev_number }}
           GRADLE_TASKS: ${{ matrix.tasks }}
         run: |
           suffix_flag=""
           if [ "$REF" != "refs/heads/main" ]; then
-            suffix_flag="-Pbuildscape.versionSuffix=dev.${RUN_NUMBER}"
+            suffix_flag="-Pbuildscape.versionSuffix=dev.${DEV_NUMBER}"
           fi
           for attempt in 1 2 3; do
             extra_flags=""
@@ -224,7 +265,8 @@ jobs:
         id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_NUMBER: ${{ github.run_number }}
+          DEV_NUMBER: ${{ needs.check.outputs.dev_number }}
+          MOD_VER_INPUT: ${{ needs.check.outputs.mod_version }}
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -255,8 +297,8 @@ jobs:
               sleep $((attempt * 5))
             fi
           done
-          MOD_VER=$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d '\r\n[:space:]')
-          EFFECTIVE_VER="${MOD_VER}-dev.${RUN_NUMBER}"
+          MOD_VER="${MOD_VER_INPUT:-$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d '\r\n[:space:]')}"
+          EFFECTIVE_VER="${MOD_VER}-dev.${DEV_NUMBER}"
           TAG_NAME="v${EFFECTIVE_VER}"
           RELEASE_TITLE="[ Dev Build ${EFFECTIVE_VER} ]"
 
@@ -264,8 +306,8 @@ jobs:
           find raw-jars -type f -name "*.jar" | while read -r f; do
             base=$(basename "$f" .jar)
             case "$base" in
-              *"-dev.${RUN_NUMBER}") cp "$f" "release-jars/${base}.jar" ;;
-              *) cp "$f" "release-jars/${base}-dev.${RUN_NUMBER}.jar" ;;
+              *"-dev.${DEV_NUMBER}") cp "$f" "release-jars/${base}.jar" ;;
+              *) cp "$f" "release-jars/${base}-dev.${DEV_NUMBER}.jar" ;;
             esac
           done
 
@@ -334,3 +376,36 @@ jobs:
           make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prune Old Dev Pre-releases (Keep Latest 2)
+        if: steps.meta.outputs.has_jars == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_SLUG: ${{ github.repository }}
+          MOD_VER: ${{ needs.check.outputs.mod_version }}
+        run: |
+          python3 - << 'PY'
+          import json, os, re, subprocess
+          repo = os.environ["REPO_SLUG"]
+          mod_ver = os.environ["MOD_VER"]
+          pat = re.compile(rf"^v{re.escape(mod_ver)}-dev\.(\d+)$")
+          out = subprocess.check_output(
+              ["gh", "api", "--paginate", f"repos/{repo}/releases", "--jq", ".[] | {id, tag_name, prerelease}"],
+              text=True
+          )
+          dev_releases = []
+          for line in out.splitlines():
+              if not line.strip():
+                  continue
+              r = json.loads(line)
+              m = pat.match(r.get("tag_name", ""))
+              if m and r.get("prerelease"):
+                  dev_releases.append((int(m.group(1)), r["tag_name"], r["id"]))
+          dev_releases.sort(reverse=True)
+          keep = {t for _, t, _ in dev_releases[:2]}
+          for _, tag, rid in dev_releases[2:]:
+              print(f"Deleting old dev release {tag} (id={rid})")
+              subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=False)
+              subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], check=False)
+          print(f"Kept latest dev releases: {sorted(keep)}")
+          PY

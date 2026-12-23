@@ -1,12 +1,22 @@
 package com.kingodogo.buildscape.network;
 
+import com.kingodogo.buildscape.TestBootstrap;
+import com.kingodogo.buildscape.adapter.PlatformAdapterBase;
 import com.kingodogo.buildscape.config.ConfigSetting;
 import com.kingodogo.buildscape.config.PillarParticleConfig;
 import com.kingodogo.buildscape.platform.IPlatformAdapter;
 import com.kingodogo.buildscape.world.ModGameRules;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import sun.misc.Unsafe;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -58,6 +68,35 @@ class UpdateGameRuleOpenModeTest {
         } finally {
             ModGameRules.FAST_LEAF_DECAY = previousFastLeafDecay;
         }
+    }
+
+    @Test
+    @Tag("needs-vanilla-minecraft")
+    void platformUpdateGameRuleDoesNotRecheckOperatorPermission() throws Exception {
+        TestBootstrap.initialize();
+        Field theUnsafe = Unsafe.class.getDeclaredField("theUnsafe");
+        theUnsafe.setAccessible(true);
+        Unsafe unsafe = (Unsafe) theUnsafe.get(null);
+
+        // The allocated level has no server, so updateGameRule returns right after looking it up.
+        ServerPlayer player = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);
+        Field level = Entity.class.getDeclaredField("level");
+        level.setAccessible(true);
+        level.set(player, unsafe.allocateInstance(ServerLevel.class));
+
+        assertDoesNotThrow(() -> new NoPermissionRecheckAdapter().updateGameRule(player, "fastLeafDecay", true));
+    }
+
+    /** Fails on a permission query; the other overrides only satisfy the abstract loader methods. */
+    private static final class NoPermissionRecheckAdapter extends PlatformAdapterBase {
+        @Override public boolean hasPermission(Player player, int permissionLevel) {
+            throw new AssertionError("updateGameRule must not re-check OP permission");
+        }
+        @Override public Path getGameDir() { return Path.of("."); }
+        @Override public String getModVersion() { return ""; }
+        @Override public String getPlatformName() { return "test"; }
+        @Override public boolean isModLoaded(String modId) { return false; }
+        @Override public boolean isClient() { return false; }
     }
 
     private static Object defaultValue(Class<?> type) {

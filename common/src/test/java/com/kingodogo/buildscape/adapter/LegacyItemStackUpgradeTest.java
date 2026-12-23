@@ -208,6 +208,36 @@ class LegacyItemStackUpgradeTest {
         return new ValueInputData(TagValueInput.create(ProblemReporter.DISCARDING, lookup, tag), fallbackDv);
     }
 
+    private static void assertRealCountSurvivesResave(int legacyCount, int realCount, int expected) {
+        var lookup = createLookup();
+        CompoundTag legacy = legacyCountItem("minecraft:stone", legacyCount);
+        legacy.putInt("RealCount", realCount);
+
+        ItemStack loaded = readItem(lookup, legacy);
+        assertEquals(Items.STONE, loaded.getItem());
+        assertEquals(expected, loaded.getCount());
+
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, lookup);
+        new ValueOutputData(out).putItem("item", loaded);
+        CompoundTag saved = out.buildResult();
+
+        ItemStack reloaded = readerFor(lookup, saved, 0).getItemOrEmpty("item");
+        assertEquals(Items.STONE, reloaded.getItem(), "Restored stack must survive a re-save");
+        assertEquals(expected, reloaded.getCount());
+    }
+
+    @Test
+    void capsOversizedRealCountSoTheStackSurvivesResave() {
+        assertRealCountSurvivesResave(44, 300, 99);
+        assertRealCountSurvivesResave(120, 120, 99);
+    }
+
+    @Test
+    void restoresCurrentRealCountAndIgnoresStaleRealCount() {
+        assertRealCountSurvivesResave(64, 80, 80);
+        assertRealCountSurvivesResave(4, 12, 4);
+    }
+
     @Test
     void upgrades1204CountTagStack() {
         CompoundTag legacy = legacyNamedSword("{\"text\":\"Old Blade\"}");

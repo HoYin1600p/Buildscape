@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Drops the attached sign frame when its sign block is replaced. The reference hooks BlockStateBase.onRemove, which
- * runs for every block change. On 26.2 preRemoveSideEffects (hooked in LevelChunkMixin) is skipped when the change
+ * runs for every block change. On 26.2 preRemoveSideEffects (hooked in BlockEntityPreRemoveMixin) is skipped when the change
  * carries the skip-side-effects flag (/setblock, structure placement), and affectNeighborsAfterRemoval runs after the
  * block entity is gone. LevelChunk.removeBlockEntity runs for every replacement while the sign still has its frame
  * attachment; the frame is cleared after the first drop, so the earlier hook and this one never drop it twice.

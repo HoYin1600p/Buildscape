@@ -52,7 +52,8 @@ public final class NeoForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            if (com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.ROTATION_PROBE.get()) return;
+            if (com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isProbingRotation()
+                    || com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isSyntheticHammerEvent(event)) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
                 // Cancel instead of removing the block: the loader then restores the replaced blocks and
@@ -123,11 +124,14 @@ public final class NeoForgeGameplayEvents {
         });
         // Lowest priority: protection mods get to cancel or deny before the bush is placed.
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
-            if (event.isCanceled() || event.getResult() == net.neoforged.bus.api.Event.Result.DENY) return;
+            if (event.isCanceled() || event.getResult() != net.neoforged.bus.api.Event.Result.DEFAULT) return;
             var level = event.getLevel();
             var above = event.getPos().above();
             if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
+                    || !level.isInWorldBounds(above) || !level.isLoaded(above) || !level.isEmptyBlock(above)) return;
+            var player = event.getEntity();
+            if (player != null && (!level.mayInteract(player, above)
+                    || player instanceof ServerPlayer serverPlayer && !Services.PLATFORM.canRotateBlock(serverPlayer, above))) return;
             // NeoForge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
             if (level.isClientSide() || level.setBlock(above,
                     Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(

@@ -1595,6 +1595,8 @@
     {
       "id": "buildscape:yellow_wallpaper_slab",
       "required": false
-    }
+    },
+    "buildscape:polished_cinnabar_slab",
+    "buildscape:polished_sulfur_slab"
   ]
 }

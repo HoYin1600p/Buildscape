@@ -19,6 +19,8 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     @Override public int beforeHammerReplacement(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState replacement) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
+        // Our listener skips the event posted below, so locked rewards are refused here.
+        if (com.kingodogo.buildscape.event.ModCommonEvents.shouldBlockPlacement(level, pos, replacement, player)) return -1;
         int experience = net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos);
         if (experience < 0) return -1;
         net.minecraftforge.common.util.BlockSnapshot snapshot = net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
@@ -27,11 +29,13 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
         boolean canceled;
-        ROTATION_PROBE.set(true);
+        Object previous = SYNTHETIC_HAMMER_EVENT.get();
+        SYNTHETIC_HAMMER_EVENT.set(event);
         try {
             canceled = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         } finally {
-            ROTATION_PROBE.remove();
+            if (previous != null) SYNTHETIC_HAMMER_EVENT.set(previous);
+            else SYNTHETIC_HAMMER_EVENT.remove();
         }
         if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
@@ -54,16 +58,26 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
 
     /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
     public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+    // Matched by identity, so placements a listener makes during the hammer's event still count.
+    private static final ThreadLocal<Object> SYNTHETIC_HAMMER_EVENT = new ThreadLocal<>();
+
+    public static boolean isProbingRotation() { return ROTATION_PROBE.get(); }
+
+    public static boolean isSyntheticHammerEvent(Object event) {
+        return event != null && SYNTHETIC_HAMMER_EVENT.get() == event;
+    }
 
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
         boolean canceled;
+        Boolean previous = ROTATION_PROBE.get();
         ROTATION_PROBE.set(true);
         try {
             canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
                     net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
         } finally {
-            ROTATION_PROBE.remove();
+            if (Boolean.TRUE.equals(previous)) ROTATION_PROBE.set(Boolean.TRUE);
+            else ROTATION_PROBE.remove();
         }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
         return !canceled;

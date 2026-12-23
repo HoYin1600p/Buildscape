@@ -46,9 +46,17 @@
 
 Where newer Minecraft releases add official vanilla equivalents, Buildscape drops its duplicate blocks/items and remaps existing worlds, chests, and player inventories cleanly to `minecraft:*`.
 
-### `1.18.2` & `1.19.2` (1 entry)
+### `1.18.2` (1 entry)
 - **Lightning Rod duplicate**: Dropped `buildscape:copper_rod` -> `minecraft:lightning_rod`, wiring `minecraft:lightning_rod` as stage 0 of the copper rod oxidation, waxing, and scraping chain by @HoYin1600p
-- All newer vanilla building blocks (`1.19` through `26.3`) remain backported by Buildscape on `1.18.2` and `1.19.2`.
+- All newer vanilla building blocks (`1.19` through `26.3`), including `buildscape:sculk_sensor`, remain backported by Buildscape on `1.18.2`.
+
+### `1.19.2` (36 entries)
+Includes the `copper_rod` entry from `1.18.2`, plus `35` vanilla `1.19` twins:
+- **Mangrove Woodset (21)**: `mangrove_log`, `stripped_mangrove_log`, `mangrove_wood`, `stripped_mangrove_wood`, `mangrove_leaves`, `mangrove_roots`, `muddy_mangrove_roots`, `mangrove_propagule`, `mangrove_planks`, `mangrove_stairs`, `mangrove_slab`, `mangrove_fence`, `mangrove_fence_gate`, `mangrove_door`, `mangrove_trapdoor`, `mangrove_button`, `mangrove_pressure_plate`, `mangrove_sign`, `mangrove_wall_sign`, `potted_mangrove_propagule`, `mangrove_boat` -> matching `minecraft:*` IDs
+- **Mud (6)**: `mud`, `packed_mud`, `mud_bricks`, `mud_brick_stairs`, `mud_brick_slab`, `mud_brick_wall`
+- **Sculk (5)**: `sculk`, `sculk_vein`, `sculk_catalyst`, `sculk_shrieker`, `sculk_sensor`
+- **Froglights (3)**: `ochre_froglight`, `pearlescent_froglight`, `verdant_froglight`
+- **Saved Data Migration**: Saved mangrove boats, mangrove signs and sculk catalysts migrate to their vanilla counterparts
 
 ### `1.20.1`, `1.20.4` & `1.20.6` (83 entries)
 - **Copper Rod (1)**: `copper_rod` -> `minecraft:lightning_rod`
@@ -79,15 +87,17 @@ Includes all `136` entries from `1.21.1`, plus `31` Pale Garden, resin and eyebl
 - **Cinnabar, Sulfur & Tuff**: `cinnabar`, `polished_cinnabar*`, `chiseled_cinnabar`, `cinnabar_bricks`, `cinnabar_bricks_slab` -> `cinnabar_brick_slab`, `cinnabar_bricks_stairs` -> `cinnabar_brick_stairs`, `cinnabar_bricks_wall` -> `cinnabar_brick_wall`, `sulfur`, `polished_sulfur*`, `chiseled_sulfur`, `sulfur_bricks`, `sulfur_bricks_slab` -> `sulfur_brick_slab`, `sulfur_bricks_stairs` -> `sulfur_brick_stairs`, `sulfur_bricks_wall` -> `sulfur_brick_wall`, `potent_sulfur`, `sulfur_spike`, and all 13 `tuff*` variants
 - **Mud, Sculk, Froglights & Decorated Pot**: `mud`, `packed_mud`, `mud_bricks`, `mud_brick_stairs`, `mud_brick_slab`, `mud_brick_wall`, `sculk`, `sculk_catalyst`, `sculk_sensor`, `sculk_shrieker`, `sculk_vein`, `ochre_froglight`, `pearlescent_froglight`, `verdant_froglight`, and `decorated_pot`
 
-### `26.3` (334 entries)
-Includes all `231` entries from `26.2`, plus `103` new vanilla-parity removals:
+### `26.3` (333 entries)
+Includes all `231` entries from `26.2`, plus `102` new vanilla-parity removals:
 - **Poplar Woodset (20)**: `poplar_log`, `stripped_poplar_log`, `poplar_wood`, `stripped_poplar_wood`, `poplar_planks`, `poplar_slab`, `poplar_stairs`, `poplar_fence`, `poplar_fence_gate`, `poplar_door`, `poplar_trapdoor`, `poplar_button`, `poplar_pressure_plate`, `poplar_sapling`, `potted_poplar_sapling`, `poplar_shelf`, `poplar_boat`, `orange_poplar_leaves`, `red_poplar_leaves`, `yellow_poplar_leaves` -> matching `minecraft:*` IDs
-- **Red Bush & Straw Bed (3)**: `red_bush` -> `minecraft:red_shrub`, `potted_red_bush` (dropped, no vanilla potted form), `straw_bed` -> `minecraft:straw_bed`
+- **Red Bush & Straw Bed (2)**: `red_bush` -> `minecraft:red_shrub`, `straw_bed` -> `minecraft:straw_bed`; `potted_red_bush` is kept and paired with `minecraft:red_shrub`, as vanilla has no potted form
 - **Concrete & Wool Slabs/Stairs and Cushions (80)**: All 16 dye colors (`white`, `orange`, `magenta`, `light_blue`, `yellow`, `lime`, `pink`, `gray`, `light_gray`, `cyan`, `purple`, `blue`, `brown`, `green`, `red`, `black`) of `*_concrete_slab`, `*_concrete_stairs`, `*_wool_slab`, `*_wool_stairs`, and `*_cushion` -> matching `minecraft:*` IDs
 - **Poplar Boat Entities (`26.3`+)**: Saved `buildscape:poplar_boat` entities also convert to `minecraft:poplar_boat`
+- **Cushion Entities (`26.3`+)**: Saved `buildscape:cushion` entities migrate losslessly to `minecraft:cushion`, preserving color and position
 
 ### `26.4` (347 entries)
-Includes all `334` entries from `26.3`, plus `13` new vanilla-parity removals:
+Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
+- **Icicle (1)**: `icicle` -> `minecraft:icicle`, keeping the Pickaxe base-toggle, migrating saved blocks with `sideless=true`, matching slab and dripstone survival, and filling cauldrons toward Packed Icicle Blocks. Vanilla `26.4` behavior now applies to multi-block icicle light-melting and growth.
 - **Snow & Packed Ice Brick Shapes (6)**: `snow_bricks_slab`, `snow_bricks_stairs`, `snow_bricks_wall` -> `minecraft:snow_brick_*`; `packed_ice_bricks_slab`, `packed_ice_bricks_stairs`, `packed_ice_bricks_wall` -> `minecraft:packed_ice_brick_*`
 - **Calcite, Ice & Snow (7)**: `calcite_slab`, `calcite_stairs`, `calcite_wall`, `chiseled_packed_ice`, `ice_crystal`, `packed_ice_bricks`, `snow_bricks` -> matching `minecraft:*` IDs
 - **`26.4` Trade Parity**: Dropped the NeoForge `26.4` icicle trade now shipped by vanilla `26.4` by @HoYin1600p

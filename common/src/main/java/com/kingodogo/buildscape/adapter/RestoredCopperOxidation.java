@@ -383,7 +383,13 @@ public final class RestoredCopperOxidation {
             DoubleBlockHalf half = state.getValue(DoorBlock.HALF);
             BlockPos lowerPos = half == DoubleBlockHalf.LOWER ? pos : pos.below();
             BlockPos upperPos = half == DoubleBlockHalf.LOWER ? pos.above() : pos;
-            if (!canModifyPartner(level, player, half == DoubleBlockHalf.LOWER ? upperPos : lowerPos)) return false;
+            BlockPos partnerPos = half == DoubleBlockHalf.LOWER ? upperPos : lowerPos;
+            if (!canModifyPartner(level, player, partnerPos)) return false;
+            BlockState partnerState = level.getBlockState(partnerPos);
+            if (!partnerState.is(state.getBlock()) || !partnerState.hasProperty(DoorBlock.HALF)
+                    || partnerState.getValue(DoorBlock.HALF) == half) {
+                return false;
+            }
 
             BlockState lowerState = copyStateProperties(level.getBlockState(lowerPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
             BlockState upperState = copyStateProperties(level.getBlockState(upperPos), targetBlock.defaultBlockState()).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);

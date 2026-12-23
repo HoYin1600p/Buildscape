@@ -490,10 +490,6 @@
       "required": false
     },
     {
-      "id": "buildscape:mud_brick_wall",
-      "required": false
-    },
-    {
       "id": "buildscape:sulfur_wall",
       "required": false
     },

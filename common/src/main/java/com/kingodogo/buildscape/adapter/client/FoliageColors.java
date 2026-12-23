@@ -260,18 +260,6 @@ public final class FoliageColors {
                     return -1;
                 }
                 if (reader != null && pos != null) {
-                    return net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(reader, pos);
-                }
-                return 0x92c648;
-            },
-            block("mangrove_leaves"));
-
-    blockColors.register(
-            (state, reader, pos, tintIndex) -> {
-                if (tintIndex != 0) {
-                    return -1;
-                }
-                if (reader != null && pos != null) {
                     return net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(reader, pos);
                 }
                 return 0x3F76E4;
@@ -397,10 +385,8 @@ public final class FoliageColors {
                     } else if (block == block("birch_leaf_hedge")
                             || block == block("birch_leaf_layers")) {
                         color = 0x80a755;
-                    } else if (block == block("mangrove_leaves")
-                            || block == block("mangrove_leaf_layers")
-                            ||
-                            block == block("mangrove_leaf_hedge")) {
+                    } else if (block == block("mangrove_leaf_layers")
+                            || block == block("mangrove_leaf_hedge")) {
                         color = 0x92c648;
                     }
 
@@ -444,8 +430,7 @@ public final class FoliageColors {
             item("snowy_mangrove_leaf_hedge"),
             item("snowy_azalea_leaf_hedge"),
             item("snowy_flowering_azalea_leaf_hedge"),
-            item("mangrove_leaf_hedge"),
-            item("mangrove_leaves"));
+            item("mangrove_leaf_hedge"));
 
     itemColors.register(
             (stack, tintIndex) -> {

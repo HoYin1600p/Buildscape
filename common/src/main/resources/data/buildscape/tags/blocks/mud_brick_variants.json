@@ -1,8 +1,8 @@
 {
   "values": [
-    "buildscape:mud_bricks",
-    "buildscape:mud_brick_stairs",
-    "buildscape:mud_brick_slab",
-    "buildscape:mud_brick_wall"
+    "minecraft:mud_bricks",
+    "minecraft:mud_brick_stairs",
+    "minecraft:mud_brick_slab",
+    "minecraft:mud_brick_wall"
   ]
 }

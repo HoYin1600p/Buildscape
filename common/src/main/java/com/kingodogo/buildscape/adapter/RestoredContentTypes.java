@@ -18,9 +18,11 @@ public final class RestoredContentTypes {
             java.util.Map<String, net.minecraft.world.level.block.Block> blocks) {
         if (BLOCK_ENTITIES.isEmpty()) {
             com.kingodogo.buildscape.platform.Services.PLATFORM.wrapRegistryAction(() -> {
-                BLOCK_ENTITIES.put("mangrove_sign_block_entity", com.kingodogo.buildscape.platform.Services.PLATFORM.createBlockEntityTypeForBlocks(
-                        com.kingodogo.buildscape.block.MangroveSignBlockEntity::new,
-                        blocks.get("mangrove_sign"), blocks.get("mangrove_wall_sign")));
+                if (blocks.get("mangrove_sign") != null && blocks.get("mangrove_wall_sign") != null) {
+                    BLOCK_ENTITIES.put("mangrove_sign_block_entity", com.kingodogo.buildscape.platform.Services.PLATFORM.createBlockEntityTypeForBlocks(
+                            com.kingodogo.buildscape.block.MangroveSignBlockEntity::new,
+                            blocks.get("mangrove_sign"), blocks.get("mangrove_wall_sign")));
+                }
                 BLOCK_ENTITIES.put("bamboo_sign_block_entity", com.kingodogo.buildscape.platform.Services.PLATFORM.createBlockEntityTypeForBlocks(
                         com.kingodogo.buildscape.block.BambooSignBlockEntity::new,
                         blocks.get("bamboo_sign"), blocks.get("bamboo_wall_sign")));
@@ -33,16 +35,18 @@ public final class RestoredContentTypes {
                 BLOCK_ENTITIES.put("potent_sulfur", com.kingodogo.buildscape.platform.Services.PLATFORM.createBlockEntityTypeForBlocks(
                         com.kingodogo.buildscape.block.PotentSulfurBlockEntity::new,
                         blocks.get("potent_sulfur")));
-                BLOCK_ENTITIES.put("sculk_catalyst", com.kingodogo.buildscape.platform.Services.PLATFORM.createBlockEntityTypeForBlocks(
-                        com.kingodogo.buildscape.block.SculkCatalystBlockEntity::new,
-                        blocks.get("sculk_catalyst")));
+                if (blocks.get("sculk_catalyst") != null) {
+                    BLOCK_ENTITIES.put("sculk_catalyst", com.kingodogo.buildscape.platform.Services.PLATFORM.createBlockEntityTypeForBlocks(
+                            com.kingodogo.buildscape.block.SculkCatalystBlockEntity::new,
+                            blocks.get("sculk_catalyst")));
+                }
             });
         }
         return java.util.Collections.unmodifiableMap(BLOCK_ENTITIES);
     }
 
     public static java.util.Map<String, EntityType<?>> createEntities() {
-        if (ENTITIES.isEmpty()) {
+        if (ENTITIES.isEmpty() && com.kingodogo.buildscape.item.ModItems.MANGROVE_BOAT != null) {
             com.kingodogo.buildscape.platform.Services.PLATFORM.wrapRegistryAction(() ->
                     ENTITIES.put("mangrove_boat", EntityType.Builder
                             .<com.kingodogo.buildscape.entity.MangroveBoatEntity>of(

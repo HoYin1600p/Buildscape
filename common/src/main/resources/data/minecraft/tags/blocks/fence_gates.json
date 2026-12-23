@@ -24,10 +24,6 @@
       "required": false
     },
     {
-      "id": "buildscape:mangrove_fence_gate",
-      "required": false
-    },
-    {
       "id": "buildscape:cherry_fence_gate",
       "required": false
     },

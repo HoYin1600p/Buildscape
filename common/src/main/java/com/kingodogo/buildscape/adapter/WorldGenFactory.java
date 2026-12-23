@@ -143,8 +143,8 @@ public final class WorldGenFactory {
         for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) for (int y = -5; y <= 5; y++) {
             BlockPos pos = base.offset(x, y, z);
             if (!checked.add(pos)) continue;
-            boolean root = level.isStateAtPosition(pos, state -> state.is(com.kingodogo.buildscape.block.ModBlocks.MANGROVE_ROOTS.get().getBlock())
-                    || state.is(com.kingodogo.buildscape.block.ModBlocks.MUDDY_MANGROVE_ROOTS.get().getBlock()));
+            boolean root = level.isStateAtPosition(pos, state -> state.is(Blocks.MANGROVE_ROOTS)
+                    || state.is(Blocks.MUDDY_MANGROVE_ROOTS));
             BlockPos above = pos.above();
             if (root && random.nextFloat() < probability && level.isStateAtPosition(above, BlockState::isAir))
                 setter.accept(above, com.kingodogo.buildscape.block.ModBlocks.MOSS_OVERLAY.get().defaultBlockState());
@@ -184,9 +184,9 @@ public final class WorldGenFactory {
                 pos -> level.isStateAtPosition(pos, state -> state.isAir() || state.is(Blocks.WATER)),
                 pos -> level.isStateAtPosition(pos, state -> state.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)), setter,
                 Blocks.AIR.defaultBlockState(), random::nextInt,
-                age -> com.kingodogo.buildscape.block.BlockDefinition.vanilla("buildscape:mangrove_propagule").defaultBlockState()
-                        .setValue(com.kingodogo.buildscape.block.MangrovePropaguleBlock.AGE, age)
-                        .setValue(com.kingodogo.buildscape.block.MangrovePropaguleBlock.HANGING, true),
+                age -> Blocks.MANGROVE_PROPAGULE.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.MangrovePropaguleBlock.AGE, age)
+                        .setValue(net.minecraft.world.level.block.MangrovePropaguleBlock.HANGING, true),
                 probability, random::nextFloat, () -> radiusXZ.sample(random), () -> radiusY.sample(random));
     }
 
@@ -218,15 +218,14 @@ public final class WorldGenFactory {
                         boolean terrain = state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.STONE)
                                 || state.is(Blocks.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY);
                         boolean tree = state.is(net.minecraft.tags.BlockTags.LOGS)
-                                || state.is(com.kingodogo.buildscape.block.ModBlocks.MANGROVE_ROOTS.get().getBlock())
-                                || state.is(com.kingodogo.buildscape.block.ModBlocks.MUDDY_MANGROVE_ROOTS.get().getBlock());
+                                || state.is(Blocks.MANGROVE_ROOTS)
+                                || state.is(Blocks.MUDDY_MANGROVE_ROOTS);
                         return terrain && !tree && state.getMaterial().isSolid() && !state.getMaterial().isReplaceable();
                     }),
                     pos -> level.isStateAtPosition(pos, state -> !state.is(net.minecraft.tags.BlockTags.LOGS)
-                            && (state.is(com.kingodogo.buildscape.block.ModBlocks.MANGROVE_ROOTS.get().getBlock())
+                            && (state.is(Blocks.MANGROVE_ROOTS)
                             || state.isAir() || state.is(Blocks.WATER))), keepWaterSource(level, context::setBlock),
-                    () -> com.kingodogo.buildscape.block.ModBlocks.MANGROVE_ROOTS.get().defaultBlockState()
-                            .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Y),
+                    Blocks.MANGROVE_ROOTS::defaultBlockState,
                     random::nextInt, random::nextFloat);
         }
     }
@@ -418,11 +417,11 @@ public final class WorldGenFactory {
     public static ConfiguredFeature<?, ?> createMangroveTreeFeature(boolean tall) {
         net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration config =
                 new net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder(
-                        BlockStateProvider.simple(com.kingodogo.buildscape.block.ModBlocks.MANGROVE_LOG.get().defaultBlockState()),
+                        BlockStateProvider.simple(Blocks.MANGROVE_LOG.defaultBlockState()),
                         createMangroveUpwardsBranchingTrunkPlacer(tall ? 4 : 2, 1, tall ? 9 : 4,
                                 net.minecraft.util.valueproviders.UniformInt.of(1, tall ? 6 : 4), 0.5F,
                                 net.minecraft.util.valueproviders.UniformInt.of(0, 1)),
-                        BlockStateProvider.simple(com.kingodogo.buildscape.block.ModBlocks.MANGROVE_LEAVES.get().defaultBlockState()),
+                        BlockStateProvider.simple(Blocks.MANGROVE_LEAVES.defaultBlockState()),
                         createMangroveRandomSpreadFoliagePlacer(ConstantInt.of(3), ConstantInt.of(0), ConstantInt.of(2), 70),
                         new net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize(tall ? 3 : 2, 0, 2))
                         .decorators(List.of(

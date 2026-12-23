@@ -1143,10 +1143,6 @@
       "required": false
     },
     {
-      "id": "buildscape:mud_brick_stairs",
-      "required": false
-    },
-    {
       "id": "buildscape:oak_log_stairs",
       "required": false
     },

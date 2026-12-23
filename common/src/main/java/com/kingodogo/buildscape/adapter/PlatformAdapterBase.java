@@ -413,8 +413,20 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Block getBlock(CommonId id) {
+        return clusterBlock(id);
+    }
+
+    /** Registry lookup in which a retired buildscape id answers with its vanilla replacement. */
+    public static Block clusterBlock(CommonId id) {
         if (id == null) return null;
         ResourceLocation rl = new ResourceLocation(id.getNamespace(), id.getPath());
+        if (!Registry.BLOCK.containsKey(rl) && "buildscape".equals(id.getNamespace())) {
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1192")) {
+                if (alias.block() && alias.source().equals(id.toString())) {
+                    return Registry.BLOCK.get(new ResourceLocation(alias.target()));
+                }
+            }
+        }
         return Registry.BLOCK.get(rl);
     }
 
@@ -427,8 +439,19 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     @Override
     public Item getItem(CommonId id) {
+        return clusterItem(id);
+    }
+
+    public static Item clusterItem(CommonId id) {
         if (id == null) return null;
         ResourceLocation rl = new ResourceLocation(id.getNamespace(), id.getPath());
+        if (!Registry.ITEM.containsKey(rl) && "buildscape".equals(id.getNamespace())) {
+            for (var alias : com.kingodogo.buildscape.registry.VanillaReplacementAliases.forCluster("minecraft1192")) {
+                if (alias.item() && alias.source().equals(id.toString())) {
+                    return Registry.ITEM.get(new ResourceLocation(alias.target()));
+                }
+            }
+        }
         return Registry.ITEM.get(rl);
     }
 

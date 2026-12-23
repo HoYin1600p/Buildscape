@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,8 +53,6 @@ class SculkResourcesTest {
             String loot = Files.readString(data.resolve("loot_tables/blocks/" + slab + ".json"));
             assertTrue(loot.contains("\"type\": \"double\""), slab);
         }
-        String vein = Files.readString(data.resolve("loot_tables/blocks/sculk_vein.json"));
-        assertEquals(1, vein.split("\"count\": 0,", -1).length - 1, "the vein drop starts from zero faces");
     }
 
     private static Path resources() {

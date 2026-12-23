@@ -657,10 +657,6 @@
       "required": false
     },
     {
-      "id": "buildscape:mud_brick_slab",
-      "required": false
-    },
-    {
       "id": "buildscape:mud_slab",
       "required": false
     },

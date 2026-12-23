@@ -59,7 +59,9 @@
     "CraftingResultPreparationMixin",
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "GiveCommandGuardMixin",
+    "LegacyBlockEntityMigrationMixin",
+    "LegacyMangroveBoatMixin"
   ],
   "client": [
     "BiomeColorsMixin",

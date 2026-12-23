@@ -73,6 +73,29 @@ import java.util.function.Consumer;
 
 public class MixinFactory implements IMixinFactory {
 
+    /** Block entities saved under a retired type load as the vanilla type of the block that replaced theirs. */
+    @Override
+    public boolean loadRemovedBlockEntity(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.nbt.CompoundTag tag, Object lookup,
+            java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> result) {
+        String id = tag.getString("id");
+        String replacement;
+        if ("buildscape:mangrove_sign_block_entity".equals(id)
+                && (state.is(net.minecraft.world.level.block.Blocks.MANGROVE_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_WALL_SIGN))) {
+            replacement = "minecraft:sign";
+        } else if ("buildscape:sculk_catalyst".equals(id)
+                && state.is(net.minecraft.world.level.block.Blocks.SCULK_CATALYST)) {
+            replacement = "minecraft:sculk_catalyst";
+        } else {
+            return false;
+        }
+        net.minecraft.nbt.CompoundTag copy = tag.copy();
+        copy.putString("id", replacement);
+        result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state, copy));
+        return true;
+    }
+
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return true;

@@ -404,7 +404,6 @@
     {"id": "buildscape:magenta_stained_bricks_stairs", "required": false},
     {"id": "buildscape:magenta_stained_glass_stairs", "required": false},
     {"id": "buildscape:magenta_terracotta_stairs", "required": false},
-    {"id": "buildscape:mud_brick_stairs", "required": false},
     {"id": "buildscape:oak_log_stairs", "required": false},
     {"id": "buildscape:orange_factory_mesh_stairs", "required": false},
     {"id": "buildscape:orange_glazed_glass_stairs", "required": false},

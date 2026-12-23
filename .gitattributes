@@ -1,0 +1,3 @@
+# The recipe packs are checked byte for byte (bundled recipe cache), so they must keep LF
+# line endings on every OS, including Windows checkouts with core.autocrlf=true.
+**/recipes_pack/*.json text eol=lf

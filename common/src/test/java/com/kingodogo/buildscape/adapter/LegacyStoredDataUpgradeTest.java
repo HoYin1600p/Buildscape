@@ -215,6 +215,23 @@ class LegacyStoredDataUpgradeTest {
         assertEquals(99, new CompoundTagData(savedRoot, registries).getItemListOrEmpty("Items", 1).get(0).getCount());
     }
 
+    @Test
+    void unsignedLegacyByteCountWithoutRealCountLoadsAndSavesAs99() {
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        CompoundTag item = legacyStack("minecraft:apple", -128);
+        CompoundTag root = new CompoundTag();
+        root.put("StoredItem", item);
+
+        ItemStack loaded = new CompoundTagData(root, registries).getItemOrEmpty("StoredItem");
+        assertEquals(99, loaded.getCount());
+
+        CompoundTag savedRoot = new CompoundTag();
+        new CompoundTagData(savedRoot, registries).putItem("StoredItem", loaded);
+        assertEquals(99, savedRoot.getCompound("StoredItem").getInt("count"));
+        assertEquals(99, savedRoot.getCompound("StoredItem").getInt("RealCount"));
+        assertEquals(99, new CompoundTagData(savedRoot, registries).getItemOrEmpty("StoredItem").getCount());
+    }
+
     private static CompoundTag entityWithOffer(CompoundTag recipe) {
         ListTag recipes = new ListTag();
         recipes.add(recipe);

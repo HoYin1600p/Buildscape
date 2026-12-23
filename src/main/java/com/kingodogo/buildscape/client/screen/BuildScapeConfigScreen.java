@@ -528,6 +528,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
         this.selectedPresetIndex = Math.max(0, presets.getPresetKeys().indexOf(lastPreset));
 
         this.openStartTime = 0L;
+        initNavItems();
         try {
             BuildscapeClientConfig cfg = BuildscapeClientConfig.get();
             String savedTheme = cfg.getUiTheme();
@@ -536,7 +537,7 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
             ConfigBackgrounds.setBackgroundById(cfg.getUiBackground());
             animSpeedIndex = Math.max(0, Math.min(ANIM_SPEEDS.length - 1, cfg.getAnimationSpeedIndex()));
             int savedTab = cfg.getLastActiveTab();
-            if (savedTab >= 0 && savedTab < 6) {
+            if (savedTab >= 0 && savedTab < navItems.size()) {
                 this.selectedTabIndex = savedTab;
             }
             if (this.selectedTabIndex == 0 && cfg.isSidePanelExpanded()
@@ -547,7 +548,6 @@ public class BuildScapeConfigScreen implements IScreenDelegate {
                 this.isSidePanelClosing = false;
             }
         } catch (Exception ignored) {}
-        initNavItems();
         cacheAvailableItems();
     }
 

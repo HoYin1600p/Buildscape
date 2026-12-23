@@ -36,13 +36,6 @@ public final class ModCommonEvents {
     private ModCommonEvents() {}
 
     /**
-     * Retained for loader hook compatibility; always returns false since reward placement gating was removed.
-     */
-    public static boolean shouldBlockPlacement(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
-        return false;
-    }
-
-    /**
      * Placement side effects.
      */
     public static void onBlockPlaced(Level level, BlockPos pos, BlockState state, @Nullable Player player) {

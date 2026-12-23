@@ -3,10 +3,15 @@ name: build
 on:
   pull_request:
     branches: [ main, 'dev/**', 'backport_*', '!shared', '!versions/**', '!**-shared', '!**-v[0-9]*' ]
+    paths-ignore:
+      - '**.md'
+      - 'changelogs/**'
+      - 'docs/**'
   push:
     branches: [ main, 'dev/**', 'backport_*', '!shared', '!versions/**', '!**-shared', '!**-v[0-9]*' ]
     paths-ignore:
       - '**.md'
+      - 'changelogs/**'
       - 'docs/**'
   workflow_dispatch:
 
@@ -88,46 +93,88 @@ jobs:
           fi
 
   build:
-    name: "MC ${{ matrix.minecraft }}"
+    name: "MC ${{ matrix.name }}"
     needs: check
     if: needs.check.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 12
       matrix:
         include:
-          - minecraft: '1.18.2'
-            tasks: ':fabric:1.18.2:assemble :forge:1.18.2:assemble'
+          - name: '1.20.4 (Forge+NeoForge)'
+            cache_id: '1.20.4-forge-neoforge'
+            minecraft: '1.20.4'
+            tasks: ':forge:1.20.4:assemble :neoforge:1.20.4:assemble'
             java: 17
-          - minecraft: '1.19.2'
+            stagger: 0
+          - name: '1.20.4 (Fabric)'
+            cache_id: '1.20.4-fabric'
+            minecraft: '1.20.4'
+            tasks: ':fabric:1.20.4:assemble'
+            java: 17
+            stagger: 1
+          - name: '1.20.6 (Forge+NeoForge)'
+            cache_id: '1.20.6-forge-neoforge'
+            minecraft: '1.20.6'
+            tasks: ':forge:1.20.6:assemble :neoforge:1.20.6:assemble'
+            java: 21
+            stagger: 2
+          - name: '1.20.6 (Fabric)'
+            cache_id: '1.20.6-fabric'
+            minecraft: '1.20.6'
+            tasks: ':fabric:1.20.6:assemble'
+            java: 21
+            stagger: 3
+          - name: '1.19.2'
+            cache_id: '1.19.2'
+            minecraft: '1.19.2'
             tasks: ':fabric:1.19.2:assemble :forge:1.19.2:assemble'
             java: 17
-          - minecraft: '1.20.1'
+            stagger: 4
+          - name: '1.20.1'
+            cache_id: '1.20.1'
+            minecraft: '1.20.1'
             tasks: ':fabric:1.20.1:assemble :forge:1.20.1:assemble :neoforge:1.20.1:assemble'
             java: 17
-          - minecraft: '1.20.4'
-            tasks: ':fabric:1.20.4:assemble :forge:1.20.4:assemble :neoforge:1.20.4:assemble'
-            java: 17
-          - minecraft: '1.20.6'
-            tasks: ':fabric:1.20.6:assemble :forge:1.20.6:assemble :neoforge:1.20.6:assemble'
-            java: 21
-          - minecraft: '1.21.1'
-            tasks: ':fabric:1.21.1:assemble :forge:1.21.1:assemble :neoforge:1.21.1:assemble'
-            java: 21
-          - minecraft: '1.21.4'
+            stagger: 5
+          - name: '1.21.4'
+            cache_id: '1.21.4'
+            minecraft: '1.21.4'
             tasks: ':fabric:1.21.4:assemble :forge:1.21.4:assemble :neoforge:1.21.4:assemble'
             java: 21
-          - minecraft: '26.2'
-            tasks: ':fabric:26.2:assemble :forge:26.2:assemble :neoforge:26.2:assemble'
-            java: 25
-          - minecraft: '26.3'
+            stagger: 6
+          - name: '26.3'
+            cache_id: '26.3'
+            minecraft: '26.3'
             tasks: ':fabric:26.3:assemble :forge:26.3:assemble :neoforge:26.3:assemble'
             java: 25
+            stagger: 7
+          - name: '1.18.2'
+            cache_id: '1.18.2'
+            minecraft: '1.18.2'
+            tasks: ':fabric:1.18.2:assemble :forge:1.18.2:assemble'
+            java: 17
+            stagger: 8
+          - name: '1.21.1'
+            cache_id: '1.21.1'
+            minecraft: '1.21.1'
+            tasks: ':fabric:1.21.1:assemble :forge:1.21.1:assemble :neoforge:1.21.1:assemble'
+            java: 21
+            stagger: 9
+          - name: '26.2'
+            cache_id: '26.2'
+            minecraft: '26.2'
+            tasks: ':fabric:26.2:assemble :forge:26.2:assemble :neoforge:26.2:assemble'
+            java: 25
+            stagger: 10
           # 26.4 Fabric is verified; 26.4 NeoForge stays upcoming until ported to a published NeoForge 26.4 build.
-          - minecraft: '26.4'
+          - name: '26.4'
+            cache_id: '26.4'
+            minecraft: '26.4'
             tasks: ':fabric:26.4:assemble'
             java: 25
+            stagger: 11
 
     steps:
       - name: Checkout Repository
@@ -186,9 +233,50 @@ jobs:
           distribution: ${{ matrix.java == 25 && 'zulu' || 'temurin' }}
           java-version: ${{ matrix.java }}
 
+      - name: Cache Gradle Wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/wrapper/dists
+          key: gradle-wrapper-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Cache Target Dependencies and Remaps
+        id: mc-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/unimined
+            ~/.gradle/caches/fabric-loom
+            ~/.gradle/caches/neoformruntime
+            ~/.gradle/caches/minecraftforge
+            ~/.gradle/caches/forge_gradle
+            ~/.gradle/caches/jars-9
+            .gradle/build-roots/${{ matrix.minecraft }}/*/.gradle
+            !~/.gradle/caches/**/*.lock
+            !~/.gradle/caches/**/*.lck
+            !~/.gradle/caches/modules-2/gc.properties
+            !.gradle/build-roots/${{ matrix.minecraft }}/*/.gradle/**/*.lock
+            !.gradle/build-roots/${{ matrix.minecraft }}/*/.gradle/**/*.lck
+          key: mc-deps-v1-${{ runner.os }}-${{ matrix.cache_id }}-${{ hashFiles(format('shared/properties/{0}.properties', matrix.minecraft), 'shared/build-logic/**', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties', 'settings.gradle') }}
+          restore-keys: |
+            mc-deps-v1-${{ runner.os }}-${{ matrix.cache_id }}-
+
+      - name: Stagger Cold Cache Fetches
+        if: steps.mc-cache.outputs.cache-hit != 'true'
+        env:
+          STAGGER: ${{ matrix.stagger }}
+        run: |
+          WAIT_SEC=$((STAGGER * 10))
+          if [ "$WAIT_SEC" -gt 0 ]; then
+            echo "Cold cache miss; staggering start by ${WAIT_SEC}s to avoid Maven rate limits..."
+            sleep "$WAIT_SEC"
+          fi
+
       - name: Setup Gradle
         # nosemgrep: yaml.github-actions.security.third-party-action-not-pinned-to-commit-sha.third-party-action-not-pinned-to-commit-sha
         uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          cache-disabled: true
 
       - name: Make Gradle Wrapper Executable
         run: chmod +x ./gradlew
@@ -204,16 +292,12 @@ jobs:
             suffix_flag="-Pbuildscape.versionSuffix=dev.${DEV_NUMBER}"
           fi
           for attempt in 1 2 3; do
-            extra_flags=""
-            if [ "$attempt" -gt 1 ]; then
-              extra_flags="--refresh-dependencies"
-            fi
             # shellcheck disable=SC2086
-            if ./gradlew $GRADLE_TASKS $suffix_flag $extra_flags --parallel --no-daemon --console=plain; then
+            if ./gradlew $GRADLE_TASKS $suffix_flag --parallel --max-workers=4 --no-daemon --console=plain; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 20 + 5))
+              delay=$((attempt * 25 + 10))
               echo "Gradle build attempt $attempt failed; retrying in ${delay}s..."
               sleep "$delay"
             fi
@@ -223,7 +307,7 @@ jobs:
       - name: Upload Target Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.upcoming && format('buildscape-upcoming-{0}', matrix.minecraft) || format('buildscape-{0}', matrix.minecraft) }}
+          name: ${{ matrix.upcoming && format('buildscape-upcoming-{0}', matrix.cache_id) || format('buildscape-{0}', matrix.cache_id) }}
           path: |
             build/${{ matrix.minecraft }}/*/libs/*.jar
             !build/${{ matrix.minecraft }}/*/libs/*-dev.jar

@@ -27,6 +27,12 @@ public class RequestPillarIdsPacket implements CommonPacket {
     /** Set by the manual Reload button: send the list even when its revision has not changed. */
     private final boolean force;
 
+    /** Drops the player's cooldowns so the first sync after a quick reconnect is not swallowed. */
+    public static void onPlayerDisconnect(UUID playerId) {
+        REQUESTS.forget(playerId);
+        FORCED_REQUESTS.forget(playerId);
+    }
+
     public RequestPillarIdsPacket() {
         this(false);
     }

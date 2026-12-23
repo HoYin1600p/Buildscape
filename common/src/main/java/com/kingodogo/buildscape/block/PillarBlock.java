@@ -781,7 +781,7 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
                     retained = displaced;
                     movedUp = true;
                 } else {
-                    Block.popResource(level, current, displaced);
+                    net.minecraft.world.Containers.dropItemStack(level, current.getX() + 0.5, current.getY() + 0.5, current.getZ() + 0.5, displaced);
                 }
             }
             current = current.above();

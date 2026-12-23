@@ -4,6 +4,7 @@ import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,6 +24,17 @@ class GlassJarDropTest {
         assertArrayEquals(new int[] {1, 1, 1}, GlassJarBlockEntity.splitStackSizes(3, 1));
         assertArrayEquals(new int[0], GlassJarBlockEntity.splitStackSizes(0, 64));
         assertArrayEquals(new int[] {1, 1}, GlassJarBlockEntity.splitStackSizes(2, 0));
+    }
+
+    @Test
+    void realCountAppliesOnlyWhileItMatchesTheSavedCount() {
+        assertEquals(5, GlassJarBlockEntity.resolveRealCount(5, 0, 5, null));
+        assertEquals(5, GlassJarBlockEntity.resolveRealCount(5, 1, 5, null));
+        assertEquals(5, GlassJarBlockEntity.resolveRealCount(5, 40, null, 5));
+        assertEquals(64, GlassJarBlockEntity.resolveRealCount(1, 200, null, (int) (byte) 200));
+        assertEquals(64, GlassJarBlockEntity.resolveRealCount(99, 120, 99, null));
+        assertEquals(40, GlassJarBlockEntity.resolveRealCount(1, 40, null, 40));
+        assertEquals(1, GlassJarBlockEntity.resolveRealCount(1, 40, null, null));
     }
 
     @Test

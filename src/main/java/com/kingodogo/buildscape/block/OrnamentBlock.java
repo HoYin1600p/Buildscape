@@ -248,7 +248,7 @@ public class OrnamentBlock extends Block implements SimpleWaterloggedBlock, ICom
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (!player.mayBuild() && !heldItem.isEmpty() && Services.PLATFORM.getDyeColor(heldItem) != null) {
+        if (!player.mayBuild()) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) return InteractionResult.SUCCESS;

@@ -188,7 +188,7 @@ public class HollowLogArmorStandData {
                     if (held.isEmpty()) {
                         player.setItemInHand(hand, previous);
                     } else if (!player.getInventory().add(previous)) {
-                        Block.popResource(level, pos, previous);
+                        net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, previous);
                     }
                 }
             } else if (!previous.isEmpty() && !ItemStack.matches(previous, equipped)) {

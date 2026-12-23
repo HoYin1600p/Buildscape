@@ -29,8 +29,12 @@ public class GlassJarItem extends BlockItem {
         CompoundTag itemTag = platform.getTagCompound(beTag, "StoredItem");
         if (itemTag != null && !itemTag.isEmpty()) {
             ItemStack stored = platform.loadSingleItemStack(withParentDataVersion(beTag, itemTag, platform));
-            int count = platform.getTagInt(itemTag, "RealCount", stored.getCount());
-            if (!stored.isEmpty() && count > 0) {
+            if (!stored.isEmpty()) {
+                int savedCount = stored.getCount();
+                int count = GlassJarBlockEntity.resolveRealCount(savedCount,
+                        platform.getTagInt(itemTag, "RealCount", 0),
+                        itemTag.contains("count") ? platform.getTagInt(itemTag, "count", savedCount) : null,
+                        itemTag.contains("Count") ? platform.getTagInt(itemTag, "Count", savedCount) : null);
                 tooltip.accept(platform.literal(
                         "Stored: " + stored.getHoverName().getString() + " x" + count)
                         .withStyle(ChatFormatting.GRAY));

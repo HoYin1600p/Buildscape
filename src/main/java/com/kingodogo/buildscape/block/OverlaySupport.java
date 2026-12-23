@@ -349,8 +349,9 @@ public final class OverlaySupport {
             }
         }
 
-        if (below.getBlock() instanceof SlabBlock && below.hasProperty(SlabBlock.TYPE)
-                && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
+        // Vertical slabs reuse BOTTOM for a side half, which is full height.
+        if (below.getBlock() instanceof SlabBlock && !(below.getBlock() instanceof VerticalSlabBlock)
+                && below.hasProperty(SlabBlock.TYPE) && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
             BlockState flatState = flatBlock.defaultBlockState()
                     .setValue(FLUSH, true)
                     .setValue(DROP_Y, 8);

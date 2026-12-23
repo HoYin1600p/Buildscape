@@ -46,6 +46,8 @@
     "buildscape:ashpen_red_vertical_slab",
     "buildscape:ashpen_yellow_vertical_slab",
     "buildscape:mangrove_vertical_slab",
+    { "id": "buildscape:bamboo_vertical_slab", "required": false },
+    { "id": "buildscape:bamboo_mosaic_vertical_slab", "required": false },
     "buildscape:oak_log_vertical_slab",
     "buildscape:stripped_oak_log_vertical_slab",
     "buildscape:spruce_log_vertical_slab",

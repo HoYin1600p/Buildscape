@@ -53,13 +53,7 @@
     "PoiTypesAccessor",
     "RecipeManagerAccessor",
     "ServerRecipeBookMixin",
-    "SlotPickupGuardMixin",
-    "ItemFrameRewardGuardMixin",
-    "CraftingMenuMixin",
     "CraftingResultPreparationMixin",
-    "InventoryMenuMixin",
-    "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin",
     "LegacyBlockEntityMigrationMixin",
     "LegacyMangroveBoatMixin"
   ],

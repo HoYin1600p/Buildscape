@@ -25,6 +25,15 @@ public final class BuildscapeForge {
             if (owner instanceof ForgeBlockEntityData blockEntity) return blockEntity.buildscape$getPersistentData();
             throw new IllegalArgumentException("Unsupported persistent data owner: " + owner.getClass().getName());
         });
+        com.kingodogo.buildscape.data.PersistentDataPeek.install(owner -> {
+            if (owner instanceof ForgeBlockEntityData blockEntity) return blockEntity.buildscape$peekPersistentData();
+            if (owner instanceof net.minecraft.world.entity.Entity entity) {
+                net.minecraft.nbt.CompoundTag data = ((com.kingodogo.buildscape.mixin.forge.EntityLegacyDataAccessor) entity)
+                        .buildscape$getRawPersistentData();
+                return data != null && !data.isEmpty() ? data : null;
+            }
+            return null;
+        });
         Services.PLATFORM.wrapRegistryAction(BuildscapeCommon::prepareRegistration);
         RegisterEvent.getBus(group).addListener(((ForgeRegistryAdapter) Services.REGISTRY)::onRegister);
         ((ForgePacketFactory) Services.PACKET_FACTORY).installChannel();
@@ -39,6 +48,7 @@ public final class BuildscapeForge {
         net.minecraftforge.event.TagsUpdatedEvent.BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent event) ->
                 com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) BuildscapeForgeClient.register(group);
+        com.kingodogo.buildscape.adapter.PlatformAdapterBase.registerServerConfigReloadBroadcast();
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) { event.enqueueWork(BuildscapeForge::init); }

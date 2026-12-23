@@ -24,6 +24,12 @@ public abstract class AbstractContainerMenuMixin {
     private void onBeforeClicked(int slotId, int buttonId, ClickType clickType, Player player, CallbackInfo ci) {
         AbstractContainerMenu containerMenu = (AbstractContainerMenu) (Object) this;
 
+        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelLockedClick(
+                player, containerMenu, slotId, clickType != null ? clickType.name() : "")) {
+            ci.cancel();
+            return;
+        }
+
         if ((Object) this instanceof ShulkerBoxMenu && (Object) this instanceof GhostFilterMenu filterMenu) {
             if (clickType == ClickType.QUICK_MOVE && slotId >= filterMenu.buildscape$getFilterSlotCount()
                     && slotId < containerMenu.slots.size()) {

@@ -52,6 +52,8 @@ public class BuildscapeNeoForge {
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStarted);
         NeoForge.EVENT_BUS.addListener(BuildscapeNeoForge::serverStopped);
         com.kingodogo.buildscape.event.NeoForgeGameplayEvents.register();
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent event) ->
+                com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         if (FMLEnvironment.getDist().isClient()) BuildscapeNeoForgeClient.register(modBus);
         PlatformAdapterBase.registerServerConfigReloadBroadcast();
     }

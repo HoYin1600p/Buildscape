@@ -26,7 +26,14 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
             @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+        boolean canceled;
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        } finally {
+            ROTATION_PROBE.remove();
+        }
+        if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
             return -1;
         }

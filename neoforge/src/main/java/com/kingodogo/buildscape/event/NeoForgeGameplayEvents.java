@@ -121,15 +121,17 @@ public final class NeoForgeGameplayEvents {
                 com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, event.getChunk().getPos());
             }
         });
-        bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
+        // Lowest priority: protection mods get to cancel or deny before the bush is placed.
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
             if (event.isCanceled() || event.getResult() == net.neoforged.bus.api.Event.Result.DENY) return;
-            if (event.getBlock().is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    && event.getLevel().isEmptyBlock(event.getPos().above())) {
-                if (!event.getLevel().isClientSide()) {
-                    event.getLevel().setBlock(event.getPos().above(),
-                            Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
-                                    "buildscape", "white_haze_bush")).defaultBlockState(), 3);
-                }
+            var level = event.getLevel();
+            var above = event.getPos().above();
+            if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
+            // NeoForge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+            if (level.isClientSide() || level.setBlock(above,
+                    Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId(
+                            "buildscape", "white_haze_bush")).defaultBlockState(), 3)) {
                 event.setResult(net.neoforged.bus.api.Event.Result.ALLOW);
             }
         });

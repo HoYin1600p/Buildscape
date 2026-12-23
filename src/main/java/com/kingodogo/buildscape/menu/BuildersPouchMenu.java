@@ -87,7 +87,8 @@ public class BuildersPouchMenu extends AbstractContainerMenu implements GhostFil
                 public boolean mayPlace(ItemStack stack) {
                     Item filter = BuildersPouchMenu.this.buildscape$getFilterItem(pouchSlot);
                     return BuildersPouchMenu.this.stillValid(playerInventory.player)
-                            && filter != null && stack.getItem() == filter && !(stack.getItem() instanceof BuildersPouchItem);
+                            && filter != null && stack.getItem() == filter
+                            && stack.getItem().canFitInsideContainerItems();
                 }
 
                 @Override

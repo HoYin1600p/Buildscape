@@ -17,22 +17,27 @@
       ],
       "faces": {
         "down": {
-          "texture": "#bottom"
+          "texture": "#bottom",
+          "cullface": "down"
         },
         "up": {
-          "texture": "#top"
+          "texture": "#top",
+          "cullface": "up"
         },
         "north": {
-          "texture": "#side"
+          "texture": "#side",
+          "cullface": "north"
         },
         "south": {
           "texture": "#side"
         },
         "west": {
-          "texture": "#side"
+          "texture": "#side",
+          "cullface": "west"
         },
         "east": {
-          "texture": "#side"
+          "texture": "#side",
+          "cullface": "east"
         }
       }
     }

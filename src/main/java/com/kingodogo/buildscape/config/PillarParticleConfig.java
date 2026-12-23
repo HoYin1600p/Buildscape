@@ -381,8 +381,11 @@ public class PillarParticleConfig {
                 }
 
                 Set<String> merged = new HashSet<>(this.items);
-                merged.addAll(added);
                 merged.removeAll(removed);
+                for (String item : added) {
+                    if (merged.size() >= NetworkPacketLimits.MAX_CONFIG_ITEMS) break;
+                    merged.add(item);
+                }
                 this.editItems(merged);
             }
 
@@ -806,6 +809,14 @@ public class PillarParticleConfig {
             }
             itemsSource = source;
             originalItems = document;
+            if (parsed.size() > NetworkPacketLimits.MAX_CONFIG_ITEMS) {
+                BuildscapeCommon.LOGGER.warn("Using only {} of {} entries in {}; the file is kept as-is",
+                        NetworkPacketLimits.MAX_CONFIG_ITEMS, parsed.size(), file);
+                parsed = parsed.stream().limit(NetworkPacketLimits.MAX_CONFIG_ITEMS)
+                        .collect(java.util.stream.Collectors.toSet());
+                // A save would otherwise drop the entries that were left out.
+                itemsReadOnly = true;
+            }
             items = newItemSet(parsed);
             clearMatchCache();
             corruptedItems = false;

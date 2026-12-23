@@ -320,9 +320,11 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
 
     @Override
     public void onBlockRemoved(Level level, BlockPos pos, BlockState state) {
+        if (level.isClientSide()) return;
         BlockEntity blockentity = level.getBlockEntity(pos);
         if (blockentity instanceof ShelfBlockEntity shelfBlockEntity) {
             Containers.dropContents(level, pos, shelfBlockEntity);
+            shelfBlockEntity.clearContent();
             level.updateNeighbourForOutputSignal(pos, this);
         }
     }

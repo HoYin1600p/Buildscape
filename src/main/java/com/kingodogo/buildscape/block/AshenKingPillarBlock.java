@@ -166,7 +166,7 @@ public class AshenKingPillarBlock extends PillarBlock {
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack heldItem = player.getItemInHand(hand);
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (!(blockEntity instanceof PillarBlockEntity pillarBE)) {
+        if (!(blockEntity instanceof PillarBlockEntity pillarBE) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 

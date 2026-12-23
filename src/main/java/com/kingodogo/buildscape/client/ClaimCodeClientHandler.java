@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.client;
 
 import com.kingodogo.buildscape.BuildscapeCommon;
+import com.kingodogo.buildscape.network.ClaimCodeCommandPacket;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.rewards.RewardClaimService;
 import com.kingodogo.buildscape.util.ComponentHelper;
@@ -32,7 +33,12 @@ public final class ClaimCodeClientHandler {
         if (mc == null) return;
         mc.execute(() -> {
             String shown = code == null ? "" : code.trim();
-            if (shown.isEmpty() || shown.length() > 64 || mc.player == null) return;
+            if (shown.isEmpty() || mc.player == null) return;
+            if (shown.length() > ClaimCodeCommandPacket.MAX_CODE_LENGTH) {
+                Services.PLATFORM.sendSystemMessage(mc.player,
+                        ComponentHelper.literal("§c[Buildscape] That code is too long to claim."));
+                return;
+            }
             if (!PROMPT_LIMIT.tryAcquire("claim") || !PROMPT_OPEN.compareAndSet(false, true)) {
                 Services.PLATFORM.sendSystemMessage(mc.player,
                         ComponentHelper.literal("§c[Buildscape] A code claim is already pending; try again in a few seconds."));

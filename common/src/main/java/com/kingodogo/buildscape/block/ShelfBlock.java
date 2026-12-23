@@ -134,7 +134,18 @@ public abstract class ShelfBlock extends BaseEntityBlock implements SelectableSl
 
     @Override
     public BlockState mirror(final BlockState state, final Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        if (mirror == Mirror.NONE) {
+            return state;
+        }
+        BlockState mirrored = state.rotate(mirror.getRotation(state.getValue(FACING)));
+        SideChainPart part = mirrored.getValue(SIDE_CHAIN_PART);
+        if (part == SideChainPart.LEFT) {
+            return mirrored.setValue(SIDE_CHAIN_PART, SideChainPart.RIGHT);
+        }
+        if (part == SideChainPart.RIGHT) {
+            return mirrored.setValue(SIDE_CHAIN_PART, SideChainPart.LEFT);
+        }
+        return mirrored;
     }
 
     @Override

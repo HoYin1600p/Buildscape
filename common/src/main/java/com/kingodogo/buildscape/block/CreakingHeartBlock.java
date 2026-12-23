@@ -1,7 +1,9 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -42,19 +44,32 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
     }
 
     public InteractionResult onInteract(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
-        if (!player.mayBuild()) return InteractionResult.PASS;
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         boolean emptyHand = player.getItemInHand(hand).isEmpty();
+        if (!level.isClientSide() && emptyHand && !state.getValue(ACTIVE) && !canPlaceResin(level, player, pos)) {
+            return InteractionResult.PASS;
+        }
         return handleInteract(
                 emptyHand,
                 level.isClientSide(),
                 state.getValue(ACTIVE),
-                () -> spawnResinOnHeart(level, pos),
+                () -> spawnResinOnHeart(level, pos, player),
                 () -> {
                     level.setBlock(pos, state.setValue(ACTIVE, true), 3);
                     level.scheduleTick(pos, this, RESIN_COOLDOWN_TICKS);
                     level.playSound(null, pos, CustomSoundType.WOOD.getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
                     level.levelEvent(2005, pos, 0);
                 });
+    }
+
+    private static boolean canPlaceResin(Level level, Player player, BlockPos pos) {
+        if (player == null) {
+            return true;
+        }
+        if (!player.mayBuild() || !level.mayInteract(player, pos)) {
+            return false;
+        }
+        return !(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos);
     }
 
     static InteractionResult handleInteract(
@@ -82,6 +97,10 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
     }
 
     public int spawnResinOnHeart(Level level, BlockPos pos) {
+        return spawnResinOnHeart(level, pos, null);
+    }
+
+    public int spawnResinOnHeart(Level level, BlockPos pos, Player player) {
         Block resinClump = resinClumpSupplier != null ? resinClumpSupplier.get() : null;
         if (resinClump == null || resinClump == Blocks.AIR) return 0;
 
@@ -91,18 +110,23 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
         int spawned = 0;
         for (Direction dir : directions) {
             BlockPos adjPos = pos.relative(dir);
+            if (!level.isLoaded(adjPos) || level.isOutsideBuildHeight(adjPos)) continue;
             Direction attachFace = dir.getOpposite();
             BooleanProperty faceProp = MultifaceBlock.getFaceProperty(attachFace);
             BlockState adjState = level.getBlockState(adjPos);
 
+            BlockState nextState = null;
             if (adjState.is(resinClump)) {
-                if (adjState.hasProperty(faceProp) && !adjState.getValue(faceProp)
-                        && level.setBlock(adjPos, adjState.setValue(faceProp, true), 3)) {
-                    spawned++;
+                if (adjState.hasProperty(faceProp) && !adjState.getValue(faceProp)) {
+                    nextState = adjState.setValue(faceProp, true);
                 }
             } else if (adjState.isAir()) {
-                BlockState newState = resinClump.defaultBlockState().setValue(faceProp, true);
-                if (level.setBlock(adjPos, newState, 3)) spawned++;
+                nextState = resinClump.defaultBlockState().setValue(faceProp, true);
+            }
+
+            if (nextState == null || !canPlaceResin(level, player, adjPos)) continue;
+            if (level.setBlock(adjPos, nextState, 3)) {
+                spawned++;
             }
 
             if (spawned >= 2) break;

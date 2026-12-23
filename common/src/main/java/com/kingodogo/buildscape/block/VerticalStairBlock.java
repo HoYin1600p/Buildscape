@@ -125,7 +125,28 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        if (mirror == Mirror.NONE) {
+            return state;
+        }
+        Direction facing = state.getValue(FACING);
+        Direction mirrored = switch (mirror) {
+            case LEFT_RIGHT -> switch (facing) {
+                case NORTH -> Direction.WEST;
+                case WEST -> Direction.NORTH;
+                case EAST -> Direction.SOUTH;
+                case SOUTH -> Direction.EAST;
+                default -> facing;
+            };
+            case FRONT_BACK -> switch (facing) {
+                case NORTH -> Direction.EAST;
+                case EAST -> Direction.NORTH;
+                case SOUTH -> Direction.WEST;
+                case WEST -> Direction.SOUTH;
+                default -> facing;
+            };
+            default -> facing;
+        };
+        return state.setValue(FACING, mirrored);
     }
 
     @Override

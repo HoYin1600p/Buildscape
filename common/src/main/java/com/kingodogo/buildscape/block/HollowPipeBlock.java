@@ -9,6 +9,7 @@ import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +28,9 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -49,6 +52,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Set;
 public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock, EntityBlock, ICommonNeighborAware, ICommonEntityInside, ICommonInteractable, ICommonPlayerDestroy {
     public static final ThreadLocal<Fluid> PLACED_FLUID = new ThreadLocal<>();
@@ -435,12 +439,22 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         if (level instanceof net.minecraft.world.level.LevelReader reader && !reader.hasChunkAt(pos)) return null;
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof HollowLogBlock || state.getBlock() instanceof HollowPipeBlock) return null;
-        if (state.getFluidState().isSource()) return null;
-        Fluid existing = state.getFluidState().getType();
-        if (existing != Fluids.EMPTY && !(fluid == existing)
-                && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(existing))
-                && com.kingodogo.buildscape.fluid.ModFluids.cannotMix(fluid, existing)) {
-            return null;
+        FluidState existingState = state.getFluidState();
+        if (existingState.isSource()) return null;
+        Fluid existing = existingState.getType();
+        if (existing != Fluids.EMPTY) {
+            boolean sameFluid = fluid == existing
+                    || (com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid)
+                            && com.kingodogo.buildscape.fluid.ModFluids.isExperience(existing));
+            if (sameFluid) {
+                int existingAmount = existingState.getAmount();
+                if (existingAmount > amount
+                        || (existingAmount == amount && (!falling || existing.isFalling(existingState)))) {
+                    return null;
+                }
+            } else if (com.kingodogo.buildscape.fluid.ModFluids.cannotMix(fluid, existing)) {
+                return null;
+            }
         }
         // Outlets emit flowing fluid; vanilla waterlogging requires a source.
         if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer) return null;
@@ -452,7 +466,23 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
     static boolean spreadToWorldBlock(LevelAccessor level, BlockPos neighborPos, Fluid fluid, int amount,
                                       boolean falling) {
         BlockState target = spillState(level, neighborPos, fluid, amount, falling);
-        if (target == null || !level.setBlock(neighborPos, target, 3)) return false;
+        if (target == null) return false;
+        BlockState prev = level.getBlockState(neighborPos);
+        boolean shouldDrop = !target.getFluidState().is(FluidTags.LAVA) && !prev.isAir()
+                && !(prev.getBlock() instanceof LiquidBlock) && level instanceof ServerLevel;
+        List<ItemStack> drops = List.of();
+        if (shouldDrop) {
+            ServerLevel serverLevel = (ServerLevel) level;
+            BlockEntity prevEntity = prev.hasBlockEntity() ? serverLevel.getBlockEntity(neighborPos) : null;
+            drops = Block.getDrops(prev, serverLevel, neighborPos, prevEntity, null, ItemStack.EMPTY);
+        }
+        if (!level.setBlock(neighborPos, target, 3)) return false;
+        if (!drops.isEmpty()) {
+            ServerLevel serverLevel = (ServerLevel) level;
+            for (ItemStack drop : drops) {
+                Block.popResource(serverLevel, neighborPos, drop);
+            }
+        }
         Fluid placedFluid = target.getFluidState().getType();
         level.scheduleTick(neighborPos, placedFluid, placedFluid.getTickDelay(level));
         return true;
@@ -794,6 +824,31 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             return Fluids.EMPTY.defaultFluidState();
         }
         return super.getFluidState(state);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        if (rotation == Rotation.NONE) {
+            return state;
+        }
+        BlockState rotated = super.rotate(state, rotation);
+        return rotated
+                .setValue(getPropertyForDirection(rotation.rotate(Direction.NORTH)), state.getValue(NORTH))
+                .setValue(getPropertyForDirection(rotation.rotate(Direction.EAST)), state.getValue(EAST))
+                .setValue(getPropertyForDirection(rotation.rotate(Direction.SOUTH)), state.getValue(SOUTH))
+                .setValue(getPropertyForDirection(rotation.rotate(Direction.WEST)), state.getValue(WEST));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        if (mirror == Mirror.NONE) {
+            return state;
+        }
+        return state
+                .setValue(getPropertyForDirection(mirror.mirror(Direction.NORTH)), state.getValue(NORTH))
+                .setValue(getPropertyForDirection(mirror.mirror(Direction.EAST)), state.getValue(EAST))
+                .setValue(getPropertyForDirection(mirror.mirror(Direction.SOUTH)), state.getValue(SOUTH))
+                .setValue(getPropertyForDirection(mirror.mirror(Direction.WEST)), state.getValue(WEST));
     }
 
     @Override

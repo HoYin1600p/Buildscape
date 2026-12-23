@@ -21,10 +21,37 @@ public abstract class BlockEntityDataMixin implements ForgeBlockEntityData {
         return buildscape$persistentData;
     }
 
+    @Override public CompoundTag buildscape$peekPersistentData() {
+        return buildscape$persistentData != null && !buildscape$persistentData.isEmpty() ? buildscape$persistentData : null;
+    }
+
     @Inject(method = "loadAdditional", at = @At("HEAD"))
     private void buildscape$loadPersistentData(ValueInput input, CallbackInfo ci) {
-        buildscape$persistentData = input.read("BuildscapeData", CompoundTag.CODEC)
-                .map(CompoundTag::copy).orElse(null);
+        var buildscapeOpt = input.read("BuildscapeData", CompoundTag.CODEC);
+        var forgeOpt = input.read("ForgeData", CompoundTag.CODEC);
+        var neoforgeOpt = input.read("NeoForgeData", CompoundTag.CODEC);
+        if (buildscapeOpt.isEmpty() && forgeOpt.isEmpty() && neoforgeOpt.isEmpty()) {
+            return;
+        }
+        CompoundTag merged = buildscapeOpt.map(CompoundTag::copy).orElseGet(CompoundTag::new);
+        buildscape$mergeMissing(merged, forgeOpt.orElse(null));
+        buildscape$mergeMissing(merged, neoforgeOpt.orElse(null));
+        buildscape$persistentData = merged;
+    }
+
+    @Unique
+    private static void buildscape$mergeMissing(CompoundTag target, CompoundTag source) {
+        if (source == null) return;
+        for (String key : source.keySet()) {
+            var value = source.get(key);
+            if (value == null) continue;
+            if (!target.contains(key)) {
+                target.put(key, value.copy());
+            } else if (target.get(key) instanceof CompoundTag targetCompound
+                    && value instanceof CompoundTag sourceCompound) {
+                buildscape$mergeMissing(targetCompound, sourceCompound);
+            }
+        }
     }
 
     @Inject(method = "saveAdditional", at = @At("HEAD"))

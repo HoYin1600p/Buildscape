@@ -16,13 +16,13 @@ public interface ItemInstanceMixin {
     private void buildscape$waterBottleMaxStackSize(CallbackInfoReturnable<Integer> cir) {
         if (!((Object) this instanceof ItemStack self)) return;
         if (self.is(Items.POTION)) {
-            if (Services.PLATFORM.isWaterPotion(self)) {
-                cir.setReturnValue(ModGameRules.isWaterBottleStackingEnabled() ? 16 : 1);
-            } else {
-                cir.setReturnValue(1);
+            if (ModGameRules.isWaterBottleStackingEnabled() && Services.PLATFORM.isWaterPotion(self)) {
+                cir.setReturnValue(16);
             }
         } else if (self.is(Items.CAKE)) {
-            cir.setReturnValue(ModGameRules.isCakeStackingEnabled() ? 64 : 1);
+            if (ModGameRules.isCakeStackingEnabled()) {
+                cir.setReturnValue(64);
+            }
         }
     }
 

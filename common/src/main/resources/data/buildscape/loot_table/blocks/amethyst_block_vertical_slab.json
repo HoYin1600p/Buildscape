@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:amethyst_block_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

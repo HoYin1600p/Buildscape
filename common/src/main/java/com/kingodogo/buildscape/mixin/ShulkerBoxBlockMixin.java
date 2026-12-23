@@ -37,27 +37,12 @@ public class ShulkerBoxBlockMixin {
     }
 
     @Dynamic
-    @Inject(method = "playerWillDestroy(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)V", at = @At("HEAD"), require = 0)
-    private void captureFilterOnDestroy118(Level level, BlockPos pos, BlockState state, Player player, CallbackInfo ci) {
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof GhostFilterable filterable) {
-            ShulkerGhostFilterCapture.capture(filterable);
-        }
-    }
-
-    @Dynamic
     @Inject(method = "playerWillDestroy(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/level/block/state/BlockState;", at = @At("HEAD"))
     private void captureFilterOnDestroy121(Level level, BlockPos pos, BlockState state, Player player, CallbackInfoReturnable<?> cir) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof GhostFilterable filterable) {
             ShulkerGhostFilterCapture.capture(filterable);
         }
-    }
-
-    @Dynamic
-    @Inject(method = "getDrops(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/List;", at = @At("RETURN"), require = 0)
-    private void preserveGhostFilters118(BlockState state, CallbackInfoReturnable<List<ItemStack>> cir) {
-        ShulkerGhostFilterCapture.preserveInDrops(cir.getReturnValue());
     }
 
     @Dynamic

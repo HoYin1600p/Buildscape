@@ -52,12 +52,22 @@ public final class RenderFactory {
     public static void registerRenderers() {
         if (registered) return;
         java.util.Objects.requireNonNull(registrar, "Entity renderers must be registered through the loader hook");
-        registrar.register((EntityType<net.minecraft.world.entity.vehicle.boat.AbstractBoat>) Services.PLATFORM.getPoplarBoatEntityType(),
-                context -> new com.kingodogo.buildscape.adapter.client.BuildscapeBoatRenderer(context, "poplar"));
+        if (!com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(
+                Services.BLOCK_FACTORY.versionCluster(), "poplar_boat")) {
+            EntityType<net.minecraft.world.entity.vehicle.boat.AbstractBoat> poplarBoat =
+                    (EntityType<net.minecraft.world.entity.vehicle.boat.AbstractBoat>) Services.PLATFORM.getPoplarBoatEntityType();
+            if (poplarBoat != null) {
+                registrar.register(poplarBoat,
+                        context -> new com.kingodogo.buildscape.adapter.client.BuildscapeBoatRenderer(context, "poplar"));
+            }
+        }
         registrar.register((EntityType<PlatformAdapterBase.SeatEntityImpl>) Services.PLATFORM.getSeatEntityType(),
                 net.minecraft.client.renderer.entity.NoopRenderer::new);
-        registrar.register((EntityType<PlatformAdapterBase.CushionEntityImpl>) Services.PLATFORM.getCushionEntityType(),
-                com.kingodogo.buildscape.adapter.client.CushionEntityRenderer::new);
+        EntityType<PlatformAdapterBase.CushionEntityImpl> cushionType =
+                (EntityType<PlatformAdapterBase.CushionEntityImpl>) Services.PLATFORM.getCushionEntityType();
+        if (cushionType != null) {
+            registrar.register(cushionType, com.kingodogo.buildscape.adapter.client.CushionEntityRenderer::new);
+        }
         registrar.register((EntityType<PlatformAdapterBase.FallingIcicleEntityImpl>) Services.PLATFORM.getFallingIcicleEntityType(),
                 com.kingodogo.buildscape.adapter.client.FallingIcicleEntityRenderer::new);
         registrar.register((EntityType<PlatformAdapterBase.FestiveStockingEntityImpl>) Services.PLATFORM.getFestiveStockingEntityType(),

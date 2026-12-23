@@ -41,8 +41,8 @@ public final class ForgeGameplayEvents {
             if (event.getPlayer() == null) {
                 ((com.kingodogo.buildscape.adapter.PlatformAdapterBase) Services.PLATFORM)
                         .registerDeferredServerData(event.getPlayerList().getServer());
+                LoaderWandererTrades.register(event.getPlayerList().getServer());
             }
-            LoaderWandererTrades.register(event.getPlayerList().getServer());
         });
         net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent.BUS.addListener((net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
@@ -61,9 +61,7 @@ public final class ForgeGameplayEvents {
             InteractionResult result = ModCommonEvents.onLeftClickBlock(event.getEntity(), event.getLevel(), event.getPos());
             return result != InteractionResult.PASS;
         });
-        BlockEvent.EntityPlaceEvent.BUS.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            return entityPlace(event);
-        });
+        BlockEvent.EntityPlaceEvent.BUS.addListener(ForgeGameplayEvents::entityPlace);
         BlockEvent.EntityMultiPlaceEvent.BUS.addListener((BlockEvent.EntityMultiPlaceEvent event) -> {
             return entityPlace(event);
         });
@@ -88,10 +86,32 @@ public final class ForgeGameplayEvents {
             return StrawBedHandler.shouldCancelSpawn(event.getEntity(), spawnPos);
         });
         EntityMobGriefingEvent.BUS.addListener((EntityMobGriefingEvent event) -> {
-            if (ModCommonEvents.isMobGriefingDisabled(event.getEntity(), Services.PLATFORM.getEntityLevel(event.getEntity()))) {
+            var entity = event.getEntity();
+            if (entity != null && ModCommonEvents.isMobGriefingDisabled(entity, Services.PLATFORM.getEntityLevel(entity))) {
                 event.setResult(net.minecraftforge.common.util.Result.DENY);
             }
         });
+        net.minecraftforge.event.entity.player.BonemealEvent.BUS.addListener(
+                net.minecraftforge.eventbus.api.listener.Priority.LOWEST,
+                (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
+                    if (event.getResult() != net.minecraftforge.common.util.Result.DEFAULT) return;
+                    Level level = event.getLevel();
+                    net.minecraft.core.BlockPos pos = event.getPos();
+                    net.minecraft.core.BlockPos abovePos = pos.above();
+                    if (!level.isLoaded(pos) || !level.isLoaded(abovePos) || level.isOutsideBuildHeight(abovePos)
+                            || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                            || !level.isEmptyBlock(abovePos)) return;
+                    Player player = event.getEntity();
+                    if (player != null && (!level.mayInteract(player, pos) || !level.mayInteract(player, abovePos)
+                            || (player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, abovePos)))) {
+                        return;
+                    }
+                    // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
+                    if (level.isClientSide() || level.setBlock(abovePos,
+                            com.kingodogo.buildscape.block.ModBlocks.WHITE_HAZE_BUSH.get().defaultBlockState(), 3)) {
+                        event.setResult(net.minecraftforge.common.util.Result.ALLOW);
+                    }
+                });
         AnvilUpdateEvent.BUS.addListener(ForgeGameplayEvents::anvilUpdate);
         EntityJoinLevelEvent.BUS.addListener((EntityJoinLevelEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
@@ -118,10 +138,11 @@ public final class ForgeGameplayEvents {
     /** Returns true to cancel: the loader then restores the replaced blocks and the exact held stack. */
     private static boolean entityPlace(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getLevel() instanceof Level level)) return false;
-        Player placer = event.getEntity() instanceof Player player ? player : null;
-        if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-            return true;
+        if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.isProbingRotation()
+                || com.kingodogo.buildscape.platform.ForgePlatformAdapter.isSyntheticHammerEvent(event)) {
+            return false;
         }
+        Player placer = event.getEntity() instanceof Player player ? player : null;
         ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
         return false;
     }

@@ -9,7 +9,10 @@
           "name": "buildscape:gray_trapped_decorated_pot"
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

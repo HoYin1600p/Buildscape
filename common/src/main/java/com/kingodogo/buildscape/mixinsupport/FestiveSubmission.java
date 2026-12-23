@@ -117,9 +117,16 @@ public final class FestiveSubmission {
     }
 
     private static Object field(Object instance, String name) throws ReflectiveOperationException {
-        Field field = instance.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(instance);
+        for (Class<?> type = instance.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(instance);
+            } catch (NoSuchFieldException notDeclaredOnType) {
+                continue;
+            }
+        }
+        throw new NoSuchFieldException(name + " on " + instance.getClass().getName());
     }
 
     private static final class IdentityReference extends WeakReference<Object> {

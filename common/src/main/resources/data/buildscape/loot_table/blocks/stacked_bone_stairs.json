@@ -12,10 +12,7 @@
           },
           "name": "buildscape:stacked_bone_stairs"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

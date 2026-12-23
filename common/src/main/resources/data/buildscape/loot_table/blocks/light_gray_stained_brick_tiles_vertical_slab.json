@@ -26,10 +26,7 @@
           ],
           "name": "buildscape:light_gray_stained_brick_tiles_vertical_slab"
         }
-      ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      ]
     }
   ]
 }

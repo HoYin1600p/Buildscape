@@ -30,8 +30,22 @@ public abstract class FireworkStarItemMixin {
         if (data == null) return;
         var explosion = data.copyTag().getCompound("Explosion");
         if (explosion.isEmpty()) return;
+        byte customType = explosion.get().getByteOr("Type", (byte) 0);
+        if (!com.kingodogo.buildscape.firework.CustomFireworkShapeRegistry.isCustomShape(customType)) return;
+        net.minecraft.nbt.CompoundTag tag;
+        var nativeExplosion = components.get(DataComponents.FIREWORK_EXPLOSION);
+        if (nativeExplosion != null) {
+            tag = new net.minecraft.nbt.CompoundTag();
+            tag.putByte("Type", customType);
+            tag.putIntArray("Colors", nativeExplosion.colors().toIntArray());
+            tag.putIntArray("FadeColors", nativeExplosion.fadeColors().toIntArray());
+            tag.putBoolean("Trail", nativeExplosion.hasTrail());
+            tag.putBoolean("Flicker", nativeExplosion.hasTwinkle());
+        } else {
+            tag = explosion.get().copy();
+        }
         List<Component> lines = new ArrayList<>();
-        if (MixinFactory.appendFireworkCustomHoverText(explosion.get(), lines)) {
+        if (MixinFactory.appendFireworkCustomHoverText(tag, lines)) {
             lines.forEach(tooltip);
             ci.cancel();
         }

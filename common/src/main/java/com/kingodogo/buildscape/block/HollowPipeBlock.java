@@ -474,7 +474,7 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         if (shouldDrop) {
             ServerLevel serverLevel = (ServerLevel) level;
             BlockEntity prevEntity = prev.hasBlockEntity() ? serverLevel.getBlockEntity(neighborPos) : null;
-            drops = Block.getDrops(prev, serverLevel, neighborPos, prevEntity);
+            drops = Block.getDrops(prev, serverLevel, neighborPos, prevEntity, null, ItemStack.EMPTY);
         }
         if (!level.setBlock(neighborPos, target, 3)) return false;
         if (!drops.isEmpty()) {

@@ -81,6 +81,8 @@ public final class BuildscapeForge {
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
             BuildscapeForgeClient.register(modBus);
         }
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent event) ->
+                com.kingodogo.buildscape.config.PillarParticleConfig.clearClientMatchCache());
         com.kingodogo.buildscape.config.PillarParticleConfig.addConfigReloadCallback(remote -> {
             var server = com.kingodogo.buildscape.adapter.PacketFactory.getServer();
             if (!remote && server != null && server.isRunning()) server.execute(() ->

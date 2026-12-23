@@ -218,7 +218,10 @@ public final class ModCommonEvents {
 
     private static boolean hasVanillaMud() {
         Block mud = Services.PLATFORM.getBlock(new com.kingodogo.buildscape.util.CommonId("minecraft", "mud"));
-        return mud != null && mud != net.minecraft.world.level.block.Blocks.AIR;
+        if (mud == null || mud == net.minecraft.world.level.block.Blocks.AIR) return false;
+        // 1.18.2 aliases minecraft:mud to buildscape:mud, so check what the lookup actually returned.
+        var id = Services.PLATFORM.getBlockId(mud);
+        return id != null && "minecraft".equals(id.getNamespace()) && "mud".equals(id.getPath());
     }
 
     public static InteractionResult onLeftClickBlock(Player player, Level level, BlockPos pos) {

@@ -25,7 +25,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.StainedGlassBlock;
@@ -50,6 +52,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.UnaryOperator;
 public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, SimpleWaterloggedBlock, ICommonNeighborAware, ICommonInteractable, ICommonPlayerDestroy {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -917,6 +920,26 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     @Override
     public FluidState getFluidState(BlockState state) {
         return Fluids.EMPTY.defaultFluidState();
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return carryGlass(state, super.rotate(state, rotation), rotation::rotate);
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return carryGlass(state, state, mirror::mirror);
+    }
+
+    /** Swaps the end flags when the transform turns the negative end of a horizontal log into the positive one. */
+    private static BlockState carryGlass(BlockState before, BlockState after, UnaryOperator<Direction> transform) {
+        Direction.Axis axis = before.getValue(AXIS);
+        if (axis == Direction.Axis.Y) return after;
+        Direction negativeEnd = axis == Direction.Axis.X ? Direction.WEST : Direction.NORTH;
+        if (transform.apply(negativeEnd).getAxisDirection() == Direction.AxisDirection.NEGATIVE) return after;
+        return after.setValue(HAS_GLASS_NEG, before.getValue(HAS_GLASS_POS))
+                .setValue(HAS_GLASS_POS, before.getValue(HAS_GLASS_NEG));
     }
 
     @Override

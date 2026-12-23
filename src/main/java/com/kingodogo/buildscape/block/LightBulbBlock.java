@@ -107,6 +107,7 @@ public abstract class LightBulbBlock extends Block implements SimpleWaterloggedB
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         if (!level.isClientSide()) {
             boolean wasLit = state.getValue(LIT);
             level.setBlock(pos, state.setValue(LIT, !wasLit), 3);

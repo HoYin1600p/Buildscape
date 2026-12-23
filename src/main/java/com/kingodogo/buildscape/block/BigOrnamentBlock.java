@@ -96,6 +96,7 @@ public class BigOrnamentBlock extends Block implements SimpleWaterloggedBlock, I
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         return toggleLight(state, level, pos);
     }
 

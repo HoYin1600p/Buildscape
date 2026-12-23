@@ -353,6 +353,18 @@ public abstract class SmokeVentBlock extends BaseEntityBlock implements ICommonN
             if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
                     && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined) {
                 applyActiveToStack(level, pos, joined.isActive());
+                break;
+            }
+        }
+        adoptStackColor(level, pos);
+    }
+
+    private void adoptStackColor(Level level, BlockPos pos) {
+        for (BlockPos neighbor : new BlockPos[]{pos.above(), pos.below()}) {
+            if (level.getBlockState(neighbor).getBlock() instanceof SmokeVentBlock
+                    && level.getBlockEntity(neighbor) instanceof SmokeVentBlockEntity joined
+                    && joined.getSmokeColor() != null) {
+                applyColorToStack(level, pos, joined.getSmokeColor());
                 return;
             }
         }

@@ -27,6 +27,23 @@ public class ColoredItemFrameItem extends Item {
         }
     }
 
+    /** Build height, world protection and claim checks for the position an item spawns its entity in. */
+    static boolean canSpawnAt(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+                              net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face, ItemStack stack) {
+        return canSpawnAt(level, player, pos, pos, face, stack);
+    }
+
+    /** As above, with {@code usePos} one {@code face} step from the block Adventure CanPlaceOn must match. */
+    static boolean canSpawnAt(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+                              net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos usePos,
+                              net.minecraft.core.Direction face, ItemStack stack) {
+        if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos)) return false;
+        if (player == null) return true;
+        return level.mayInteract(player, pos) && player.mayUseItemAt(usePos, face, stack)
+                && (!(player instanceof net.minecraft.server.level.ServerPlayer sp)
+                || com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(sp, pos));
+    }
+
     @Override
     public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
         net.minecraft.core.BlockPos clickedPos = context.getClickedPos();
@@ -36,7 +53,7 @@ public class ColoredItemFrameItem extends Item {
         ItemStack itemStack = context.getItemInHand();
         net.minecraft.world.level.Level level = context.getLevel();
 
-        if (player != null && !player.mayUseItemAt(placePos, face, itemStack)) {
+        if (!canSpawnAt(level, player, placePos, face, itemStack)) {
             return net.minecraft.world.InteractionResult.FAIL;
         }
 

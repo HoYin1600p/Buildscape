@@ -26,9 +26,8 @@ public abstract class AbstractContainerMenuMixin {
         AbstractContainerMenu containerMenu = (AbstractContainerMenu) (Object) this;
         String clickTypeName = clickType != null ? clickType.name() : "";
 
-        if ("QUICK_MOVE".equals(clickTypeName)
-                && com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelQuickMove(
-                        player, containerMenu, slotId)) {
+        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.shouldCancelLockedClick(
+                player, containerMenu, slotId, clickTypeName)) {
             ci.cancel();
             return;
         }

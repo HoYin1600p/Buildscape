@@ -39,6 +39,18 @@ public final class IcicleBlockStateMigration {
     }
 
     public static <T> T normalizeDynamic(DynamicOps<T> ops, T input) {
+        DataResult<String> directId = ops.getStringValue(input);
+        if (directId.isSuccess() && LEGACY_ID.equals(directId.getOrThrow())) {
+            Map<T, T> rewritten = new LinkedHashMap<>();
+            rewritten.put(ops.createString("id"), ops.createString(VANILLA_ID));
+            Map<T, T> defaultProps = new LinkedHashMap<>();
+            defaultProps.put(ops.createString("vertical_direction"), ops.createString("down"));
+            defaultProps.put(ops.createString("thickness"), ops.createString("tip"));
+            defaultProps.put(ops.createString("waterlogged"), ops.createString("false"));
+            defaultProps.put(ops.createString("attached"), ops.createString("false"));
+            rewritten.put(ops.createString("properties"), ops.createMap(defaultProps));
+            return ops.createMap(rewritten);
+        }
         DataResult<MapLike<T>> mapResult = ops.getMap(input);
         if (mapResult.isError()) {
             return input;
@@ -73,18 +85,21 @@ public final class IcicleBlockStateMigration {
         if (propsValue == null) {
             propsValue = map.get("Properties");
         }
+        Map<T, T> rewrittenProps = new LinkedHashMap<>();
+        boolean hasVerticalDirection = false;
+        boolean hasAttached = false;
+        boolean forceUnattached = false;
         if (propsValue != null) {
             DataResult<MapLike<T>> propsResult = ops.getMap(propsValue);
             if (propsResult.isSuccess()) {
                 MapLike<T> propsMap = propsResult.getOrThrow();
-                boolean sideless = false;
                 T sidelessVal = propsMap.get("sideless");
                 if (sidelessVal != null) {
                     DataResult<String> sidelessStr = ops.getStringValue(sidelessVal);
-                    sideless = sidelessStr.isSuccess() && "true".equals(sidelessStr.getOrThrow());
+                    forceUnattached = sidelessStr.isSuccess() && "true".equals(sidelessStr.getOrThrow());
                 }
-                final boolean forceUnattached = sideless;
-                Map<T, T> rewrittenProps = new LinkedHashMap<>();
+                final boolean dropAttached = forceUnattached;
+                final boolean[] seen = new boolean[2];
                 propsMap.entries().forEach(entry -> {
                     DataResult<String> keyRes = ops.getStringValue(entry.getFirst());
                     if (keyRes.isSuccess()) {
@@ -92,18 +107,29 @@ public final class IcicleBlockStateMigration {
                         if ("sideless".equals(key)) {
                             return;
                         }
-                        if (forceUnattached && "attached".equals(key)) {
-                            return;
+                        if ("vertical_direction".equals(key)) {
+                            seen[0] = true;
+                        }
+                        if ("attached".equals(key)) {
+                            if (dropAttached) {
+                                return;
+                            }
+                            seen[1] = true;
                         }
                     }
                     rewrittenProps.put(entry.getFirst(), entry.getSecond());
                 });
-                if (forceUnattached) {
-                    rewrittenProps.put(ops.createString("attached"), ops.createString("false"));
-                }
-                rewritten.put(ops.createString("properties"), ops.createMap(rewrittenProps));
+                hasVerticalDirection = seen[0];
+                hasAttached = seen[1];
             }
         }
+        if (!hasVerticalDirection) {
+            rewrittenProps.put(ops.createString("vertical_direction"), ops.createString("down"));
+        }
+        if (forceUnattached || !hasAttached) {
+            rewrittenProps.put(ops.createString("attached"), ops.createString("false"));
+        }
+        rewritten.put(ops.createString("properties"), ops.createMap(rewrittenProps));
 
         return ops.createMap(rewritten);
     }
@@ -130,15 +156,16 @@ public final class IcicleBlockStateMigration {
         }
         copy.remove("Properties");
 
-        if (propsOpt.isPresent()) {
-            CompoundTag props = propsOpt.get().copy();
-            boolean sideless = "true".equals(props.getStringOr("sideless", ""));
-            props.remove("sideless");
-            if (sideless) {
-                props.putString("attached", "false");
-            }
-            copy.put("properties", props);
+        CompoundTag props = propsOpt.map(CompoundTag::copy).orElseGet(CompoundTag::new);
+        boolean sideless = "true".equals(props.getStringOr("sideless", ""));
+        props.remove("sideless");
+        if (!props.contains("vertical_direction")) {
+            props.putString("vertical_direction", "down");
         }
+        if (sideless || !props.contains("attached")) {
+            props.putString("attached", "false");
+        }
+        copy.put("properties", props);
         return copy;
     }
 }

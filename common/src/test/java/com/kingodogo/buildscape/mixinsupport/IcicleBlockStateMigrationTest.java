@@ -10,6 +10,7 @@ import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SpeleothemBlock;
@@ -99,6 +100,38 @@ class IcicleBlockStateMigrationTest {
         assertEquals(Blocks.ICICLE, decoded.getBlock());
         assertTrue(decoded.getValue(BlockStateProperties.ATTACHED));
         assertEquals(SpeleothemThickness.BASE, decoded.getValue(SpeleothemBlock.THICKNESS));
+    }
+
+    @Test
+    void plainStringLegacyIdDecodesWithBuildscapeDefaults() {
+        DataResult<BlockState> codecResult = wrappedCodec.parse(NbtOps.INSTANCE, StringTag.valueOf("buildscape:icicle"));
+        assertTrue(codecResult.isSuccess(), () -> "Codec parse failed: " + codecResult.error());
+        BlockState decoded = codecResult.getOrThrow();
+        assertEquals(Blocks.ICICLE, decoded.getBlock());
+        assertEquals(Direction.DOWN, decoded.getValue(SpeleothemBlock.TIP_DIRECTION));
+        assertEquals(SpeleothemThickness.TIP, decoded.getValue(SpeleothemBlock.THICKNESS));
+        assertFalse(decoded.getValue(BlockStateProperties.ATTACHED));
+    }
+
+    @Test
+    void partialLegacyMapFillsBuildscapeDefaults() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "buildscape:icicle");
+
+        DataResult<BlockState> codecResult = wrappedCodec.parse(NbtOps.INSTANCE, tag);
+        assertTrue(codecResult.isSuccess(), () -> "Codec parse failed: " + codecResult.error());
+        BlockState decoded = codecResult.getOrThrow();
+        assertEquals(Blocks.ICICLE, decoded.getBlock());
+        assertEquals(Direction.DOWN, decoded.getValue(SpeleothemBlock.TIP_DIRECTION));
+        assertEquals(SpeleothemThickness.TIP, decoded.getValue(SpeleothemBlock.THICKNESS));
+        assertFalse(decoded.getValue(BlockStateProperties.ATTACHED));
+
+        CompoundTag normalized = IcicleBlockStateMigration.normalizeCompoundTag(tag);
+        BlockState fromNbtUtils = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, normalized);
+        assertEquals(Blocks.ICICLE, fromNbtUtils.getBlock());
+        assertEquals(Direction.DOWN, fromNbtUtils.getValue(SpeleothemBlock.TIP_DIRECTION));
+        assertEquals(SpeleothemThickness.TIP, fromNbtUtils.getValue(SpeleothemBlock.THICKNESS));
+        assertFalse(fromNbtUtils.getValue(BlockStateProperties.ATTACHED));
     }
 
     @Test

@@ -59,6 +59,8 @@
     "InventoryMenuMixin",
     "ItemEntityPickupMixin",
     "GiveCommandGuardMixin",
+    "IcicleBlockUseMixin",
+    "SpeleothemParityMixin",
     "VanillaIcicleParityMixin",
     "BlockStateCodecMixin",
     "NbtUtilsBlockStateMigrationMixin",

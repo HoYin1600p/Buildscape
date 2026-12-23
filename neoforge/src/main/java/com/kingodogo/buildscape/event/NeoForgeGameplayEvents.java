@@ -55,13 +55,16 @@ public final class NeoForgeGameplayEvents {
             }
         });
         bus.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            if (Boolean.TRUE.equals(com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.PROBING_ROTATION.get())) return;
             if (event.getLevel() instanceof Level level) {
                 Player placer = event.getEntity() instanceof Player player ? player : null;
                 // Cancel instead of removing the block: the loader then restores the replaced blocks and
                 // the exact held stack (count and data), so a locked reward costs the player nothing.
                 if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
                     event.setCanceled(true);
+                    return;
+                }
+                if (com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isProbingRotation()
+                        || com.kingodogo.buildscape.platform.NeoForgePlatformAdapter.isSyntheticHammerEvent(event)) {
                     return;
                 }
                 ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
@@ -94,14 +97,20 @@ public final class NeoForgeGameplayEvents {
         bus.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent event) -> {
             if (event.isCanceled()) return;
             Level level = event.getLevel();
-            net.minecraft.core.BlockPos above = event.getPos().above();
-            if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
-                    || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
-            if (level.isClientSide() || level.setBlock(above,
+            net.minecraft.core.BlockPos pos = event.getPos();
+            net.minecraft.core.BlockPos abovePos = pos.above();
+            if (!level.isLoaded(pos) || !level.isLoaded(abovePos) || level.isOutsideBuildHeight(abovePos)
+                    || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                    || !level.isEmptyBlock(abovePos)) return;
+            Player player = event.getPlayer();
+            if (player != null && (!level.mayInteract(player, pos) || !level.mayInteract(player, abovePos)
+                    || (player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, abovePos)))) {
+                return;
+            }
+            if (level.isClientSide() || level.setBlock(abovePos,
                     com.kingodogo.buildscape.block.ModBlocks.WHITE_HAZE_BUSH.get().defaultBlockState(), 3)) {
                 // setSuccessful cancels the event, which skips vanilla consumption (dispensers included).
                 if (!level.isClientSide()) {
-                    Player player = event.getPlayer();
                     if (player == null || !player.getAbilities().instabuild) {
                         event.getStack().shrink(1);
                     }

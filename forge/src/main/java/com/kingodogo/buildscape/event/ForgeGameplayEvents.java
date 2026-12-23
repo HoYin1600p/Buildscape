@@ -52,10 +52,7 @@ public final class ForgeGameplayEvents {
             InteractionResult result = ModCommonEvents.onLeftClickBlock(event.getEntity(), event.getLevel(), event.getPos());
             return result != InteractionResult.PASS;
         });
-        BlockEvent.EntityPlaceEvent.BUS.addListener((BlockEvent.EntityPlaceEvent event) -> {
-            if (Boolean.TRUE.equals(com.kingodogo.buildscape.platform.ForgePlatformAdapter.PROBING_ROTATION.get())) return false;
-            return entityPlace(event);
-        });
+        BlockEvent.EntityPlaceEvent.BUS.addListener(ForgeGameplayEvents::entityPlace);
         BlockEvent.EntityMultiPlaceEvent.BUS.addListener((BlockEvent.EntityMultiPlaceEvent event) -> {
             return entityPlace(event);
         });
@@ -88,13 +85,20 @@ public final class ForgeGameplayEvents {
         net.minecraftforge.event.entity.player.BonemealEvent.BUS.addListener(
                 net.minecraftforge.eventbus.api.listener.Priority.LOWEST,
                 (net.minecraftforge.event.entity.player.BonemealEvent event) -> {
-                    if (event.getResult() == net.minecraftforge.common.util.Result.DENY) return;
+                    if (event.getResult() != net.minecraftforge.common.util.Result.DEFAULT) return;
                     Level level = event.getLevel();
-                    net.minecraft.core.BlockPos above = event.getPos().above();
-                    if (!level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.PODZOL)
-                            || !level.isInWorldBounds(above) || !level.isEmptyBlock(above)) return;
+                    net.minecraft.core.BlockPos pos = event.getPos();
+                    net.minecraft.core.BlockPos abovePos = pos.above();
+                    if (!level.isLoaded(pos) || !level.isLoaded(abovePos) || level.isOutsideBuildHeight(abovePos)
+                            || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.PODZOL)
+                            || !level.isEmptyBlock(abovePos)) return;
+                    Player player = event.getEntity();
+                    if (player != null && (!level.mayInteract(player, pos) || !level.mayInteract(player, abovePos)
+                            || (player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, abovePos)))) {
+                        return;
+                    }
                     // Forge's bone meal hook consumes the item on ALLOW, so shrinking here would take two.
-                    if (level.isClientSide() || level.setBlock(above,
+                    if (level.isClientSide() || level.setBlock(abovePos,
                             com.kingodogo.buildscape.block.ModBlocks.WHITE_HAZE_BUSH.get().defaultBlockState(), 3)) {
                         event.setResult(net.minecraftforge.common.util.Result.ALLOW);
                     }
@@ -128,6 +132,10 @@ public final class ForgeGameplayEvents {
         Player placer = event.getEntity() instanceof Player player ? player : null;
         if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
             return true;
+        }
+        if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.isProbingRotation()
+                || com.kingodogo.buildscape.platform.ForgePlatformAdapter.isSyntheticHammerEvent(event)) {
+            return false;
         }
         ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
         return false;

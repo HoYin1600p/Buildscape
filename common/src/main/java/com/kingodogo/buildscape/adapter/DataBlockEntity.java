@@ -23,11 +23,12 @@ public abstract class DataBlockEntity extends BlockEntity implements IDataSerial
 
     @Override protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        readData(new ValueInputData(input));
+        readData(new ValueInputData(input, input.getIntOr("DataVersion", 0)));
     }
 
     @Override protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        output.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version());
         writeData(new ValueOutputData(output));
     }
 }

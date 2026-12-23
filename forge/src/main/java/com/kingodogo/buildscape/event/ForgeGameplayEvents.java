@@ -138,13 +138,13 @@ public final class ForgeGameplayEvents {
     /** Returns true to cancel: the loader then restores the replaced blocks and the exact held stack. */
     private static boolean entityPlace(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getLevel() instanceof Level level)) return false;
-        Player placer = event.getEntity() instanceof Player player ? player : null;
-        if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
-            return true;
-        }
         if (com.kingodogo.buildscape.platform.ForgePlatformAdapter.isProbingRotation()
                 || com.kingodogo.buildscape.platform.ForgePlatformAdapter.isSyntheticHammerEvent(event)) {
             return false;
+        }
+        Player placer = event.getEntity() instanceof Player player ? player : null;
+        if (ModCommonEvents.shouldBlockPlacement(level, event.getPos(), event.getPlacedBlock(), placer)) {
+            return true;
         }
         ModCommonEvents.onBlockPlaced(level, event.getPos(), event.getPlacedBlock(), placer);
         return false;

@@ -1916,20 +1916,23 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         return tag != null ? tag.getIntArray(key).orElse(new int[0]) : new int[0];
     }
 
+    public static boolean hasTagUuidValue(net.minecraft.nbt.CompoundTag tag, String key) {
+        return tag != null && key != null && tag.read(key, net.minecraft.core.UUIDUtil.LENIENT_CODEC).isPresent();
+    }
+
+    public static java.util.UUID getTagUuidValue(net.minecraft.nbt.CompoundTag tag, String key) {
+        if (tag == null || key == null) return null;
+        return tag.read(key, net.minecraft.core.UUIDUtil.LENIENT_CODEC).orElse(null);
+    }
+
     @Override
     public boolean hasTagUUID(net.minecraft.nbt.CompoundTag tag, String key) {
-        return tag != null && tag.contains(key);
+        return hasTagUuidValue(tag, key);
     }
 
     @Override
     public java.util.UUID getTagUUID(net.minecraft.nbt.CompoundTag tag, String key) {
-        if (tag == null || !tag.contains(key)) return null;
-        try {
-            return java.util.UUID.fromString(tag.getString(key).orElse(""));
-        } catch (Exception exception) {
-            com.kingodogo.buildscape.BuildscapeCommon.LOGGER.warn("Failed to read UUID from tag key {}", key, exception);
-            return null;
-        }
+        return getTagUuidValue(tag, key);
     }
 
     @Override
@@ -3712,7 +3715,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter, com.kingo
         }
 
         public void setItem(ItemStack stack, boolean update) {
-            this.getEntityData().set(DATA_ITEM, stack.isEmpty() ? ItemStack.EMPTY : stack);
+            this.getEntityData().set(DATA_ITEM, stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
             if (!stack.isEmpty() && update) {
                 this.playSound(SoundEvents.ITEM_FRAME_ADD_ITEM, 1.0F, 1.0F);
             }

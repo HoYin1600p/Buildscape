@@ -268,6 +268,48 @@ class RemovedBlockEntityDataTest {
     }
 
     @Test
+    void staleRealCountIsIgnoredForLegacyAndModernStacks() {
+        CompoundTag staleLegacy = legacyStack();
+        staleLegacy.putByte("Count", (byte) 4);
+        staleLegacy.putInt("RealCount", 12);
+        RemovedBlockEntityData.UpgradedStack legacyResult = RemovedBlockEntityData.upgradeItemStack(
+                staleLegacy, 3465, (input, dv) -> ValueInputData.upgradeStackTag(
+                        input, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version(), dv));
+        assertEquals(4, legacyResult.tag().getIntOr("count", 0));
+        assertEquals(0, legacyResult.overflowCount());
+        assertFalse(legacyResult.tag().contains("RealCount"));
+
+        CompoundTag staleModern = stack("minecraft:diamond", 4);
+        staleModern.putInt("RealCount", 12);
+        RemovedBlockEntityData.UpgradedStack modernResult = RemovedBlockEntityData.upgradeItemStack(
+                staleModern, 0, (input, dv) -> input);
+        assertEquals(4, modernResult.tag().getIntOr("count", 0));
+        assertEquals(0, modernResult.overflowCount());
+        assertFalse(modernResult.tag().contains("RealCount"));
+    }
+
+    @Test
+    void wrappedByteAndCappedModernRealCountsStillUpgrade() {
+        CompoundTag wrappedLegacy = legacyStack();
+        wrappedLegacy.putByte("Count", (byte) 300);
+        wrappedLegacy.putInt("RealCount", 300);
+        RemovedBlockEntityData.UpgradedStack wrappedResult = RemovedBlockEntityData.upgradeItemStack(
+                wrappedLegacy, 3465, (input, dv) -> ValueInputData.upgradeStackTag(
+                        input, net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version(), dv));
+        assertEquals(99, wrappedResult.tag().getIntOr("count", 0));
+        assertEquals(201, wrappedResult.overflowCount());
+        assertFalse(wrappedResult.tag().contains("RealCount"));
+
+        CompoundTag cappedModern = stack("minecraft:diamond", 99);
+        cappedModern.putInt("RealCount", 300);
+        RemovedBlockEntityData.UpgradedStack cappedResult = RemovedBlockEntityData.upgradeItemStack(
+                cappedModern, 0, (input, dv) -> input);
+        assertEquals(99, cappedResult.tag().getIntOr("count", 0));
+        assertEquals(201, cappedResult.overflowCount());
+        assertFalse(cappedResult.tag().contains("RealCount"));
+    }
+
+    @Test
     void oversizedLegacyStacksDistributeOverflowAndPreserveExtraRootFields() {
         CompoundTag saved = saved("buildscape:copper_chest");
         ListTag items = new ListTag();

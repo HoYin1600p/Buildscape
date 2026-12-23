@@ -59,7 +59,7 @@ public abstract class ComposterPlanterMixin {
                 return;
             }
 
-            if (state.getValue(ComposterBlock.LEVEL) == 0) {
+            if (state.getValue(ComposterBlock.LEVEL) == 0 && player.mayBuild()) {
                 if (heldItem.getItem() instanceof BlockItem blockItem) {
                     Block block = blockItem.getBlock();
                     PlanterType newType = null;

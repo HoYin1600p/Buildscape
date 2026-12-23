@@ -884,9 +884,11 @@ public final class PlayerUnlockManager {
     }
 
     /** {@code sigPrefix} separates the client cache's checksums from the server cache's (empty for the server). */
-    private static PlayerUnlockState loadSignedCacheEntry(Path file, String sigPrefix, UUID uuid) {
+    static PlayerUnlockState loadSignedCacheEntry(Path file, String sigPrefix, UUID uuid) {
         synchronized (CACHE_LOCK) {
             try {
+                // Before reading: the first call may re-sign legacy entries on disk.
+                byte[] hmacKey = getCacheKey(file.resolveSibling(CACHE_FILE_NAME));
                 if (!Files.exists(file)) return null;
                 String raw = Files.readString(file, StandardCharsets.UTF_8);
                 JsonElement parsed = JsonParser.parseString(raw);
@@ -902,7 +904,7 @@ public final class PlayerUnlockManager {
                 long updatedAt = entry.has("updatedAt") ? entry.get("updatedAt").getAsLong() : 0L;
                 String sig = entry.has("sig") ? entry.get("sig").getAsString() : "";
 
-                String expectedSig = computeSignature(getCacheKey(), sigPrefix + key, unlocks, devUnlocks, isDev, updatedAt);
+                String expectedSig = computeSignature(hmacKey, sigPrefix + key, unlocks, devUnlocks, isDev, updatedAt);
                 if (!signatureMatches(sig, expectedSig)) {
                     // Legacy (4.1.x) signatures were accepted once, by the migration pass in getCacheKey.
                     BuildscapeCommon.LOGGER.warn("Ignoring DGA unlocks cache entry that failed its checksum for {}", key);
@@ -917,9 +919,11 @@ public final class PlayerUnlockManager {
         }
     }
 
-    private static void saveSignedCacheEntry(Path file, String sigPrefix, UUID uuid, PlayerUnlockState state) {
+    static void saveSignedCacheEntry(Path file, String sigPrefix, UUID uuid, PlayerUnlockState state) {
         synchronized (CACHE_LOCK) {
             try {
+                // Before reading: a first-call migration after the read would be overwritten with stale signatures.
+                byte[] hmacKey = getCacheKey(file.resolveSibling(CACHE_FILE_NAME));
                 Files.createDirectories(file.getParent());
                 JsonObject root = new JsonObject();
                 if (Files.exists(file)) {
@@ -948,7 +952,7 @@ public final class PlayerUnlockManager {
                 entry.add("devUnlocks", toJsonArray(devUnlocks));
                 entry.addProperty("isDev", state.isDev());
                 entry.addProperty("updatedAt", state.getUpdatedAt());
-                entry.addProperty("sig", computeSignature(getCacheKey(), sigPrefix + key, unlocks, devUnlocks, state.isDev(), state.getUpdatedAt()));
+                entry.addProperty("sig", computeSignature(hmacKey, sigPrefix + key, unlocks, devUnlocks, state.isDev(), state.getUpdatedAt()));
                 root.add(key, entry);
 
                 com.kingodogo.buildscape.core.io.AtomicFiles.write(file, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
@@ -963,12 +967,12 @@ public final class PlayerUnlockManager {
      * Per-install random key, generated on first use and stored next to the cache file. A missing or corrupt
      * key file is regenerated (older cache entries then fail the checksum and are ignored).
      */
-    private static byte[] getCacheKey() {
+    private static byte[] getCacheKey(Path serverCacheFile) {
         byte[] key = cacheKey;
         if (key != null) return key;
         synchronized (CACHE_LOCK) {
             if (cacheKey != null) return cacheKey;
-            Path keyFile = getCacheFile().resolveSibling(CACHE_KEY_FILE_NAME);
+            Path keyFile = serverCacheFile.resolveSibling(CACHE_KEY_FILE_NAME);
             byte[] loaded = null;
             try {
                 if (Files.exists(keyFile)) {
@@ -982,8 +986,8 @@ public final class PlayerUnlockManager {
                 loaded = new byte[32];
                 new SecureRandom().nextBytes(loaded);
                 try {
-                    Files.createDirectories(keyFile.getParent());
-                    Files.writeString(keyFile, Base64.getEncoder().encodeToString(loaded), StandardCharsets.UTF_8);
+                    com.kingodogo.buildscape.core.io.AtomicFiles.write(keyFile,
+                            Base64.getEncoder().encodeToString(loaded).getBytes(StandardCharsets.UTF_8));
                     keyPersisted = true;
                 } catch (Exception e) {
                     BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache key: {}", e.getMessage());
@@ -991,9 +995,16 @@ public final class PlayerUnlockManager {
             }
             cacheKey = loaded;
             // A key that could not be saved will not survive a restart; re-signing with it would orphan the entries.
-            if (keyPersisted) migrateLegacyServerCacheOnce(keyFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
+            if (keyPersisted) {
+                migrateLegacyServerCacheOnce(serverCacheFile, serverCacheFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
+            }
             return loaded;
         }
+    }
+
+    /** Test hook: forget the loaded key, as a restart would. */
+    static void forgetCacheKey() {
+        cacheKey = null;
     }
 
     /**
@@ -1001,16 +1012,16 @@ public final class PlayerUnlockManager {
      * with the per-install key and then writes a marker, so a legacy-signed entry added later is never honoured.
      * Called with {@link #CACHE_LOCK} held and {@link #cacheKey} already set.
      */
-    private static void migrateLegacyServerCacheOnce(Path marker) {
+    private static void migrateLegacyServerCacheOnce(Path file, Path marker) {
         try {
             if (Files.exists(marker)) return;
-            Path file = getCacheFile();
             if (Files.exists(file)) {
                 JsonElement parsed = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
                 if (parsed.isJsonObject()) {
                     int resigned = migrateLegacyEntries(parsed.getAsJsonObject(), cacheKey, LEGACY_CACHE_HMAC_KEY);
                     if (resigned > 0) {
-                        Files.writeString(file, GSON.toJson(parsed), StandardCharsets.UTF_8);
+                        com.kingodogo.buildscape.core.io.AtomicFiles.write(file,
+                                GSON.toJson(parsed).getBytes(StandardCharsets.UTF_8));
                         BuildscapeCommon.LOGGER.info("Re-signed {} DGA unlocks cache entries from an older Buildscape version with this install's key", resigned);
                     }
                 }
@@ -1031,20 +1042,29 @@ public final class PlayerUnlockManager {
         int resigned = 0;
         for (Map.Entry<String, JsonElement> item : root.entrySet()) {
             if (!item.getValue().isJsonObject()) continue;
-            JsonObject entry = item.getValue().getAsJsonObject();
-            String key = item.getKey();
-            List<String> unlocks = readStringArray(entry, "unlocks");
-            List<String> devUnlocks = readStringArray(entry, "devUnlocks");
-            boolean isDev = entry.has("isDev") && entry.get("isDev").getAsBoolean();
-            long updatedAt = entry.has("updatedAt") ? entry.get("updatedAt").getAsLong() : 0L;
-            String sig = entry.has("sig") ? entry.get("sig").getAsString() : "";
-            String current = computeSignature(currentKey, key, unlocks, devUnlocks, isDev, updatedAt);
-            if (signatureMatches(sig, current)) continue;
-            if (!signatureMatches(sig, computeSignature(legacyKey, key, unlocks, devUnlocks, isDev, updatedAt))) continue;
-            entry.addProperty("sig", current);
-            resigned++;
+            try {
+                if (resignLegacyEntry(item.getKey(), item.getValue().getAsJsonObject(), currentKey, legacyKey)) {
+                    resigned++;
+                }
+            } catch (RuntimeException ignored) {
+                continue; // A malformed record must not stop the migration of the valid ones.
+            }
         }
         return resigned;
+    }
+
+    private static boolean resignLegacyEntry(String key, JsonObject entry, byte[] currentKey, byte[] legacyKey)
+            throws Exception {
+        List<String> unlocks = readStringArray(entry, "unlocks");
+        List<String> devUnlocks = readStringArray(entry, "devUnlocks");
+        boolean isDev = entry.has("isDev") && entry.get("isDev").getAsBoolean();
+        long updatedAt = entry.has("updatedAt") ? entry.get("updatedAt").getAsLong() : 0L;
+        String sig = entry.has("sig") && entry.get("sig").isJsonPrimitive() ? entry.get("sig").getAsString() : "";
+        String current = computeSignature(currentKey, key, unlocks, devUnlocks, isDev, updatedAt);
+        if (signatureMatches(sig, current)) return false;
+        if (!signatureMatches(sig, computeSignature(legacyKey, key, unlocks, devUnlocks, isDev, updatedAt))) return false;
+        entry.addProperty("sig", current);
+        return true;
     }
 
     static boolean signatureMatches(String sig, String expected) {

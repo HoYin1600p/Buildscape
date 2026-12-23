@@ -107,6 +107,7 @@ public class CascadeBlock extends Block implements EntityBlock, SimpleWaterlogge
         }
 
         if (heldItem.isEmpty() && level.getBlockEntity(pos) instanceof CascadeBlockEntity be) {
+            if (!player.mayBuild()) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 int newLevel = be.cycleParticleLevel();
                 int percentage = newLevel * 20;

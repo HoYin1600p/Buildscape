@@ -54,6 +54,9 @@ public class CushionBlockItem extends BlockItem {
         }
 
         BlockPos targetPos = supportHeight >= 0.999D ? supportPos.above() : supportPos;
+        if (!ColoredItemFrameItem.canSpawnAt(level, player, targetPos, context.getClickedFace(), context.getItemInHand())) {
+            return InteractionResult.FAIL;
+        }
         BlockState targetState = level.getBlockState(targetPos);
         if (targetState.getBlock() instanceof CushionBlock
                 || (!targetState.isAir() && targetState.isCollisionShapeFullBlock(level, targetPos))) {

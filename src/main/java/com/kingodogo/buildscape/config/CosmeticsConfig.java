@@ -28,6 +28,8 @@ public class CosmeticsConfig {
     private final Map<String, Boolean> playerShulkerPreview = new HashMap<>();
     private final Map<String, Boolean> playerCushionEntities = new HashMap<>();
     private final Set<String> loadedPlayers = new HashSet<>();
+    /** Players whose file failed to read; it is backed up before anything overwrites it. */
+    private final Set<String> unreadablePlayers = new HashSet<>();
 
     private Integer colorPickerX = null;
     private Integer colorPickerY = null;
@@ -251,6 +253,7 @@ public class CosmeticsConfig {
             }
         } catch (Exception e) {
             BuildscapeCommon.logError("CosmeticsConfig: Failed to read data for " + uuidStr, e);
+            unreadablePlayers.add(uuidStr);
             playerCosmetics.putIfAbsent(uuidStr, null);
             playerCosmeticColors.putIfAbsent(uuidStr, null);
             playerCreativeTreeBreaker.putIfAbsent(uuidStr, false);
@@ -262,6 +265,7 @@ public class CosmeticsConfig {
     private void savePlayer(UUID playerUuid) {
         File file = getPlayerFile(playerUuid);
         String uuidStr = playerUuid != null ? playerUuid.toString() : "global";
+        if (unreadablePlayers.contains(uuidStr) && !backUpUnreadable(file, uuidStr)) return;
 
         Map<Integer, String> cosmetics = playerCosmetics.get(uuidStr);
         Map<String, String> colors = playerCosmeticColors.get(uuidStr);
@@ -306,6 +310,18 @@ public class CosmeticsConfig {
             Services.PLATFORM.writeCompressedTag(file, nbt);
         } catch (Exception e) {
             BuildscapeCommon.logError("CosmeticsConfig: Failed to write data for " + uuidStr, e);
+        }
+    }
+
+    /** False when the unreadable file could not be copied aside, so it must not be overwritten. */
+    private boolean backUpUnreadable(File file, String uuidStr) {
+        try {
+            if (file.exists()) ConfigBackup.copyCorrupted(file.toPath());
+            unreadablePlayers.remove(uuidStr);
+            return true;
+        } catch (java.io.IOException e) {
+            BuildscapeCommon.logError("CosmeticsConfig: Not overwriting unreadable data for " + uuidStr, e);
+            return false;
         }
     }
 

@@ -9,6 +9,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -108,6 +110,20 @@ public class ShapedOverlayBlock extends Block implements ICommonShapeUpdate {
             return true;
         }
         return false;
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(OverlaySupport.FACING, rotation.rotate(state.getValue(OverlaySupport.FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        Direction facing = state.getValue(OverlaySupport.FACING);
+        // Straight stairs are symmetric; the corner shapes turn like a vertical stair.
+        boolean straight = state.getValue(OverlaySupport.SHAPED_SUPPORT) == OverlaySupport.ShapedSupportType.STAIRS;
+        return state.setValue(OverlaySupport.FACING,
+                straight ? mirror.mirror(facing) : OverlaySupport.mirrorCorner(facing, mirror));
     }
 
     @Override

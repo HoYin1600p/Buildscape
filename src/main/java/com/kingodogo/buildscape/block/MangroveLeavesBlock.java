@@ -34,7 +34,12 @@ public abstract class MangroveLeavesBlock extends Block {
             return currentAge < 3;
         }
 
-        return belowState.isAir() || belowState.is(Blocks.WATER);
+        return belowState.isAir() || isWaterSource(belowState);
+    }
+
+    /** A waterlogged propagule holds a source, so flowing water must not be replaced by one. */
+    private static boolean isWaterSource(BlockState state) {
+        return state.is(Blocks.WATER) && state.getFluidState().isSource();
     }
 
     public static void growPropagule(ServerLevel level, BlockPos pos) {
@@ -50,7 +55,7 @@ public abstract class MangroveLeavesBlock extends Block {
             return;
         }
 
-        if (propagule != null && (belowState.isAir() || belowState.is(Blocks.WATER))) {
+        if (propagule != null && (belowState.isAir() || isWaterSource(belowState))) {
             BlockState propaguleState = propagule.defaultBlockState()
                     .setValue(MangrovePropaguleBlock.AGE, 0)
                     .setValue(MangrovePropaguleBlock.HANGING, true);

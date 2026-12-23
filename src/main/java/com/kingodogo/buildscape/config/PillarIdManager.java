@@ -772,6 +772,7 @@ public class PillarIdManager {
         if (!serverAuthoritative) {
             return;
         }
+        saveRevision.incrementAndGet();
         dirty = true;
         saveRequested = true;
         syncPending = true;
@@ -794,6 +795,8 @@ public class PillarIdManager {
 
     private final java.util.concurrent.atomic.AtomicLong saveGeneration = new java.util.concurrent.atomic.AtomicLong();
     private volatile long lastWrittenGeneration = 0L;
+    /** Counts save requests, so a write never marks edits made after its snapshot as saved. */
+    private final java.util.concurrent.atomic.AtomicLong saveRevision = new java.util.concurrent.atomic.AtomicLong();
     private final Object writeLock = new Object();
 
     public void flushRequestedSave() {
@@ -806,6 +809,7 @@ public class PillarIdManager {
         if (targetFile == null) {
             return;
         }
+        final long revision = saveRevision.get();
         // Detached copies, so serializing off the server thread cannot race later edits.
         final Map<String, PillarData> snapshot = persistedSnapshot();
         snapshot.replaceAll((id, data) -> data.detachedCopy());
@@ -831,11 +835,18 @@ public class PillarIdManager {
                 return;
             }
             if (writeSnapshotToFile(targetFile, FILE_NAME, json, gen) && saveGeneration.get() == gen) {
-                dirty = false;
+                clearDirtyIfUnchanged(revision);
                 fileWasDeleted = false;
                 allowEmptySave = false;
             }
         });
+    }
+
+    private void clearDirtyIfUnchanged(long revision) {
+        if (saveRevision.get() != revision) return;
+        dirty = false;
+        // A request may have landed between the check and the write above.
+        if (saveRevision.get() != revision) dirty = true;
     }
 
     public void drainPendingSaves(long timeoutMs) {
@@ -851,7 +862,9 @@ public class PillarIdManager {
 
     private boolean writeSnapshotToFile(File file, String tempFileName, String json, long generation) {
         synchronized (writeLock) {
-            if (generation < lastWrittenGeneration) {
+            // Only the primary file drives reload detection and write ordering; a backup must not move either.
+            boolean primary = FILE_NAME.equals(tempFileName);
+            if (primary && generation < lastWrittenGeneration) {
                 return true;
             }
             try {
@@ -879,11 +892,13 @@ public class PillarIdManager {
                 } catch (AtomicMoveNotSupportedException exception) {
                     Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
-                if (file.exists()) {
-                    lastLoadedTime = file.lastModified();
-                    lastFileSize = file.length();
+                if (primary) {
+                    if (file.exists()) {
+                        lastLoadedTime = file.lastModified();
+                        lastFileSize = file.length();
+                    }
+                    lastWrittenGeneration = generation;
                 }
-                lastWrittenGeneration = generation;
                 return true;
             } catch (Exception e) {
                 com.kingodogo.buildscape.BuildscapeCommon.LOGGER.error(

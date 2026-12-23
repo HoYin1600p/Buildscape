@@ -71,6 +71,7 @@ public class CascadeBlockNoMist extends Block implements EntityBlock, SimpleWate
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).isEmpty() && level.getBlockEntity(pos) instanceof CascadeBlockEntity be) {
+            if (!player.mayBuild()) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 int newLevel = be.cycleParticleLevel();
                 int percentage = newLevel * 20;

@@ -180,7 +180,8 @@ public final class BackportBonemealHandler {
     }
 
     private static boolean canGrowAt(Level level, Player player, BlockPos pos) {
-        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.mayInteract(player, pos);
+        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.mayInteract(player, pos)
+                && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos));
     }
 
     private static InteractionResult consume(Player player, Level level, ItemStack held, BlockPos pos) {

@@ -152,6 +152,7 @@ public abstract class StarBlock extends BushBlock implements SinksOnFarmland, Si
                 return InteractionResult.PASS;
             }
         }
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }

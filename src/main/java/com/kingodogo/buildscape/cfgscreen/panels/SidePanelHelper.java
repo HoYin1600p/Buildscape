@@ -1057,7 +1057,8 @@ public final class SidePanelHelper {
                 s.isEditingPillarColor = true;
                 s.editingPillarId = data.id;
                 s.returnSidePanelType = SidePanelType.PILLAR_DETAIL;
-                String hex = colors.get(i).replace("#", "");
+                String raw = colors.get(i);
+                String hex = raw == null ? "" : raw.replace("#", "");
                 try {
                     int rgb = Integer.parseInt(hex, 16);
                     float[] hsb = new float[3];

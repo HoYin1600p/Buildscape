@@ -308,6 +308,8 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (state.hasProperty(HollowLogBlock.LAVA_LOGGED) && state.getValue(HollowLogBlock.LAVA_LOGGED)) {
             if (blockEntity.lavaTicks > 0) {
                 blockEntity.lavaTicks--;
+                // Save the countdown now and then without the network sync that setLavaTicks sends.
+                if (blockEntity.lavaTicks % 20 == 0) blockEntity.setChanged();
                 // The last five seconds crackle and smoke, warning that the lava is about to burn through.
                 if (blockEntity.lavaTicks > 0 && blockEntity.lavaTicks <= 100 && blockEntity.lavaTicks % 20 == 0) {
                     level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRE_AMBIENT,
@@ -391,6 +393,7 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         data.getSubData("RenderConfig").ifPresentOrElse(renderConfig::readData, renderConfig::reset);
         glassCoverNeg = data.getBlockStateOrAir("GlassCoverNeg");
         glassCoverPos = data.getBlockStateOrAir("GlassCoverPos");
+        alignGlassCoversWithState();
         fluidType = data.getStringOr("FluidType", "");
         lavaTicks = data.getIntOr("LavaTicks", 0);
         lavaPlacedByPlayer = data.getUUIDOrNull("LavaPlacedByPlayer");
@@ -412,6 +415,22 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
                 BlockState neighborState = level.getBlockState(neighbor);
                 level.sendBlockUpdated(neighbor, neighborState, neighborState, Block.UPDATE_CLIENTS);
             }
+        }
+    }
+
+    /**
+     * Structure rotation and mirroring swap only the block state's glass flags, so a single cover follows them;
+     * otherwise both ends would report glass and the cover could be taken twice.
+     */
+    private void alignGlassCoversWithState() {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof HollowLogBlock) || glassCoverNeg.isAir() == glassCoverPos.isAir()) return;
+        boolean coverOnNeg = !glassCoverNeg.isAir();
+        if (state.getValue(HollowLogBlock.HAS_GLASS_NEG) != coverOnNeg
+                && state.getValue(HollowLogBlock.HAS_GLASS_POS) == coverOnNeg) {
+            BlockState swapped = glassCoverNeg;
+            glassCoverNeg = glassCoverPos;
+            glassCoverPos = swapped;
         }
     }
 

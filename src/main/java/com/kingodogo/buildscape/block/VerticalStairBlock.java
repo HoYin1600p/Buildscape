@@ -120,7 +120,7 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return state.setValue(FACING, OverlaySupport.mirrorCorner(state.getValue(FACING), mirror));
     }
 
     @Override

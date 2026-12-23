@@ -3,6 +3,7 @@ package com.kingodogo.buildscape.block;
 import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -49,7 +50,7 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
                 emptyHand,
                 level.isClientSide(),
                 state.getValue(ACTIVE),
-                () -> spawnResinOnHeart(level, pos),
+                () -> spawnResinOnHeart(level, pos, player),
                 () -> {
                     level.setBlock(pos, state.setValue(ACTIVE, true), 3);
                     level.scheduleTick(pos, this, RESIN_COOLDOWN_TICKS);
@@ -82,7 +83,13 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
         return clientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
-    public int spawnResinOnHeart(Level level, BlockPos pos) {
+    private static boolean canPlaceResin(Level level, Player player, BlockPos pos) {
+        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos)
+                && (player == null || (level.mayInteract(player, pos)
+                && (!(player instanceof ServerPlayer sp) || Services.PLATFORM.canRotateBlock(sp, pos))));
+    }
+
+    public int spawnResinOnHeart(Level level, BlockPos pos, Player player) {
         Block resinClump = resinClumpSupplier != null ? resinClumpSupplier.get() : null;
         if (resinClump == null || resinClump == Blocks.AIR) return 0;
 
@@ -92,6 +99,7 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
         int spawned = 0;
         for (Direction dir : directions) {
             BlockPos adjPos = pos.relative(dir);
+            if (!canPlaceResin(level, player, adjPos)) continue;
             Direction attachFace = dir.getOpposite();
             BooleanProperty faceProp = MultifaceBlock.getFaceProperty(attachFace);
             BlockState adjState = level.getBlockState(adjPos);

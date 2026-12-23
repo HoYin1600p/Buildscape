@@ -27,7 +27,9 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -428,10 +430,12 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         if (state.getBlock() instanceof HollowLogBlock || state.getBlock() instanceof HollowPipeBlock) return null;
         if (state.getFluidState().isSource()) return null;
         Fluid existing = state.getFluidState().getType();
-        if (existing != Fluids.EMPTY && !fluid.isSame(existing)
-                && !(com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid) && com.kingodogo.buildscape.fluid.ModFluids.isExperience(existing))
-                && com.kingodogo.buildscape.fluid.ModFluids.cannotMix(fluid, existing)) {
-            return null;
+        if (existing != Fluids.EMPTY) {
+            boolean sameLiquid = fluid.isSame(existing)
+                    || (com.kingodogo.buildscape.fluid.ModFluids.isExperience(fluid)
+                    && com.kingodogo.buildscape.fluid.ModFluids.isExperience(existing));
+            if (!sameLiquid && com.kingodogo.buildscape.fluid.ModFluids.cannotMix(fluid, existing)) return null;
+            if (sameLiquid && isAtLeastAsStrong(state.getFluidState(), amount, falling)) return null;
         }
         // Outlets emit flowing fluid; vanilla waterlogging requires a source.
         if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer) return null;
@@ -440,10 +444,24 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
         return target.isAir() || target.equals(state) ? null : target;
     }
 
+    /** True when the fluid already there is not weaker than the outflow that would replace it. */
+    private static boolean isAtLeastAsStrong(FluidState current, int amount, boolean falling) {
+        if (current.getAmount() != amount) return current.getAmount() > amount;
+        return !falling || (current.hasProperty(FlowingFluid.FALLING) && current.getValue(FlowingFluid.FALLING));
+    }
+
     static boolean spreadToWorldBlock(LevelAccessor level, BlockPos neighborPos, Fluid fluid, int amount,
                                       boolean falling) {
         BlockState target = spillState(level, neighborPos, fluid, amount, falling);
-        if (target == null || !level.setBlock(neighborPos, target, 3)) return false;
+        if (target == null) return false;
+        BlockState prev = level.getBlockState(neighborPos);
+        BlockEntity prevEntity = level instanceof Level && prev.hasBlockEntity()
+                ? level.getBlockEntity(neighborPos) : null;
+        if (!level.setBlock(neighborPos, target, 3)) return false;
+        // Washed-away blocks (redstone, rails, torches, crops) drop their loot as with vanilla fluids.
+        if (!prev.isAir() && !(prev.getBlock() instanceof LiquidBlock) && level instanceof Level world) {
+            Block.dropResources(prev, world, neighborPos, prevEntity);
+        }
         Fluid placedFluid = target.getFluidState().getType();
         level.scheduleTick(neighborPos, placedFluid, placedFluid.getTickDelay(level));
         return true;
@@ -786,6 +804,17 @@ public class HollowPipeBlock extends RotatedPillarBlock implements SimpleWaterlo
             return Fluids.EMPTY.defaultFluidState();
         }
         return super.getFluidState(state);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        // The axis turns in super; the side flags are read from the same state, so they move exactly once.
+        return OverlaySupport.transformSides(super.rotate(state, rotation), rotation::rotate);
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return OverlaySupport.transformSides(state, mirror::mirror);
     }
 
     @Override

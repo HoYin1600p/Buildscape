@@ -27,6 +27,16 @@ public class ColoredItemFrameItem extends Item {
         }
     }
 
+    /** Build height, world protection and claim checks for the position an item spawns its entity in. */
+    static boolean canSpawnAt(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+                              net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face, ItemStack stack) {
+        if (level.isOutsideBuildHeight(pos)) return false;
+        if (player == null) return true;
+        return level.mayInteract(player, pos) && player.mayUseItemAt(pos, face, stack)
+                && (!(player instanceof net.minecraft.server.level.ServerPlayer sp)
+                || com.kingodogo.buildscape.platform.Services.PLATFORM.canRotateBlock(sp, pos));
+    }
+
     @Override
     public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
         net.minecraft.core.BlockPos clickedPos = context.getClickedPos();
@@ -36,7 +46,7 @@ public class ColoredItemFrameItem extends Item {
         ItemStack itemStack = context.getItemInHand();
         net.minecraft.world.level.Level level = context.getLevel();
 
-        if (player != null && !player.mayUseItemAt(placePos, face, itemStack)) {
+        if (!canSpawnAt(level, player, placePos, face, itemStack)) {
             return net.minecraft.world.InteractionResult.FAIL;
         }
 

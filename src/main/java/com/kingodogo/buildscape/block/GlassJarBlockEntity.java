@@ -288,10 +288,7 @@ public class GlassJarBlockEntity extends DataBlockEntity implements IDataSeriali
      * {@code count} or legacy byte {@code Count} tag; otherwise it is stale (data merge) and {@code savedCount} wins.
      */
     public static int resolveRealCount(int savedCount, int realCount, Integer count, Integer legacyCount) {
-        boolean current = realCount > 0 && (count != null
-                ? count == Math.min(realCount, 99) || count == realCount
-                : legacyCount != null && (byte) realCount == legacyCount.byteValue());
-        return Math.max(1, Math.min(64, current ? realCount : savedCount));
+        return GlassJarCountHelper.resolveRealCount(savedCount, realCount, count, legacyCount);
     }
 
     /** Splits {@code total} items into stack sizes no larger than {@code maxStack}; the sizes add up to {@code total}. */

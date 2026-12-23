@@ -47,33 +47,36 @@ final class ItemFrameParticleSpawner {
         }
     }
 
+    private record FrameOrigin(Direction facing, double x, double y, double z, int entityId,
+            List<String> customColors, String fallbackHex, boolean coloredFrame) {}
+
     private record ParticleSample(double u, double v, double w, double vu, double vv, double vw) {}
 
     static void spawnItemFrameParticles(Level level, ItemFrame itemFrame, String pattern, PillarParticleConfig cfg, long time) {
         FrameSettings settings = FrameSettings.resolve(level, ItemFrameParticleHandler.getFrameId(itemFrame), cfg);
-        spawnFrameParticles(level, itemFrame.getDirection(), itemFrame.getX(), itemFrame.getY(), itemFrame.getZ(),
-                itemFrame.getId(), ItemFrameParticleHandler.getParticleColors(itemFrame), "#FFFFFF",
-                false, pattern, cfg, settings, time);
+        FrameOrigin frame = new FrameOrigin(itemFrame.getDirection(), itemFrame.getX(), itemFrame.getY(), itemFrame.getZ(),
+                itemFrame.getId(), ItemFrameParticleHandler.getParticleColors(itemFrame), "#FFFFFF", false);
+        spawnFrameParticles(level, frame, pattern, cfg, settings, time);
     }
 
     static void spawnColoredItemFrameParticles(Level level, ColoredItemFrameEntity coloredFrame, String pattern, PillarParticleConfig cfg, long time) {
         FrameSettings settings = FrameSettings.resolve(level, ItemFrameParticleHandler.getFrameIdColored(coloredFrame), cfg);
-        spawnFrameParticles(level, coloredFrame.getFrameDirection(), coloredFrame.getX(), coloredFrame.getY(), coloredFrame.getZ(),
-                coloredFrame.getId(), ItemFrameParticleHandler.getParticleColorsColored(coloredFrame), "#E8FEFD",
-                true, pattern, cfg, settings, time);
+        FrameOrigin frame = new FrameOrigin(coloredFrame.getFrameDirection(), coloredFrame.getX(), coloredFrame.getY(), coloredFrame.getZ(),
+                coloredFrame.getId(), ItemFrameParticleHandler.getParticleColorsColored(coloredFrame), "#E8FEFD", true);
+        spawnFrameParticles(level, frame, pattern, cfg, settings, time);
     }
 
-    private static void spawnFrameParticles(Level level, Direction facing, double x, double y, double z,
-            int entityId, List<String> customColors, String fallbackHex, boolean coloredFrame,
-            String pattern, PillarParticleConfig cfg, FrameSettings settings, long time) {
+    private static void spawnFrameParticles(Level level, FrameOrigin frame, String pattern,
+            PillarParticleConfig cfg, FrameSettings settings, long time) {
         Random rand = new Random();
+        Direction facing = frame.facing();
         Vec3 normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
         Vec3 upVec = upVector(facing);
         Vec3 rightVec = rightVector(facing, normal, upVec);
 
-        double centerX = x + normal.x * 0.0625;
-        double centerY = y + normal.y * 0.0625;
-        double centerZ = z + normal.z * 0.0625;
+        double centerX = frame.x() + normal.x * 0.0625;
+        double centerY = frame.y() + normal.y * 0.0625;
+        double centerZ = frame.z() + normal.z * 0.0625;
 
         int count = com.kingodogo.buildscape.block.PillarBlockEntity.particleCount(
                 cfg.particle_density, settings.usePattern, settings.intensity);
@@ -85,7 +88,7 @@ final class ItemFrameParticleSpawner {
                 : ModParticles.GLOW_LIME_SPARKLE.get();
 
         for (int i = 0; i < count; i++) {
-            ParticleSample s = sampleParticle(shape, rand, i, count, time, settings.spread, settings.speed, coloredFrame);
+            ParticleSample s = sampleParticle(shape, rand, i, count, time, settings.spread, settings.speed, frame.coloredFrame());
             double particleX = centerX + rightVec.x * s.u + upVec.x * s.v + normal.x * s.w;
             double particleY = centerY + rightVec.y * s.u + upVec.y * s.v + normal.y * s.w;
             double particleZ = centerZ + rightVec.z * s.u + upVec.z * s.v + normal.z * s.w;
@@ -94,7 +97,7 @@ final class ItemFrameParticleSpawner {
             double vz = rightVec.z * s.vu + upVec.z * s.vv + normal.z * s.vw;
 
             if (!isSnowflake) {
-                String colorCode = nextColor(entityId, customColors, cfg, settings.maxColors, fallbackHex);
+                String colorCode = nextColor(frame.entityId(), frame.customColors(), cfg, settings.maxColors, frame.fallbackHex());
                 PillarSparkleParticle.queueColor(particleX, particleY, particleZ, colorCode);
             }
             level.addParticle(particleType, particleX, particleY, particleZ, vx, vy, vz);

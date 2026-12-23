@@ -1,6 +1,7 @@
 package com.kingodogo.buildscape.mixin.fabric;
 
 import com.kingodogo.buildscape.data.LegacyPersistentData;
+import com.kingodogo.buildscape.platform.FabricLegacyTagReader;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.ValueInput;
@@ -14,21 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = BlockEntity.class, priority = 2000)
 public abstract class BlockEntityLegacyDataMixin implements LegacyPersistentData {
     @Unique private CompoundTag buildscape$legacyData;
-
-    @Unique
-    private static CompoundTag buildscape$readLegacyTags(ValueInput input) {
-        CompoundTag merged = null;
-        for (String key : new String[]{"NeoForgeData", "ForgeData", "BuildscapeData"}) {
-            CompoundTag tag = input.read(key, CompoundTag.CODEC).orElse(null);
-            if (tag == null || tag.isEmpty()) continue;
-            if (merged == null) {
-                merged = tag.copy();
-            } else {
-                merged.merge(tag.copy());
-            }
-        }
-        return merged;
-    }
 
     @Override
     public CompoundTag buildscape$takeLegacyPersistentData() {
@@ -44,7 +30,7 @@ public abstract class BlockEntityLegacyDataMixin implements LegacyPersistentData
 
     @Inject(method = "loadWithComponents", at = @At("HEAD"))
     private void buildscape$captureLegacyData(ValueInput input, CallbackInfo ci) {
-        buildscape$legacyData = buildscape$readLegacyTags(input);
+        buildscape$legacyData = FabricLegacyTagReader.readLegacyTags(input);
     }
 
     // Copy the legacy tag into the attachment now, so an owner saved or unloaded before any read keeps its data.

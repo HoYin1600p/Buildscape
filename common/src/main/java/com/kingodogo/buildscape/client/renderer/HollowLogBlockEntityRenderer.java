@@ -130,84 +130,103 @@ public class HollowLogBlockEntityRenderer {
         int displayLight = renderConfig.resolveLight(interiorLight);
 
         if (hasBlockDec) {
-            poseStack.pushPose();
-            try {
-                if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
-                    float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-                    HollowLogDisplayClient.applyAmethystTransform(poseStack,
-                            decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
-                } else {
-                    float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
-                    float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
-                    HollowLogDisplayClient.applyTransform(renderConfig, poseStack, axis, defaultScale, defaultBaseY, true);
-                }
-                renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
-            } finally {
-                poseStack.popPose();
-            }
+            renderBlockDecoration(decoration, renderConfig, axis, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
         }
 
         // One broken display must not stop other logs from rendering, so failures are keyed by position + state.
         if (hasArmorStand && level != null) {
-            int standFingerprint = 31 + standData.stateHash();
-            if (!hasRenderFailed(posLong, standFingerprint)) {
-                poseStack.pushPose();
-                try {
-                    ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
-                    if (stand != null) {
-                        HollowLogDisplayClient.applyTransform(renderConfig, poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
-                        Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
-                        HollowLogDisplayClient.zeroEntityRotations(stand);
-                        Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
-                    }
-                } catch (Exception | LinkageError e) {
-                    logEntityRenderFailure(posLong, standFingerprint, "armor_stand@" + pos.toShortString(), e);
-                } finally {
-                    poseStack.popPose();
-                }
-            }
+            renderArmorStand(level, pos, posLong, standData, renderConfig, partialTicks, poseStack, bufferSource, displayLight);
         }
 
         if (hasSpawnEgg && level != null) {
-            int eggFingerprint = spawnEggFingerprint(displayItem);
-            if (!hasRenderFailed(posLong, eggFingerprint)) {
-                poseStack.pushPose();
-                try {
-                    Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
-                    if (entity != null) {
-                        HollowLogDisplayClient.applyTransformWithScale(renderConfig, poseStack, axis,
-                                HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
-                                HollowLogRenderConfig.INTERIOR_MIN, false);
-                        HollowLogDisplayClient.zeroEntityRotations(entity);
-                        Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
-                    }
-                } catch (Exception | LinkageError e) {
-                    logEntityRenderFailure(posLong, eggFingerprint,
-                            Services.PLATFORM.getItemId(displayItem.getItem()) + "@" + pos.toShortString(), e);
-                } finally {
-                    poseStack.popPose();
-                }
-            }
+            renderSpawnEgg(level, pos, posLong, displayItem, renderConfig, axis, partialTicks, poseStack, bufferSource, displayLight);
         }
 
         if (hasGlassNeg && glassNeg != null && !glassNeg.isAir()) {
-            poseStack.pushPose();
-            try {
-                positionGlassCover(poseStack, axis, false);
-                renderBlockState(glassNeg, pos, level, poseStack, bufferSource, light, combinedOverlay);
-            } finally {
-                poseStack.popPose();
-            }
+            renderGlassCover(glassNeg, axis, false, pos, level, poseStack, bufferSource, light, combinedOverlay);
         }
 
         if (hasGlassPos && glassPos != null && !glassPos.isAir()) {
-            poseStack.pushPose();
-            try {
-                positionGlassCover(poseStack, axis, true);
-                renderBlockState(glassPos, pos, level, poseStack, bufferSource, light, combinedOverlay);
-            } finally {
-                poseStack.popPose();
+            renderGlassCover(glassPos, axis, true, pos, level, poseStack, bufferSource, light, combinedOverlay);
+        }
+    }
+
+    private static void renderBlockDecoration(BlockState decoration, HollowLogRenderConfig renderConfig,
+            Direction.Axis axis, BlockPos pos, Level level, PoseStack poseStack, Object bufferSource,
+            int displayLight, int combinedOverlay) {
+        poseStack.pushPose();
+        try {
+            if (HollowLogDisplayHandler.isWallAmethyst(decoration)) {
+                float s = renderConfig.getScale() > 0.0F ? renderConfig.getScale() : HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                HollowLogDisplayClient.applyAmethystTransform(poseStack,
+                        decoration.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING), s);
+            } else {
+                float defaultScale = HollowLogDisplayHandler.defaultScaleForBlock(decoration);
+                float defaultBaseY = HollowLogDisplayHandler.defaultBaseYForBlock(decoration);
+                HollowLogDisplayClient.applyTransform(renderConfig, poseStack, axis, defaultScale, defaultBaseY, true);
             }
+            renderBlockState(decoration, pos, level, poseStack, bufferSource, displayLight, combinedOverlay);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    private static void renderArmorStand(Level level, BlockPos pos, long posLong, HollowLogArmorStandData standData,
+            HollowLogRenderConfig renderConfig, float partialTicks, PoseStack poseStack, Object bufferSource,
+            int displayLight) {
+        int standFingerprint = 31 + standData.stateHash();
+        if (hasRenderFailed(posLong, standFingerprint)) {
+            return;
+        }
+        poseStack.pushPose();
+        try {
+            ArmorStand stand = HollowLogDisplayClient.getOrCreateArmorStand(level, pos, standData);
+            if (stand != null) {
+                HollowLogDisplayClient.applyTransform(renderConfig, poseStack, Direction.Axis.Y, 0.216F, HollowLogRenderConfig.INTERIOR_MIN, false);
+                Services.PLATFORM.rotateY(poseStack, -standData.getYaw());
+                HollowLogDisplayClient.zeroEntityRotations(stand);
+                Services.PLATFORM.renderEntity(stand, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+            }
+        } catch (Exception | LinkageError e) {
+            logEntityRenderFailure(posLong, standFingerprint, "armor_stand@" + pos.toShortString(), e);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    private static void renderSpawnEgg(Level level, BlockPos pos, long posLong, ItemStack displayItem,
+            HollowLogRenderConfig renderConfig, Direction.Axis axis, float partialTicks, PoseStack poseStack,
+            Object bufferSource, int displayLight) {
+        int eggFingerprint = spawnEggFingerprint(displayItem);
+        if (hasRenderFailed(posLong, eggFingerprint)) {
+            return;
+        }
+        poseStack.pushPose();
+        try {
+            Entity entity = HollowLogDisplayClient.getOrCreateDisplayEntity(level, pos, displayItem);
+            if (entity != null) {
+                HollowLogDisplayClient.applyTransformWithScale(renderConfig, poseStack, axis,
+                        HollowLogDisplayHandler.resolveEntityScale(entity, renderConfig.getScale()),
+                        HollowLogRenderConfig.INTERIOR_MIN, false);
+                HollowLogDisplayClient.zeroEntityRotations(entity);
+                Services.PLATFORM.renderEntity(entity, 0.0, 0.0, 0.0, 0.0F, partialTicks, poseStack, bufferSource, displayLight);
+            }
+        } catch (Exception | LinkageError e) {
+            logEntityRenderFailure(posLong, eggFingerprint,
+                    Services.PLATFORM.getItemId(displayItem.getItem()) + "@" + pos.toShortString(), e);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    private static void renderGlassCover(BlockState glassState, Direction.Axis axis, boolean positive,
+            BlockPos pos, Level level, PoseStack poseStack, Object bufferSource, int light, int combinedOverlay) {
+        poseStack.pushPose();
+        try {
+            positionGlassCover(poseStack, axis, positive);
+            renderBlockState(glassState, pos, level, poseStack, bufferSource, light, combinedOverlay);
+        } finally {
+            poseStack.popPose();
         }
     }
 

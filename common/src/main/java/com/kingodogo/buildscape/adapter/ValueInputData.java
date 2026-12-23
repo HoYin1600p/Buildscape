@@ -98,7 +98,8 @@ public class ValueInputData implements IBlockEntityReadData {
     }
 
     private static int detectLegacyStackVersion(ValueInput input, int parentDataVersion) {
-        int effectiveDv = resolveEffectiveDataVersion(input.getIntOr("DataVersion", 0), parentDataVersion);
+        int tagDv = input.getIntOr("DataVersion", 0);
+        int effectiveDv = resolveEffectiveDataVersion(tagDv, parentDataVersion);
         if (input.getInt("Count").isPresent()) {
             return (effectiveDv > 0 && effectiveDv < FIRST_COMPONENT_ITEM_VERSION)
                     ? effectiveDv : PRE_COMPONENT_ITEM_VERSION;
@@ -111,7 +112,7 @@ public class ValueInputData implements IBlockEntityReadData {
         if (components.isPresent()) {
             net.minecraft.nbt.CompoundTag tag = components.get().read(RAW_TAG_CODEC).orElse(null);
             if (tag != null) {
-                return detectLegacyComponentsVersion(tag, effectiveDv, 0, true);
+                return detectLegacyComponentsVersion(tag, effectiveDv, 0, true, tagDv > 0);
             }
         }
         return 0;
@@ -129,7 +130,8 @@ public class ValueInputData implements IBlockEntityReadData {
         if (raw == null || raw.isEmpty()) {
             return 0;
         }
-        int effectiveDv = resolveEffectiveDataVersion(raw.getIntOr("DataVersion", 0), parentDataVersion);
+        int tagDv = raw.getIntOr("DataVersion", 0);
+        int effectiveDv = resolveEffectiveDataVersion(tagDv, parentDataVersion);
         if (raw.contains("Count")) {
             return (effectiveDv > 0 && effectiveDv < FIRST_COMPONENT_ITEM_VERSION)
                     ? effectiveDv : PRE_COMPONENT_ITEM_VERSION;
@@ -140,7 +142,7 @@ public class ValueInputData implements IBlockEntityReadData {
         }
         var components = raw.getCompound("components");
         if (components.isPresent()) {
-            return detectLegacyComponentsVersion(components.get(), effectiveDv, 0, false);
+            return detectLegacyComponentsVersion(components.get(), effectiveDv, 0, false, tagDv > 0);
         }
         return 0;
     }
@@ -149,7 +151,8 @@ public class ValueInputData implements IBlockEntityReadData {
         if (raw == null || raw.isEmpty() || depth > MAX_NESTED_STACK_DEPTH) {
             return 0;
         }
-        int effectiveDv = resolveEffectiveDataVersion(raw.getIntOr("DataVersion", 0), parentDataVersion);
+        int tagDv = raw.getIntOr("DataVersion", 0);
+        int effectiveDv = resolveEffectiveDataVersion(tagDv, parentDataVersion);
         if (raw.contains("Count")) {
             return (effectiveDv > 0 && effectiveDv < FIRST_COMPONENT_ITEM_VERSION)
                     ? effectiveDv : PRE_COMPONENT_ITEM_VERSION;
@@ -160,13 +163,39 @@ public class ValueInputData implements IBlockEntityReadData {
         }
         var components = raw.getCompound("components");
         if (components.isPresent()) {
-            return detectLegacyComponentsVersion(components.get(), effectiveDv, depth, true);
+            return detectLegacyComponentsVersion(components.get(), effectiveDv, depth, true, tagDv > 0);
         }
         return 0;
     }
 
+    private static boolean hasModernComponentMarker(net.minecraft.nbt.CompoundTag stack) {
+        var componentsOpt = stack.getCompound("components");
+        if (componentsOpt.isEmpty()) {
+            return false;
+        }
+        return hasModernComponentsMarker(componentsOpt.get());
+    }
+
+    private static boolean hasModernComponentsMarker(net.minecraft.nbt.CompoundTag components) {
+        if (components.contains("minecraft:tooltip_display")
+                || components.contains("minecraft:damage_resistant")
+                || components.get("minecraft:custom_model_data") instanceof net.minecraft.nbt.CompoundTag
+                || components.get("minecraft:custom_name") instanceof net.minecraft.nbt.CompoundTag
+                || components.get("minecraft:item_name") instanceof net.minecraft.nbt.CompoundTag) {
+            return true;
+        }
+        if (components.get("minecraft:lore") instanceof net.minecraft.nbt.ListTag lore
+                && !lore.isEmpty() && lore.get(0) instanceof net.minecraft.nbt.CompoundTag) {
+            return true;
+        }
+        return (components.get("minecraft:can_break") instanceof net.minecraft.nbt.CompoundTag cb
+                && cb.get("predicates") instanceof net.minecraft.nbt.CompoundTag)
+                || (components.get("minecraft:can_place_on") instanceof net.minecraft.nbt.CompoundTag cp
+                && cp.get("predicates") instanceof net.minecraft.nbt.CompoundTag);
+    }
+
     private static int detectLegacyComponentsVersion(net.minecraft.nbt.CompoundTag c, int effectiveDv,
-            int depth, boolean checkNested) {
+            int depth, boolean checkNested, boolean hasExplicitDv) {
         if (c == null || c.isEmpty() || depth > MAX_NESTED_STACK_DEPTH) {
             return 0;
         }
@@ -191,7 +220,8 @@ public class ValueInputData implements IBlockEntityReadData {
                 || hasLegacyTooltipDisplayComponent(c)) {
             detected = minLegacyVersion(detected, structuralVersion);
         }
-        boolean allowTextShape = effectiveDv <= 0 || (effectiveDv < current && effectiveDv <= PRE_26_2_ITEM_VERSION);
+        boolean allowTextShape = (effectiveDv <= 0 || (effectiveDv < current && effectiveDv <= PRE_26_2_ITEM_VERSION))
+                && (hasExplicitDv || !hasModernComponentsMarker(c));
         boolean knownLegacyVersion = effectiveDv > 0 && allowTextShape;
         if (allowTextShape) {
             if ((c.get("minecraft:custom_name") instanceof net.minecraft.nbt.StringTag s1
@@ -364,7 +394,7 @@ public class ValueInputData implements IBlockEntityReadData {
         int tagDv = working.getIntOr("DataVersion", 0);
         int effectiveDv = resolveEffectiveDataVersion(tagDv, parentDataVersion);
         int ownFromVersion = detectOwnLegacyStackVersion(working, effectiveDv);
-        int floorVersion = tagDv > 0 ? 0 : parentUpgradeVersion;
+        int floorVersion = (tagDv > 0 || hasModernComponentMarker(working)) ? 0 : parentUpgradeVersion;
         int fromVersion = minLegacyVersion(ownFromVersion, floorVersion);
         if (fromVersion > 0 && fromVersion < currentVersion) {
             java.util.Map<String, net.minecraft.nbt.ListTag> detachedNested = java.util.Map.of();
@@ -541,7 +571,7 @@ public class ValueInputData implements IBlockEntityReadData {
         net.minecraft.nbt.CompoundTag upgraded = upgradeStackTag(original, currentVersion, parentDataVersion);
         if (dropIfEmpty && (upgraded == null || upgraded.isEmpty()
                 || "minecraft:air".equals(upgraded.getStringOr("id", ""))
-                || upgraded.getIntOr("count", 0) <= 0)) {
+                || upgraded.getIntOr("count", 1) <= 0)) {
             recipe.remove(key);
             return true;
         }

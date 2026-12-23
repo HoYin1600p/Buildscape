@@ -65,7 +65,9 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
         if (Services.isVersionCluster("minecraft1182") || Services.isVersionCluster("minecraft1211")) {
             if (name.equals("pillar_block_entity")) {
                 if (Services.isVersionCluster("minecraft1182")) {
-                    registerClusterBlockEntity("mangrove_sign_block_entity");
+                    if (!ContentRemovalPolicy.removes("minecraft1182", "mangrove_sign")) {
+                        registerClusterBlockEntity("mangrove_sign_block_entity");
+                    }
                     registerClusterBlockEntity("bamboo_sign_block_entity");
                 }
             } else if (name.equals("shelf")) {
@@ -224,9 +226,10 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
     protected void initBlockEntities() {
         Map<String, BlockEntityType<?>> clusterTypes = (Services.isVersionCluster("minecraft1182") || Services.isVersionCluster("minecraft1211"))
                 ? Services.PLATFORM.createClusterBlockEntityTypes(modBlocks) : Map.of();
-        if (Services.isVersionCluster("minecraft1182") && !clusterTypes.isEmpty()) {
-            modBlockEntities.put("mangrove_sign_block_entity", clusterTypes.get("mangrove_sign_block_entity"));
-            modBlockEntities.put("bamboo_sign_block_entity", clusterTypes.get("bamboo_sign_block_entity"));
+        if (Services.isVersionCluster("minecraft1182")) {
+            // The signs go first to keep their registration order; a version may not construct a retired one.
+            mergeClusterBlockEntity(modBlockEntities, clusterTypes, "mangrove_sign_block_entity");
+            mergeClusterBlockEntity(modBlockEntities, clusterTypes, "bamboo_sign_block_entity");
         }
         modBlockEntities.put("pillar_block_entity", ModBlockEntities.PILLAR_TYPE);
         modBlockEntities.put("decorated_pot_block_entity", ModBlockEntities.DECORATED_POT_TYPE);
@@ -250,6 +253,16 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
             if (obj instanceof BlockEntityType<?> beType) {
                 modBlockEntities.put(entry.getKey(), beType);
             }
+        }
+    }
+
+    static void mergeClusterBlockEntity(
+            Map<String, BlockEntityType<?>> target,
+            Map<String, BlockEntityType<?>> clusterTypes,
+            String name) {
+        BlockEntityType<?> type = clusterTypes.get(name);
+        if (type != null) {
+            target.put(name, type);
         }
     }
 

@@ -20,7 +20,8 @@ public class ModEntities {
     }
 
     private static RegistrySupplier<EntityDefinition> registerLegacy(String name) {
-        if (!Services.isVersionCluster("minecraft1182")) return null;
+        if (!Services.isVersionCluster("minecraft1182")
+                || com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes("minecraft1182", name)) return null;
         var result = new java.util.concurrent.atomic.AtomicReference<RegistrySupplier<EntityDefinition>>();
         Services.PLATFORM.wrapRegistryAction(() -> result.set(register(name)));
         return result.get();

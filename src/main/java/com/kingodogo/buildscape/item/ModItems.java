@@ -3362,8 +3362,7 @@ public class ModItems {
 
     public static RegistrySupplier<ItemDefinition> register(String name) {
         String cluster = Services.BLOCK_FACTORY.versionCluster();
-        if (!"minecraft1182".equals(cluster)
-                && com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, name)) return null;
+        if (com.kingodogo.buildscape.registry.ContentRemovalPolicy.removes(cluster, name)) return null;
         return Services.REGISTRY.registerItem(name, () -> new ItemDefinition(name, LegacyItemProperties.forItem(name)));
     }
 

@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -147,10 +146,9 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
         if (this.isGlassLike()) {
-            if (adjacentBlockState.is(this)) {
-                VoxelShape ownFace = getShapeForFacing(state.getValue(FACING)).getFaceShape(side);
-                VoxelShape adjFace = getShapeForFacing(adjacentBlockState.getValue(FACING)).getFaceShape(side.getOpposite());
-                return !ownFace.isEmpty() && !Shapes.joinIsNotEmpty(ownFace, adjFace, BooleanOp.ONLY_FIRST);
+            if (adjacentBlockState.is(this) && VerticalSlabBlock.coversFace(getShapeForFacing(state.getValue(FACING)),
+                    getShapeForFacing(adjacentBlockState.getValue(FACING)), side)) {
+                return true;
             }
             if (this.baseBlock != null && adjacentBlockState.is(this.baseBlock)) {
                 return true;

@@ -260,6 +260,7 @@ public abstract class BaseRegistryAdapter implements IRegistryAdapter {
             Map<String, BlockEntityType<?>> target,
             Map<String, BlockEntityType<?>> clusterTypes,
             String name) {
+        if (clusterTypes == null) return;
         BlockEntityType<?> type = clusterTypes.get(name);
         if (type != null) {
             target.put(name, type);

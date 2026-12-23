@@ -39,7 +39,7 @@ class ContentRemovalScopeTest {
 
     @Test
     void onlyTheRunningClusterUsesTheDeclaredScope() {
-        // No version rescopes the 1.18.2 cluster; version-specific rescoping is tested beside each block factory.
+        // Each version cluster maps to its own removal table and alias scope.
         assertEquals("minecraft1182", ContentRemovalPolicy.removalScope("minecraft1182"));
         assertSame(ContentRemovalPolicy.MINECRAFT_1182, ContentRemovalPolicy.removals("minecraft1182"));
         assertSame(ContentRemovalPolicy.MINECRAFT_1201, ContentRemovalPolicy.removals("minecraft1201"));
@@ -120,14 +120,14 @@ class ContentRemovalScopeTest {
 
     @Test
     void copperRodIsRetiredInFavourOfTheLightningRodOnEveryCluster() {
-        for (String cluster : List.of("minecraft1182", "minecraft1201", "minecraft1211", "minecraft1214",
+        for (String cluster : List.of("minecraft1182", "minecraft1192", "minecraft1201", "minecraft1211", "minecraft1214",
                 "minecraft262", "minecraft263", "minecraft264")) {
             assertTrue(ids(ContentRemovalPolicy.removals(cluster)).contains("buildscape:copper_rod"), cluster);
             assertTrue(VanillaReplacementAliases.forCluster(cluster).contains(new VanillaReplacementAliases.Alias(
                     "buildscape:copper_rod", "minecraft:lightning_rod", true, true)), cluster);
         }
         assertTrue(ContentRemovalPolicy.removes("minecraft1182", "copper_rod"));
-        // The rest of the rod family and the other 4.1.3 content stay on 1.18.2/1.19.2.
+        // The rest of the rod family and the other 4.1.3 content stay on 1.18.2.
         for (String path : List.of("waxed_copper_rod", "exposed_copper_rod", "waxed_oxidized_copper_rod", "cherry_log")) {
             assertFalse(ContentRemovalPolicy.removes("minecraft1182", path), path);
         }

@@ -24,6 +24,8 @@ public final class Services {
                     return com.kingodogo.buildscape.adapter.PlatformAdapterBase.breaksDecoratedPotItem(
                             (net.minecraft.world.item.ItemStack) args[0]);
                 }
+                // Vanilla 1.20.1 ships a decorated pot, so removal auto-detection sees a name collision.
+                if (method.getName().equals("hasVanillaRegistryEntry")) return "decorated_pot".equals(args[0]);
                 if (method.getName().equals("wrapRegistryAction")) {
                     withIntrusiveHolders((Runnable) args[0]);
                     return null;

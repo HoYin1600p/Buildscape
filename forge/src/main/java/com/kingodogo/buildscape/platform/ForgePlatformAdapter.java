@@ -26,7 +26,16 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
             @Override public net.minecraft.world.level.block.state.BlockState getState() { return replacement; }
             @Override public net.minecraft.world.level.block.state.BlockState getPlacedBlock() { return replacement; }
         };
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+        boolean canceled;
+        Object previous = SYNTHETIC_HAMMER_EVENT.get();
+        SYNTHETIC_HAMMER_EVENT.set(event);
+        try {
+            canceled = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        } finally {
+            if (previous != null) SYNTHETIC_HAMMER_EVENT.set(previous);
+            else SYNTHETIC_HAMMER_EVENT.remove();
+        }
+        if (canceled) {
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
             return -1;
         }
@@ -45,10 +54,29 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
         return net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level, player.gameMode.getGameModeForPlayer(), player, pos) >= 0;
     }
 
+    /** Set while canRotateBlock fires its protection probe, so Buildscape does not count it as a placement. */
+    public static final ThreadLocal<Boolean> ROTATION_PROBE = ThreadLocal.withInitial(() -> false);
+    // Matched by identity, so placements a listener makes during the hammer's event still count.
+    private static final ThreadLocal<Object> SYNTHETIC_HAMMER_EVENT = new ThreadLocal<>();
+
+    public static boolean isProbingRotation() { return ROTATION_PROBE.get(); }
+
+    public static boolean isSyntheticHammerEvent(Object event) {
+        return event != null && SYNTHETIC_HAMMER_EVENT.get() == event;
+    }
+
     @Override public boolean canRotateBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
         net.minecraft.server.level.ServerLevel level = (net.minecraft.server.level.ServerLevel) Services.PLATFORM.getEntityLevel(player);
-        boolean canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
-                net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        boolean canceled;
+        Boolean previous = ROTATION_PROBE.get();
+        ROTATION_PROBE.set(true);
+        try {
+            canceled = net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player,
+                    net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), net.minecraft.core.Direction.UP);
+        } finally {
+            if (Boolean.TRUE.equals(previous)) ROTATION_PROBE.set(Boolean.TRUE);
+            else ROTATION_PROBE.remove();
+        }
         if (canceled) player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, pos));
         return !canceled;
     }
@@ -59,6 +87,16 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     @Override public boolean isClient() { return net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient(); }
     @Override public java.nio.file.Path getGameDir() { return net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get(); }
     @Override public java.nio.file.Path getConfigDir() { return net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get(); }
+    @Override protected void registerFlowerPotPlants() {
+        var pot = (net.minecraft.world.level.block.FlowerPotBlock) net.minecraft.world.level.block.Blocks.FLOWER_POT;
+        var blocks = ((ForgeRegistryAdapter) Services.REGISTRY).getModBlocks();
+        blocks.forEach((path, block) -> {
+            if (path.startsWith("potted_")) {
+                var plant = blocks.get(path.substring("potted_".length()));
+                if (plant != null) pot.addPlant(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant), () -> block);
+            }
+        });
+    }
     @Override public <V> void register(Registry<V> registry, CommonId id, V value) {
         ((ForgeRegistryAdapter) Services.REGISTRY).enqueue(registry, id, value);
     }
@@ -83,11 +121,20 @@ public final class ForgePlatformAdapter extends PlatformAdapterBase implements c
     @Override public net.minecraft.nbt.CompoundTag getBlockEntityData(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity.getPersistentData(); }
     @Override
     public net.minecraft.world.item.Item createMusicDiscItem(String id, net.minecraft.world.item.Item.Properties properties) {
-        String songName = id.replace("music_disc_", "");
-        net.minecraft.resources.ResourceLocation soundId = new net.minecraft.resources.ResourceLocation("buildscape", songName);
-        return new net.minecraft.world.item.RecordItem(15,
+        int analog = switch (id) {
+            case "music_disc_celebration" -> 13;
+            case "music_disc_snowfall" -> 14;
+            default -> 15;
+        };
+        int lengthTicks = switch (id) {
+            case "music_disc_celebration" -> 184 * 20;
+            case "music_disc_snowfall" -> 156 * 20;
+            default -> 42 * 20;
+        };
+        net.minecraft.resources.ResourceLocation soundId = new net.minecraft.resources.ResourceLocation("buildscape", id);
+        return new net.minecraft.world.item.RecordItem(analog,
                 () -> net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(soundId),
-                properties.stacksTo(1), 2400);
+                properties.stacksTo(1), lengthTicks);
     }
 
     @Override public <T extends net.minecraft.world.inventory.AbstractContainerMenu> net.minecraft.world.inventory.MenuType<T>

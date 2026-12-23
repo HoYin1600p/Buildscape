@@ -1,7 +1,7 @@
 package com.kingodogo.buildscape.adapter;
 
 import com.kingodogo.buildscape.mixinsupport.IMixinFactory;
-import com.kingodogo.buildscape.mixin.StonecutterMenuAccessor;
+import com.kingodogo.buildscape.mixin.StonecutterSelectionAccessor;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.world.ModGameRules;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,6 +37,41 @@ import java.util.List;
 import java.util.Set;
 
 public class MixinFactory implements IMixinFactory {
+
+    @Override
+    public boolean loadRemovedBlockEntity(BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag tag,
+            Object lookup, java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity> result) {
+        String id = tag.getString("id");
+        net.minecraft.nbt.CompoundTag copy;
+        if (("buildscape:bamboo_sign_block_entity".equals(id) || "buildscape:mangrove_sign_block_entity".equals(id))
+                && (state.is(net.minecraft.world.level.block.Blocks.BAMBOO_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.BAMBOO_WALL_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_SIGN)
+                || state.is(net.minecraft.world.level.block.Blocks.MANGROVE_WALL_SIGN))) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:sign");
+            if (!copy.contains("front_text") && (copy.contains("Text1") || copy.contains("Text2")
+                    || copy.contains("Text3") || copy.contains("Text4")
+                    || copy.contains("Color") || copy.contains("GlowingText"))) {
+                // Start at 1.19.2 (3120): fixers from 1.18.2 up to there would strip the FilteredText lines.
+                copy = (net.minecraft.nbt.CompoundTag) net.minecraft.util.datafix.DataFixers.getDataFixer().update(
+                        net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
+                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, copy), 3120,
+                        net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+            }
+        } else if ("buildscape:decorated_pot_block_entity".equals(id)
+                // Only pots whose block was replaced by the vanilla one change their block entity type.
+                && state.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                // Vanilla pots cannot hold items yet, so converting a filled pot would erase its item on save.
+                && !tag.contains("StoredItem", 10)) {
+            copy = tag.copy();
+            copy.putString("id", "minecraft:decorated_pot");
+        } else {
+            return false;
+        }
+        result.accept(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, state, copy));
+        return true;
+    }
 
     private static final Set<String> OBSOLETE_118_MIXINS = Set.of(
             "com.kingodogo.buildscape.mixin.BuildscapeBlockModelMixin",
@@ -101,7 +136,7 @@ public class MixinFactory implements IMixinFactory {
         int totalInputCount = inputStack.getCount();
         List<Integer> playerInvSlots = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (!invStack.isEmpty() && invStack.getItem() == inputItem && Services.PLATFORM.isSameItemSameComponents(invStack, inputStack)) {
                 totalInputCount += invStack.getCount();
@@ -143,8 +178,8 @@ public class MixinFactory implements IMixinFactory {
             remainingOutput -= toGive;
         }
 
-        player.awardRecipes(Collections.singleton(recipes.get(recipeIndex)));
-        ((StonecutterMenuAccessor) menu).buildscape$setupRecipeList(menu.getSlot(0).getItem());
+        player.awardRecipes(Collections.singleton(recipe));
+        ((StonecutterSelectionAccessor) menu).buildscape$setupRecipeList(menu.container, menu.getSlot(0).getItem());
         menu.broadcastChanges();
     }
 
@@ -170,6 +205,11 @@ public class MixinFactory implements IMixinFactory {
 
     @Override
     public void renderFilterPlaceholder(AbstractContainerMenu menu, Slot slot, PoseStack poseStack) {
+    }
+
+    @Override
+    public void renderFilterPlaceholder(AbstractContainerMenu menu, Slot slot, Object graphics) {
+        com.kingodogo.buildscape.adapter.client.ClientMixins.renderFilterPlaceholder(menu, slot, graphics);
     }
 
     @Override
@@ -351,6 +391,7 @@ public class MixinFactory implements IMixinFactory {
                 : new net.minecraft.nbt.ListTag();
         while (filters.size() < 27) filters.add(net.minecraft.nbt.StringTag.valueOf(""));
 
+        boolean migrated = false;
         if (tag.contains("Items", 9)) {
             net.minecraft.nbt.ListTag items = tag.getList("Items", 10);
             for (int i = items.size() - 1; i >= 0; i--) {
@@ -363,10 +404,11 @@ public class MixinFactory implements IMixinFactory {
                     filters.set(slot, net.minecraft.nbt.StringTag.valueOf(item.getString("id")));
                 }
                 items.remove(i);
+                migrated = true;
             }
-            tag.put("Items", items);
+            if (migrated) tag.put("Items", items);
         }
-        tag.put("GhostFilters", filters);
+        if (migrated || tag.contains("GhostFilters", 9)) tag.put("GhostFilters", filters);
     }
 
     @Override
@@ -465,6 +507,11 @@ public class MixinFactory implements IMixinFactory {
 
     @Override
     public ItemStack getThrownTridentItem(Object thrownTrident) {
-        return new ItemStack(net.minecraft.world.item.Items.TRIDENT);
+        if (thrownTrident instanceof net.minecraft.world.entity.projectile.ThrownTrident trident) {
+            ItemStack res = ((com.kingodogo.buildscape.mixin.ThrownTridentAccessor) trident).getTridentItem();
+            if (res != null && !res.isEmpty()) return res;
+            return new ItemStack(net.minecraft.world.item.Items.TRIDENT);
+        }
+        return ItemStack.EMPTY;
     }
 }

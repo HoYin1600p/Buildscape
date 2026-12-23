@@ -536,6 +536,7 @@
   "block.buildscape.red_mushroom_shelves": "Red Mushroom Shelves",
   "block.buildscape.stone_pillar": "Stone Pillar",
   "block.buildscape.quartz_pillar": "Quartz Pillar",
+  "block.buildscape.decorated_pot": "Decorated Pot",
   "block.buildscape.black_decorated_pot": "Black Decorated Pot",
   "block.buildscape.blue_decorated_pot": "Blue Decorated Pot",
   "block.buildscape.brown_decorated_pot": "Brown Decorated Pot",
@@ -3275,6 +3276,7 @@
   "item.buildscape.ashpen_yellow_stairs": "Yellow Ashpen Stairs",
   "item.buildscape.bamboo_block_wall": "Bamboo Block Wall",
   "item.buildscape.birch_log_slab": "Birch Log Slab",
+  "item.buildscape.decorated_pot": "Decorated Pot",
   "item.buildscape.black_decorated_pot": "Black Decorated Pot",
   "item.buildscape.black_factory_mesh": "Black Factory Mesh",
   "item.buildscape.black_factory_mesh_slab": "Black Factory Mesh Slab",
@@ -7237,12 +7239,6 @@
   "item.buildscape.blue_ice_tiles_vertical_stairs": "Blue Ice Tiles Vertical Stairs",
   "block.buildscape.blue_ice_tiles_wall": "Blue Ice Tiles Wall",
   "item.buildscape.blue_ice_tiles_wall": "Blue Ice Tiles Wall",
-  "block.buildscape.decor_test_1": "Decor Test 1",
-  "item.buildscape.decor_test_1": "Decor Test 1",
-  "block.buildscape.decor_test_2": "Decor Test 2",
-  "item.buildscape.decor_test_2": "Decor Test 2",
-  "block.buildscape.decor_test_3": "Decor Test 3 (DEV)",
-  "item.buildscape.decor_test_3": "Decor Test 3 (DEV)",
   "block.buildscape.blue_ice_pillar_block": "Blue Ice Pillar Block",
   "item.buildscape.blue_ice_pillar_block": "Blue Ice Pillar Block",
   "block.buildscape.glass_bulb": "Glass Bulb",
@@ -7316,7 +7312,5 @@
   "block.buildscape.pink_bulb": "Pink Bulb",
   "item.buildscape.pink_bulb": "Pink Bulb",
   "block.buildscape.inverted_pink_bulb": "Inverted Pink Bulb",
-  "item.buildscape.inverted_pink_bulb": "Inverted Pink Bulb",
-  "block.buildscape.classic_creeper_jar": "Classic Creeper Jar",
-  "item.buildscape.classic_creeper_jar": "Classic Creeper Jar"
+  "item.buildscape.inverted_pink_bulb": "Inverted Pink Bulb"
 }

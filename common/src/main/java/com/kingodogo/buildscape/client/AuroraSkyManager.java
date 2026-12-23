@@ -23,6 +23,12 @@ public final class AuroraSkyManager {
     public static void onChunkLoad(LevelChunk chunk) {
         if (chunk == null || ModBlocks.AURORITE_CRYSTAL == null) return;
 
+        // Chunks arrive before the first tick in a new level, so switch here or tick() would wipe them.
+        if (chunk.getLevel() instanceof ClientLevel level && level != lastLevel) {
+            clear();
+            lastLevel = level;
+        }
+
         Set<BlockPos> lightsInChunk = null;
         LevelChunkSection[] sections = chunk.getSections();
 

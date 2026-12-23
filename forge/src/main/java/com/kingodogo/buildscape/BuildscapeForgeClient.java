@@ -16,6 +16,7 @@ public final class BuildscapeForgeClient {
                 net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
                         (minecraft, parent) -> GuiProvider.createConfigScreen(parent)));
+        com.kingodogo.buildscape.adapter.client.ClientMixins.installExtraModelLookup(rl -> net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(rl));
         com.kingodogo.buildscape.adapter.client.ClientMixins.installWidgetRegistrar(
                 (screen, widget) -> pendingWidgets.computeIfAbsent(screen, key -> new java.util.ArrayList<>()).add(widget));
         com.kingodogo.buildscape.adapter.client.DryFoliageColor.installHumidityAccess(
@@ -57,6 +58,7 @@ public final class BuildscapeForgeClient {
         bus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     com.kingodogo.buildscape.client.workbench.ClientBlockColorCatalog.invalidate();
+                    com.kingodogo.buildscape.particle.FireflyTracker.clear();
                     com.kingodogo.buildscape.adapter.client.DryFoliageColor.init();
                 }));
         bus.addListener((net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) ->
@@ -96,14 +98,16 @@ public final class BuildscapeForgeClient {
                     selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                 } catch (Throwable ignored) {
                     try {
-                        var f = net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class.getDeclaredField("f_97335_");
+                        var f = net.minecraft.client.gui.screens.advancements.AdvancementsScreen.class.getDeclaredField("f_97336_");
                         f.setAccessible(true);
                         selectedTab = (net.minecraft.client.gui.screens.advancements.AdvancementTab) f.get(screen);
                     } catch (Throwable ignored2) {}
                 }
-                com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
-                        event.getScrollDelta(), event.getScrollDelta());
-                event.setCanceled(true);
+                if (selectedTab != null) {
+                    com.kingodogo.buildscape.client.ClientAdvancementEvents.pan(selectedTab,
+                            0.0D, event.getScrollDelta());
+                    event.setCanceled(true);
+                }
             }
         });
         gameBus.addListener((net.minecraftforge.client.event.ViewportEvent.ComputeFogColor event) -> {
@@ -142,6 +146,7 @@ public final class BuildscapeForgeClient {
                 com.kingodogo.buildscape.client.ClientEvents.renderOverlay(graphics.pose(), graphics.guiWidth(), graphics.guiHeight());
                 com.kingodogo.buildscape.client.PillarOverlayHandler.renderOverlay(graphics.pose());
                 com.kingodogo.buildscape.client.SawOverlayHandler.renderOverlay(graphics);
+                com.kingodogo.buildscape.client.WrenchClientHandler.renderOverlay(graphics);
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String text = com.kingodogo.buildscape.client.TreeChopHandler.getOverlayText(mc.player, mc.hitResult);
                 if (text != null && !text.isEmpty()) graphics.drawCenteredString(mc.font, text,

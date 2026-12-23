@@ -29,7 +29,7 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
         net.minecraft.world.item.ItemStack tool = new net.minecraft.world.item.ItemStack(tier.getHarvestToolItem());
         net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(
                 net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(hammer), tool);
-        net.minecraft.world.level.block.Block.dropResources(oldState, level, pos, level.getBlockEntity(pos), player, tool);
+        oldState.spawnAfterBreak(level, pos, tool, true);
     }
 
     @Override public boolean canPlayerBreakBlock(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos) {
@@ -178,9 +178,18 @@ public final class FabricPlatformAdapter extends PlatformAdapterBase implements 
                     var added = new java.util.HashSet<String>();
                     for (var id : orderedItemIds) {
                         var item = items.get(id);
-                        if (item != null && added.add(id)) output.accept(item);
+                        if (item != null && added.add(id)) {
+                            output.accept(item);
+                            if (id.equals("music_disc_builder")) {
+                                com.kingodogo.buildscape.firework.CustomFireworkShapeRegistry.populateCreativeFireworks(output::accept);
+                                added.add("infinite_phoenix_firework_star");
+                            }
+                        }
                     }
-                    items.forEach((id, item) -> { if (added.add(id)) output.accept(item); });
+                    items.forEach((id, item) -> {
+                        if (!com.kingodogo.buildscape.item.ModCreativeTabs.shouldSkipFallback(id)
+                                && added.add(id)) output.accept(item);
+                    });
                 }).build();
     }
 }

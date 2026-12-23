@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:cyan_flaming_steel_block"
+          "name": "buildscape:cyan_flaming_steel_block_stairs"
         }
       ],
       "conditions": [

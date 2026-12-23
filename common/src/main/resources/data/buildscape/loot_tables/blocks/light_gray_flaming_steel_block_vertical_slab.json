@@ -28,11 +28,6 @@
           ],
           "name": "buildscape:light_gray_flaming_steel_block_vertical_slab"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

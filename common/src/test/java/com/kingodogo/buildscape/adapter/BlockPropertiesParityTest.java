@@ -101,6 +101,19 @@ class BlockPropertiesParityTest {
             differences.put("buildscape:" + id + " properties", overlayProps);
             differences.put("buildscape:" + id + " defaultState", overlayDefault);
         }
+        // Hollow logs add glass_flipped so transforms can swap the two ends of a double-glazed log.
+        String hollowLogProps = "{axis=[x, y, z], decoration=[false, true], glass_flipped=[false, true], "
+                + "glass_neg=[false, true], glass_pos=[false, true], lava_logged=[false, true], waterlogged=[false, true]}";
+        String hollowLogDefault = "axis=y,decoration=false,glass_flipped=false,glass_neg=false,glass_pos=false,"
+                + "lava_logged=false,waterlogged=false";
+        for (String wood : new String[]{"acacia_log", "ashpen_log", "birch_log", "cherry_log", "crimson_stem",
+                "dark_oak_log", "jungle_log", "mangrove_log", "oak_log", "pale_oak_log", "poplar_log",
+                "spruce_log", "warped_stem"}) {
+            for (String prefix : new String[]{"hollow_", "stripped_hollow_"}) {
+                differences.put("buildscape:" + prefix + wood + " properties", hollowLogProps);
+                differences.put("buildscape:" + prefix + wood + " defaultState", hollowLogDefault);
+            }
+        }
         return Map.copyOf(differences);
     }
     @Test

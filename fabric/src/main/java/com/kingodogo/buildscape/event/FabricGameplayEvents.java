@@ -51,19 +51,38 @@ public final class FabricGameplayEvents {
             return new InteractionResultHolder<>(result, player.getItemInHand(hand));
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModCommonEvents.onPlayerJoin(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ModCommonEvents.onPlayerLeave(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                server.execute(() -> ModCommonEvents.onPlayerLeave(handler.player)));
         EntitySleepEvents.ALLOW_SETTING_SPAWN.register((player, pos) -> !StrawBedHandler.shouldCancelSpawn(player, pos));
         EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
             if (entity instanceof Player player) StrawBedHandler.onPlayerWakeUp(player, pos);
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof net.minecraft.world.entity.item.ItemEntity item && FrostRoseDropHandler.shouldCancelItemSpawn(item)) {
-                item.discard();
+                item.setNeverPickUp();
+                item.setItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.AIR));
+                var server = level.getServer();
+                if (server != null) {
+                    server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+                        if (!item.isRemoved()) {
+                            item.discard();
+                        }
+                    }));
+                }
                 return;
             }
             ItemFrameParticleHandler.onEntityJoin(entity, level);
         });
         ServerEntityEvents.ENTITY_UNLOAD.register(ItemFrameParticleHandler::onEntityLeave);
-        ServerWorldEvents.UNLOAD.register((server, level) -> ModCommonEvents.onLevelUnload(level));
+        ServerWorldEvents.UNLOAD.register((server, level) -> {
+            ModCommonEvents.onLevelUnload(level);
+            com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onWorldUnload(level);
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler::onWorldTick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler::onChunkLoad);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) ->
+                com.kingodogo.buildscape.block.EyeblossomTransitionHandler.onChunkUnload(level, chunk.getPos()));
     }
 }

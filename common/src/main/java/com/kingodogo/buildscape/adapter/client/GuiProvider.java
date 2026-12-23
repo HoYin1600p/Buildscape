@@ -72,6 +72,7 @@ public final class GuiProvider {
 
                         @Override
                         public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+                            renderBackground(guiGraphics);
                             super.render(guiGraphics, mouseX, mouseY, partialTick);
                             delegate.renderRerollControls(guiGraphics, mouseX, mouseY, this.leftPos, this.topPos);
                             renderTooltip(guiGraphics, mouseX, mouseY);
@@ -83,6 +84,14 @@ public final class GuiProvider {
                                 return;
                             }
                             super.renderTooltip(guiGraphics, mouseX, mouseY);
+                        }
+
+                        @Override
+                        protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int button) {
+                            if (delegate.isInsideGui(mouseX, mouseY, guiLeft, guiTop)) {
+                                return false;
+                            }
+                            return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button);
                         }
 
                         @Override
@@ -117,11 +126,12 @@ public final class GuiProvider {
 
                         @Override
                         protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-                            delegate.renderBg(guiGraphics.pose(), partialTick, mouseX, mouseY, this.leftPos, this.topPos);
+                            delegate.renderBg(guiGraphics, partialTick, mouseX, mouseY, this.leftPos, this.topPos);
                         }
 
                         @Override
                         public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+                            renderBackground(guiGraphics);
                             super.render(guiGraphics, mouseX, mouseY, partialTick);
                             renderTooltip(guiGraphics, mouseX, mouseY);
                         }
@@ -185,6 +195,12 @@ public final class GuiProvider {
             @Override
             public void onClose() {
                 delegate.onClose();
+            }
+
+            @Override
+            public void removed() {
+                delegate.removed();
+                super.removed();
             }
 
             @Override

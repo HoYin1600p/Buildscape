@@ -90,6 +90,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (PillarBlockEntity.isStackablePillar(this) && context.getPlayer() != null
+                && !canJoinColumns(level, pos, context.getPlayer())) {
+            return null;
+        }
         BlockState above = level.getBlockState(pos.above());
         BlockState below = level.getBlockState(pos.below());
 
@@ -125,6 +129,25 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         return this.defaultBlockState()
                 .setValue(PART, part)
                 .setValue(WATERLOGGED, fluidState.isSource() && fluidState.getType() == Fluids.WATER);
+    }
+
+    /**
+     * A pillar placed here reshapes the columns it joins, moves or ejects their displayed items and merges their
+     * records, so the player must be able to change every pillar in them.
+     */
+    public static boolean canJoinColumns(Level level, BlockPos pos, Player player) {
+        for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN}) {
+            for (BlockPos p = pos.relative(direction);
+                    PillarBlockEntity.isStackablePillar(level.getBlockState(p).getBlock());
+                    p = p.relative(direction)) {
+                if (!level.isLoaded(p) || !level.mayInteract(player, p)
+                        || player instanceof ServerPlayer serverPlayer
+                        && !Services.PLATFORM.canRotateBlock(serverPlayer, p)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     @Override
@@ -519,6 +542,10 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         }
 
         if (level.isClientSide()) {
+            // At the color limit the server only warns and consumes the dye click.
+            if (getDyeColorAndName(heldItem) != null && !pillarBE.canAddMoreColors() && stackHasAnyItem(level, pos)) {
+                return InteractionResult.CONSUME;
+            }
             return wouldInteract(level, pos, pillarBE, player, heldItem)
                     ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }

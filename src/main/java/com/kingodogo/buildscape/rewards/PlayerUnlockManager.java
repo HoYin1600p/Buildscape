@@ -72,6 +72,16 @@ public final class PlayerUnlockManager {
 
     private record OfflineLookup(PlayerUnlockState state, long expiresAtMs) {}
     private static volatile byte[] cacheKey;
+    /** False while {@link #cacheKey} exists only in memory; nothing signed with such a key may reach disk. */
+    private static volatile boolean cacheKeyPersisted;
+
+    @FunctionalInterface
+    interface KeyWriter {
+        void write(Path keyFile, byte[] data) throws java.io.IOException;
+    }
+
+    /** Test hook: replaced to simulate a file system that refuses the key file. */
+    static KeyWriter keyWriter = com.kingodogo.buildscape.core.io.AtomicFiles::write;
 
     private static final Map<UUID, PlayerUnlockState> SERVER_STATES = new ConcurrentHashMap<>();
     /** Players asked to report their client cache because the API failed and this server has no record of them. */
@@ -958,6 +968,8 @@ public final class PlayerUnlockManager {
             try {
                 // Before reading: a first-call migration after the read would be overwritten with stale signatures.
                 byte[] hmacKey = getCacheKey(file.resolveSibling(CACHE_FILE_NAME));
+                // Entries signed with an unsaved key would be rejected after a restart; leave the file as it is.
+                if (!cacheKeyPersisted) return;
                 Files.createDirectories(file.getParent());
                 JsonObject root = new JsonObject();
                 if (Files.exists(file)) {
@@ -999,45 +1011,52 @@ public final class PlayerUnlockManager {
 
     /**
      * Per-install random key, generated on first use and stored next to the cache file. A missing or corrupt
-     * key file is regenerated (older cache entries then fail the checksum and are ignored).
+     * key file is regenerated (older cache entries then fail the checksum and are ignored). While the key cannot
+     * be read or saved a temporary one is returned, {@link #cacheKeyPersisted} stays false and the next call retries.
      */
     private static byte[] getCacheKey(Path serverCacheFile) {
-        byte[] key = cacheKey;
-        if (key != null) return key;
         synchronized (CACHE_LOCK) {
-            if (cacheKey != null) return cacheKey;
+            if (cacheKeyPersisted) return cacheKey;
             Path keyFile = serverCacheFile.resolveSibling(CACHE_KEY_FILE_NAME);
-            byte[] loaded = null;
+            byte[] stored = null;
+            boolean unreadable = false;
             try {
                 if (Files.exists(keyFile)) {
                     byte[] decoded = Base64.getDecoder().decode(Files.readString(keyFile, StandardCharsets.UTF_8).trim());
-                    if (decoded.length == 32) loaded = decoded;
+                    if (decoded.length == 32) stored = decoded;
                 }
-            } catch (Exception ignored) {
+            } catch (IllegalArgumentException | java.nio.charset.CharacterCodingException corrupt) {
+                BuildscapeCommon.LOGGER.debug("Replacing a corrupt DGA unlocks cache key: {}", corrupt.getMessage());
+            } catch (Exception e) {
+                // The file may hold a good key, so it must not be replaced.
+                unreadable = true;
+                BuildscapeCommon.LOGGER.debug("Failed to read DGA unlocks cache key: {}", e.getMessage());
             }
-            boolean keyPersisted = loaded != null;
-            if (loaded == null) {
-                loaded = new byte[32];
-                new SecureRandom().nextBytes(loaded);
+            if (stored != null) {
+                cacheKey = stored;
+            } else {
+                if (cacheKey == null) {
+                    byte[] generated = new byte[32];
+                    new SecureRandom().nextBytes(generated);
+                    cacheKey = generated;
+                }
+                if (unreadable) return cacheKey;
                 try {
-                    com.kingodogo.buildscape.core.io.AtomicFiles.write(keyFile,
-                            Base64.getEncoder().encodeToString(loaded).getBytes(StandardCharsets.UTF_8));
-                    keyPersisted = true;
+                    keyWriter.write(keyFile, Base64.getEncoder().encodeToString(cacheKey).getBytes(StandardCharsets.UTF_8));
                 } catch (Exception e) {
                     BuildscapeCommon.LOGGER.debug("Failed to write DGA unlocks cache key: {}", e.getMessage());
+                    return cacheKey;
                 }
             }
-            cacheKey = loaded;
-            // A key that could not be saved will not survive a restart; re-signing with it would orphan the entries.
-            if (keyPersisted) {
-                migrateLegacyServerCacheOnce(serverCacheFile, serverCacheFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
-            }
-            return loaded;
+            cacheKeyPersisted = true;
+            migrateLegacyServerCacheOnce(serverCacheFile, serverCacheFile.resolveSibling(CACHE_MIGRATED_FILE_NAME));
+            return cacheKey;
         }
     }
 
     /** Test hook: forget the loaded key, as a restart would. */
     static void forgetCacheKey() {
+        cacheKeyPersisted = false;
         cacheKey = null;
     }
 

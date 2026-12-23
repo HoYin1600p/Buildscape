@@ -95,16 +95,20 @@ public final class BackportBonemealHandler {
             consume(player, level, held, pos);
             return InteractionResult.SUCCESS;
         }
-        if (face == Direction.UP && state.is(Blocks.PODZOL)) {
+        // Every face is handled here because vanilla's growCrop fallback ignores which side was clicked.
+        if (state.is(Blocks.PODZOL)) {
             var positions = new java.util.ArrayList<BlockPos>();
+            boolean denied = false;
             if (level.isEmptyBlock(pos.above())) {
                 if (canGrowAt(level, player, pos.above())) positions.add(pos.above());
+                else denied = true;
             } else for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
                 BlockPos ground = pos.offset(dx, 0, dz);
                 if (level.isLoaded(ground) && level.getBlockState(ground).is(Blocks.PODZOL)
-                        && level.isEmptyBlock(ground.above()) && canGrowAt(level, player, ground.above())) {
-                    positions.add(ground.above());
+                        && level.isEmptyBlock(ground.above())) {
+                    if (canGrowAt(level, player, ground.above())) positions.add(ground.above());
+                    else denied = true;
                 }
             }
             if (!positions.isEmpty()) {
@@ -114,6 +118,8 @@ public final class BackportBonemealHandler {
                 }
                 return consume(player, level, held, pos);
             }
+            // PASS would let that fallback plant where the player was just refused.
+            if (denied) return InteractionResult.FAIL;
         }
         if (face == Direction.UP && state.is(Blocks.MOSS_BLOCK) && level.isEmptyBlock(pos.above())) {
             if (level instanceof ServerLevel serverLevel && PENDING_MOSS_SPREADS.size() < MAX_PENDING_SPREADS) {

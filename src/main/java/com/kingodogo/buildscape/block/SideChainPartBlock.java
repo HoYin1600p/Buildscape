@@ -17,6 +17,9 @@ public interface SideChainPartBlock {
     boolean isConnectable(final BlockState state);
     int getMaxChainLength();
     default List<BlockPos> getAllBlocksConnectedTo(final LevelAccessor level, final BlockPos pos) {
+        if (!level.hasChunkAt(pos)) {
+            return List.of();
+        }
         BlockState state = level.getBlockState(pos);
         if (!this.isConnectable(state)) {
             return List.of();
@@ -129,6 +132,10 @@ public interface SideChainPartBlock {
         }
 
         private SideChainPartBlock.Neighbor createNewNeighbor(final BlockPos pos) {
+            // A chain runs sideways, so it can reach into a chunk that is not loaded.
+            if (!this.level.hasChunkAt(pos)) {
+                return new SideChainPartBlock.EmptyNeighbor(pos);
+            }
             BlockState neighbor = this.level.getBlockState(pos);
             SideChainPart part = this.isConnectableToThisBlock(neighbor) ? this.block.getSideChainPart(neighbor) : null;
             return part == null ? new SideChainPartBlock.EmptyNeighbor(pos) : new SideChainPartBlock.SideChainNeighbor(this.level, this.block, pos, part);

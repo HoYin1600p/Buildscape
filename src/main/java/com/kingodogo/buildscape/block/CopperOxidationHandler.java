@@ -51,8 +51,9 @@ public final class CopperOxidationHandler {
     public static synchronized void init() {
         if (initialized) return;
         boolean restored = Services.isVersionCluster("minecraft1211");
-        initTables(restored, restored && "minecraft1201".equals(
-                com.kingodogo.buildscape.registry.ContentRemovalPolicy.removalScope("minecraft1211")));
+        String scope = restored
+                ? com.kingodogo.buildscape.registry.ContentRemovalPolicy.removalScope("minecraft1211") : null;
+        initTables(restored, "minecraft1201".equals(scope) || "minecraft1204".equals(scope));
         CopperWeathering.addAgeSource(block -> {
             String key = key(Services.PLATFORM.getBlockId(block));
             return key != null ? naturalAge(key) : -1;
@@ -67,7 +68,7 @@ public final class CopperOxidationHandler {
 
     /**
      * Fills the stage tables. vanilla121Twins adds the 1.21 copper families that 1.20.x keeps as Buildscape blocks
-     * because vanilla has no equivalent there (minecraft1201 removal scope).
+     * because vanilla has no equivalent there (minecraft1201 and minecraft1204 removal scopes).
      */
     static synchronized void initTables(boolean restoredFamilies, boolean vanilla121Twins) {
         if (!NEXT_STAGE.isEmpty()) return;

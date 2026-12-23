@@ -1796,6 +1796,12 @@
     {
       "id": "buildscape:yellow_terracotta_stairs",
       "required": false
-    }
+    },
+    {"id": "buildscape:cinnabar_stairs", "required": false},
+    {"id": "buildscape:polished_cinnabar_stairs", "required": false},
+    {"id": "buildscape:cinnabar_bricks_stairs", "required": false},
+    {"id": "buildscape:sulfur_stairs", "required": false},
+    {"id": "buildscape:polished_sulfur_stairs", "required": false},
+    {"id": "buildscape:sulfur_bricks_stairs", "required": false}
   ]
 }

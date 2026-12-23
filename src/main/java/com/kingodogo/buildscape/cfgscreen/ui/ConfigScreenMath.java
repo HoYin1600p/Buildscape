@@ -101,8 +101,9 @@ public final class ConfigScreenMath {
     }
 
     public static int resolveClientPermissionLevel(int syncedLevel, boolean localLevelTwo, boolean localLevelFour) {
-        if (syncedLevel >= 0) return Math.min(PillarParticleConfig.CONFIG_PERMISSION_LEVEL, syncedLevel);
-        return localLevelFour ? PillarParticleConfig.CONFIG_PERMISSION_LEVEL : localLevelTwo ? 2 : 0;
+        int liveLevel = localLevelFour ? PillarParticleConfig.CONFIG_PERMISSION_LEVEL : localLevelTwo ? 2 : 0;
+        // The higher value wins so a mid-session /op unlocks at once; after /deop the server refuses and resyncs.
+        return Math.min(PillarParticleConfig.CONFIG_PERMISSION_LEVEL, Math.max(syncedLevel, liveLevel));
     }
 
     public static float readOnlyFeedbackAlpha(long now, long startedAt) {

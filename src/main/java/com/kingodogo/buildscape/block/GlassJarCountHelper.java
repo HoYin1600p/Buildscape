@@ -19,4 +19,22 @@ public final class GlassJarCountHelper {
                 : legacyCount != null && (byte) realCount == legacyCount.byteValue());
         return Math.max(1, Math.min(64, current ? realCount : savedCount));
     }
+
+    /**
+     * Like {@link #resolveRealCount} without the 1 to 64 clamp, for migrating stacks saved with larger counts, whose
+     * {@code count} or {@code Count} tag may have been capped at 64 or 99.
+     */
+    public static int resolveUnboundedRealCount(int savedCount, int realCount, Integer count, Integer legacyCount) {
+        if (realCount <= 0) {
+            return savedCount;
+        }
+        boolean current;
+        if (count != null) {
+            current = count == Math.min(realCount, 99) || count == Math.min(realCount, 64) || count == realCount;
+        } else {
+            current = legacyCount != null && ((byte) realCount == legacyCount.byteValue()
+                    || legacyCount == Math.min(realCount, 64) || legacyCount == Math.min(realCount, 99));
+        }
+        return current ? realCount : savedCount;
+    }
 }

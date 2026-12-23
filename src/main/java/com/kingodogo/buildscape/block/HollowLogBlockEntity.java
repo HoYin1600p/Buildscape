@@ -370,6 +370,9 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         if (!glassCoverPos.isAir()) {
             data.putBlockState("GlassCoverPos", glassCoverPos);
         }
+        if (isGlassFlipped()) {
+            data.putBoolean("GlassFlipped", true);
+        }
         data.putString("FluidType", fluidType);
         data.putInt("LavaTicks", lavaTicks);
         if (lavaPlacedByPlayer != null) {
@@ -395,7 +398,7 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         data.getSubData("RenderConfig").ifPresentOrElse(renderConfig::readData, renderConfig::reset);
         glassCoverNeg = data.getBlockStateOrAir("GlassCoverNeg");
         glassCoverPos = data.getBlockStateOrAir("GlassCoverPos");
-        alignGlassCoversWithState();
+        alignGlassCoversWithState(data.getBooleanOr("GlassFlipped", false));
         fluidType = data.getStringOr("FluidType", "");
         lavaTicks = data.getIntOr("LavaTicks", 0);
         lavaPlacedByPlayer = data.getUUIDOrNull("LavaPlacedByPlayer");
@@ -420,16 +423,30 @@ public class HollowLogBlockEntity extends DataBlockEntity implements IDataSerial
         }
     }
 
-    /**
-     * Structure rotation and mirroring swap only the block state's glass flags, so a single cover follows them;
-     * otherwise both ends would report glass and the cover could be taken twice.
-     */
-    private void alignGlassCoversWithState() {
+    private boolean isGlassFlipped() {
         BlockState state = getBlockState();
-        if (!(state.getBlock() instanceof HollowLogBlock) || glassCoverNeg.isAir() == glassCoverPos.isAir()) return;
+        return state.hasProperty(HollowLogBlock.GLASS_FLIPPED) && state.getValue(HollowLogBlock.GLASS_FLIPPED);
+    }
+
+    /**
+     * Structure rotation and mirroring change only the block state, so the covers follow it here: a single cover by
+     * the glass flags (otherwise both ends would report glass and it could be taken twice), and two covers when the
+     * state's polarity no longer matches the saved one.
+     */
+    private void alignGlassCoversWithState(boolean savedFlipped) {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof HollowLogBlock)) return;
         boolean coverOnNeg = !glassCoverNeg.isAir();
-        if (state.getValue(HollowLogBlock.HAS_GLASS_NEG) != coverOnNeg
-                && state.getValue(HollowLogBlock.HAS_GLASS_POS) == coverOnNeg) {
+        boolean coverOnPos = !glassCoverPos.isAir();
+        boolean swap;
+        if (coverOnNeg && coverOnPos) {
+            swap = isGlassFlipped() != savedFlipped;
+        } else {
+            swap = (coverOnNeg || coverOnPos)
+                    && state.getValue(HollowLogBlock.HAS_GLASS_NEG) != coverOnNeg
+                    && state.getValue(HollowLogBlock.HAS_GLASS_POS) == coverOnNeg;
+        }
+        if (swap) {
             BlockState swapped = glassCoverNeg;
             glassCoverNeg = glassCoverPos;
             glassCoverPos = swapped;

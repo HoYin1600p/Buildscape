@@ -22,6 +22,7 @@ public final class HollowLogDisplayClient {
 
     private static final Map<BlockPos, ArmorStand> ARMOR_STAND_CACHE = new ConcurrentHashMap<>();
     private static final Map<BlockPos, Integer> ARMOR_STAND_HASHES = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, ItemStack[]> ARMOR_STAND_SLOTS = new ConcurrentHashMap<>();
     private static final Map<BlockPos, Entity> DISPLAY_ENTITY_CACHE = new ConcurrentHashMap<>();
     private static final Map<BlockPos, ItemStack> DISPLAY_ITEM_CACHE = new ConcurrentHashMap<>();
 
@@ -127,7 +128,8 @@ public final class HollowLogDisplayClient {
         Integer prev = ARMOR_STAND_HASHES.get(key);
         // A changed state rebuilds the stand, so nothing from the old contents lingers on it.
         if (stand == null || !stand.isAlive() || Services.PLATFORM.getEntityLevel(stand) != level
-                || prev == null || prev != hash) {
+                || prev == null || prev != hash
+                || !sameStacks(ARMOR_STAND_SLOTS.get(key), data.getAllSlots())) {
             if (stand != null) stand.discard();
             Entity created = Services.PLATFORM.createArmorStandEntity(level, key.getX() + 0.5, key.getY() + 0.125, key.getZ() + 0.5);
             if (!(created instanceof ArmorStand newStand)) return null;
@@ -137,8 +139,26 @@ public final class HollowLogDisplayClient {
             Services.PLATFORM.configureHollowArmorStand(
                     stand, data.isShowArms(), data.isNoBasePlate(), data.getPosePreset(), data.getAllSlots());
             ARMOR_STAND_HASHES.put(key, hash);
+            ARMOR_STAND_SLOTS.put(key, copyStacks(data.getAllSlots()));
         }
         return stand;
+    }
+
+    static ItemStack[] copyStacks(ItemStack[] stacks) {
+        ItemStack[] copies = new ItemStack[stacks.length];
+        for (int i = 0; i < stacks.length; i++) {
+            copies[i] = stacks[i].copy();
+        }
+        return copies;
+    }
+
+    /** Compares item, count and NBT or components, which the state hash does not cover. */
+    static boolean sameStacks(ItemStack[] applied, ItemStack[] current) {
+        if (applied == null || applied.length != current.length) return false;
+        for (int i = 0; i < applied.length; i++) {
+            if (!ItemStack.matches(applied[i], current[i])) return false;
+        }
+        return true;
     }
 
     public static Entity getOrCreateDisplayEntity(Level level, BlockPos pos, ItemStack spawnEgg) {
@@ -169,6 +189,7 @@ public final class HollowLogDisplayClient {
         ArmorStand stand = ARMOR_STAND_CACHE.remove(pos);
         if (stand != null) stand.discard();
         ARMOR_STAND_HASHES.remove(pos);
+        ARMOR_STAND_SLOTS.remove(pos);
     }
 
     public static void removeDisplayEntity(BlockPos pos) {
@@ -186,6 +207,7 @@ public final class HollowLogDisplayClient {
         }
         ARMOR_STAND_CACHE.clear();
         ARMOR_STAND_HASHES.clear();
+        ARMOR_STAND_SLOTS.clear();
         DISPLAY_ENTITY_CACHE.clear();
         DISPLAY_ITEM_CACHE.clear();
         HollowLogBlockEntityRenderer.clearFailedRenderCache();

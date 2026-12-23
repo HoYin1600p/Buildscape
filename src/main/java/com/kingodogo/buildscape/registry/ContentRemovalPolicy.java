@@ -174,8 +174,13 @@ public final class ContentRemovalPolicy {
     }
 
     /** 1.20.x shares minecraft1211 but keeps the blocks whose vanilla twin it lacks outside the experiment. */
-    public static final List<Removal> MINECRAFT_1201 = MINECRAFT_1211.stream()
+    public static final List<Removal> MINECRAFT_1204 = MINECRAFT_1211.stream()
             .filter(removal -> !MINECRAFT_121_RELEASE_TWINS.contains(removal.id()))
+            .toList();
+
+    /** 1.20.1 also keeps the decorated pot, which is retired from 1.20.4. */
+    public static final List<Removal> MINECRAFT_1201 = MINECRAFT_1204.stream()
+            .filter(removal -> !"buildscape:decorated_pot".equals(removal.id()))
             .toList();
 
     /** 1.21.4 adds vanilla twins for the Pale Garden, resin and eyeblossom content. */
@@ -542,6 +547,7 @@ public final class ContentRemovalPolicy {
             case "minecraft1182" -> MINECRAFT_1182;
             case "minecraft1192" -> MINECRAFT_1192;
             case "minecraft1201" -> MINECRAFT_1201;
+            case "minecraft1204" -> MINECRAFT_1204;
             case "minecraft1211" -> MINECRAFT_1211;
             case "minecraft1214" -> MINECRAFT_1214;
             case "minecraft262" -> MINECRAFT_262;
@@ -574,7 +580,12 @@ public final class ContentRemovalPolicy {
             return listed;
         }
         // 1.20.3-1.20.6 register these vanilla twins even when the update_1_21 experiment is off.
-        if ("minecraft1201".equals(scope) && MINECRAFT_121_RELEASE_TWINS.contains(id)) {
+        if (("minecraft1201".equals(scope) || "minecraft1204".equals(scope))
+                && MINECRAFT_121_RELEASE_TWINS.contains(id)) {
+            return false;
+        }
+        // 1.20.1 has a vanilla decorated pot, but Buildscape's stays until 1.20.4.
+        if ("minecraft1201".equals(scope) && "buildscape:decorated_pot".equals(id)) {
             return false;
         }
         try {

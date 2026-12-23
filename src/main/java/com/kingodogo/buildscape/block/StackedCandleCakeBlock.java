@@ -160,6 +160,9 @@ public class StackedCandleCakeBlock extends Block
             if (lit || !player.mayBuild()) {
                 return InteractionResult.PASS;
             }
+            if (!StackedCakeBlock.canModify(level, player, pos)) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(LIT, true), 11);
                 if (held.is(Items.FLINT_AND_STEEL)) {
@@ -181,6 +184,9 @@ public class StackedCandleCakeBlock extends Block
         }
 
         if (held.isEmpty() && lit && player.mayBuild() && isCandleHit(state, pos, hit)) {
+            if (!StackedCakeBlock.canModify(level, player, pos)) {
+                return InteractionResult.CONSUME;
+            }
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(LIT, false), 11);
                 Services.PLATFORM.playCandleExtinguishSound(level, pos);

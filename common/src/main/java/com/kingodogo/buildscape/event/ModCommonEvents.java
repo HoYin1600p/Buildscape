@@ -457,7 +457,8 @@ public final class ModCommonEvents {
         var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
         if (serverState == null
                 || serverState == com.kingodogo.buildscape.rewards.PlayerUnlockManager.PlayerUnlockState.EMPTY
-                || serverState.isClientReported()) {
+                || serverState.isClientReported()
+                || !serverState.isApiVerified()) {
             return;
         }
         // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
@@ -561,6 +562,7 @@ public final class ModCommonEvents {
         TreeChopJobManager.onServerTick(server);
 
         if (server == null || !server.isRunning()) return;
+        com.kingodogo.buildscape.network.EditGuard.onServerTick(server);
         PillarIdManager manager = PillarIdManager.get();
         if (!manager.hasLoaded()) {
             if (!manager.isLoadInProgress()) manager.load(server);
@@ -580,6 +582,7 @@ public final class ModCommonEvents {
         FrostRoseDropHandler.onServerStopping();
         MudToClayHandler.onServerStopping();
         TreeChopJobManager.onServerStopping();
+        com.kingodogo.buildscape.network.EditGuard.clearPendingResyncs();
         com.kingodogo.buildscape.pipe.transport.HollowPipeTransportManager.onServerStopping();
         com.kingodogo.buildscape.block.CascadeWaterManager.onServerStopping();
         HollowLogCrawlHandler.onServerStopping();

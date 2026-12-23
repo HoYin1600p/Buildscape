@@ -16,7 +16,7 @@ public class IngredientCache {
     private static final Map<TagKey<Item>, Ingredient> TAG_INGREDIENT_CACHE = new ConcurrentHashMap<>();
 
     public static Ingredient get(ItemLike item) {
-        if (item == null) {
+        if (item == null || item.asItem() == net.minecraft.world.item.Items.AIR) {
             return null;
         }
         return ITEM_INGREDIENT_CACHE.computeIfAbsent(item.asItem(), Ingredient::of);

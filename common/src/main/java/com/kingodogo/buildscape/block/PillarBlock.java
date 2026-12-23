@@ -708,9 +708,6 @@ public class PillarBlock extends Block implements EntityBlock, SimpleWaterlogged
         if (displayedItem.isEmpty()) {
             return null;
         }
-        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, displayedItem)) {
-            return InteractionResult.CONSUME;
-        }
         targetBE.setDisplayedItem(ItemStack.EMPTY);
         BlockState targetState = level.getBlockState(targetPos);
         level.sendBlockUpdated(targetPos, targetState, targetState, 3);

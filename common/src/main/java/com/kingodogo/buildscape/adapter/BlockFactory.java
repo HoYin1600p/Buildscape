@@ -444,7 +444,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
-                    if (stack.getItem() instanceof net.minecraft.world.item.BoneMealItem) {
+                    if (stack.getItem() instanceof net.minecraft.world.item.BoneMealItem && player.mayBuild()) {
                         if (isValidBonemealTarget(level, pos, state)) {
                             if (level instanceof ServerLevel serverLevel) {
                                 if (isBonemealSuccess(level, serverLevel.getRandom(), pos, state)) {
@@ -1754,7 +1754,7 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
                 @Override
                 public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
                 ItemStack stack = player.getItemInHand(hand);
-                    if (stack.getItem() instanceof net.minecraft.world.item.ShearsItem) {
+                    if (stack.getItem() instanceof net.minecraft.world.item.ShearsItem && player.mayBuild()) {
                         BlockPos tipPos = findTip(level, pos, this);
                         BlockState tipState = level.getBlockState(tipPos);
                         if (tipState.hasProperty(SHEARED) && !tipState.getValue(SHEARED)) {

@@ -295,9 +295,9 @@ public class BlockFactory implements IBlockFactory, com.kingodogo.buildscape.reg
             return new WeatheringLargeChainBlock(props) {
                 @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { onRandomTick(state, level, pos); }
                 @Override protected BlockState updateShape(BlockState state, LevelReader level, net.minecraft.world.level.ScheduledTickAccess scheduledTickAccess, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) { if (state.getValue(WATERLOGGED)) scheduledTickAccess.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level)); return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random); }
-                @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return true; }
-                @Override protected int getLightBlock(BlockState state) { return 0; }
-                @Override protected boolean propagatesSkylightDown(BlockState state) { return state.getFluidState().isEmpty(); }
+                @Override protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) { return false; }
+                @Override protected int getLightBlock(BlockState state) { return state.getValue(WATERLOGGED) ? 1 : 0; }
+                @Override protected boolean propagatesSkylightDown(BlockState state) { return !state.getValue(WATERLOGGED); }
             };
         } else if (def.isWeatheringBlock()) {
             return new Block(props.randomTicks()) {

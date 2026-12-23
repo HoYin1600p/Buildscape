@@ -83,4 +83,73 @@ class LegacyStoredDataUpgradeTest {
         assertEquals(2, stack.getCount());
         assertEquals(java.util.List.of(3.0F), stack.get(DataComponents.CUSTOM_MODEL_DATA).floats());
     }
+
+    private static CompoundTag numericModelDataStack(String id, int count, int modelData) {
+        CompoundTag components = new CompoundTag();
+        components.putInt("minecraft:custom_model_data", modelData);
+        CompoundTag item = new CompoundTag();
+        item.putString("id", id);
+        item.putInt("count", count);
+        item.put("components", components);
+        return item;
+    }
+
+    @Test
+    void containerItemsUpgradeNestedNumericCustomModelData() {
+        CompoundTag slot = new CompoundTag();
+        slot.putInt("slot", 0);
+        slot.put("item", numericModelDataStack("minecraft:stick", 2, 5));
+        ListTag container = new ListTag();
+        container.add(slot);
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:container", container);
+        CompoundTag box = new CompoundTag();
+        box.putString("id", "minecraft:shulker_box");
+        box.putInt("count", 1);
+        box.put("components", components);
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+
+        ItemStack stack = PlatformAdapterBase.parseStoredItemNormalized(box, registries);
+
+        ItemStack held = stack.get(DataComponents.CONTAINER).nonEmptyItems().iterator().next();
+        assertEquals(2, held.getCount());
+        assertEquals(java.util.List.of(5.0F), held.get(DataComponents.CUSTOM_MODEL_DATA).floats());
+    }
+
+    @Test
+    void modernCountOffersUpgradeNumericCustomModelData() {
+        CompoundTag recipe = new CompoundTag();
+        recipe.put("sell", numericModelDataStack("minecraft:stick", 2, 3));
+
+        CompoundTagData.upgradeLegacyOffers(entityWithOffer(recipe));
+
+        CompoundTag sell = recipe.getCompound("sell");
+        assertEquals(2, sell.getInt("count"));
+        assertEquals(3.0F, sell.getCompound("components").getCompound("minecraft:custom_model_data")
+                .getList("floats", net.minecraft.nbt.Tag.TAG_FLOAT).getFloat(0));
+    }
+
+    @Test
+    void legacyCountsOfAnyNumericTypeAreKept() {
+        CompoundTag intCount = legacyStack("minecraft:diamond", 0);
+        intCount.putInt("Count", 64);
+        CompoundTag recipe = new CompoundTag();
+        recipe.put("buy", intCount);
+        recipe.put("sell", legacyStack("minecraft:diamond", -128));
+
+        CompoundTagData.upgradeLegacyOffers(entityWithOffer(recipe));
+
+        assertEquals(64, recipe.getCompound("buy").getInt("count"));
+        assertEquals(128, recipe.getCompound("sell").getInt("count"));
+    }
+
+    private static CompoundTag entityWithOffer(CompoundTag recipe) {
+        ListTag recipes = new ListTag();
+        recipes.add(recipe);
+        CompoundTag offers = new CompoundTag();
+        offers.put("Recipes", recipes);
+        CompoundTag entity = new CompoundTag();
+        entity.put("Offers", offers);
+        return entity;
+    }
 }

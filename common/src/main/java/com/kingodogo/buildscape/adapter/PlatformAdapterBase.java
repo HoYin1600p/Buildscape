@@ -2195,29 +2195,7 @@ public abstract class PlatformAdapterBase implements IPlatformAdapter {
 
     static ItemStack parseStoredItemNormalized(CompoundTag tag, net.minecraft.core.RegistryAccess access) {
         if (tag == null || tag.isEmpty()) return ItemStack.EMPTY;
-        if (!tag.contains("count", net.minecraft.nbt.Tag.TAG_INT) && tag.contains("Count", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
-            int count = tag.getByte("Count") & 255;
-            if (count <= 0) return ItemStack.EMPTY;
-            CompoundTag legacy = tag.copy();
-            legacy.remove("Slot");
-            legacy.putByte("Count", (byte) count);
-            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
-                    net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                    3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-            if (fixed.getValue() instanceof CompoundTag fixedTag) return ItemStack.parseOptional(access, fixedTag);
-            return ItemStack.EMPTY;
-        }
-        if (tag.getCompound("components").contains("minecraft:custom_model_data", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
-            CompoundTag legacy = tag.copy();
-            legacy.remove("Slot");
-            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(
-                    net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, legacy),
-                    3955, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
-            if (fixed.getValue() instanceof CompoundTag fixedTag) return ItemStack.parseOptional(access, fixedTag);
-        }
-        return ItemStack.parseOptional(access, tag);
+        return com.kingodogo.buildscape.block.entity.CompoundTagData.parseStoredItem(tag, access);
     }
 
     @Override

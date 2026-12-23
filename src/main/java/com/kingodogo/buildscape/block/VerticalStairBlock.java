@@ -147,7 +147,15 @@ public class VerticalStairBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
-        return (this.isGlassLike() && (adjacentBlockState.is(this) || (this.baseBlock != null && adjacentBlockState.is(this.baseBlock))))
-                || super.skipRendering(state, adjacentBlockState, side);
+        if (this.isGlassLike()) {
+            if (adjacentBlockState.is(this) && VerticalSlabBlock.coversFace(getShapeForFacing(state.getValue(FACING)),
+                    getShapeForFacing(adjacentBlockState.getValue(FACING)), side)) {
+                return true;
+            }
+            if (this.baseBlock != null && adjacentBlockState.is(this.baseBlock)) {
+                return true;
+            }
+        }
+        return super.skipRendering(state, adjacentBlockState, side);
     }
 }

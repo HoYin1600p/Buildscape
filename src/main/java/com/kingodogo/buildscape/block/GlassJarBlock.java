@@ -98,7 +98,7 @@ public abstract class GlassJarBlock extends BaseEntityBlock implements SimpleWat
 
     private InteractionResult handleJarInteraction(ItemStack handStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
-        if (!(be instanceof GlassJarBlockEntity jarBE) || !player.mayBuild()) {
+        if (!(be instanceof GlassJarBlockEntity jarBE)) {
             return InteractionResult.PASS;
         }
 

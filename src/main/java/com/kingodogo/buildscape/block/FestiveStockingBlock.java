@@ -17,7 +17,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -194,7 +196,7 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof FestiveStockingBlockEntity be) || !player.mayBuild()) {
+        if (!(level.getBlockEntity(pos) instanceof FestiveStockingBlockEntity be)) {
             return InteractionResult.PASS;
         }
 
@@ -202,6 +204,7 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
         if (heldItem.isEmpty()) {
             if (player.isShiftKeyDown()) {
+                if (!player.mayBuild()) return InteractionResult.PASS;
                 if (!level.isClientSide()) {
                     boolean currentFlipped = state.getValue(FLIPPED);
                     level.setBlock(pos, state.setValue(FLIPPED, !currentFlipped), 3);

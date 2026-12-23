@@ -96,7 +96,7 @@ public class DecoratedPotBlock extends Block implements EntityBlock, SimpleWater
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be) || !player.mayBuild()) {
+        if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be)) {
             return InteractionResult.PASS;
         }
 

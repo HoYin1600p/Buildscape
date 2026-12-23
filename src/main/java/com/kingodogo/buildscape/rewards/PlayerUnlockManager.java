@@ -772,14 +772,27 @@ public final class PlayerUnlockManager {
     }
 
     /**
-     * Shift-click guard for the per-version AbstractContainerMenu mixins: slot classes that override mayPickup never
+     * Click guard for the per-version AbstractContainerMenu mixins: slot classes that override mayPickup never
      * reach the Slot mixin. Slots backed by the player's own inventory are left alone.
      */
-    public static boolean shouldCancelQuickMove(Player player,
-            net.minecraft.world.inventory.AbstractContainerMenu menu, int slotIndex) {
-        if (player == null || menu == null || slotIndex < 0 || slotIndex >= menu.slots.size()) return false;
+    public static boolean shouldCancelLockedClick(Player player,
+            net.minecraft.world.inventory.AbstractContainerMenu menu, int slotIndex, String clickTypeName) {
+        if (player == null || menu == null || clickTypeName == null) {
+            return false;
+        }
+        if ("PICKUP_ALL".equals(clickTypeName)) {
+            ItemStack carried = menu.getCarried();
+            return !carried.isEmpty() && refuseLockedRetrieval(player, carried);
+        }
+        boolean takesFromSlot = switch (clickTypeName) {
+            case "QUICK_MOVE", "PICKUP", "SWAP", "THROW", "CLONE" -> true;
+            default -> false;
+        };
+        if (!takesFromSlot || slotIndex < 0 || slotIndex >= menu.slots.size()) {
+            return false;
+        }
         net.minecraft.world.inventory.Slot slot = menu.slots.get(slotIndex);
-        if (slot.container instanceof net.minecraft.world.entity.player.Inventory || !slot.hasItem()) return false;
+        if (slot == null || slot.container == player.getInventory() || !slot.hasItem()) return false;
         return refuseLockedRetrieval(player, slot.getItem());
     }
 

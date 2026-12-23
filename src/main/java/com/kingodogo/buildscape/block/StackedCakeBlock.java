@@ -184,7 +184,7 @@ public class StackedCakeBlock extends Block
         }
 
         if (part == Part.DOUBLE && bites == 0 && player.mayBuild() && !player.isSecondaryUseActive() && held.is(Items.CAKE)
-                &&com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
+                && com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
             BlockPos above = pos.above();
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
                 return InteractionResult.PASS;

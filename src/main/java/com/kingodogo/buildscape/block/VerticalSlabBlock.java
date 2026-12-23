@@ -21,7 +21,9 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class VerticalSlabBlock extends SlabBlock {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
@@ -69,9 +71,13 @@ public class VerticalSlabBlock extends SlabBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return getShapeForState(state);
+    }
+
+    private static VoxelShape getShapeForState(BlockState state) {
         SlabType type = state.getValue(TYPE);
         if (type == SlabType.DOUBLE) {
-            return super.getShape(state, level, pos, context);
+            return Shapes.block();
         }
 
         Direction.Axis axis = state.getValue(AXIS);
@@ -166,6 +172,15 @@ public class VerticalSlabBlock extends SlabBlock {
 
     @Override
     public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction side) {
-        return (this.isGlassLike() && adjacentBlockState.is(this)) || super.skipRendering(state, adjacentBlockState, side);
+        return (this.isGlassLike() && adjacentBlockState.is(this)
+                && coversFace(getShapeForState(state), getShapeForState(adjacentBlockState), side))
+                || super.skipRendering(state, adjacentBlockState, side);
+    }
+
+    /** True when the neighbour's touching face hides all of this block's face on {@code side}. */
+    static boolean coversFace(VoxelShape own, VoxelShape adjacent, Direction side) {
+        VoxelShape ownFace = own.getFaceShape(side);
+        VoxelShape adjacentFace = adjacent.getFaceShape(side.getOpposite());
+        return !ownFace.isEmpty() && !Shapes.joinIsNotEmpty(ownFace, adjacentFace, BooleanOp.ONLY_FIRST);
     }
 }

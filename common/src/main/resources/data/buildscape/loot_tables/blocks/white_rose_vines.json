@@ -7,7 +7,49 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "buildscape:white_rose_vines"
+          "name": "buildscape:white_rose_vines",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 0
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "add": true,
+              "conditions": [{"condition": "minecraft:block_state_property", "block": "buildscape:white_rose_vines", "properties": {"north": "true"}}]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "add": true,
+              "conditions": [{"condition": "minecraft:block_state_property", "block": "buildscape:white_rose_vines", "properties": {"east": "true"}}]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "add": true,
+              "conditions": [{"condition": "minecraft:block_state_property", "block": "buildscape:white_rose_vines", "properties": {"south": "true"}}]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "add": true,
+              "conditions": [{"condition": "minecraft:block_state_property", "block": "buildscape:white_rose_vines", "properties": {"west": "true"}}]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "add": true,
+              "conditions": [{"condition": "minecraft:block_state_property", "block": "buildscape:white_rose_vines", "properties": {"up": "true"}}]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "add": true,
+              "conditions": [{"condition": "minecraft:block_state_property", "block": "buildscape:white_rose_vines", "properties": {"down": "true"}}]
+            }
+          ]
         }
       ],
       "conditions": [

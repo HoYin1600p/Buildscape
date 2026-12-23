@@ -4148,6 +4148,19 @@ public static class PoplarBoatEntityImpl extends Boat implements PoplarBoatEntit
                 }
             }
         }
+
+        @Override
+        public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+            BlockPos pos = new BlockPos((int) Math.floor(this.getX()), (int) Math.floor(this.getY() + 0.1), (int) Math.floor(this.getZ()));
+            double topY = this.level().getBlockState(pos).getCollisionShape(this.level(), pos).max(Direction.Axis.Y);
+            if (topY > 0.0D) {
+                Vec3 target = new Vec3(this.getX(), pos.getY() + topY, this.getZ());
+                if (this.level().noCollision(passenger, passenger.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(target))) {
+                    return target;
+                }
+            }
+            return super.getDismountLocationForPassenger(passenger);
+        }
     }
 
     public static class CushionEntityImpl extends Entity implements CushionEntity {

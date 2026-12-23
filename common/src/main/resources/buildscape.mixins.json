@@ -15,6 +15,7 @@
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",
     "LegacyBlockEntityMigrationMixin",
+    "LegacyMangroveBoatMixin",
     "MappedRegistryAccessor",
     "BlockMixin",
     "BlockStatePlanterMixin",

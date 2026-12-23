@@ -131,6 +131,14 @@ jobs:
             done
           fi
 
+      # The Gradle daemon always runs on Java 25. Set up first so matrix.java stays JAVA_HOME.
+      - name: Set up Java 25 for the Gradle daemon
+        if: matrix.java != 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 25
+
       - name: Set up Java ${{ matrix.java }}
         uses: actions/setup-java@v4
         with:

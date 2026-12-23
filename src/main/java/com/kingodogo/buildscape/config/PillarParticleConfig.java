@@ -482,8 +482,7 @@ public class PillarParticleConfig {
                     reloaded = INSTANCE.loadPropertiesInternal();
                 }
                 if (reloadItems) {
-                    INSTANCE.loadItemsInternal();
-                    reloaded = true;
+                    reloaded |= INSTANCE.loadItemsInternal();
                 }
                 if (reloaded) {
                     INSTANCE.onReload();
@@ -745,11 +744,11 @@ public class PillarParticleConfig {
         return colors.size() > 7 ? new ArrayList<>(colors.subList(0, 7)) : colors;
     }
 
-    private void loadItemsInternal() {
-        loadItemsInternal(Services.PLATFORM.isModLoaded("the_vault"));
+    private boolean loadItemsInternal() {
+        return loadItemsInternal(Services.PLATFORM.isModLoaded("the_vault"));
     }
 
-    synchronized void loadItemsInternal(boolean vaultLoaded) {
+    synchronized boolean loadItemsInternal(boolean vaultLoaded) {
         File file = getItemsFile();
         if (!itemsLoaded) {
             items = newItemSet(ConfigPaths.loadDefaultItems(vaultLoaded));
@@ -810,11 +809,15 @@ public class PillarParticleConfig {
             items = newItemSet(parsed);
             clearMatchCache();
             corruptedItems = false;
+            return true;
         } catch (Exception e) {
             // the items file may be malformed in any way; keep the last good item list
             corruptedItems = true;
-            try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
+            if (fileRead) {
+                try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
+            }
             BuildscapeCommon.LOGGER.error("Unable to load items config {}; keeping the last good item list", file, e);
+            return false;
         } finally {
             if (fileRead) {
                 // Only our own rewrite makes the current stamp the right one.

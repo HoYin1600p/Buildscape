@@ -56,13 +56,7 @@
     "ThrownTridentAccessor",
     "VineBlockMixin",
     "WallBlockMixin",
-    "SlotPickupGuardMixin",
-    "ItemFrameRewardGuardMixin",
-    "CraftingMenuMixin",
-    "CraftingResultPreparationMixin",
-    "InventoryMenuMixin",
-    "ItemEntityPickupMixin",
-    "GiveCommandGuardMixin"
+    "CraftingResultPreparationMixin"
   ],
   "client": [
     "BiomeColorsMixin",

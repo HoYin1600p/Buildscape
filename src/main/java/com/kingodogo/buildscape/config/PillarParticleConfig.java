@@ -762,8 +762,10 @@ public class PillarParticleConfig {
         long modifiedBeforeRead = file.lastModified();
         long sizeBeforeRead = file.length();
         boolean rewritten = false;
+        boolean fileRead = false;
         try {
             String source = ConfigLayoutIO.readText(file.toPath());
+            fileRead = true;
             Set<String> parsed = parseItems(source, file.toString());
             String normalized = ConfigLayoutIO.itemsJson(source);
             JsonObject document = GSON.fromJson(normalized, JsonObject.class);
@@ -814,9 +816,11 @@ public class PillarParticleConfig {
             try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
             BuildscapeCommon.LOGGER.error("Unable to load items config {}; keeping the last good item list", file, e);
         } finally {
-            // Only our own rewrite makes the current stamp the right one.
-            lastLoadedItems = rewritten ? file.lastModified() : modifiedBeforeRead;
-            lastFileSizeItems = rewritten ? file.length() : sizeBeforeRead;
+            if (fileRead) {
+                // Only our own rewrite makes the current stamp the right one.
+                lastLoadedItems = rewritten ? file.lastModified() : modifiedBeforeRead;
+                lastFileSizeItems = rewritten ? file.length() : sizeBeforeRead;
+            }
         }
     }
 

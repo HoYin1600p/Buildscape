@@ -24,8 +24,6 @@ public final class EditGuard {
      * of 30 edits and then 6 per second (a bulk reset or removal arrives as a handful of batch packets).
      */
     private static final RateLimiter<UUID> EDIT_RATE = new RateLimiter<>(30, 170L);
-    /** A full pillar sync covers the whole registry, so refused packets must not trigger one each. */
-    private static final RateLimiter<UUID> PILLAR_RESYNC_LIMITER = new RateLimiter<>(1, 2000L);
 
     /**
      * A resync can carry every item or pillar record, so each player gets one of each kind per window. Refusal
@@ -94,12 +92,6 @@ public final class EditGuard {
             BuildscapeCommon.LOGGER.warn("Unable to resync after a rate-limited edit", exception);
         }
         return false;
-    }
-
-    private static void resyncPillars(ServerPlayer player) {
-        if (!PILLAR_RESYNC_LIMITER.tryAcquire(player.getUUID())) return;
-        PillarIdManager manager = PillarIdManager.get();
-        if (manager.hasLoaded()) SyncPillarIdsPacket.sendToPlayer(player, manager.getAllPillarDataForSync());
     }
 
     /** Consumes one edit permit; false (after an action-bar notice) when the player is editing too fast. */

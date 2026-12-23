@@ -157,7 +157,7 @@ public class StackedCandleCakeBlock extends Block
         boolean lit = state.getValue(LIT);
 
         if (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE)) {
-            if (lit) {
+            if (lit || !player.mayBuild()) {
                 return InteractionResult.PASS;
             }
             if (!level.isClientSide()) {

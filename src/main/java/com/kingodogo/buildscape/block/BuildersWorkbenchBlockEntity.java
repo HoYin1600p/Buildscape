@@ -253,7 +253,8 @@ public class BuildersWorkbenchBlockEntity extends DataBlockEntity implements Men
     public boolean hasSolvedItems() {
         if (activeTab == 0 && this.getItem(SLOT_COLOR_PICKER).isEmpty()) return false;
         // An empty solve must not count, or copying it would wipe the pouch's filters.
-        return getSolvedItems().stream().anyMatch(stack -> !stack.isEmpty());
+        return getSolvedItems().stream()
+                .anyMatch(stack -> !stack.isEmpty() && stack.getItem().canFitInsideContainerItems());
     }
     public boolean writeSolvedToPouch(ItemStack pouch) {
         List<ItemStack> solved = getSolvedItems();

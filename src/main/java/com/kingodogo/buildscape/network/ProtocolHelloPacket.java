@@ -43,6 +43,10 @@ public class ProtocolHelloPacket implements CommonPacket {
     @Override
     public void handle(Player player) {
         if (player == null) return;
+        // A proxy can move the client to another backend without a logout, and that backend numbers its pillar
+        // syncs from its own counter. This hello arrives ahead of its sync.
+        SyncPillarIdsPacket.clearClientState();
+        com.kingodogo.buildscape.config.PillarIdManager.resetClientCache();
         if (!ModPackets.isCompatible(serverVersion)) {
             Services.PLATFORM.sendSystemMessage(player, Services.PLATFORM.literal(ModPackets.mismatchMessage("server", serverVersion)));
         }

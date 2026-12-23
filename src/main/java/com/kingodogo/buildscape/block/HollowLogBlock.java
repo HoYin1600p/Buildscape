@@ -641,7 +641,7 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 return false;
             }
 
-            if (block.getClass().getSimpleName().contains("Glass") || block.getClass().getSimpleName().contains("Transparent")) {
+            if (Services.PLATFORM.isGlassBlock(block) || Services.PLATFORM.isGlassBaseBlock(block)) {
                 return true;
             }
         }

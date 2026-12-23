@@ -73,6 +73,18 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
     }
 
     @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        if (mirror == Mirror.NONE) return state;
+        return state.rotate(mirror.getRotation(state.getValue(FACING)))
+                .setValue(FLIPPED, !state.getValue(FLIPPED));
+    }
+
+    @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
         Direction clickedFace = context.getClickedFace();
@@ -182,7 +194,7 @@ public class FestiveStockingBlock extends Block implements EntityBlock, SimpleWa
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof FestiveStockingBlockEntity be)) {
+        if (!(level.getBlockEntity(pos) instanceof FestiveStockingBlockEntity be) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 

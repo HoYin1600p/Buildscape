@@ -1,5 +1,7 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.platform.Services;
+import com.kingodogo.buildscape.util.CommonId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -40,13 +42,23 @@ public class VerticalSlabBlock extends SlabBlock {
     public Block getBaseBlock() {
         return this.baseBlock;
     }
+    private Boolean glassLike;
+
     private boolean isGlassLike() {
-        if (this.baseBlock == null) return false;
-        String name = this.baseBlock.getClass().getSimpleName();
-        return (name.contains("Glass") || name.contains("Transparent")) && !this.isTintedGlassLike();
+        Boolean cached = this.glassLike;
+        if (cached != null) return cached;
+        CommonId id = Services.PLATFORM.getBlockId(this);
+        boolean result = isGlass(id == null ? "" : id.getPath(), this.baseBlock);
+        // Before registration the id reads as air, so that answer is not kept.
+        if (id != null && !"air".equals(id.getPath())) this.glassLike = result;
+        return result;
     }
-    private boolean isTintedGlassLike() {
-        return this.baseBlock == Blocks.TINTED_GLASS;
+
+    /** By registry path and block type: class names are remapped at runtime, and some bases are null. */
+    static boolean isGlass(String path, Block baseBlock) {
+        if (path.contains("tinted_glass") || baseBlock == Blocks.TINTED_GLASS) return false;
+        return path.contains("glass") || baseBlock != null
+                && (Services.PLATFORM.isGlassBlock(baseBlock) || Services.PLATFORM.isGlassBaseBlock(baseBlock));
     }
 
     @Override

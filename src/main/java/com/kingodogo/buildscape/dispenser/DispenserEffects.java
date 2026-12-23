@@ -16,12 +16,8 @@ public final class DispenserEffects {
         double cx = pos.getX() + .5 + facing.getStepX() * .5;
         double cy = pos.getY() + .5 + facing.getStepY() * .5;
         double cz = pos.getZ() + .5 + facing.getStepZ() * .5;
-        for (int i = 0; i < 40; i++) {
-            level.sendParticles(ModParticles.CASCADE.get(), cx + (level.getRandom().nextDouble() - .5) * 2,
-                    cy + level.getRandom().nextDouble() - .5, cz + (level.getRandom().nextDouble() - .5) * 2,
-                    1, (level.getRandom().nextDouble() - .5) * .2, level.getRandom().nextDouble() * .05,
-                    (level.getRandom().nextDouble() - .5) * .2, 0);
-        }
+        // One packet: the client scatters each particle by the offsets (as a gaussian) and scales motion by the speed.
+        level.sendParticles(ModParticles.CASCADE.get(), cx, cy, cz, 40, .5, .25, .5, .05);
         // A dispensed mist only sprays; it changes nothing, so the bottle is kept.
         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .1F, .1F);
         return stack;

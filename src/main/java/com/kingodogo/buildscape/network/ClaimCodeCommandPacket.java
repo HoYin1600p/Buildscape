@@ -11,6 +11,8 @@ import net.minecraft.world.entity.player.Player;
 public final class ClaimCodeCommandPacket implements CommonPacket {
 
     public static final CommonId ID = new CommonId("buildscape", "claim_code_command");
+    /** Longest accepted code; the command and the client both check it. */
+    public static final int MAX_CODE_LENGTH = 128;
     private final String code;
 
     public ClaimCodeCommandPacket(String code) {
@@ -18,7 +20,7 @@ public final class ClaimCodeCommandPacket implements CommonPacket {
     }
 
     public static ClaimCodeCommandPacket decode(FriendlyByteBuf buf) {
-        return new ClaimCodeCommandPacket(buf.readUtf(128));
+        return new ClaimCodeCommandPacket(buf.readUtf(MAX_CODE_LENGTH));
     }
 
     @Override
@@ -33,7 +35,7 @@ public final class ClaimCodeCommandPacket implements CommonPacket {
 
     @Override
     public void write(FriendlyByteBuf buf) {
-        buf.writeUtf(code, 128);
+        buf.writeUtf(code, MAX_CODE_LENGTH);
     }
 
     @Override

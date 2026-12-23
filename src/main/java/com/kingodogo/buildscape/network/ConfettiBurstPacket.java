@@ -44,7 +44,11 @@ public class ConfettiBurstPacket implements CommonPacket {
         this.lookX = buf.readFloat();
         this.lookY = buf.readFloat();
         this.lookZ = buf.readFloat();
-        this.burstLevel = buf.readByte();
+        this.burstLevel = Math.min(5, Math.max(1, buf.readByte()));
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                || !Float.isFinite(lookX) || !Float.isFinite(lookY) || !Float.isFinite(lookZ)) {
+            throw new IllegalArgumentException("confetti burst position and direction must be finite");
+        }
         this.seed = buf.readLong();
         this.customColors = buf.readBoolean();
         if (this.customColors) {

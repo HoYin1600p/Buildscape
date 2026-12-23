@@ -15,6 +15,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -91,6 +93,16 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
     @Override
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         return (!context.isSecondaryUseActive() && context.getItemInHand().getItem() == this.asItem() && state.getValue(BOLTS) < 3) || super.canBeReplaced(state, context);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
     @Override

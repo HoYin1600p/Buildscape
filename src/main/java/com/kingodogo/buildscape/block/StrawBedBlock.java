@@ -39,7 +39,7 @@ public class StrawBedBlock extends BedBlock implements ICommonInteractable {
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!state.hasProperty(PART) || !state.hasProperty(FACING)) {
+        if (!state.hasProperty(PART) || !state.hasProperty(FACING) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
         if (com.kingodogo.buildscape.platform.Services.PLATFORM.doesBedExplode(level)) {
@@ -47,7 +47,10 @@ public class StrawBedBlock extends BedBlock implements ICommonInteractable {
                 BlockPos headPos = state.getValue(PART) == BedPart.HEAD ? pos : pos.relative(state.getValue(FACING));
                 BlockPos footPos = state.getValue(PART) == BedPart.HEAD ? pos.relative(state.getValue(FACING).getOpposite()) : pos;
 
-                level.destroyBlock(headPos, true);
+                // The head can sit across a protection boundary from the clicked foot.
+                if (level.getBlockState(headPos).is(this) && level.mayInteract(player, headPos)) {
+                    level.destroyBlock(headPos, true);
+                }
 
                 if (level.getBlockState(footPos).is(this)) {
                     level.removeBlock(footPos, false);

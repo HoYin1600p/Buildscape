@@ -3,7 +3,7 @@ package com.kingodogo.buildscape.network;
 import com.kingodogo.buildscape.config.PillarIdManager;
 import com.kingodogo.buildscape.platform.Services;
 import com.kingodogo.buildscape.util.CommonId;
-import net.minecraft.nbt.CompoundTag;
+import com.kingodogo.buildscape.util.RateLimiter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,17 +11,16 @@ import net.minecraft.world.entity.player.Player;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 public class RequestPillarIdsPacket implements CommonPacket {
 
     public static final CommonId ID = new CommonId("buildscape", "request_pillar_ids");
 
-    private static final String LAST_REQUEST_TIME = "BuildScapePillarSyncRequestTime";
-    private static final long REQUEST_COOLDOWN_MS = 3000L;
+    private static final RateLimiter<UUID> REQUESTS = new RateLimiter<>(1, 3000L);
     // Kept apart so an automatic sync never swallows a Reload click that follows it.
-    private static final String LAST_FORCE_REQUEST_TIME = "BuildScapePillarForceSyncRequestTime";
-    private static final long FORCE_REQUEST_COOLDOWN_MS = 500L;
+    private static final RateLimiter<UUID> FORCED_REQUESTS = new RateLimiter<>(1, 2000L);
     // Weak keys: a reconnecting player is a new entity, so it is always sent the full list again.
     private static final Map<ServerPlayer, Long> LAST_SYNCED_REVISION = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -63,15 +62,11 @@ public class RequestPillarIdsPacket implements CommonPacket {
     public void handle(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
 
-        long now = System.currentTimeMillis();
-        CompoundTag persistentData = Services.PLATFORM.getEntityData(serverPlayer);
-        String timeKey = force ? LAST_FORCE_REQUEST_TIME : LAST_REQUEST_TIME;
-        long cooldown = force ? FORCE_REQUEST_COOLDOWN_MS : REQUEST_COOLDOWN_MS;
-        long lastRequest = Services.PLATFORM.getTagLong(persistentData, timeKey, 0L);
-        if (lastRequest > 0L && now - lastRequest < cooldown) {
+        // A monotonic clock, so a system clock change cannot wedge the cooldown.
+        long now = System.nanoTime() / 1_000_000L;
+        if (!(force ? FORCED_REQUESTS : REQUESTS).tryAcquire(serverPlayer.getUUID(), now)) {
             return;
         }
-        persistentData.putLong(timeKey, now);
 
         MinecraftServer server = Services.PLATFORM.getServer(serverPlayer);
         if (server != null) {

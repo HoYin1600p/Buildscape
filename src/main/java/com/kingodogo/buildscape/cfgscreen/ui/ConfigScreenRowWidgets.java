@@ -76,14 +76,14 @@ public final class ConfigScreenRowWidgets {
     public static void renderCustomScrollbar(BuildScapeConfigScreen screen, Object poseStackOrGraphics,
                                              int trackX, int trackY, int trackW, int trackH,
                                              double scroll, double maxSc, int mouseX, int mouseY, float alpha) {
-        if (maxSc <= 0) return;
+        if (maxSc <= 0 || trackH <= 0) return;
 
         screen.currentScrollbarTrackX = trackX;
         screen.currentScrollbarTrackY = trackY;
         screen.currentScrollbarTrackW = trackW;
         screen.currentScrollbarTrackH = trackH;
 
-        int thumbH = Math.max(18, (int) ((trackH / (float) (trackH + maxSc)) * trackH));
+        int thumbH = Math.min(trackH, Math.max(18, (int) ((trackH / (float) (trackH + maxSc)) * trackH)));
         screen.currentScrollbarThumbH = thumbH;
         int thumbY = trackY + (int) ((scroll / maxSc) * (trackH - thumbH));
 

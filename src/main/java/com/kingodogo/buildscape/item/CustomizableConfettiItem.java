@@ -123,6 +123,11 @@ public class CustomizableConfettiItem extends ConfettiItem {
             return false;
         }
         int[] existing = getColors(confetti);
+        if (gunpowderCount > 0) {
+            // Gunpowder past the top level would be consumed for nothing.
+            int level = getBurstLevel(confetti);
+            if (level + gunpowderCount > 5 || level >= 5 && colorCount == 0) return false;
+        }
         return existing.length + colorCount <= MAX_COLORS;
     }
 
@@ -167,12 +172,15 @@ public class CustomizableConfettiItem extends ConfettiItem {
         }
 
         if (gunpowderCount > 0) {
-            CompoundTag data = Services.PLATFORM.getCustomData(confetti, false);
-            int current = data != null ? Services.PLATFORM.getTagInt(data, "BurstLevel", 1) : 1;
-            int next = Math.min(5, Math.max(1, current) + gunpowderCount);
+            int next = Math.min(5, getBurstLevel(confetti) + gunpowderCount);
             Services.PLATFORM.updateCustomData(result, tag -> tag.putInt("BurstLevel", next));
         }
 
         return result;
+    }
+
+    private static int getBurstLevel(ItemStack confetti) {
+        CompoundTag data = Services.PLATFORM.getCustomData(confetti, false);
+        return data != null ? Math.max(1, Services.PLATFORM.getTagInt(data, "BurstLevel", 1)) : 1;
     }
 }

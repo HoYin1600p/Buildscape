@@ -175,7 +175,7 @@ public class RoseVinesBlock extends VineBlock implements ICommonInteractable {
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (state.getValue(SHEARED)) {
+        if (state.getValue(SHEARED) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 

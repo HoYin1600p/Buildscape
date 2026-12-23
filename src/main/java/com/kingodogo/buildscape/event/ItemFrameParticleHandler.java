@@ -40,6 +40,8 @@ public final class ItemFrameParticleHandler {
     private static final Map<Integer, List<String>> CLIENT_COLOR_CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, String> CLIENT_FRAME_ID_CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> COLOR_COUNTERS = new ConcurrentHashMap<>();
+    // Frames the synced registry has no record for, so the particle tick does not rescan it for them.
+    private static final Set<Integer> CLIENT_UNREGISTERED_FRAMES = ConcurrentHashMap.newKeySet();
 
     private static final String PATTERN_NOT_SET = "__not_set__";
     private static final String[] PATTERNS = {
@@ -63,6 +65,7 @@ public final class ItemFrameParticleHandler {
         CLIENT_COLOR_CACHE.clear();
         CLIENT_FRAME_ID_CACHE.clear();
         COLOR_COUNTERS.clear();
+        CLIENT_UNREGISTERED_FRAMES.clear();
     }
 
     public static void clearCaches() {
@@ -74,6 +77,7 @@ public final class ItemFrameParticleHandler {
         CLIENT_COLOR_CACHE.remove(entityId);
         CLIENT_FRAME_ID_CACHE.remove(entityId);
         COLOR_COUNTERS.remove(entityId);
+        CLIENT_UNREGISTERED_FRAMES.remove(entityId);
     }
 
     public static void clearPatternCache(int entityId) {
@@ -788,6 +792,7 @@ public final class ItemFrameParticleHandler {
             String cached = CLIENT_FRAME_ID_CACHE.get(itemFrame.getId());
             if (storedId != null && !storedId.isEmpty()) return storedId;
             if (cached != null && !cached.equals("F-????")) return cached;
+            if (CLIENT_UNREGISTERED_FRAMES.contains(itemFrame.getId())) return "F-????";
 
             String dimension = PillarIdManager.getDimensionKey(level);
             BlockPos pos = itemFrame.blockPosition();
@@ -800,6 +805,7 @@ public final class ItemFrameParticleHandler {
                 return idFromPos;
             }
 
+            CLIENT_UNREGISTERED_FRAMES.add(itemFrame.getId());
             return "F-????";
         }
 
@@ -969,6 +975,7 @@ public final class ItemFrameParticleHandler {
             String cached = CLIENT_FRAME_ID_CACHE.get(frame.getId());
             if (storedId != null && !storedId.isEmpty()) return storedId;
             if (cached != null && !cached.equals("F-????")) return cached;
+            if (CLIENT_UNREGISTERED_FRAMES.contains(frame.getId())) return "F-????";
 
             String dimension = PillarIdManager.getDimensionKey(level);
             BlockPos pos = frame.blockPosition();
@@ -981,6 +988,7 @@ public final class ItemFrameParticleHandler {
                 return idFromPos;
             }
 
+            CLIENT_UNREGISTERED_FRAMES.add(frame.getId());
             return "F-????";
         }
 
@@ -1041,6 +1049,7 @@ public final class ItemFrameParticleHandler {
             data.remove(FRAME_ID_KEY);
         }
         CLIENT_FRAME_ID_CACHE.remove(frame.getId());
+        CLIENT_UNREGISTERED_FRAMES.remove(frame.getId());
         if (frame instanceof ColoredItemFrameEntity coloredFrame) {
             return getFrameIdColored(coloredFrame);
         }

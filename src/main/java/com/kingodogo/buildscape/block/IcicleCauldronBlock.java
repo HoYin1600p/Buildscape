@@ -91,7 +91,7 @@ public class IcicleCauldronBlock extends CauldronBlock implements EntityBlock, I
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (!(blockEntity instanceof IcicleCauldronBlockEntity cauldronEntity)) {
+        if (!(blockEntity instanceof IcicleCauldronBlockEntity cauldronEntity) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 

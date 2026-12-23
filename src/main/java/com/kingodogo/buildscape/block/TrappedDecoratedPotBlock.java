@@ -33,7 +33,7 @@ public class TrappedDecoratedPotBlock extends DecoratedPotBlock {
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof TrappedDecoratedPotBlockEntity be)) {
+        if (!(level.getBlockEntity(pos) instanceof TrappedDecoratedPotBlockEntity be) || !player.mayBuild()) {
             return InteractionResult.PASS;
         }
 

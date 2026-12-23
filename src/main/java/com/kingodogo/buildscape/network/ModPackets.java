@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 public final class ModPackets {
-    public static final int PROTOCOL_VERSION = 6;
+    public static final int PROTOCOL_VERSION = 7;
     public static final String PROTOCOL_NAME = Integer.toString(PROTOCOL_VERSION);
 
     private ModPackets() {}

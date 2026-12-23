@@ -47,10 +47,16 @@ public final class BuildersWorkbenchResultsPacket implements CommonPacket {
         for (int i = 0; i < RESULT_COUNT; i++) offsets[i] = NetworkPacketLimits.readResultOffset(buffer);
         this.results = new ArrayList<>(RESULT_COUNT);
         for (int i = 0; i < RESULT_COUNT; i++) {
-            results.add(buffer.readBoolean()
-                    ? CommonId.parse(NetworkPacketLimits.readUtf(buffer,
-                    NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH, "workbench result")) : null);
+            results.add(buffer.readBoolean() ? readResultId(buffer) : null);
         }
+    }
+
+    /** Rejects malformed ids at decode time, before they reach the server thread. */
+    private static CommonId readResultId(FriendlyByteBuf buffer) {
+        CommonId id = CommonId.tryParse(NetworkPacketLimits.readUtf(buffer,
+                NetworkPacketLimits.MAX_RESOURCE_ID_LENGTH, "workbench result"));
+        if (id == null) throw new IllegalArgumentException("Invalid workbench result id");
+        return id;
     }
 
     public static BuildersWorkbenchResultsPacket decode(FriendlyByteBuf buffer) {

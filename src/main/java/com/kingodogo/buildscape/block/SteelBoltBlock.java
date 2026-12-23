@@ -121,6 +121,7 @@ public class SteelBoltBlock extends Block implements SimpleWaterloggedBlock, ICo
 
     @Override
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player != null && !player.mayBuild()) return InteractionResult.PASS;
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.getItem() == this.asItem()) {
             int currentAmount = state.getValue(BOLTS);

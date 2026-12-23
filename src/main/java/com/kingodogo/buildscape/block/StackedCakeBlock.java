@@ -183,7 +183,8 @@ public class StackedCakeBlock extends Block
             return InteractionResult.PASS;
         }
 
-        if (part == Part.DOUBLE && bites == 0 && player.mayBuild() && !player.isSecondaryUseActive() && held.is(Items.CAKE)
+        // Adventure players skip the building branches but can still eat.
+        if (player.mayBuild() && part == Part.DOUBLE && bites == 0 && !player.isSecondaryUseActive() && held.is(Items.CAKE)
                 && com.kingodogo.buildscape.world.ModGameRules.isPlacedCakeStackingEnabled()) {
             BlockPos above = pos.above();
             if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).isAir()) {
@@ -200,7 +201,8 @@ public class StackedCakeBlock extends Block
             return Services.PLATFORM.sidedSuccess(level.isClientSide());
         }
 
-        if ((part == Part.DOUBLE || part == Part.TRIPLE_UPPER) && bites == 0 && player.mayBuild() && held.is(ItemTags.CANDLES)) {
+        if (player.mayBuild() && (part == Part.DOUBLE || part == Part.TRIPLE_UPPER) && bites == 0
+                && held.is(ItemTags.CANDLES)) {
             StackedCandleCakeBlock candleCake = StackedCandleCakeBlock.forCandleItem(held.getItem());
             if (candleCake != null) {
                 return placeCandleOnTop(level, pos, state, part, candleCake, player, held);

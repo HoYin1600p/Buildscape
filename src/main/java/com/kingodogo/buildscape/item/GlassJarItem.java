@@ -28,7 +28,7 @@ public class GlassJarItem extends BlockItem {
         }
         CompoundTag itemTag = platform.getTagCompound(beTag, "StoredItem");
         if (itemTag != null && !itemTag.isEmpty()) {
-            ItemStack stored = platform.loadSingleItemStack(itemTag);
+            ItemStack stored = platform.loadSingleItemStack(withParentDataVersion(beTag, itemTag, platform));
             int count = platform.getTagInt(itemTag, "RealCount", stored.getCount());
             if (!stored.isEmpty() && count > 0) {
                 tooltip.accept(platform.literal(
@@ -38,7 +38,7 @@ public class GlassJarItem extends BlockItem {
         }
         CompoundTag liquidTag = platform.getTagCompound(beTag, "StoredLiquidItem");
         if (liquidTag != null && !liquidTag.isEmpty()) {
-            ItemStack liquid = platform.loadSingleItemStack(liquidTag);
+            ItemStack liquid = platform.loadSingleItemStack(withParentDataVersion(beTag, liquidTag, platform));
             int liquidLevel = platform.getTagInt(beTag, "LiquidLevel", 0);
             if (!liquid.isEmpty() && liquidLevel > 0) {
                 int max = GlassJarBlockEntity.getLiquidCap(liquid);
@@ -47,5 +47,14 @@ public class GlassJarItem extends BlockItem {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
+    }
+
+    /** Only the block entity tag records which game version wrote the nested item tags. */
+    private static CompoundTag withParentDataVersion(CompoundTag beTag, CompoundTag itemTag, IPlatformAdapter platform) {
+        int dataVersion = platform.getTagInt(beTag, "DataVersion", 0);
+        if (dataVersion <= 0 || itemTag.contains("DataVersion")) return itemTag;
+        CompoundTag versioned = itemTag.copy();
+        versioned.putInt("DataVersion", dataVersion);
+        return versioned;
     }
 }

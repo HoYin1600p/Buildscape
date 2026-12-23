@@ -422,6 +422,11 @@ public class PillarParticleConfig {
     private static void clearMatchCache() {
         MATCH_CACHE.clear();
     }
+
+    /** For loaders to call when item tags change (client tag update or data reload). */
+    public static void clearClientMatchCache() {
+        clearMatchCache();
+    }
     public static PillarParticleConfig get() {
         PillarParticleConfig server = SERVER_CONFIG;
         return server != null ? server : getLocalConfig();
@@ -480,8 +485,7 @@ public class PillarParticleConfig {
                     reloaded = INSTANCE.loadPropertiesInternal();
                 }
                 if (reloadItems) {
-                    INSTANCE.loadItemsInternal();
-                    reloaded = true;
+                    reloaded |= INSTANCE.loadItemsInternal();
                 }
                 if (reloaded) {
                     INSTANCE.onReload();
@@ -743,11 +747,11 @@ public class PillarParticleConfig {
         return colors.size() > 7 ? new ArrayList<>(colors.subList(0, 7)) : colors;
     }
 
-    private void loadItemsInternal() {
-        loadItemsInternal(Services.PLATFORM.isModLoaded("the_vault"));
+    private boolean loadItemsInternal() {
+        return loadItemsInternal(Services.PLATFORM.isModLoaded("the_vault"));
     }
 
-    synchronized void loadItemsInternal(boolean vaultLoaded) {
+    synchronized boolean loadItemsInternal(boolean vaultLoaded) {
         File file = getItemsFile();
         if (!itemsLoaded) {
             items = newItemSet(ConfigPaths.loadDefaultItems(vaultLoaded));
@@ -756,8 +760,14 @@ public class PillarParticleConfig {
         if (!file.exists()) {
             writeDefaultItems(file, vaultLoaded);
         }
+        // An edit made while the read is in progress must still look newer afterwards.
+        long modifiedBeforeRead = file.lastModified();
+        long sizeBeforeRead = file.length();
+        boolean rewritten = false;
+        boolean fileRead = false;
         try {
             String source = ConfigLayoutIO.readText(file.toPath());
+            fileRead = true;
             Set<String> parsed = parseItems(source, file.toString());
             String normalized = ConfigLayoutIO.itemsJson(source);
             JsonObject document = GSON.fromJson(normalized, JsonObject.class);
@@ -786,6 +796,7 @@ public class PillarParticleConfig {
                         String output = ConfigLayoutIO.retainComments(source, GSON.toJson(merged), true);
                         output = ConfigLayoutIO.retainInvalidItemTokens(source, output);
                         ConfigLayoutIO.writeItems(file.toPath(), output, source, itemsOnDiskIs405);
+                        rewritten = true;
                         itemsOnDiskIs405 = false;
                         source = output;
                         parsed = parseItems(output, file.toString());
@@ -809,14 +820,21 @@ public class PillarParticleConfig {
             items = newItemSet(parsed);
             clearMatchCache();
             corruptedItems = false;
+            return true;
         } catch (Exception e) {
             // the items file may be malformed in any way; keep the last good item list
             corruptedItems = true;
-            try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
+            if (fileRead) {
+                try { ConfigBackup.copyCorrupted(file.toPath()); } catch (IOException backupFailure) { BuildscapeCommon.LOGGER.warn("Unable to back up unreadable pillar items", backupFailure); }
+            }
             BuildscapeCommon.LOGGER.error("Unable to load items config {}; keeping the last good item list", file, e);
+            return false;
         } finally {
-            lastLoadedItems = file.lastModified();
-            lastFileSizeItems = file.length();
+            if (fileRead) {
+                // Only our own rewrite makes the current stamp the right one.
+                lastLoadedItems = rewritten ? file.lastModified() : modifiedBeforeRead;
+                lastFileSizeItems = rewritten ? file.length() : sizeBeforeRead;
+            }
         }
     }
 

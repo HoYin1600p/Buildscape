@@ -18,20 +18,42 @@ MC="1.20.1"
 LOADER="fabric"
 ARGS=()
 
+PENDING=""
 for arg in "$@"; do
-    if [[ "$arg" == -Pmc=* ]]; then
+    if [ -n "$PENDING" ]; then
+        printf -v "$PENDING" '%s' "$arg"
+        PENDING=""
+    elif [[ "$arg" == -Pmc=* ]]; then
         MC="${arg#-Pmc=}"
+    elif [[ "$arg" == -Pmc ]]; then
+        PENDING=MC
     elif [[ "$arg" == -Ploader=* ]]; then
         LOADER="${arg#-Ploader=}"
+    elif [[ "$arg" == -Ploader ]]; then
+        PENDING=LOADER
     else
         ARGS+=("$arg")
     fi
 done
 
+if [ "$PENDING" = "MC" ] || [ -z "$MC" ]; then
+    echo "ERROR: -Pmc needs a value." >&2
+    exit 1
+fi
+if [ "$PENDING" = "LOADER" ] || [ -z "$LOADER" ]; then
+    echo "ERROR: -Ploader needs a value." >&2
+    exit 1
+fi
+
 TARGET_DIR="$ROOT_DIR/.gradle/build-roots/$MC/$LOADER"
-mkdir -p "$TARGET_DIR"
+mkdir -p "$TARGET_DIR/gradle"
 echo "rootProject.name = 'buildscape-$MC-$LOADER'" > "$TARGET_DIR/settings.gradle"
 cp "$ROOT_DIR/shared/build-logic/target.gradle" "$TARGET_DIR/build.gradle"
 cp "$ROOT_DIR/gradle.properties" "$TARGET_DIR/gradle.properties"
+printf '\nmc=%s\nloader=%s\n' "$MC" "$LOADER" >> "$TARGET_DIR/gradle.properties"
+if [ -f "$ROOT_DIR/local.properties" ]; then
+    cp "$ROOT_DIR/local.properties" "$TARGET_DIR/local.properties"
+fi
+echo "toolchainVersion=25" > "$TARGET_DIR/gradle/gradle-daemon-jvm.properties"
 
 exec "$ROOT_DIR/gradlew" -p "$TARGET_DIR" -PtemplateRoot="$ROOT_DIR" -Pmc="$MC" -Ploader="$LOADER" "${ARGS[@]}"

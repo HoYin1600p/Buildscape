@@ -11,7 +11,7 @@
 - Added `26.3` and `26.4` SDL3 key and clipboard controls across the Config Screen and in-game controls by @KyroXova
 
 ### Vertical Stairs, Overlays & New Building Families
-- Added **439 Vertical Stairs** across wood, stone, concrete, wool, glass, and decorative families with 4-quadrant placement, translucent placement previews, template assets, and complete crafting recipes (including concrete, wool, and stripped ashpen) by @KyroXova
+- Added **503 Vertical Stairs** across wood, stone, concrete, wool, glass, and decorative families with 4-quadrant placement, translucent placement previews, template assets, and complete crafting recipes (including concrete, wool, and stripped ashpen) by @KyroXova
 - Added **Snow & Moss Surface Overlays** (`moss_overlay`, `snow_overlay`, red/orange/yellow/pale moss overlays) with side-face placement, 1:1 placement preview, solid-support checks, vertical `DROP_Y` offset, a **Flush Overlays** toggle, and automatic adaptation onto bottom slabs, stairs, vertical stairs, cushions, and bulbs by @KyroXova & @HoYin1600p
 - Added **Aurorite Crystal**, **Chiseled Blue Ice**, **Blue Ice Pillar Block**, **Peppermint** variants, **Triple Cake**, **Amethyst Walls**, and full **Ice / Packed Ice / Blue Ice** slabs, stairs, walls, pillars, and vertical slabs/stairs by @ItzDGA & @KyroXova
 - Added **Bamboo and Sculk vertical variants** and ensured sculk blocks, sculk pillar, and snowy leaves are available in canonical creative order by @KyroXova
@@ -58,19 +58,19 @@ Includes the `copper_rod` entry from `1.18.2`, plus `35` vanilla `1.19` twins:
 - **Froglights (3)**: `ochre_froglight`, `pearlescent_froglight`, `verdant_froglight`
 - **Saved Data Migration**: Saved mangrove boats, mangrove signs and sculk catalysts migrate to their vanilla counterparts
 
-### `1.20.1`, `1.20.4` & `1.20.6` (83 entries)
+### `1.20.1` (82 entries), `1.20.4` & `1.20.6` (83 entries)
 - **Copper Rod (1)**: `copper_rod` -> `minecraft:lightning_rod`
 - **Bamboo Woodset (20)**: `bamboo_block`, `stripped_bamboo_block`, `bamboo_planks`, `bamboo_mosaic`, `bamboo_mosaic_slab`, `bamboo_mosaic_stairs`, `bamboo_slab`, `bamboo_stairs`, `bamboo_door`, `bamboo_trapdoor`, `bamboo_button`, `bamboo_pressure_plate`, `bamboo_fence`, `bamboo_fence_gate`, `bamboo_sign`, `bamboo_wall_sign`, `bamboo_hanging_sign`, `bamboo_wall_hanging_sign`, `bamboo_raft`, `bamboo_chest_raft` (note: `bamboo_block`..`bamboo_chest_raft` across block+item, block, and item forms)
 - **Cherry Woodset (22)**: `cherry_log`, `stripped_cherry_log`, `cherry_wood`, `stripped_cherry_wood`, `cherry_planks`, `cherry_slab`, `cherry_stairs`, `cherry_door`, `cherry_trapdoor`, `cherry_button`, `cherry_pressure_plate`, `cherry_fence`, `cherry_fence_gate`, `cherry_sign`, `cherry_wall_sign`, `cherry_hanging_sign`, `cherry_wall_hanging_sign`, `cherry_leaves`, `cherry_sapling`, `potted_cherry_sapling`, `cherry_boat`, `cherry_chest_boat`
 - **Mangrove Woodset (24)**: `mangrove_log`, `stripped_mangrove_log`, `mangrove_wood`, `stripped_mangrove_wood`, `mangrove_planks`, `mangrove_slab`, `mangrove_stairs`, `mangrove_door`, `mangrove_trapdoor`, `mangrove_button`, `mangrove_pressure_plate`, `mangrove_fence`, `mangrove_fence_gate`, `mangrove_sign`, `mangrove_wall_sign`, `mangrove_hanging_sign`, `mangrove_wall_hanging_sign`, `mangrove_leaves`, `mangrove_propagule`, `potted_mangrove_propagule`, `mangrove_roots`, `muddy_mangrove_roots`, `mangrove_boat`, `mangrove_chest_boat`
 - **Sculk (5)**: `sculk`, `sculk_catalyst`, `sculk_sensor`, `sculk_shrieker`, `sculk_vein`
 - **Froglights (3)**: `ochre_froglight`, `pearlescent_froglight`, `verdant_froglight`
-- **Decorated Pot & Flora (2)**: `decorated_pot`, `pink_petal` -> `minecraft:pink_petals`
+- **Decorated Pot & Flora (2)**: `decorated_pot` -> `minecraft:decorated_pot` (`1.20.4`/`1.20.6` only; `1.20.1` retains `buildscape:decorated_pot`), `pink_petal` -> `minecraft:pink_petals`
 - **Mud (6)**: `mud`, `packed_mud`, `mud_bricks`, `mud_brick_slab`, `mud_brick_stairs`, `mud_brick_wall`
 - **Retained `1.21` Backports (53 blocks/items kept on `1.20.x`)**: Buildscape keeps all 40 `1.21` copper blocks (`chiseled_copper`, `copper_bulb`, `copper_door`, `copper_grate`, `copper_trapdoor` across unweathered/exposed/weathered/oxidized and waxed stages) and all 13 `1.21` tuff blocks (`chiseled_tuff`, `chiseled_tuff_bricks`, `polished_tuff` + slab/stairs/wall, `tuff_bricks` + slab/stairs/wall, `tuff_slab`, `tuff_stairs`, `tuff_wall`) registered with full crafting and stonecutting recipes on `1.20.1`, `1.20.4`, and `1.20.6`.
 
 ### `1.21.1` (136 entries)
-Includes all `83` entries from `1.20.1`/`1.20.4`/`1.20.6`, plus all `53` Minecraft `1.21` vanilla twins:
+Includes all `83` entries from `1.20.4`/`1.20.6`, plus all `53` Minecraft `1.21` vanilla twins:
 - **Copper Blocks across all 8 oxidation & waxed states (40)**: `chiseled_copper`, `copper_bulb`, `copper_door`, `copper_grate`, `copper_trapdoor` (`""`, `exposed_`, `weathered_`, `oxidized_`, and `waxed_` variants) -> matching `minecraft:*` IDs
 - **Tuff Blocks (13)**: `chiseled_tuff`, `chiseled_tuff_bricks`, `polished_tuff`, `polished_tuff_slab`, `polished_tuff_stairs`, `polished_tuff_wall`, `tuff_bricks`, `tuff_brick_slab`, `tuff_brick_stairs`, `tuff_brick_wall`, `tuff_slab`, `tuff_stairs`, `tuff_wall` -> matching `minecraft:*` IDs
 
@@ -100,7 +100,7 @@ Includes all `333` entries from `26.3`, plus `14` new vanilla-parity removals:
 - **Icicle (1)**: `icicle` -> `minecraft:icicle`, keeping the Pickaxe base-toggle, migrating saved blocks with `sideless=true`, matching slab and dripstone survival, and filling cauldrons toward Packed Icicle Blocks. Vanilla `26.4` behavior now applies to multi-block icicle light-melting and growth.
 - **Snow & Packed Ice Brick Shapes (6)**: `snow_bricks_slab`, `snow_bricks_stairs`, `snow_bricks_wall` -> `minecraft:snow_brick_*`; `packed_ice_bricks_slab`, `packed_ice_bricks_stairs`, `packed_ice_bricks_wall` -> `minecraft:packed_ice_brick_*`
 - **Calcite, Ice & Snow (7)**: `calcite_slab`, `calcite_stairs`, `calcite_wall`, `chiseled_packed_ice`, `ice_crystal`, `packed_ice_bricks`, `snow_bricks` -> matching `minecraft:*` IDs
-- **`26.4` Trade Parity**: Dropped the NeoForge `26.4` icicle trade now shipped by vanilla `26.4` by @HoYin1600p
+- **`26.4` Trade Parity**: Dropped the `26.4` Fabric and NeoForge icicle trade now shipped by vanilla `26.4` by @HoYin1600p
 
 ### Backport Worldgen Overlap Removals
 - Buildscape's legacy swamp mangrove propagule patches no longer generate on `1.19.2` and newer, where vanilla adds mangrove swamps natively

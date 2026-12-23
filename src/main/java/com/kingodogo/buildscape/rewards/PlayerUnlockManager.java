@@ -782,7 +782,16 @@ public final class PlayerUnlockManager {
         }
         if ("PICKUP_ALL".equals(clickTypeName)) {
             ItemStack carried = menu.getCarried();
-            return !carried.isEmpty() && refuseLockedRetrieval(player, carried);
+            if (carried.isEmpty()) return false;
+            boolean hasExternalMatch = false;
+            for (net.minecraft.world.inventory.Slot s : menu.slots) {
+                if (s != null && s.container != player.getInventory() && s.hasItem()
+                        && s.getItem().getItem() == carried.getItem()) {
+                    hasExternalMatch = true;
+                    break;
+                }
+            }
+            return hasExternalMatch && refuseLockedRetrieval(player, carried);
         }
         boolean takesFromSlot = switch (clickTypeName) {
             case "QUICK_MOVE", "PICKUP", "SWAP", "THROW", "CLONE" -> true;

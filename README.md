@@ -11,14 +11,13 @@
 [![Modrinth](https://img.shields.io/badge/Modrinth-BuildScape-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/project/9qweL5rw)
 [![Website](https://img.shields.io/badge/Website-buildscape.online-3C8527?style=for-the-badge)](https://buildscape.online/)
 <br>
-[![Minecraft Published](https://img.shields.io/badge/Published-1.18.2-3C8527?style=flat-square&logo=minecraft&logoColor=white)](#supported-versions--loaders)
-[![Minecraft Planned](https://img.shields.io/badge/Planned-1.19.2_--_26.4-informational?style=flat-square&logo=minecraft&logoColor=white)](#supported-versions--loaders)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.18.2_--_26.4-3C8527?style=flat-square&logo=minecraft&logoColor=white)](#supported-versions--loaders)
 [![Fabric](https://img.shields.io/badge/Fabric-Supported-dbb36a?style=flat-square&logo=fabric&logoColor=white)](#supported-versions--loaders)
 [![Forge](https://img.shields.io/badge/Forge-Supported-df7126?style=flat-square&logo=curseforge&logoColor=white)](#supported-versions--loaders)
-[![NeoForge](https://img.shields.io/badge/NeoForge-Planned-e54b4b?style=flat-square&logo=neoforge&logoColor=white)](#supported-versions--loaders)
+[![NeoForge](https://img.shields.io/badge/NeoForge-Supported-e54b4b?style=flat-square&logo=neoforge&logoColor=white)](#supported-versions--loaders)
 [![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-blue.svg?style=flat-square)](LICENSE)
 
-| [Overview](#buildscape) | [Features](#features) | [Supported Versions](#supported-versions--loaders) | [Links](#links--documentation) | [Changelog](CHANGELOG.md) | [Contributing](CONTRIBUTING.md) |
+| [Overview](#buildscape) | [Features](#features) | [Supported Versions](#supported-versions--loaders) | [Links](#links--documentation) | [Changelog](changelogs/) | [Contributing](CONTRIBUTING.md) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 
 </div>
@@ -53,7 +52,7 @@
 
 ### Architectural, Nature & Decorative Blocks
 
-- **Vertical Stairs & Vertical Slabs**: 439 **Vertical Stairs** and **Vertical Slabs** with adjustable translucent placement preview, plus **Log Slabs**, **Grass Slabs**, **Hay Bale Slabs**, and **Mud Slabs**.
+- **Vertical Stairs & Vertical Slabs**: 503 **Vertical Stairs** and **Vertical Slabs** with adjustable translucent placement preview, plus **Log Slabs**, **Grass Slabs**, **Hay Bale Slabs**, and **Mud Slabs**.
 - **Hollow Logs & Hollow Pipes**: Crawl-through **Hollow Logs** and **Hollow Pipes** supporting fluid/experience transport and decorative block/pot placement.
 - **Glass, Metals & Trim**: **Glazed Glass**, **Silk-Touch Glass & Panes**, **Wallpaper**, **Soft Fabric**, **Spools**, **Weathering Copper Bars / Bolts / Large Chains**, **Climbable Chains**, **Copper Bulbs**, **Waterloggable Grates**, and **Bone Dice** / **Big Books**.
 - **Foliage, Winter & Effects**: **Leaf Hedges**, **Leaf Layers**, **Colored Moss & Moss Layers**, **Wool Layers**, **Snow & Moss Overlays**, **Haze Bushes** (and Potted Haze Bushes), **Clover**, **Petals**, **Wildflowers**, **Monet Flowers**, **Rose Vines**, **Colored Spore Blossoms**, **Frost Roses**, **Mushroom Shelves**, **Snowy** foliage variants, **Cascades**, **Icicles**, **Packed Icicles**, **Icicle Cauldrons**, **Custom Froglights**, **Ornaments**, **Big Ornaments**, and **Festive Stockings**.
@@ -62,20 +61,20 @@
 
 ## Supported Versions & Loaders
 
-Currently **Minecraft 1.18.2** is published, with additional Minecraft versions planned.
+Supported Minecraft versions and mod loaders are listed below.
 
 | Minecraft | Status | Fabric | Forge | NeoForge |
 | :---: | :---: | :---: | :---: | :---: |
-| **1.18.2** | Published | Published | Published | - |
-| **1.19.2** | Planned | Planned | Planned | - |
-| **1.20.1** | Planned | Planned | Planned | Planned |
-| **1.20.4** | Planned | Planned | Planned | Planned |
-| **1.20.6** | Planned | Planned | Planned | Planned |
-| **1.21.1** | Planned | Planned | Planned | Planned |
-| **1.21.4** | Planned | Planned | Planned | Planned |
-| **26.2** | Planned | Planned | Planned | Planned |
-| **26.3** | Planned | Planned | Planned | Planned |
-| **26.4** | Planned | Planned | - | Planned |
+| **1.18.2** | Supported | Supported | Supported | - |
+| **1.19.2** | Supported | Supported | Supported | - |
+| **1.20.1** | Supported | Supported | Supported | Supported |
+| **1.20.4** | Supported | Supported | Supported | Supported |
+| **1.20.6** | Supported | Supported | Supported | Supported |
+| **1.21.1** | Supported | Supported | Supported | Supported |
+| **1.21.4** | Supported | Supported | Supported | Supported |
+| **26.2** | Supported | Supported | Supported | Supported |
+| **26.3** | Supported | Supported | Supported | Supported |
+| **26.4** | Supported | Supported | Planned | Planned |
 
 ---
 
@@ -87,8 +86,8 @@ Currently **Minecraft 1.18.2** is published, with additional Minecraft versions 
 - [GitHub Releases](https://github.com/HoYin1600p/Buildscape/releases) - Release archive
 - [Report a Bug](https://buildscape.online/report) - Issue reporting portal
 - [Ko-fi](https://ko-fi.com/itzmedga) - Support continued BuildScape development
-- [CHANGELOG.md](CHANGELOG.md) - Release history index
-- [Upcoming 4.2.0 Changelog](changelogs/changelog_unreleased.md) - Upcoming release notes
+- [Changelogs](changelogs/) - Release history and version notes
+- [Upcoming 4.2.0 Changelog](changelogs/changelog_4.1.3_to_4.2.0.md) - Upcoming release notes
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution and issue reporting guidelines
 - [SECURITY.md](SECURITY.md) - Vulnerability reporting policy
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) - Community guidelines

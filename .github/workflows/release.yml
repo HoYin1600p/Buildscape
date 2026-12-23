@@ -43,6 +43,17 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
         run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" != "main" ]; then
+            echo "ERROR: Manual releases must run from 'main' or a release tag, not branch '$REF_NAME'." >&2
+            exit 1
+          fi
+          cleanup_git_token() {
+            git config --global --unset-all "url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" 2>/dev/null || true
+          }
+          trap cleanup_git_token EXIT
+          if [ -n "${GH_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           git submodule sync --recursive
           git submodule update --init --depth 1 shared || {
             rm -rf shared
@@ -76,6 +87,13 @@ jobs:
               exit 0
             fi
           fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            NOTES_FILE=$(ls -1 "changelogs/changelog_"*"_to_${MOD_VER}.md" 2>/dev/null | tail -n 1 || true)
+            if [ -z "$NOTES_FILE" ] || [ ! -f "$NOTES_FILE" ]; then
+              echo "ERROR: Missing release notes file for tag '$TAG' (expected changelogs/changelog_*_to_${MOD_VER}.md)." >&2
+              exit 1
+            fi
+          fi
           echo "should_release=true" >> "$GITHUB_OUTPUT"
 
       - name: Download Existing Build Jars
@@ -88,17 +106,16 @@ jobs:
           REPO: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          # Only reuse jars from push builds of the release branch (tags release from main).
-          # Pull request runs build a merge commit, not this SHA, so they are never reused.
           RELEASE_BRANCH=main
-          if [ "$REF_TYPE" = "branch" ]; then
-            RELEASE_BRANCH="$REF_NAME"
-          fi
           fallback() {
             echo "$1; falling back to full build."
             echo "reused=false" >> "$GITHUB_OUTPUT"
             exit 0
           }
+          # Only reuse jars from push builds of main so dev-branch builds are never attached to a release tag.
+          if [ "$REF_TYPE" = "branch" ] && [ "$REF_NAME" != "main" ]; then
+            fallback "Refusing to reuse build jars from non-main branch '$REF_NAME'"
+          fi
           list_runs() {
             gh run list --repo "$REPO" --workflow build.yml --commit "$COMMIT_SHA" \
               --event push --branch "$RELEASE_BRANCH" "$@"
@@ -168,7 +185,16 @@ jobs:
 
       - name: Initialize Submodules
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          cleanup_git_token() {
+            git config --global --unset-all "url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" 2>/dev/null || true
+          }
+          trap cleanup_git_token EXIT
+          if [ -n "${GH_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           if [ -f .gitmodules ]; then
             git submodule sync --recursive
             git submodule update --init --recursive || {
@@ -205,8 +231,11 @@ jobs:
       - name: Assemble All Targets
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
         run: |
+          if [ -n "${JAVA_HOME_17_X64:-}" ]; then export JAVA_17_HOME="$JAVA_HOME_17_X64"; fi
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then export JAVA_21_HOME="$JAVA_HOME_21_X64"; fi
+          if [ -n "${JAVA_HOME_25_X64:-}" ]; then export JAVA_25_HOME="$JAVA_HOME_25_X64"; fi
           ./gradlew buildAll --parallel --no-daemon --console=plain || \
-          (sleep 10 && ./gradlew buildAll --parallel --no-daemon --console=plain --refresh-dependencies)
+          (sleep 10 && ./gradlew buildAll --no-parallel --max-workers=1 --no-daemon --console=plain --refresh-dependencies)
 
       - name: Collect Jars
         if: steps.vars.outputs.should_release == 'true' && steps.reuse.outputs.reused != 'true'
@@ -224,24 +253,23 @@ jobs:
           TAG_NAME: ${{ steps.vars.outputs.tag }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          NOTES_FILE="changelogs/changelog_4.1.3_to_4.2.0.md"
+          if find release-jars -maxdepth 1 \( -name '*-dev.jar' -o -name '*-dev.*.jar' \) | grep -q .; then
+            echo "ERROR: Refusing to publish dev jars under release tag '$TAG_NAME'." >&2
+            exit 1
+          fi
+          VER="${TAG_NAME#v}"
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            echo "Release '$TAG_NAME' exists. Uploading artifacts..."
+            echo "Release '$TAG_NAME' exists. Uploading artifacts without overwriting notes..."
             gh release upload "$TAG_NAME" release-jars/*.jar --clobber
-            if [ -f "$NOTES_FILE" ]; then
-              gh release edit "$TAG_NAME" --notes-file "$NOTES_FILE"
-            fi
           else
-            echo "Creating release '$TAG_NAME' at ${COMMIT_SHA}..."
-            if [ -f "$NOTES_FILE" ]; then
-              gh release create "$TAG_NAME" release-jars/*.jar \
-                --target "$COMMIT_SHA" \
-                --title "Buildscape $TAG_NAME" \
-                --notes-file "$NOTES_FILE"
-            else
-              gh release create "$TAG_NAME" release-jars/*.jar \
-                --target "$COMMIT_SHA" \
-                --title "Buildscape $TAG_NAME" \
-                --generate-notes
+            NOTES_FILE=$(ls -1 "changelogs/changelog_"*"_to_${VER}.md" 2>/dev/null | tail -n 1 || true)
+            if [ -z "$NOTES_FILE" ] || [ ! -f "$NOTES_FILE" ]; then
+              echo "ERROR: Missing release notes file for tag '$TAG_NAME' (expected changelogs/changelog_*_to_${VER}.md)." >&2
+              exit 1
             fi
+            echo "Creating release '$TAG_NAME' at ${COMMIT_SHA} using ${NOTES_FILE}..."
+            gh release create "$TAG_NAME" release-jars/*.jar \
+              --target "$COMMIT_SHA" \
+              --title "Buildscape $TAG_NAME" \
+              --notes-file "$NOTES_FILE"
           fi

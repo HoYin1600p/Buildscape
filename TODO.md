@@ -58,5 +58,5 @@ Extend the existing `syncResources` (`IncrementalProcessResourcesTask`) pipeline
 
 ### Pending Changes
 
-1. **`shared/properties/26.4.properties`:** Replace unavailable `neoforge.version=26.4.0.101` with an available release on `maven.neoforged.net` (e.g., `26.4.0.34-beta` or `26.4.1.3-beta`), and update `minecraft.version=26.4-pre-1` to `26.4` (also required by CMA `0.3.0`).
+1. **`shared/properties/26.4.properties`:** Replace unavailable `neoforge.version=26.4.0.101` with an available release on `maven.neoforged.net` (e.g., `26.4.0.34-beta` or `26.4.1.3-beta`) and port `versions/26.4/neoforge` to the updated 26.4 NeoForge APIs.
 2. **`targets.json` and `shared/properties/26.4.properties`:** Enable `forge:26.4` using an available Forge `26.4` build from `maven.minecraftforge.net` (`26.4-67.0.1`..`67.0.8` or `26.4.1-68.0.0`..`68.0.1`).

@@ -3,10 +3,15 @@ name: build
 on:
   pull_request:
     branches: [ main, 'dev/**', 'backport_*', '!shared', '!versions/**', '!**-shared', '!**-v[0-9]*' ]
+    paths-ignore:
+      - '**.md'
+      - 'changelogs/**'
+      - 'docs/**'
   push:
     branches: [ main, 'dev/**', 'backport_*', '!shared', '!versions/**', '!**-shared', '!**-v[0-9]*' ]
     paths-ignore:
       - '**.md'
+      - 'changelogs/**'
       - 'docs/**'
   workflow_dispatch:
 
@@ -27,7 +32,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
+      dev_number: ${{ steps.check.outputs.dev_number }}
+      mod_version: ${{ steps.check.outputs.mod_version }}
     steps:
+      - name: Checkout Root (for shared gitlink)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+
       - id: check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,49 +60,139 @@ jobs:
             fi
           fi
           echo "should_run=true" >> "$GITHUB_OUTPUT"
+          if [ "$REF" != "refs/heads/main" ]; then
+            SHARED_SHA=$(git ls-tree HEAD shared | awk '{print $3}')
+            MOD_VER=$(gh api "repos/${REPO}/contents/properties/mod.properties?ref=${SHARED_SHA}" -H "Accept: application/vnd.github.raw" | grep '^mod\.version=' | cut -d'=' -f2 | tr -d '\r\n[:space:]')
+            if [ -z "$MOD_VER" ]; then
+              echo "Failed to resolve mod.version from shared@${SHARED_SHA}." >&2
+              exit 1
+            fi
+            NEXT_DEV=$(MOD_VER="$MOD_VER" REPO="$REPO" python3 - << 'PY'
+          import json, os, re, subprocess
+          mod_ver = os.environ["MOD_VER"]
+          repo = os.environ["REPO"]
+          pat = re.compile(rf"^refs/tags/v{re.escape(mod_ver)}-dev\.(\d+)$")
+          nums = []
+          try:
+              out = subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/git/matching-refs/tags/v{mod_ver}-dev."],
+                  text=True, stderr=subprocess.DEVNULL
+              )
+              for entry in json.loads(out):
+                  m = pat.match(entry.get("ref", ""))
+                  if m:
+                      nums.append(int(m.group(1)))
+          except Exception:
+              pass
+          print((max(nums) + 1) if nums else 1)
+          PY
+            )
+            echo "mod_version=${MOD_VER}" >> "$GITHUB_OUTPUT"
+            echo "dev_number=${NEXT_DEV}" >> "$GITHUB_OUTPUT"
+            echo "Resolved sequential dev version: ${MOD_VER}-dev.${NEXT_DEV}"
+          fi
 
   build:
-    name: "MC ${{ matrix.minecraft }}"
+    name: "MC ${{ matrix.name }}"
     needs: check
     if: needs.check.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 15
       matrix:
         include:
-          - minecraft: '1.18.2'
-            tasks: ':fabric:1.18.2:assemble :forge:1.18.2:assemble'
+          - name: '1.20.1 (Forge+NeoForge)'
+            cache_id: '1.20.1-forge-neoforge'
+            minecraft: '1.20.1'
+            tasks: ':forge:1.20.1:assemble :neoforge:1.20.1:assemble'
             java: 17
-          - minecraft: '1.19.2'
+            stagger: 0
+          - name: '1.20.1 (Fabric)'
+            cache_id: '1.20.1-fabric'
+            minecraft: '1.20.1'
+            tasks: ':fabric:1.20.1:assemble'
+            java: 17
+            stagger: 1
+          - name: '1.21.1 (Forge+NeoForge)'
+            cache_id: '1.21.1-forge-neoforge'
+            minecraft: '1.21.1'
+            tasks: ':forge:1.21.1:assemble :neoforge:1.21.1:assemble'
+            java: 21
+            stagger: 2
+          - name: '1.21.1 (Fabric)'
+            cache_id: '1.21.1-fabric'
+            minecraft: '1.21.1'
+            tasks: ':fabric:1.21.1:assemble'
+            java: 21
+            stagger: 3
+          - name: '1.21.4 (Forge+NeoForge)'
+            cache_id: '1.21.4-forge-neoforge'
+            minecraft: '1.21.4'
+            tasks: ':forge:1.21.4:assemble :neoforge:1.21.4:assemble'
+            java: 21
+            stagger: 4
+          - name: '1.21.4 (Fabric)'
+            cache_id: '1.21.4-fabric'
+            minecraft: '1.21.4'
+            tasks: ':fabric:1.21.4:assemble'
+            java: 21
+            stagger: 5
+          - name: '1.20.4 (Forge+NeoForge)'
+            cache_id: '1.20.4-forge-neoforge'
+            minecraft: '1.20.4'
+            tasks: ':forge:1.20.4:assemble :neoforge:1.20.4:assemble'
+            java: 17
+            stagger: 6
+          - name: '1.20.4 (Fabric)'
+            cache_id: '1.20.4-fabric'
+            minecraft: '1.20.4'
+            tasks: ':fabric:1.20.4:assemble'
+            java: 17
+            stagger: 7
+          - name: '1.20.6 (Forge+NeoForge)'
+            cache_id: '1.20.6-forge-neoforge'
+            minecraft: '1.20.6'
+            tasks: ':forge:1.20.6:assemble :neoforge:1.20.6:assemble'
+            java: 21
+            stagger: 8
+          - name: '1.20.6 (Fabric)'
+            cache_id: '1.20.6-fabric'
+            minecraft: '1.20.6'
+            tasks: ':fabric:1.20.6:assemble'
+            java: 21
+            stagger: 9
+          - name: '1.19.2'
+            cache_id: '1.19.2'
+            minecraft: '1.19.2'
             tasks: ':fabric:1.19.2:assemble :forge:1.19.2:assemble'
             java: 17
-          - minecraft: '1.20.1'
-            tasks: ':fabric:1.20.1:assemble :forge:1.20.1:assemble :neoforge:1.20.1:assemble'
-            java: 17
-          - minecraft: '1.20.4'
-            tasks: ':fabric:1.20.4:assemble :forge:1.20.4:assemble :neoforge:1.20.4:assemble'
-            java: 17
-          - minecraft: '1.20.6'
-            tasks: ':fabric:1.20.6:assemble :forge:1.20.6:assemble :neoforge:1.20.6:assemble'
-            java: 21
-          - minecraft: '1.21.1'
-            tasks: ':fabric:1.21.1:assemble :forge:1.21.1:assemble :neoforge:1.21.1:assemble'
-            java: 21
-          - minecraft: '1.21.4'
-            tasks: ':fabric:1.21.4:assemble :forge:1.21.4:assemble :neoforge:1.21.4:assemble'
-            java: 21
-          - minecraft: '26.2'
-            tasks: ':fabric:26.2:assemble :forge:26.2:assemble :neoforge:26.2:assemble'
-            java: 25
-          - minecraft: '26.3'
+            stagger: 10
+          - name: '26.3'
+            cache_id: '26.3'
+            minecraft: '26.3'
             tasks: ':fabric:26.3:assemble :forge:26.3:assemble :neoforge:26.3:assemble'
             java: 25
-          # 26.4 is marked upcoming in targets.json; NeoForge 26.4 artifacts are not published yet.
-          - minecraft: '26.4'
+            stagger: 11
+          - name: '1.18.2'
+            cache_id: '1.18.2'
+            minecraft: '1.18.2'
+            tasks: ':fabric:1.18.2:assemble :forge:1.18.2:assemble'
+            java: 17
+            stagger: 12
+          - name: '26.2'
+            cache_id: '26.2'
+            minecraft: '26.2'
+            tasks: ':fabric:26.2:assemble :forge:26.2:assemble :neoforge:26.2:assemble'
+            java: 25
+            stagger: 13
+          # 26.4 Fabric is verified; 26.4 NeoForge stays upcoming until ported to a published NeoForge 26.4 build.
+          - name: '26.4'
+            cache_id: '26.4'
+            minecraft: '26.4'
             tasks: ':fabric:26.4:assemble'
             java: 25
-            upcoming: true
+            stagger: 14
 
     steps:
       - name: Checkout Repository
@@ -132,15 +237,64 @@ jobs:
             done
           fi
 
+      # The Gradle daemon always runs on Java 25. Set up first so matrix.java stays JAVA_HOME.
+      - name: Set up Java 25 for the Gradle daemon
+        if: matrix.java != 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 25
+
       - name: Set up Java ${{ matrix.java }}
         uses: actions/setup-java@v4
         with:
           distribution: ${{ matrix.java == 25 && 'zulu' || 'temurin' }}
           java-version: ${{ matrix.java }}
 
+      - name: Cache Gradle Wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/wrapper/dists
+          key: gradle-wrapper-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Cache Target Dependencies and Remaps
+        id: mc-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/unimined
+            ~/.gradle/caches/fabric-loom
+            ~/.gradle/caches/neoformruntime
+            ~/.gradle/caches/minecraftforge
+            ~/.gradle/caches/forge_gradle
+            ~/.gradle/caches/jars-9
+            .gradle/build-roots/${{ matrix.minecraft }}/*/.gradle
+            !~/.gradle/caches/**/*.lock
+            !~/.gradle/caches/**/*.lck
+            !~/.gradle/caches/modules-2/gc.properties
+            !.gradle/build-roots/${{ matrix.minecraft }}/*/.gradle/**/*.lock
+            !.gradle/build-roots/${{ matrix.minecraft }}/*/.gradle/**/*.lck
+          key: mc-deps-v1-${{ runner.os }}-${{ matrix.cache_id }}-${{ hashFiles(format('shared/properties/{0}.properties', matrix.minecraft), 'shared/build-logic/**', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties', 'settings.gradle') }}
+          restore-keys: |
+            mc-deps-v1-${{ runner.os }}-${{ matrix.cache_id }}-
+
+      - name: Stagger Cold Cache Fetches
+        if: steps.mc-cache.outputs.cache-hit != 'true'
+        env:
+          STAGGER: ${{ matrix.stagger }}
+        run: |
+          WAIT_SEC=$((STAGGER * 10))
+          if [ "$WAIT_SEC" -gt 0 ]; then
+            echo "Cold cache miss; staggering start by ${WAIT_SEC}s to avoid Maven rate limits..."
+            sleep "$WAIT_SEC"
+          fi
+
       - name: Setup Gradle
         # nosemgrep: yaml.github-actions.security.third-party-action-not-pinned-to-commit-sha.third-party-action-not-pinned-to-commit-sha
         uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          cache-disabled: true
 
       - name: Make Gradle Wrapper Executable
         run: chmod +x ./gradlew
@@ -148,24 +302,25 @@ jobs:
       - name: Build Targets
         env:
           REF: ${{ github.ref }}
-          RUN_NUMBER: ${{ github.run_number }}
+          DEV_NUMBER: ${{ needs.check.outputs.dev_number }}
           GRADLE_TASKS: ${{ matrix.tasks }}
+          CACHE_HIT: ${{ steps.mc-cache.outputs.cache-hit }}
         run: |
           suffix_flag=""
           if [ "$REF" != "refs/heads/main" ]; then
-            suffix_flag="-Pbuildscape.versionSuffix=dev.${RUN_NUMBER}"
+            suffix_flag="-Pbuildscape.versionSuffix=dev.${DEV_NUMBER}"
           fi
           for attempt in 1 2 3; do
-            extra_flags=""
-            if [ "$attempt" -gt 1 ]; then
-              extra_flags="--refresh-dependencies"
+            offline_flag=""
+            if [ "$attempt" -eq 1 ] && [ "$CACHE_HIT" = "true" ]; then
+              offline_flag="--offline"
             fi
             # shellcheck disable=SC2086
-            if ./gradlew $GRADLE_TASKS $suffix_flag $extra_flags --parallel --no-daemon --console=plain; then
+            if ./gradlew $GRADLE_TASKS $suffix_flag $offline_flag --parallel --max-workers=4 --no-daemon --console=plain; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 20 + 5))
+              delay=$((attempt * 25 + 10))
               echo "Gradle build attempt $attempt failed; retrying in ${delay}s..."
               sleep "$delay"
             fi
@@ -175,7 +330,7 @@ jobs:
       - name: Upload Target Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.upcoming && format('buildscape-upcoming-{0}', matrix.minecraft) || format('buildscape-{0}', matrix.minecraft) }}
+          name: ${{ matrix.upcoming && format('buildscape-upcoming-{0}', matrix.cache_id) || format('buildscape-{0}', matrix.cache_id) }}
           path: |
             build/${{ matrix.minecraft }}/*/libs/*.jar
             !build/${{ matrix.minecraft }}/*/libs/*-dev.jar
@@ -217,7 +372,8 @@ jobs:
         id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_NUMBER: ${{ github.run_number }}
+          DEV_NUMBER: ${{ needs.check.outputs.dev_number }}
+          MOD_VER_INPUT: ${{ needs.check.outputs.mod_version }}
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
@@ -248,8 +404,8 @@ jobs:
               sleep $((attempt * 5))
             fi
           done
-          MOD_VER=$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d '\r\n[:space:]')
-          EFFECTIVE_VER="${MOD_VER}-dev.${RUN_NUMBER}"
+          MOD_VER="${MOD_VER_INPUT:-$(grep '^mod\.version=' shared/properties/mod.properties | cut -d'=' -f2 | tr -d '\r\n[:space:]')}"
+          EFFECTIVE_VER="${MOD_VER}-dev.${DEV_NUMBER}"
           TAG_NAME="v${EFFECTIVE_VER}"
           RELEASE_TITLE="[ Dev Build ${EFFECTIVE_VER} ]"
 
@@ -257,8 +413,8 @@ jobs:
           find raw-jars -type f -name "*.jar" | while read -r f; do
             base=$(basename "$f" .jar)
             case "$base" in
-              *"-dev.${RUN_NUMBER}") cp "$f" "release-jars/${base}.jar" ;;
-              *) cp "$f" "release-jars/${base}-dev.${RUN_NUMBER}.jar" ;;
+              *"-dev.${DEV_NUMBER}") cp "$f" "release-jars/${base}.jar" ;;
+              *) cp "$f" "release-jars/${base}-dev.${DEV_NUMBER}.jar" ;;
             esac
           done
 
@@ -327,3 +483,36 @@ jobs:
           make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prune Old Dev Pre-releases (Keep Latest 2)
+        if: steps.meta.outputs.has_jars == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_SLUG: ${{ github.repository }}
+          MOD_VER: ${{ needs.check.outputs.mod_version }}
+        run: |
+          python3 - << 'PY'
+          import json, os, re, subprocess
+          repo = os.environ["REPO_SLUG"]
+          mod_ver = os.environ["MOD_VER"]
+          pat = re.compile(rf"^v{re.escape(mod_ver)}-dev\.(\d+)$")
+          out = subprocess.check_output(
+              ["gh", "api", "--paginate", f"repos/{repo}/releases", "--jq", ".[] | {id, tag_name, prerelease}"],
+              text=True
+          )
+          dev_releases = []
+          for line in out.splitlines():
+              if not line.strip():
+                  continue
+              r = json.loads(line)
+              m = pat.match(r.get("tag_name", ""))
+              if m and r.get("prerelease"):
+                  dev_releases.append((int(m.group(1)), r["tag_name"], r["id"]))
+          dev_releases.sort(reverse=True)
+          keep = {t for _, t, _ in dev_releases[:2]}
+          for _, tag, rid in dev_releases[2:]:
+              print(f"Deleting old dev release {tag} (id={rid})")
+              subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/{rid}"], check=False)
+              subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"], check=False)
+          print(f"Kept latest dev releases: {sorted(keep)}")
+          PY

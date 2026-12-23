@@ -11,7 +11,10 @@
             "type": "minecraft:explosion_decay"
           }
         }
-      ]
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     },
     {
       "rolls": 1,

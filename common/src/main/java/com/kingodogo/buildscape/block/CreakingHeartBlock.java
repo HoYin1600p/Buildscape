@@ -1,7 +1,9 @@
 package com.kingodogo.buildscape.block;
 
+import com.kingodogo.buildscape.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -47,7 +49,7 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
                 emptyHand,
                 level.isClientSide(),
                 state.getValue(ACTIVE),
-                () -> spawnResinOnHeart(level, pos),
+                () -> spawnResinOnHeart(level, pos, player),
                 () -> {
                     level.setBlock(pos, state.setValue(ACTIVE, true), 3);
                     level.scheduleTick(pos, this, RESIN_COOLDOWN_TICKS);
@@ -81,6 +83,10 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
     }
 
     public int spawnResinOnHeart(Level level, BlockPos pos) {
+        return spawnResinOnHeart(level, pos, null);
+    }
+
+    public int spawnResinOnHeart(Level level, BlockPos pos, Player player) {
         Block resinClump = resinClumpSupplier != null ? resinClumpSupplier.get() : null;
         if (resinClump == null || resinClump == Blocks.AIR) return 0;
 
@@ -90,6 +96,11 @@ public class CreakingHeartBlock extends RotatedPillarBlock {
         int spawned = 0;
         for (Direction dir : directions) {
             BlockPos adjPos = pos.relative(dir);
+            if (!level.isLoaded(adjPos) || level.isOutsideBuildHeight(adjPos)) continue;
+            if (player != null && (!level.mayInteract(player, adjPos)
+                    || (player instanceof ServerPlayer sp && !Services.PLATFORM.canRotateBlock(sp, adjPos)))) {
+                continue;
+            }
             Direction attachFace = dir.getOpposite();
             BooleanProperty faceProp = MultifaceBlock.getFaceProperty(attachFace);
             BlockState adjState = level.getBlockState(adjPos);

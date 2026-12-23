@@ -36,55 +36,20 @@ public final class ModCommonEvents {
     private ModCommonEvents() {}
 
     /**
-     * Server-side placement guard for locked rewards. Returns true when {@code player} (null for non-player
-     * placers) may not place {@code state}; the loader hook must then cancel the placement before the item
-     * is used up (Forge/NeoForge cancel EntityPlaceEvent, Fabric fails BlockItem.place). For a player this
-     * also strips DEV-only items, shows the action-bar notice and resyncs the inventory so a client that
-     * predicted the placement sees its stack again.
+     * Retained for loader hook compatibility; always returns false since reward placement gating was removed.
      */
     public static boolean shouldBlockPlacement(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
-        return SafeEventHooks.call("shouldBlockPlacement",
-                () -> shouldBlockPlacementUnchecked(level, pos, state, player), false);
-    }
-
-    private static boolean shouldBlockPlacementUnchecked(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
-        if (level == null || state == null || level.isClientSide()
-                || com.kingodogo.buildscape.rewards.RewardRegistry.getByBlock(state.getBlock()) == null
-                || com.kingodogo.buildscape.rewards.PlayerUnlockManager.canPlaceDevBlock(player, state.getBlock())) {
-            return false;
-        }
-        if (player instanceof ServerPlayer serverPlayer) {
-            // The decision is made: each follow-up runs in its own guard, so a failure there can never
-            // turn this blocked placement into an allowed one.
-            // Strip first so its "DEV-only item" notice is not throttled away by the generic message.
-            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyBlock(state.getBlock())) {
-                SafeEventHooks.run("lockedPlacementStrip", () -> stripUnauthorizedDevItems(serverPlayer));
-            }
-            if (serverPlayer.connection != null) {
-                SafeEventHooks.run("lockedPlacementNotice",
-                        () -> sendLockedRewardActionBar(serverPlayer, new ItemStack(state.getBlock())));
-                if (serverPlayer.containerMenu != null) {
-                    SafeEventHooks.run("lockedPlacementResync", () -> serverPlayer.containerMenu.sendAllDataToRemote());
-                }
-            }
-        }
-        return true;
+        return false;
     }
 
     /**
-     * Placement side effects. Loader hooks that can cancel call {@link #shouldBlockPlacement} first; any
-     * locked reward that still reaches here (no cancellable hook) is removed without a refund.
+     * Placement side effects.
      */
     public static void onBlockPlaced(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
         SafeEventHooks.run("onBlockPlaced", () -> onBlockPlacedUnchecked(level, pos, state, player));
     }
 
     private static void onBlockPlacedUnchecked(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
-        if (shouldBlockPlacementUnchecked(level, pos, state, player)) {
-            level.removeBlock(pos, false);
-            return;
-        }
-
         MudToClayHandler.onBlockPlace(level, pos, state);
 
         if (player != null) {
@@ -113,20 +78,6 @@ public final class ModCommonEvents {
 
     private static InteractionResult onRightClickBlockUnchecked(Player player, Level level, InteractionHand hand, BlockPos pos, net.minecraft.core.Direction face) {
         if (player == null || level == null || pos == null || player.isSpectator()) return InteractionResult.PASS;
-        // A held locked reward must not block using chests, doors, buttons etc.; onBlockPlaced removes
-        // the block if a locked reward actually gets placed. DEV-only items are still taken away here.
-        if (!level.isClientSide()) {
-            ItemStack held = player.getItemInHand(hand);
-            if (com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(held)
-                    && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
-                if (player instanceof ServerPlayer serverPlayer) {
-                    stripUnauthorizedDevItems(serverPlayer);
-                } else {
-                    player.setItemInHand(hand, ItemStack.EMPTY);
-                }
-                return InteractionResult.FAIL;
-            }
-        }
         if (!player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
             return InteractionResult.PASS;
         }
@@ -453,10 +404,6 @@ public final class ModCommonEvents {
         Level level = Services.PLATFORM.getEntityLevel(player);
         if (level.isClientSide()) return;
 
-        if (player instanceof ServerPlayer serverPlayer) {
-            stripUnauthorizedDevItems(serverPlayer);
-        }
-
         WanderingHomemakerSpawningLogic.tickAutoRespawn(player);
 
         CompoundTag playerData = Services.PLATFORM.getEntityData(player);
@@ -475,65 +422,12 @@ public final class ModCommonEvents {
         }
     }
 
-    private static final java.util.Map<java.util.UUID, Long> LAST_LOCKED_REWARD_MSG_MS = new java.util.concurrent.ConcurrentHashMap<>();
-
-    public static void sendLockedRewardActionBar(ServerPlayer player, ItemStack stack) {
-        if (player == null) return;
-        long now = System.currentTimeMillis();
-        Long prev = LAST_LOCKED_REWARD_MSG_MS.get(player.getUUID());
-        if (prev != null && now - prev < 1500L) {
-            return;
-        }
-        LAST_LOCKED_REWARD_MSG_MS.put(player.getUUID(), now);
-        boolean devOnly = stack != null && !stack.isEmpty() && com.kingodogo.buildscape.rewards.RewardRegistry.isDevOnlyItem(stack);
-        String msg = devOnly
-                ? "\u00a7cDEV-only item: not unlocked."
-                : "\u00a7cLocked reward: unlock in Buildscape Config -> Rewards.";
-        Services.PLATFORM.sendActionBarMessage(player, com.kingodogo.buildscape.util.ComponentHelper.literal(msg));
-    }
-
-    private static void stripUnauthorizedDevItems(ServerPlayer player) {
-        if (player == null) return;
-        // Hold DEV-only items without deleting them until the API has returned a verified answer;
-        // a disk-cached entry may predate a grant made while the API is unreachable.
-        var serverState = com.kingodogo.buildscape.rewards.PlayerUnlockManager.getServerState(player.getUUID());
-        if (serverState == null || !serverState.isApiVerified()) {
-            return;
-        }
-        // Keep a stripped stack so the action bar says "DEV-only item" rather than "Locked reward".
-        ItemStack strippedDev = ItemStack.EMPTY;
-        net.minecraft.world.entity.player.Inventory inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack stack = inv.getItem(i);
-            com.kingodogo.buildscape.rewards.RewardDefinition def = !stack.isEmpty()
-                    ? com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stack) : null;
-            if (def != null && def.devOnly() && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, stack)) {
-                inv.setItem(i, ItemStack.EMPTY);
-                strippedDev = stack;
-            }
-        }
-        if (player.containerMenu != null) {
-            ItemStack carried = player.containerMenu.getCarried();
-            com.kingodogo.buildscape.rewards.RewardDefinition def = !carried.isEmpty()
-                    ? com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(carried) : null;
-            if (def != null && def.devOnly() && !com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, carried)) {
-                player.containerMenu.setCarried(ItemStack.EMPTY);
-                strippedDev = carried;
-            }
-        }
-        if (!strippedDev.isEmpty()) {
-            inv.setChanged();
-            sendLockedRewardActionBar(player, strippedDev);
-        }
-    }
-
     public static void onPlayerJoin(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.add(player.getUUID());
         // Fabric has no channel-version handshake; the client answers this with its own protocol version.
         SafeEventHooks.run("protocolHello", () -> com.kingodogo.buildscape.network.PacketFactory.sendToPlayer(player,
                 new com.kingodogo.buildscape.network.ProtocolHelloPacket(com.kingodogo.buildscape.network.ModPackets.PROTOCOL_VERSION)));
-        com.kingodogo.buildscape.rewards.PlayerUnlockManager.refreshServerPlayerAsync(player);
         AdvancementEvents.checkFullCubeAdvancement(player);
         MinecraftServer server = Services.PLATFORM.getServer(player);
         if (server != null) {
@@ -627,7 +521,6 @@ public final class ModCommonEvents {
         HollowLogCrawlHandler.onServerStopping();
         ItemFrameParticleHandler.clearClientCaches();
         JOINED_PLAYERS.clear();
-        LAST_LOCKED_REWARD_MSG_MS.clear();
         PILLAR_MAINTENANCE.reset();
         try {
             PillarIdManager manager = PillarIdManager.get();
@@ -652,7 +545,6 @@ public final class ModCommonEvents {
         } finally {
             BackportBonemealHandler.onServerStopping();
             com.kingodogo.buildscape.item.BiomeBrushItem.clearAllCooldowns();
-            LAST_LOCKED_REWARD_MSG_MS.clear();
             com.kingodogo.buildscape.BuildscapeCommon.setServerFullyInitialized(false);
             PILLAR_MAINTENANCE.reset();
             PillarIdManager.fullReset();
@@ -663,8 +555,6 @@ public final class ModCommonEvents {
     public static void onPlayerLeave(ServerPlayer player) {
         if (player == null) return;
         JOINED_PLAYERS.remove(player.getUUID());
-        LAST_LOCKED_REWARD_MSG_MS.remove(player.getUUID());
-        com.kingodogo.buildscape.rewards.PlayerUnlockManager.onServerPlayerLeave(player.getUUID());
         TreeChopJobManager.onPlayerLoggedOut(player);
         HollowLogCrawlHandler.onPlayerLoggedOut(player.getUUID());
         com.kingodogo.buildscape.network.RequestPillarIdsPacket.onPlayerDisconnect(player.getUUID());
@@ -710,41 +600,7 @@ public final class ModCommonEvents {
         return SafeEventHooks.call("onEntityInteract", () -> onEntityInteractUnchecked(player, level, hand, target), InteractionResult.PASS);
     }
 
-    // Any click on an armor stand may swap one of its items into the player's hand, so all slots are checked.
-    private static boolean holdsLockedRewardFor(Player player, Level level, net.minecraft.world.entity.decoration.ArmorStand stand) {
-        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
-            ItemStack stored = stand.getItemBySlot(slot);
-            if (stored.isEmpty() || com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(stored) == null) continue;
-            if (level.isClientSide()) {
-                com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
-            }
-            if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, stored)) return true;
-        }
-        return false;
-    }
-
     private static InteractionResult onEntityInteractUnchecked(Player player, Level level, InteractionHand hand, Entity target) {
-        if (target instanceof net.minecraft.world.entity.decoration.ArmorStand stand
-                && holdsLockedRewardFor(player, level, stand)) {
-            return InteractionResult.FAIL;
-        }
-        if (target instanceof net.minecraft.world.entity.decoration.ItemFrame
-                || target instanceof com.kingodogo.buildscape.entity.ColoredItemFrameEntity
-                || target instanceof net.minecraft.world.entity.decoration.ArmorStand) {
-            ItemStack held = player.getItemInHand(hand);
-            if (!held.isEmpty()
-                    && com.kingodogo.buildscape.rewards.RewardRegistry.getByItemStack(held) != null) {
-                if (level.isClientSide()) {
-                    com.kingodogo.buildscape.rewards.PlayerUnlockManager.checkForRemoteUpdatesIfStale();
-                }
-                if (!com.kingodogo.buildscape.rewards.PlayerUnlockManager.canHoldOrPlaceDevItem(player, held)) {
-                    if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-                        sendLockedRewardActionBar(sp, held);
-                    }
-                    return InteractionResult.FAIL;
-                }
-            }
-        }
         if (player instanceof ServerPlayer serverPlayer) {
             if (target instanceof com.kingodogo.buildscape.entity.FestiveWanderingHomemakerEntity) {
                 AdvancementEvents.grant(serverPlayer, "its_beginning_to_look_a_lot_like_christmas");

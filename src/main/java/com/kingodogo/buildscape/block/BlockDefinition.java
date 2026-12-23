@@ -113,8 +113,7 @@ public class BlockDefinition {
     public boolean isMushroomShelves() { return "MushroomShelvesBlock".equals(blockType) || id.contains("mushroom_shelves"); }
     public boolean isShelf() { return !isMushroomShelves() && typeIn("ShelfBlock"); }
     public boolean isWorkbench() { return "BuildersWorkbenchBlock".equals(blockType) || id.contains("builders_workbench"); }
-    public boolean isClassicCreeperJar() { return typeIn("ClassicCreeperJarBlock") || id.contains("creeper_jar"); }
-    public boolean isGlassJar() { return !isClassicCreeperJar() && (typeIn("GlassJarBlock") || id.contains("glass_jar") || id.contains("golden_jar")); }
+    public boolean isGlassJar() { return typeIn("GlassJarBlock") || id.contains("glass_jar") || id.contains("golden_jar"); }
     public boolean isLightBulb() { return typeIn("LightBulbBlock"); }
     /** Inverted bulbs show the dark model while LIT is true, so they emit light while LIT is false. */
     public boolean isInvertedLightBulb() { return isLightBulb() && id.startsWith("inverted_"); }

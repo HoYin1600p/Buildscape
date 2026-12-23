@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 public final class ModPackets {
-    public static final int PROTOCOL_VERSION = 7;
+    public static final int PROTOCOL_VERSION = 8;
     public static final String PROTOCOL_NAME = Integer.toString(PROTOCOL_VERSION);
 
     private ModPackets() {}
@@ -50,10 +50,6 @@ public final class ModPackets {
             new Entry<>(ConfettiBurstPacket.ID, PacketDirection.SERVER_TO_CLIENT, ConfettiBurstPacket::decode, ConfettiBurstPacket.class),
             new Entry<>(ResetPillarsPacket.ID, PacketDirection.CLIENT_TO_SERVER, ResetPillarsPacket::decode, ResetPillarsPacket.class),
             new Entry<>(EditRefusedPacket.ID, PacketDirection.SERVER_TO_CLIENT, EditRefusedPacket::decode, EditRefusedPacket.class),
-            new Entry<>(SyncPlayerUnlocksPacket.ID, PacketDirection.SERVER_TO_CLIENT, SyncPlayerUnlocksPacket::decode, SyncPlayerUnlocksPacket.class),
-            new Entry<>(RequestUnlocksRefreshPacket.ID, PacketDirection.CLIENT_TO_SERVER, RequestUnlocksRefreshPacket::decode, RequestUnlocksRefreshPacket.class),
-            new Entry<>(ClaimCodeCommandPacket.ID, PacketDirection.SERVER_TO_CLIENT, ClaimCodeCommandPacket::decode, ClaimCodeCommandPacket.class),
-            new Entry<>(ReportClientUnlocksPacket.ID, PacketDirection.CLIENT_TO_SERVER, ReportClientUnlocksPacket::decode, ReportClientUnlocksPacket.class),
             new Entry<>(ProtocolHelloPacket.ID, PacketDirection.SERVER_TO_CLIENT, ProtocolHelloPacket::decode, ProtocolHelloPacket.class),
             new Entry<>(ProtocolReplyPacket.ID, PacketDirection.CLIENT_TO_SERVER, ProtocolReplyPacket::decode, ProtocolReplyPacket.class)
     );

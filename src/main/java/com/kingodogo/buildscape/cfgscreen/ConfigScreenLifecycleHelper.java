@@ -71,10 +71,6 @@ public final class ConfigScreenLifecycleHelper {
         String nextId = s.navItems.get(newIndex).id;
         clearTextFocus(s);
         s.universalSearchOpen = false;
-        s.rewardCodeFocused = "rewards".equals(nextId);
-        if ("rewards".equals(nextId)) {
-            com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper.onTabOpened();
-        }
         TabCacheManager.TabViewState newState = s.tabCache.getOrCreate(nextId);
         if (!newState.isLoaded) {
             initTabState(s, nextId, newState);
@@ -131,8 +127,6 @@ public final class ConfigScreenLifecycleHelper {
         s.presetNameSelected = false;
         s.hexColorFocused = false;
         s.hexColorSelected = false;
-        s.rewardCodeFocused = false;
-        s.rewardCodeSelected = false;
         s.universalSearchFocused = false;
         s.universalSearchSelected = false;
     }

@@ -2248,9 +2248,6 @@
     ["BS:blue_ice_tiles_wall",["###","###"],[["#","BS:blue_ice_tiles"]],6],
     ["BS:steel_block",["III","III","III"],[["I","BS:steel_ingot"]],1],
     ["BS:flaming_steel_block",["III","III","III"],[["I","BS:flaming_steel_ingot"]],1],
-    ["BS:decor_test_1",["III","ICI","III"],[["I","MC:iron_ingot"],["C","MC:cyan_dye"]],1],
-    ["BS:decor_test_2",["III","ICI","III"],[["I","MC:iron_ingot"],["C","MC:orange_dye"]],1],
-    ["BS:decor_test_3",["GGG","GDG","GGG"],[["G","MC:gold_ingot"],["D","MC:diamond"]],1],
     ["BS:bamboo_block_button",["#","#"],[["#","MC:bamboo_block"]],2],
     ["BS:stripped_bamboo_block_button",["#","#"],[["#","MC:stripped_bamboo_block"]],2]
   ],
@@ -4746,7 +4743,6 @@
     {"id":"inverted_magenta_bulb_from_magenta_bulb","ingredients":["buildscape:magenta_bulb"],"result":{"item":"buildscape:inverted_magenta_bulb","count":1}},
     {"id":"magenta_bulb_from_inverted_magenta_bulb","ingredients":["buildscape:inverted_magenta_bulb"],"result":{"item":"buildscape:magenta_bulb","count":1}},
     {"id":"inverted_pink_bulb_from_pink_bulb","ingredients":["buildscape:pink_bulb"],"result":{"item":"buildscape:inverted_pink_bulb","count":1}},
-    {"id":"pink_bulb_from_inverted_pink_bulb","ingredients":["buildscape:inverted_pink_bulb"],"result":{"item":"buildscape:pink_bulb","count":1}},
-    {"id":"classic_creeper_jar","type":"buildscape:jar_contents_copy","ingredients":["#buildscape:classic_creeper_jar_bases","minecraft:creeper_head"],"result":{"item":"buildscape:classic_creeper_jar","count":1}}
+    {"id":"pink_bulb_from_inverted_pink_bulb","ingredients":["buildscape:inverted_pink_bulb"],"result":{"item":"buildscape:pink_bulb","count":1}}
   ]
 }

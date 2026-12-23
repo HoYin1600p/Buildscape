@@ -217,8 +217,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                 return false;
             }
             List<ItemStack> drops = hollowBe.getArmorStandData().getDrops();
-            // Still handled, so the click does not fall through to breaking the log and spilling the reward.
-            if (refusesLockedRetrieval(player, drops)) return true;
             hollowBe.getArmorStandData().clear();
             for (ItemStack drop : drops) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
@@ -237,15 +235,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
     public InteractionResult onInteract(Level level, BlockPos pos, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         return handleInteraction(state, level, pos, player, hand, hit, held);
-    }
-
-    private static boolean refusesLockedRetrieval(Player player, List<ItemStack> stacks) {
-        for (ItemStack stack : stacks) {
-            if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, stack)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private InteractionResult handleInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, ItemStack held) {
@@ -534,9 +523,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                     if (hollowBe != null) {
                         BlockState glassState = targetPos ? hollowBe.getGlassCoverPos() : hollowBe.getGlassCoverNeg();
                         cover = new ItemStack(glassState.isAir() ? Blocks.GLASS : glassState.getBlock());
-                        if (com.kingodogo.buildscape.rewards.PlayerUnlockManager.refuseLockedRetrieval(player, cover)) {
-                            return InteractionResult.CONSUME;
-                        }
                     }
                     state = state.setValue(glassProp, false);
                     level.setBlock(pos, state, 3);
@@ -559,9 +545,6 @@ public class HollowLogBlock extends RotatedPillarBlock implements EntityBlock, S
                         drops.addAll(hollowBe.getArmorStandData().getDrops());
                         if (!hollowBe.getDisplayItem().isEmpty()) {
                             drops.add(hollowBe.getDisplayItem().copy());
-                        }
-                        if (refusesLockedRetrieval(player, drops)) {
-                            return InteractionResult.CONSUME;
                         }
                     }
                     state = state.setValue(HAS_DECORATION, false);

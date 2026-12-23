@@ -8,7 +8,6 @@ import com.kingodogo.buildscape.cfgscreen.tabs.ItemsAndTagsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.LinksTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.ParticlesTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.PillarsTabHelper;
-import com.kingodogo.buildscape.cfgscreen.tabs.RewardsTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.SystemTabHelper;
 import com.kingodogo.buildscape.cfgscreen.tabs.WorldTabHelper;
 import com.kingodogo.buildscape.client.screen.BuildScapeConfigScreen;
@@ -258,7 +257,6 @@ public final class ConfigScreenRenderer {
                         case "particles" -> ParticlesTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
                         case "world" -> WorldTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
                         case "system" -> SystemTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
-                        case "rewards" -> RewardsTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
                         case "links" -> LinksTabHelper.renderRows(s, poseStackOrGraphics, font, rowX, startY, rowW, rowH, rowGap, clipY, viewH, mouseX, mouseY, tabAlpha);
                     }
                 } finally {
@@ -290,9 +288,6 @@ public final class ConfigScreenRenderer {
         if ("world".equals(tabId)) {
             int rows = 15;
             return 28 + rows * (rowH + gap) + 6;
-        }
-        if ("rewards".equals(tabId)) {
-            return RewardsTabHelper.calculateContentHeight(gap);
         }
         int count = switch (tabId) {
             case "particles" -> 12;

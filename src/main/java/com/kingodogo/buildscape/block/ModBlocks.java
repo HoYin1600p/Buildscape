@@ -41,10 +41,6 @@ public class ModBlocks {
     public static final RegistrySupplier<BlockDefinition> POTTED_BLACK_HAZE_BUSH = registerHazeBush(net.minecraft.world.item.DyeColor.BLACK, true);
     public static final RegistrySupplier<BlockDefinition> ICE_CRYSTAL = reg("ice_crystal", "IceCrystalBlock", 1.5f, 1.5f, "AMETHYST_CLUSTER", "AMETHYST", "COLOR_LIGHT_BLUE", false, false, true, 3, null, null);
     public static final RegistrySupplier<BlockDefinition> AURORITE_CRYSTAL = reg("aurorite_crystal", "AuroriteCrystalBlock", 0.8f, 0.8f, "AMETHYST_CLUSTER", "AMETHYST", "COLOR_CYAN", false, true, true, 15, null, null);
-    public static final RegistrySupplier<BlockDefinition> DECOR_TEST_1 = reg("decor_test_1", "ModBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_CYAN", true, false, false, 4, null, null);
-    public static final RegistrySupplier<BlockDefinition> DECOR_TEST_2 = reg("decor_test_2", "ModBlock", 1.5f, 6.0f, "STONE", "STONE", "COLOR_ORANGE", true, false, false, 4, null, null);
-    public static final RegistrySupplier<BlockDefinition> DECOR_TEST_3 = reg("decor_test_3", "ModBlock", 2.0f, 6.0f, "NETHERITE_BLOCK", "METAL", "COLOR_PURPLE", true, false, false, 8, null, null);
-    public static final RegistrySupplier<BlockDefinition> CLASSIC_CREEPER_JAR = reg("classic_creeper_jar", "ClassicCreeperJarBlock", 0.3f, 0.3f, "GLASS", "GLASS", "COLOR_GREEN", false, false, true, 0, null, null);
 
     public static final RegistrySupplier<BlockDefinition> GLASS_BULB = regBulb("glass_bulb", "NONE");
     public static final RegistrySupplier<BlockDefinition> GLOW_BULB = regBulb("glow_bulb", "COLOR_CYAN");

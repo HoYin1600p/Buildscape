@@ -1,4 +1,4 @@
-package com.kingodogo.buildscape.rewards;
+package com.kingodogo.buildscape.item;
 
 import com.kingodogo.buildscape.block.StarBlock;
 import com.kingodogo.buildscape.block.StarShape;

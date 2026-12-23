@@ -91,10 +91,10 @@ public interface IPlatformAdapter {
     boolean hasCurrentUser();
     String getCurrentUserUuid();
     default String getCurrentUserName() {
-        return com.kingodogo.buildscape.rewards.ClientSessionBridge.getCurrentUserName();
+        return null;
     }
     default boolean joinSessionServer(String serverId) {
-        return com.kingodogo.buildscape.rewards.ClientSessionBridge.joinSessionServer(serverId);
+        return false;
     }
     /**
      * Client MinecraftSessionService, resolved in compiled code so remapped (intermediary/SRG) runtimes work.
@@ -748,10 +748,10 @@ public interface IPlatformAdapter {
         return null;
     }
     default com.kingodogo.buildscape.block.StarShape getStarItemShape(net.minecraft.world.item.ItemStack stack) {
-        return com.kingodogo.buildscape.rewards.StarShapeItemHelper.getStarItemShape(stack);
+        return com.kingodogo.buildscape.item.StarShapeItemHelper.getStarItemShape(stack);
     }
     default void setStarItemShape(net.minecraft.world.item.ItemStack stack, com.kingodogo.buildscape.block.StarShape shape) {
-        com.kingodogo.buildscape.rewards.StarShapeItemHelper.setStarItemShape(stack, shape);
+        com.kingodogo.buildscape.item.StarShapeItemHelper.setStarItemShape(stack, shape);
     }
 
     default net.minecraft.world.item.BlockItem createStringLightBlockItem(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item.Properties properties) {

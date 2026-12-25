@@ -2,13 +2,19 @@
   "schemaVersion": 1,
   "id": "buildscape",
   "version": "${version}",
-  "name": "Buildscape",
-  "description": "The ultimate expansion for builders, architects, and creators!",
+  "name": "BuildScape",
+  "description": "Welcome to BuildScape the ultimate expansion for builders, architects, and creators! This mod adds a massive collection of new building blocks designed to spark creativity and transform your Minecraft world into a true masterpiece. From sleek modern tiles and rustic wood planks to glowing crystals, smooth marbles, and industrial metals BuildScape gives you every texture and color you could imagine. Whether you're crafting a cozy village, a grand castle, or a futuristic city, these blocks fit perfectly into any theme or building style. Each block has been carefully designed to blend seamlessly with vanilla Minecraft while adding fresh, unique flair to your builds. Experiment with countless combinations, mix materials, and design without limits.",
   "authors": [
-    "Kingodogo"
+    "Kingodogo",
+    "DGA",
+    "KyroXova",
+    "HoYin1600p",
+    "Csaba"
   ],
   "contact": {
-    "homepage": "https://buildscape.online"
+    "homepage": "https://buildscape.online",
+    "sources": "https://github.com/HoYin1600p/Buildscape",
+    "issues": "https://github.com/HoYin1600p/Buildscape/issues"
   },
   "license": "All Rights Reserved",
   "icon": "buildscape.png",

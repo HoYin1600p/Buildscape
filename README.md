@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="shared/src/main/resources/buildscape.png" alt="BuildScape Logo" width="128" height="128">
+<img src=".github/assets/buildscape.png" alt="BuildScape Logo" width="128" height="128">
 
 # BuildScape
 
